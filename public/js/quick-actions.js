@@ -1,5 +1,5 @@
 export function quickActionsMarkup(loading=false){
- return `<p class="showcase-note" role="status" aria-live="polite">公开展示版 · 示例数据，项目、审批与上传尚未接通。</p><p role="status" aria-live="polite" ${loading?'':'hidden'}></p>`;
+ return `<p role="status" aria-live="polite" ${loading?'':'hidden'}></p>`;
 }
 
 export function mountQuickActions(bar){

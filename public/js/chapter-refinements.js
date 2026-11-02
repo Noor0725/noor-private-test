@@ -1,5 +1,6 @@
+import {LANDO_EXPO,flashPress} from './interaction-motion.js';
 // Presentation only: existing data and permissions remain authoritative.
-export const SPRING_BOUNCE='cubic-bezier(0.34, 1.56, 0.64, 1)';
+
 export const SPRING_SMOOTH='cubic-bezier(0.22, 1, 0.36, 1)';
 export function internalRoute(href){
  if(typeof href!=='string'||!href.startsWith('#/'))return null;
@@ -10,11 +11,13 @@ export function isInspectorRoute(route){
  return !!route&&((route.path[0]==='agents'&&!!route.q.get('agent'))||(route.path[0]==='projects'&&!!route.path[1])||(['approvals','artifacts','library'].includes(route.path[0])&&!!route.q.get('selected')));
 }
 export function motionQuiet(doc=document){return doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches||doc.documentElement.dataset.reducedMotion==='true';}
-export function pressFeedback(node){if(node&&!motionQuiet(node.ownerDocument))node.animate([{scale:'1'},{scale:'.95',offset:.35},{scale:'1'}],{duration:260,easing:SPRING_BOUNCE});}
+export const pressFeedback=flashPress;
+const arrivals=new WeakMap();
 export function highlightArrival(section){
  const target=section?.querySelector('.night-review-row,.night-project-row,.night-file-ledger-row,.night-event,.night-library-portal,.night-agent-entry')||section?.querySelector('.demo-title');
- if(!target)return;target.classList.remove('arrival-highlight');if(motionQuiet(target.ownerDocument))return;void target.offsetWidth;target.classList.add('arrival-highlight');
- target.addEventListener('animationend',()=>target.classList.remove('arrival-highlight'),{once:true});
+ if(!target)return;arrivals.get(target)?.cancel();arrivals.delete(target);if(motionQuiet(target.ownerDocument))return;
+ const animation=target.animate([{backgroundColor:'#d2c2a422',boxShadow:'inset 2px 0 #d2c2a4'},{backgroundColor:'transparent',boxShadow:'inset 0 0 transparent'}],{duration:650,easing:LANDO_EXPO});
+ arrivals.set(target,animation);animation.onfinish=()=>{if(arrivals.get(target)===animation)arrivals.delete(target);};
 }
 // Optional for a host that actually exposes a second presentation. The current
 // public showcase intentionally has one mode, so this never invents a switch.
@@ -45,7 +48,7 @@ export function mountRefinements(root,{setContext=()=>{}}={}){
   const expanded=body.scrollHeight;
   const finish=()=>{body.hidden=!open;body.style.removeProperty('overflow');animations.delete(body);if(!animations.size)delete doc.documentElement.dataset.disclosureAnimating;};
   if(motionQuiet(doc))finish();else{
-   body.style.overflow='hidden';const animation=body.animate([{height:from+'px',opacity:open?0:1},{height:(open?expanded:0)+'px',opacity:open?1:0}],{duration:380,easing:open?SPRING_BOUNCE:SPRING_SMOOTH});
+   body.style.overflow='hidden';const animation=body.animate([{height:from+'px',opacity:open?0:1},{height:(open?expanded:0)+'px',opacity:open?1:0}],{duration:380,easing:LANDO_EXPO});
    animations.set(body,animation);animation.onfinish=finish;
   }
   const route=internalRoute(trigger.getAttribute('href'));if(route){if(open)route.q.set('selected',row.dataset.eventId);else route.q.delete('selected');const next='#/activity'+(route.q.size?'?'+route.q:'');setContext(next);}

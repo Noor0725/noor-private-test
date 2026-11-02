@@ -37,9 +37,10 @@ test('new visual layer preserves fonts and stays out of static entry',()=>{
 });
 
 test('arrival highlights the target record, cleans after animation, and stays quiet when motion is reduced',()=>{
- const classes=new Set(),events=new Map();let quiet=false;
- const target={ownerDocument:{defaultView:{matchMedia:()=>({matches:quiet})},documentElement:{dataset:{}}},classList:{remove:k=>classes.delete(k),add:k=>classes.add(k)},offsetWidth:240,addEventListener:(type,fn)=>events.set(type,fn)};
+ const animations=[];let quiet=false;
+ const target={ownerDocument:{defaultView:{matchMedia:()=>({matches:quiet})},documentElement:{dataset:{}}},get offsetWidth(){throw Error('must not force layout');},animate:(frames,options)=>{const a={frames,options,cancel(){this.cancelled=true;}};animations.push(a);return a;}};
  const section={querySelector:selector=>selector.includes('.night-file-ledger-row')?target:null};
- highlightArrival(section);assert.equal(classes.has('arrival-highlight'),true);events.get('animationend')();assert.equal(classes.size,0);
- highlightArrival(section);assert.equal(classes.has('arrival-highlight'),true);quiet=true;highlightArrival(section);assert.equal(classes.size,0);
+ highlightArrival(section);assert.equal(animations.length,1);assert.equal(animations[0].options.duration,650);
+ highlightArrival(section);assert.equal(animations[0].cancelled,true);assert.equal(animations.length,2);
+ quiet=true;highlightArrival(section);assert.equal(animations[1].cancelled,true);assert.equal(animations.length,2);
 });

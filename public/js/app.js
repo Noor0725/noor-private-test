@@ -1,3 +1,4 @@
+import {revealDialog,cancelDialogMotion} from './interaction-motion.js';
 import {mountDetailInspector} from './detail-inspector.js';
 import {quickActionsMarkup,mountQuickActions} from './quick-actions.js';
 import {presentationReady} from './boot.js';
@@ -54,7 +55,7 @@ function go(path,params={}){const next=url(path,params);if(location.hash===next)
 function toast(msg){clearTimeout(state.toastTimer);$('#toast').textContent=msg;$('#toast').hidden=false;state.toastTimer=setTimeout(()=>$('#toast').hidden=true,4500);}
 function show(title,body,opener=document.activeElement){
  state.opener=opener;state.openerSelector=opener?.id?'#'+CSS.escape(opener.id):opener?.dataset.action?`[data-action="${CSS.escape(opener.dataset.action)}"]`:null;
- if(drafts.size&&state.scope!=='personal')drafts.clear();$('#detail-title').textContent=title;$('#detail-content').innerHTML=body;const form=dialog.querySelector('form');if(form){const saved=drafts.read(form.id,form.dataset);if(saved){for(const [name,value] of Object.entries(saved)){const input=form.elements.namedItem(name);if(input&&input.type!=='file')input.value=value;}const note=document.createElement('p');note.className='notice';note.textContent='已恢复当前页面会话的文字草稿；文件请重新选择。';form.prepend(note);}const note=document.createElement('p');note.className='subtle';note.textContent='失败后保留输入；关闭可在本页重新打开恢复草稿。刷新或关闭网页前请保存。';form.append(note);}dialog.showModal();dialog.querySelector('.close-button').focus();
+ if(drafts.size&&state.scope!=='personal')drafts.clear();$('#detail-title').textContent=title;$('#detail-content').innerHTML=body;const form=dialog.querySelector('form');if(form){const saved=drafts.read(form.id,form.dataset);if(saved){for(const [name,value] of Object.entries(saved)){const input=form.elements.namedItem(name);if(input&&input.type!=='file')input.value=value;}const note=document.createElement('p');note.className='notice';note.textContent='已恢复当前页面会话的文字草稿；文件请重新选择。';form.prepend(note);}const note=document.createElement('p');note.className='subtle';note.textContent='失败后保留输入；关闭可在本页重新打开恢复草稿。刷新或关闭网页前请保存。';form.append(note);}dialog.showModal();revealDialog(dialog);dialog.querySelector('.close-button').focus();
 }
 const ownerActions=new Set(['new-project','edit-project','new-task','edit-task','task-state','new-artifact','submit-version','new-source','file-source','source-version','link-material','handoff','new-version','import-backup','download-before-restore','apply-restore','reclaim-uploads','agent-report','agent-link','agent-register','agent-update','agent-retry','agent-attach','agent-deliver','agent-upload']);
 function publicOwnerAction(b){return state.scope==='personal'&&state.publicReadOnly&&(ownerActions.has(b.dataset.action)||Boolean(b.dataset.decision)||b.dataset.mode==='CREATE');}
@@ -67,7 +68,7 @@ function close(){if(cloudUploading||cloudSaving){toast('请先取消上传或等
 dialog.addEventListener('cancel',event=>{if(cloudUploading||cloudSaving){event.preventDefault();toast('请先取消上传或等待校验完成');}});
 function restoreFocus(){const target=state.opener?.isConnected?state.opener:state.openerSelector?$(state.openerSelector):$('#page-title');target?.focus({preventScroll:true});}
 // close event fires after synchronous render, so resolve the original trigger again.
- dialog.addEventListener('close',()=>{pendingRestore=null;restoreFocus();});
+ dialog.addEventListener('close',()=>{cancelDialogMotion(dialog);pendingRestore=null;restoreFocus();});
  dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)close();}});
 mountDetailInspector({dialog,render:({path,q})=>renderPage(state.data,path,q,state.mode),show,close});
 function mutate(){throw new WorkflowError('展示版仅供浏览，项目、审批和资料上传尚未接通。');}

@@ -69,12 +69,12 @@
 :root[data-display-mode=dynamic][data-reduced-motion=true] .workflow-motion-shell,:root[data-display-mode=dynamic][data-reduced-motion=true] .workflow-scene-content{transform:none!important;scale:1!important;transition:none!important}
 
 /* Opening: one real video decoder; transient side strips use its real poster. */
-:root[data-display-mode=dynamic] .stream-layout-overview .narrative-backtype{left:-12%;top:26%;width:124%;opacity:calc(.22 + var(--opening-progress)*.7);transform:none;color:#302c27;text-align:left;line-height:.9}
-:root[data-display-mode=dynamic] .stream-layout-overview .narrative-backtype span,:root[data-display-mode=dynamic] .stream-layout-overview .narrative-backtype strong{font-family:var(--displayLatin)!important;font-size:clamp(110px,19vw,360px);font-weight:400;line-height:.92;letter-spacing:-.045em;white-space:nowrap;-webkit-text-stroke:1px #34302b;color:rgb(52 48 43 / var(--opening-fill,0));will-change:transform}
-:root[data-display-mode=dynamic] .stream-layout-overview .opening-type-control{transform:translateX(var(--opening-control-x,-15%))}
-:root[data-display-mode=dynamic] .stream-layout-overview .opening-type-archive{transform:translateX(var(--opening-archive-x,15%));margin-top:12vh}
+:root[data-display-mode=dynamic] .stream-layout-overview .narrative-backtype{left:-12%;top:18%;width:124%;opacity:var(--opening-type-opacity,.22);transform:none;color:#302c27;text-align:left;line-height:.9}
+:root[data-display-mode=dynamic] .stream-layout-overview .narrative-backtype span,:root[data-display-mode=dynamic] .stream-layout-overview .narrative-backtype strong{font-family:var(--displayLatin)!important;font-size:clamp(110px,min(19vw,25vh),360px);font-weight:400;line-height:.92;letter-spacing:-.045em;white-space:nowrap;-webkit-text-stroke:1px #34302b;color:rgb(52 48 43 / var(--opening-fill,0));will-change:transform}
+:root[data-display-mode=dynamic] .stream-layout-overview .opening-type-control{transform:translate3d(var(--opening-control-x,-15%),0,0)}
+:root[data-display-mode=dynamic] .stream-layout-overview .opening-type-archive{transform:translate3d(var(--opening-archive-x,15%),0,0);margin-top:5vh}
 :root[data-display-mode=dynamic] .opening-terrain{position:absolute;inset:-10%;width:120%;height:120%;z-index:-1;color:#706650;opacity:.14;pointer-events:none;transform:rotate(var(--opening-terrain-rotate,-12deg)) scale(var(--opening-terrain-scale,1))}
-:root[data-display-mode=dynamic] .opening-film-plane{position:relative;transform:perspective(1000px) scale(var(--opening-scale)) rotate(var(--opening-rotate,0deg)) rotateX(var(--opening-tilt,0deg));transform-origin:center;will-change:transform}
+:root[data-display-mode=dynamic] .opening-film-plane{position:relative;transform:translate3d(0,0,0) perspective(1000px) scale(var(--opening-scale)) rotate(var(--opening-rotate,0deg)) rotateX(var(--opening-tilt,0deg));transform-origin:center;will-change:transform}
 :root[data-display-mode=dynamic] .stream-layout-overview .narrative-hero-film .chapter-video-stage{transform:none!important;overflow:hidden}
 :root[data-display-mode=dynamic] .stream-layout-overview .narrative-hero-film video{transform:scale(var(--opening-inner-zoom,1))!important;object-position:center;transform-origin:center}
 :root[data-display-mode=dynamic] .opening-slices,:root[data-display-mode=dynamic] .opening-edge-pixels,:root[data-display-mode=dynamic] .opening-crosshairs{position:absolute;inset:0;pointer-events:none}
@@ -89,7 +89,7 @@
 :root[data-display-mode=dynamic] .opening-crosshairs i:nth-child(2){right:0}
 :root[data-display-mode=dynamic] .opening-crosshairs i:nth-child(3){bottom:0}
 :root[data-display-mode=dynamic] .opening-crosshairs i:nth-child(4){right:0;bottom:0}
-:root[data-display-mode=dynamic] .opening-gesture{position:absolute;pointer-events:none;width:64vw;height:36vw;left:29%;top:39%;z-index:1;overflow:visible;color:#b77b3f;opacity:calc(.8 * var(--opening-progress))}
+:root[data-display-mode=dynamic] .opening-gesture{position:absolute;pointer-events:none;width:64%;height:auto;aspect-ratio:1000/420;right:2%;bottom:2%;left:auto;top:auto;z-index:1;overflow:hidden;color:#b77b3f;opacity:var(--opening-gesture-opacity,0);transform:translate3d(0,0,0)}
 :root[data-display-mode=dynamic] .opening-gesture path{stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:var(--opening-draw,1)}
 :root[data-display-mode=dynamic] .opening-scroll-readout{position:absolute;left:28px;right:28px;top:85px;display:flex;justify-content:space-between;pointer-events:none;font:10px/1.5 var(--displayLatin);letter-spacing:.07em;color:#50493c;opacity:var(--opening-progress)}
 @media(min-width:1000px) and (min-height:700px) and (pointer:fine){

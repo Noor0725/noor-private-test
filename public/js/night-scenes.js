@@ -1,3 +1,4 @@
+import {createScrollGeometry} from './scroll-geometry.js';
 import {chapterVideoMarkup} from './chapter-video.js';
 import {createMotionStyleBatch} from './motion-style-batch.js';
 
@@ -42,8 +43,9 @@ export function mountNightScenes(root,clock){
  const scenes=[...root.querySelectorAll('[data-night-scene]')];
  const agents=[...root.querySelectorAll('.night-agent-entry')],lines=[...root.querySelectorAll('.night-step,.night-event-timeline')];
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');let frame=0;const makeBatch=createMotionStyleBatch();
- const update=()=>{frame=0;const h=innerHeight||800,batch=makeBatch();const quiet=reduce.matches||document.documentElement.dataset.reducedMotion==='true';
-  for(const scene of scenes){const r=scene.getBoundingClientRect();if(r.bottom<0||r.top>h)continue;
+ const geometry=createScrollGeometry([...scenes,...agents,...lines],{request:()=>schedule()});
+ const update=()=>{frame=0;if(document.documentElement.dataset.inspectorOpen==='true')return;const scrollY=window.scrollY;geometry.measure(scrollY);const h=innerHeight||800,batch=makeBatch();const quiet=reduce.matches||document.documentElement.dataset.reducedMotion==='true';
+  for(const scene of scenes){const r=geometry.rect(scene,scrollY);if(r.bottom<0||r.top>h)continue;
    const p=quiet?1:Math.max(0,Math.min(1,(h*.35-r.top)/Math.max(h*.25,r.height-h*.7)));
    const settled=scene.matches(':focus-within')||scene.dataset.held==='true';
    const reveal=quiet?1:Math.max(0,Math.min(1,(h*.92-r.top)/(h*.46)));
@@ -51,8 +53,8 @@ export function mountNightScenes(root,clock){
    batch.set(scene,'--scene-progress',p.toFixed(4));
    if(!settled){batch.set(scene,'--scene-scale',quiet?'1':(1.07-.07*p).toFixed(4));batch.set(scene,'--scene-aperture',quiet?'0%':`${(1-p)*12}%`);batch.set(scene,'--scene-pan',quiet?'0px':`${(1-p)*58}px`);}
   }
-  agents.forEach((card,i)=>{if(card.matches(':hover,:focus-within')||card.dataset.motionHeld==='true')return;const r=card.getBoundingClientRect(),p=Math.max(0,Math.min(1,(h-r.top)/(h+r.height)));batch.set(card,'--agent-image-drift',`${quiet?0:(p-.5)*(i===1?-42:54)}px`);});
-  lines.forEach(line=>{const r=line.getBoundingClientRect(),p=quiet?1:Math.max(0,Math.min(1,(h*.8-r.top)/Math.max(1,r.height)));batch.set(line,'--path-reveal',p.toFixed(4));});
+  agents.forEach((card,i)=>{if(card.matches(':hover,:focus-within')||card.dataset.motionHeld==='true')return;const r=geometry.rect(card,scrollY),p=Math.max(0,Math.min(1,(h-r.top)/(h+r.height)));batch.set(card,'--agent-image-drift',`${quiet?0:(p-.5)*(i===1?-42:54)}px`);});
+  lines.forEach(line=>{const r=geometry.rect(line,scrollY),p=quiet?1:Math.max(0,Math.min(1,(h*.8-r.top)/Math.max(1,r.height)));batch.set(line,'--path-reveal',p.toFixed(4));});
   batch.flush();
  };
  const schedule=()=>{if(clock){clock.request();return;}if(!frame)frame=requestAnimationFrame(update);};
@@ -63,7 +65,7 @@ export function mountNightScenes(root,clock){
  const disclosureClick=e=>{const d=e.target.closest(disclosureSelector);if(d&&e.target.closest('a,button'))closeDisclosure(d,true);};
  const disclosureOutside=e=>{for(const d of root.querySelectorAll(disclosureSelector))if(d.open&&!d.contains(e.target))closeDisclosure(d);};
  root.addEventListener('keydown',disclosureKey);root.addEventListener('click',disclosureClick);document.addEventListener('pointerdown',disclosureOutside);
- const preferences=new MutationObserver(schedule);preferences.observe(document.documentElement,{attributes:true,attributeFilter:['data-reduced-motion']});
+ const preferences=new MutationObserver(()=>{geometry.invalidate();schedule();});preferences.observe(document.documentElement,{attributes:true,attributeFilter:['data-reduced-motion','data-inspector-open']});
  const unsubscribe=clock?.subscribe(update);if(!clock)addEventListener('scroll',schedule,{passive:true});addEventListener('resize',schedule,{passive:true});reduce.addEventListener('change',schedule);root.addEventListener('pointerdown',hold,true);update();
- return()=>{unsubscribe?.();cancelAnimationFrame(frame);removeEventListener('scroll',schedule);removeEventListener('resize',schedule);reduce.removeEventListener('change',schedule);root.removeEventListener('pointerdown',hold,true);preferences.disconnect();root.removeEventListener('keydown',disclosureKey);root.removeEventListener('click',disclosureClick);document.removeEventListener('pointerdown',disclosureOutside);};
+ return()=>{unsubscribe?.();cancelAnimationFrame(frame);removeEventListener('scroll',schedule);removeEventListener('resize',schedule);reduce.removeEventListener('change',schedule);root.removeEventListener('pointerdown',hold,true);preferences.disconnect();geometry.dispose();root.removeEventListener('keydown',disclosureKey);root.removeEventListener('click',disclosureClick);document.removeEventListener('pointerdown',disclosureOutside);};
 }

@@ -1,5 +1,6 @@
 import {gsap} from './vendor/gsap-3.12.5/index.js';
 import {ScrollTrigger} from './vendor/gsap-3.12.5/ScrollTrigger.js';
+import {animateProjectOculus} from './project-oculus.js';
 import {mountWorkflowGallery} from './workflow-gallery-motion.js';
 import {chapterVideoMarkup,CHAPTER_VIDEOS} from './chapter-video.js';
 if(typeof window!=='undefined')gsap.registerPlugin(ScrollTrigger);
@@ -24,9 +25,9 @@ export function demoHeading(id,index){
  const c=copy[id];if(!c)return '';
  if(id==='workflows')return workflowGalleryMarkup();
  const media=id==='agents'?'<img src="/assets/motion/agents-source-original-still-20261029.png" width="3456" height="1948" alt="" loading="lazy" decoding="async">':chapterVideoMarkup(id);
- const ring=id==='projects'?`<svg class="project-orbit" viewBox="0 0 100 100" aria-hidden="true"><defs><path id="project-orbit-path" d="M50,2 a48,48 0 1,1 -.01,0"/></defs><text><textPath href="#project-orbit-path" textLength="296" lengthAdjust="spacing">NOOR / PROJECTS FOR A BIGGER TOMORROW / STORIES IN PROGRESS / </textPath></text></svg>`:'';
- const background=`<div class="demo-media" data-stream-scene="${id}" style="--demo-media-ratio:${id==='agents'?'3456 / 1948':`1280 / ${CHAPTER_VIDEOS[id].height}`}"><div class="demo-parallax-media">${media}</div>${ring}</div>`;
- return `<header class="demo-heading" data-demo-heading="${id}">${background}<div class="demo-shade" aria-hidden="true"></div>${id==='projects'?'<div class="demo-project-brand" aria-hidden="true"><span>NOOR</span><span>PROJECTS<br>FOR A<br>BIGGER TOMORROW</span></div>':''}<div class="demo-title"><p class="demo-eyebrow">${String(index+1).padStart(2,'0')} / 09 — ${c[2]}</p><p class="demo-english" aria-hidden="true">${c[0].map(line=>`<span>${line}</span>`).join('')}</p><h2 id="stream-title-${id}" tabindex="-1">${c[1]}</h2><p class="demo-description">${c[3]}</p>${id==='projects'?'<div class="project-contour-meta"><span data-project-count>PROJECTS / —</span><span data-project-pending>AWAITING REVIEW / —</span><span>STORIES IN PROGRESS</span></div>':''}</div>${id==='settings'?'<div class="demo-setting-note"><p><strong>此刻</strong><span>让工具贴合你的习惯。</span></p><p><strong>下一次</strong><span>保留这份偏好，继续出发。</span></p></div>':''}</header>`;
+
+ const background=`<div class="demo-media" data-stream-scene="${id}" style="--demo-media-ratio:${id==='agents'?'3456 / 1948':`1280 / ${CHAPTER_VIDEOS[id].height}`}"><div class="demo-parallax-media">${media}</div></div>`;
+ return `<header class="demo-heading" data-demo-heading="${id}">${background}<div class="demo-shade" aria-hidden="true"></div><div class="demo-title"><p class="demo-eyebrow">${String(index+1).padStart(2,'0')} / 09${id==='projects'?'':' — '+c[2]}</p><p class="demo-english" aria-hidden="true">${c[0].map(line=>`<span>${line}</span>`).join('')}</p><h2 id="stream-title-${id}" tabindex="-1">${c[1]}</h2><p class="demo-description">${c[3]}</p></div>${id==='settings'?'<div class="demo-setting-note"><p><strong>此刻</strong><span>让工具贴合你的习惯。</span></p><p><strong>下一次</strong><span>保留这份偏好，继续出发。</span></p></div>':''}</header>`;
 }
 // Exact scroll ranges from the supplied demo; no pinning and no video seeking.
 // The existing Lenis clock is driven by this same GSAP ticker, not another engine.
@@ -42,6 +43,7 @@ export function mountDemoMotion(root,clock){
    if(quiet)return;
    for(const section of root.querySelectorAll('.demo-chapter')){
     const title=section.querySelector('.demo-title'),media=section.querySelector('.demo-parallax-media');
+    if(section.matches('.stream-layout-projects')){animateProjectOculus(section,{gsap,coarse:coarse.matches});continue;}
     if(media)gsap.fromTo(media,{yPercent:-3,scale:1.08},{yPercent:3,scale:1,ease:'none',scrollTrigger:{trigger:section,start:'top bottom',end:'bottom top',scrub:true}});
     if(title&&!section.matches('.stream-layout-workflows'))gsap.fromTo(title,{y:50,opacity:.25},{y:-25,opacity:1,ease:'none',scrollTrigger:{trigger:section,start:'top 85%',end:'center center',scrub:true}});
    }
