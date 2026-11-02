@@ -1,0 +1,6 @@
+// A review is bound to output version AND the selected template/source-version context.
+export const hasInputBinding=d=>!d.isDemo&&d.workspace?.schema===2;
+export function inputSignature(d,pid){const p=d.projects.find(p=>p.id===pid),fallback=({'精品课':'lesson',PPT:'presentation','论文':'document','文案':'document'})[p?.category]||'personal';return JSON.stringify({template:d.workspace.plans.find(p=>p.projectId===pid)?.templateId||fallback,inputs:d.workspace.references.filter(r=>r.projectId===pid).map(r=>({...r,currentSourceVersion:d.workspace.materials.find(m=>m.id===r.materialId)?.currentVersionId})).sort((a,b)=>a.materialId.localeCompare(b.materialId))});}
+export const outdatedInputs=(d,pid)=>hasInputBinding(d)&&d.workspace.references.some(r=>r.projectId===pid&&r.versionId!==d.workspace.materials.find(m=>m.id===r.materialId)?.currentVersionId);
+export const reviewContextCurrent=(d,a)=>!hasInputBinding(d)||a.inputSignature===inputSignature(d,a.projectId);
+export function invalidateInputReviews(d,pids){if(!hasInputBinding(d))return;for(const a of d.approvals)if(pids.includes(a.projectId)&&a.status==='pending'&&!reviewContextCurrent(d,a)){a.status='superseded';a.supersededReason='输入版本或流程模板已变化，请重新送审';}}

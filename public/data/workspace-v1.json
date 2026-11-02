@@ -1,0 +1,100 @@
+{
+  "schema": 1,
+  "materials": [
+    {
+      "id": "course-input",
+      "name": "课程需求单_输入示例.md",
+      "type": "text",
+      "source": "内置无敏感示例 · 需求记录",
+      "currentVersionId": "course-input-v2",
+      "versions": [
+        {
+          "id": "course-input-v1",
+          "label": "v1.0",
+          "summary": "初步范围示例",
+          "content": "# 课程需求单 · v1.0\n\n来源：本工程内置示例，非真实客户需求。\n\n目标：说明核心概念，准备一个课堂案例。\n待确认：练习形式与验收范围。"
+        },
+        {
+          "id": "course-input-v2",
+          "label": "v1.1",
+          "summary": "补充练习与人工验收范围",
+          "content": "# 课程需求单 · v1.1\n\n来源：本工程内置示例，非真实客户需求。\n\n一、需求范围\n解释核心概念，组织案例讲解与独立练习。\n\n二、输入材料\n需求记录、结构草案、素材使用说明。\n\n三、人工验收\n内容审核：确认教学目标与材料范围。\n初稿验收：检查结构完整性和实际呈现。\n\n资料库保存输入依据；制作结果进入项目产物。"
+        }
+      ]
+    },
+    {
+      "id": "shared-guide",
+      "name": "示例素材使用说明.md",
+      "type": "text",
+      "source": "内置无敏感示例 · 跨项目通用",
+      "currentVersionId": "shared-guide-v1",
+      "versions": [
+        {
+          "id": "shared-guide-v1",
+          "label": "v1.0",
+          "summary": "共用输入资料示例",
+          "content": "# 示例素材使用说明\n\n这是一份可跨项目引用的输入材料。\n\n引用绑定来源版本，不会生成第二份文件。一个项目更新引用，不改变其他项目的版本选择。\n\n所有项目、角色和文件仅用于本地演示。不得把示例当成真实执行或发布授权。"
+        }
+      ]
+    },
+    {
+      "id": "format-input",
+      "name": "文档格式与参考文献字段要求_用于检查较长中文名称的输入材料示例.md",
+      "type": "text",
+      "source": "内置无敏感示例 · 格式要求",
+      "currentVersionId": "format-input-v1",
+      "versions": [
+        {
+          "id": "format-input-v1",
+          "label": "v1.0",
+          "summary": "格式整理输入要求",
+          "content": "# 格式整理要求\n\n1. 保持正文原意。\n2. 核对标题层级。\n3. 统一参考文献字段和引用格式。\n4. 缺失信息需要明确标注。\n\n只演示格式整理与文献管理，不提供论文代写。"
+        }
+      ]
+    },
+    {
+      "id": "structure-input",
+      "name": "页面结构输入示意.svg",
+      "type": "image",
+      "source": "本工程绘制 · 无敏感结构示意",
+      "currentVersionId": "structure-input-v1",
+      "versions": [
+        {
+          "id": "structure-input-v1",
+          "label": "v1.0",
+          "summary": "白底结构示意；与界面主题无关",
+          "url": "./assets/samples/library-structure-v1.svg"
+        }
+      ]
+    }
+  ],
+  "references": [
+    {
+      "projectId": "ppt",
+      "materialId": "course-input",
+      "versionId": "course-input-v1"
+    },
+    {
+      "projectId": "ppt",
+      "materialId": "shared-guide",
+      "versionId": "shared-guide-v1"
+    },
+    {
+      "projectId": "noor",
+      "materialId": "shared-guide",
+      "versionId": "shared-guide-v1"
+    },
+    {
+      "projectId": "noor",
+      "materialId": "structure-input",
+      "versionId": "structure-input-v1"
+    },
+    {
+      "projectId": "paper",
+      "materialId": "format-input",
+      "versionId": "format-input-v1"
+    }
+  ],
+  "plans": [],
+  "handoffs": []
+}

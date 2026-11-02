@@ -1,0 +1,34 @@
+/* The original opening motion remains intact. Extra overview reading is opt-in. */
+:root[data-display-mode=dynamic] .stream-layout-overview > .stream-chapter-body {
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+}
+:root[data-display-mode=dynamic] .night-overview-disclosure {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+:root[data-display-mode=dynamic] .night-overview-disclosure > summary {
+  position: absolute;
+  z-index: 5;
+  inset-inline-end: var(--gutter);
+  top: -56px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  list-style: none;
+  color: var(--text);
+  background: transparent;
+  cursor: pointer;
+}
+:root[data-display-mode=dynamic] .night-overview-disclosure > summary::-webkit-details-marker { display: none; }
+:root[data-display-mode=dynamic] .night-overview-disclosure > summary svg { width: 22px; height: 22px; }
+:root[data-display-mode=dynamic] .night-overview-disclosure > summary:hover { color: var(--accent); }
+:root[data-display-mode=dynamic] .night-overview-disclosure > summary:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+:root[data-display-mode=dynamic] .night-overview-disclosure:not([open]) > .night-overview-content { display: none; }
+:root[data-display-mode=dynamic] .night-overview-disclosure[open] .night-overview-plus { display: none; }
+:root[data-display-mode=dynamic] .stream-layout-overview > .stream-chapter-end { display: none; }

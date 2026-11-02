@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1792905709517,
+      "tag": "0000_pretty_punisher",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1792911929958,
+      "tag": "0001_purple_magdalene",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1792928717028,
+      "tag": "0002_status_tables",
+      "breakpoints": true
+    }
+  ]
+}

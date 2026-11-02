@@ -1,0 +1,122 @@
+[
+  {
+    "id": "rose",
+    "name": "玫红落日",
+    "port": 4181,
+    "order": 1,
+    "reference": "assets/styles/rose.png",
+    "sha256": "92eb5d93e33c13d1193db48014462893b39a3b1d5d3be571e6138ce387ffb8f4",
+    "hero": [
+      710,
+      0,
+      1090,
+      218
+    ],
+    "portrait": [
+      0,
+      0,
+      208,
+      248
+    ]
+  },
+  {
+    "id": "next-era",
+    "name": "下个时代",
+    "port": 4182,
+    "order": 2,
+    "reference": "assets/styles/next-era.png",
+    "sha256": "cb44ea294e68fb46faab8833fc72ee4f7362a1495c8c2a8dc7251d7a32262561",
+    "hero": [
+      1125,
+      0,
+      675,
+      216
+    ],
+    "portrait": [
+      0,
+      0,
+      208,
+      301
+    ]
+  },
+  {
+    "id": "paradise",
+    "name": "云端乐土",
+    "port": 4183,
+    "order": 3,
+    "reference": "assets/styles/paradise.png",
+    "sha256": "8a5f058fe2a08adf51ee2f1e5b70ac2f13f69f334f623dd30fba8b531e7902af",
+    "hero": [
+      720,
+      0,
+      1080,
+      220
+    ],
+    "portrait": [
+      0,
+      0,
+      208,
+      250
+    ]
+  },
+  {
+    "id": "freedom",
+    "name": "橙蓝荒原",
+    "port": 4184,
+    "order": 4,
+    "reference": "assets/styles/freedom.png",
+    "sha256": "10650fc845b701691cb58846ff240c8fbc56b86f5516a7337d6e151cf6acd8be",
+    "hero": [
+      940,
+      0,
+      830,
+      216
+    ],
+    "portrait": [
+      0,
+      0,
+      208,
+      230
+    ]
+  },
+  {
+    "id": "still-light",
+    "name": "静光",
+    "port": 4185,
+    "order": 5,
+    "reference": "assets/styles/still-light.png",
+    "sha256": "41eea08e24f10bca401cf63d4d28dd8492db6f76277740c011322daad291e975",
+    "hero": [
+      1128,
+      0,
+      672,
+      216
+    ],
+    "portrait": [
+      0,
+      0,
+      208,
+      250
+    ]
+  },
+  {
+    "id": "revelation",
+    "name": "黑白书页",
+    "port": 4186,
+    "order": 6,
+    "reference": "assets/styles/revelation.png",
+    "sha256": "7af7553687783cc31bb73cd7ce9f9328ae649c33609b6d85ce7b9d50ac2079a4",
+    "hero": [
+      1300,
+      0,
+      500,
+      216
+    ],
+    "portrait": [
+      0,
+      0,
+      208,
+      291
+    ]
+  }
+]

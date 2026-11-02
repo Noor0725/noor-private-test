@@ -1,0 +1,29 @@
+/* Progress-driven decoration; no transform is applied to a working control. */
+:root[data-display-mode=dynamic] .night-scene-english>span,
+:root[data-display-mode=dynamic] .night-agent-english>span{
+ --reveal:var(--title-reveal,1);clip-path:inset(0 0 calc((1 - var(--reveal))*100%) 0);
+ transform:translateY(calc((1 - var(--reveal))*32px));
+}
+:root[data-display-mode=dynamic] .night-scene-english>span:nth-child(2),
+:root[data-display-mode=dynamic] .night-agent-english>span:nth-child(2){--reveal:var(--title-lag,1)}
+:root[data-display-mode=dynamic] .night-scene-description{opacity:calc(.55 + var(--title-lag,1)*.45)}
+:root[data-display-mode=dynamic] .night-agent-image{overflow:hidden}
+:root[data-display-mode=dynamic] .night-agent-image>img{transform:translateY(var(--agent-image-drift,0px)) scale(1.08);transform-origin:center;will-change:transform}
+:root[data-display-mode=dynamic] .night-step:not(:last-child)::after{transform:scaleX(var(--path-reveal,1));transform-origin:left}
+:root[data-display-mode=dynamic] .night-event-timeline{position:relative}
+:root[data-display-mode=dynamic] .night-event-timeline::before{content:'';position:absolute;left:-1px;top:0;width:1px;height:100%;background:var(--accent);transform:scaleY(var(--path-reveal,1));transform-origin:top;pointer-events:none}
+:root[data-display-mode=dynamic][data-scroll-locked=true]{overflow:hidden;scrollbar-gutter:stable}
+:root[data-display-mode=dynamic] .stream-menu-scroll,
+:root[data-display-mode=dynamic] dialog{overscroll-behavior:contain}
+@media(pointer:coarse){
+ :root[data-display-mode=dynamic] .night-agent-image>img{transform:none;will-change:auto}
+}
+@media(prefers-reduced-motion:reduce){
+ :root[data-display-mode=dynamic] :is(.night-scene-english,.night-agent-english)>span{transform:none;clip-path:none}
+ :root[data-display-mode=dynamic] .night-agent-image>img{transform:none;will-change:auto}
+ :root[data-display-mode=dynamic] .night-step::after,:root[data-display-mode=dynamic] .night-event-timeline::before{transform:none}
+}
+:root[data-display-mode=dynamic][data-reduced-motion=true] :is(.night-scene-english,.night-agent-english)>span{transform:none;clip-path:none}
+:root[data-display-mode=dynamic][data-reduced-motion=true] .night-agent-image>img{transform:none;will-change:auto}
+:root[data-display-mode=dynamic][data-reduced-motion=true] .night-step::after,
+:root[data-display-mode=dynamic][data-reduced-motion=true] .night-event-timeline::before{transform:none}

@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="black" data-style="black">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="NOOR · 查看项目、资料与附件，记录任务与审批。">
+  <meta name="color-scheme" content="dark">
+  <title>NOOR</title>
+  <!-- THEME_HEAD_BOOTSTRAP -->
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="./assets/CosmicSolace-Regular.otf" as="font" type="font/otf" crossorigin>
+  <link rel="stylesheet" href="./css/themes.css">
+  <link rel="stylesheet" href="./css/layout.css">
+  <link rel="stylesheet" href="./css/pages.css">
+  <meta data-static-css="css/style-variants.css" data-dynamic-css="css/theme-dynamic-shared.css">
+  <meta data-static-css="css/page-themes.css">
+  <link rel="stylesheet" href="./css/workspace-pages.css">
+  <link rel="stylesheet" href="./css/cursor-trial.css">
+  <script type="module" src="./js/boot-legacy.js"></script>
+<script type="module" src="./js/cursor-trial.js"></script>
+<link rel="stylesheet" href="css/agent-status.css">
+<meta data-dynamic-css="css/narrative-layout.css">
+<meta data-dynamic-css="css/reading-water.css">
+<meta data-dynamic-css="css/chapter-atmosphere.css">
+<link rel="stylesheet" href="css/personal-workspace.css">
+<meta data-dynamic-css="css/media-presentation.css">
+<meta data-dynamic-css="css/chapter-navigation.css">
+<meta data-dynamic-css="css/collection-depth.css">
+<link rel="stylesheet" href="css/type-unification.css">
+<link rel="stylesheet" href="css/quick-actions.css">
+<meta data-dynamic-css="css/content-integration.css">
+<meta data-dynamic-css="css/settings-integration.css">
+<meta data-dynamic-css="css/night-scenes.css">
+<meta data-dynamic-css="css/night-business.css">
+<meta data-dynamic-css="css/night-workspace.css">
+<meta data-dynamic-css="css/night-agents.css">
+<meta data-dynamic-css="css/night-overview.css">
+<meta data-dynamic-css="js/vendor/lenis-1.3.27/lenis.css">
+<meta data-dynamic-css="css/dynamic-scroll.css">
+<meta data-dynamic-css="css/demo-story.css">
+<meta data-dynamic-css="css/kinetic-revision.css">
+<link rel="stylesheet" href="css/mobile-responsive.css" media="(max-width:767px)">
+</head>
+<body>
+  <div id="page-backdrop" class="theme-backdrop" aria-hidden="true" hidden></div>
+  <a class="skip-link" href="#/overview">跳到总览内容</a>
+  <aside class="sidebar" aria-label="主导航">
+    <div class="identity">
+      <img class="portrait" data-static-src="./assets/portrait-original.jpeg" alt="NOOR 主理人侧面肖像" width="1365" height="2048">
+      <div class="identity-caption"><div class="latin director">DIRECTOR</div><div class="micro latin">PERSONAL WORKSPACE</div></div>
+    </div>
+    <nav>
+      <button class="nav-item selected" data-nav="overview" aria-current="page"><span class="nav-icon sparkle" aria-hidden="true">✦</span><span>总览</span></button>
+      <div class="nav-label latin">WORKFLOW</div>
+      <button class="nav-item" data-nav="projects"><span class="nav-icon folder" aria-hidden="true"></span><span>项目</span><span class="nav-count" id="project-count">—</span></button>
+      <button class="nav-item" data-nav="approvals"><span class="nav-icon folder" aria-hidden="true"></span><span>待我审批</span><span class="nav-count" id="approval-count">—</span></button>
+      <button class="nav-item" data-nav="artifacts"><span class="nav-icon folder" aria-hidden="true"></span><span>项目产物</span></button>
+      <button class="nav-item" data-nav="workflows"><span class="nav-icon folder" aria-hidden="true"></span><span>工作流</span></button>
+      <button class="nav-item" data-nav="library"><span class="nav-icon folder" aria-hidden="true"></span><span>资料库</span></button>
+      <div class="nav-label system-label latin">SYSTEM</div>
+      <button class="nav-item" data-nav="agents"><span class="nav-icon circle" aria-hidden="true"></span><span>智能体</span></button>
+      <button class="nav-item" data-nav="activity"><span class="nav-icon circle" aria-hidden="true"></span><span>活动记录</span></button>
+    </nav>
+    <div class="sidebar-bottom"><button class="settings-link" data-action="settings">设置</button><span class="micro latin">NOOR / 09 PAGES</span><span id="page-theme-label" class="page-theme-label">黑色</span></div>
+  </aside>
+
+  <main id="workspace" tabindex="-1">
+    <header class="hero">
+      <div class="sea-frame" aria-hidden="true"><svg class="sea-image" viewBox="0 155 1914 469" preserveAspectRatio="xMidYMin slice" focusable="false"><image data-static-href="./assets/red-sea-source.png" width="1914" height="624" /></svg></div>
+      <div class="brand"><h1 class="wordmark" aria-label="NOOR"><span aria-hidden="true">NO<span class="overlap-letter">O</span>R</span></h1><p class="brand-subtitle latin">CONTROL CENTER</p></div>
+      <nav class="modes" aria-label="工作模式"><button class="active latin" data-mode="CONTROL">CONTROL</button><button class="latin" data-mode="CREATE">CREATE</button><button class="latin" data-mode="REVIEW">REVIEW</button></nav>
+    </header>
+
+    <section id="workspace-scope-bar" class="workspace-scope-bar" aria-label="常用操作"></section>
+    <section class="stats" aria-label="状态概览">
+      <button class="stat" data-stat="running"><span class="stat-copy"><span class="stat-name">执行中</span><span class="micro latin">RUNNING</span></span><span class="stat-value" id="stat-running">—</span></button>
+      <button class="stat" data-stat="approvals"><span class="stat-copy"><span class="stat-name">待我审批</span><span class="micro latin">AWAITING REVIEW</span></span><span class="stat-value" id="stat-approvals">—</span></button>
+      <button class="stat" data-stat="blocked"><span class="stat-copy"><span class="stat-name">受阻项目</span><span class="micro latin">BLOCKED</span></span><span class="stat-value gold" id="stat-blocked">—</span></button>
+      <button class="stat" data-stat="artifacts"><span class="stat-copy"><span class="stat-name">项目产物</span><span class="micro latin">ARTIFACTS</span></span><span class="stat-value" id="stat-artifacts">—</span></button>
+    </section>
+
+    <div id="data-status" class="data-status" role="status" aria-live="polite" hidden></div>
+    <div class="workspace-grid">
+      <div class="left-column">
+        <section class="panel projects-panel" id="projects" aria-labelledby="projects-title">
+          <div class="panel-header"><div><h2 id="projects-title">当前项目与下一步</h2><p class="micro latin">PROJECTS / NEXT ACTION</p></div><button class="text-link" data-action="all-projects">全部项目 ›</button></div>
+          <div class="table-wrap"><table><thead><tr><th scope="col">项目</th><th scope="col">状态</th><th scope="col">下一步</th><th scope="col">截止</th><th scope="col">操作</th></tr></thead><tbody id="project-rows"></tbody></table></div>
+        </section>
+        <section class="panel agents-panel" id="agents" aria-labelledby="agents-title">
+          <div class="panel-header"><div><h2 id="agents-title">智能体状态</h2><p class="micro latin">AGENTS / STATUS</p></div><button class="text-link" data-action="agent-info">查看详情 ›</button></div>
+          <div class="agent-grid" id="agent-list"></div>
+        </section>
+        <section class="panel activity-panel" id="activity" aria-labelledby="activity-title">
+          <div class="panel-header"><div><h2 id="activity-title">最近活动</h2><p class="micro latin">ACTIVITY / TIMELINE</p></div><button class="text-link" data-action="activity-info">完整事件流 ›</button></div>
+          <ol class="timeline" id="activity-list"></ol>
+        </section>
+      </div>
+      <div class="right-column">
+        <section class="panel approvals-panel" id="approvals" aria-labelledby="approvals-title">
+          <div class="panel-header"><div><h2 id="approvals-title">待我审批 · <span id="approval-heading-count">—</span></h2><p class="micro latin">APPROVALS / DECISIONS</p></div><button class="text-link" data-action="approval-info">全部 ›</button></div>
+          <div class="approval-list" id="approval-list"></div>
+          <p class="approval-note">仅模拟当前版本确认，不包含发布或对外交付。</p>
+        </section>
+        <section class="panel artifacts-panel" id="artifacts" aria-labelledby="artifacts-title">
+          <div class="panel-header"><div><h2 id="artifacts-title">项目产物 · <span id="artifact-heading-count">—</span></h2><p class="micro latin">ARTIFACTS / RECENT FILES</p></div><button class="text-link" data-action="artifact-info">全部 ›</button></div>
+          <ul class="artifact-list" id="artifact-list"></ul>
+        </section>
+      </div>
+    </div>
+    <div id="route-view" hidden></div>
+    <footer><span class="micro latin">NOOR / PERSONAL AGENT OPERATIONS</span><span>所有状态、文件与审批均为演示 · <button data-action="reset">重置演示</button></span></footer>
+  </main>
+
+  <dialog id="detail-dialog" aria-labelledby="detail-title">
+    <div class="dialog-top"><span class="dialog-eyebrow">NOOR / 本地演示</span><button class="close-button" data-action="close-dialog" aria-label="关闭详情">×</button></div>
+    <h2 id="detail-title"></h2>
+    <div id="detail-content"></div>
+    <div class="dialog-actions"><button class="outline-button" data-action="close-dialog">关闭详情</button></div>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <noscript><div class="noscript">此本地交互原型需要启用 JavaScript。当前未连接任何真实服务。</div></noscript>
+<template id="shell-black"><div class="identity">
+      <img class="portrait" src="./assets/portrait-original.jpeg" alt="NOOR 主理人侧面肖像" width="1365" height="2048">
+      <div class="identity-caption"><div class="latin director">DIRECTOR</div><div class="micro latin">PERSONAL WORKSPACE</div></div>
+    </div><header class="hero">
+      <div class="sea-frame" aria-hidden="true"><svg class="sea-image" viewBox="0 155 1914 469" preserveAspectRatio="xMidYMin slice" focusable="false"><image href="./assets/red-sea-source.png" width="1914" height="624" /></svg></div>
+      <div class="brand"><h1 class="wordmark" aria-label="NOOR"><span aria-hidden="true">NO<span class="overlap-letter">O</span>R</span></h1><p class="brand-subtitle latin">CONTROL CENTER</p></div>
+      <nav class="modes" aria-label="工作模式"><button class="active latin" data-mode="CONTROL">CONTROL</button><button class="latin" data-mode="CREATE">CREATE</button><button class="latin" data-mode="REVIEW">REVIEW</button></nav>
+    </header><div class="theme-backdrop"></div></template>
+<template id="shell-rose"><div class="identity">
+      <svg width="208" height="291" class="theme-portrait" viewBox="0 0 208 248" preserveAspectRatio="xMidYMid slice" role="img" aria-label="玫红落日参考图原画面裁切"><image href="./assets/styles/rose.png" width="1800" height="1180" /></svg>
+      <div class="identity-caption"><div class="latin director">DIRECTOR</div><div class="micro latin">PERSONAL WORKSPACE</div></div>
+    </div><header class="hero">
+      <div class="theme-art"><svg class="theme-hero" viewBox="710 0 1090 218" preserveAspectRatio="xMaxYMid slice" role="img" aria-label="玫红落日参考图原画面裁切"><image href="./assets/styles/rose.png" width="1800" height="1180" /></svg></div>
+      <div class="brand"><h1 class="wordmark" aria-label="NOOR"><span aria-hidden="true">NO<span class="overlap-letter">O</span>R</span></h1><p class="brand-subtitle latin">CONTROL CENTER</p></div>
+      <nav class="modes" aria-label="工作模式"><button class="active latin" data-mode="CONTROL">CONTROL</button><button class="latin" data-mode="CREATE">CREATE</button><button class="latin" data-mode="REVIEW">REVIEW</button></nav>
+      <div class="hero-caption"><strong>玫红落日</strong><small></small></div><div class="chapter"><small>CHAPTER 01</small><strong>总览</strong></div>
+    </header><div class="theme-backdrop" aria-hidden="true"><svg class="theme-background" viewBox="710 0 1090 218" preserveAspectRatio="xMidYMid slice" role="img" aria-label="玫红落日参考图原画面裁切"><image href="./assets/styles/rose.png" width="1800" height="1180" /></svg></div></template>
+<template id="shell-next-era"><div class="identity">
+      <svg width="208" height="291" class="theme-portrait" viewBox="0 0 208 301" preserveAspectRatio="xMidYMid slice" role="img" aria-label="下个时代参考图原画面裁切"><image href="./assets/styles/next-era.png" width="1800" height="1180" /></svg>
+      <div class="identity-caption"><div class="latin director">DIRECTOR</div><div class="micro latin">PERSONAL WORKSPACE</div></div>
+    </div><header class="hero">
+      <div class="theme-art"><svg class="theme-hero" viewBox="1125 0 675 216" preserveAspectRatio="xMidYMid slice" role="img" aria-label="下个时代参考图原画面裁切"><image href="./assets/styles/next-era.png" width="1800" height="1180" /></svg></div>
+      <div class="brand"><h1 class="wordmark" aria-label="NOOR"><span aria-hidden="true">NO<span class="overlap-letter">O</span>R</span></h1><p class="brand-subtitle latin">CONTROL CENTER</p></div>
+      <nav class="modes" aria-label="工作模式"><button class="active latin" data-mode="CONTROL">CONTROL</button><button class="latin" data-mode="CREATE">CREATE</button><button class="latin" data-mode="REVIEW">REVIEW</button></nav>
+      <div class="hero-caption"><strong>下个时代</strong><small>我们下个时代见</small></div><div class="chapter"><small>CHAPTER 01</small><strong>总览</strong></div>
+    </header><div class="theme-backdrop"><img class="original-background" src="./assets/styles/next-era-background.png" alt="" decoding="async"></div></template>
+<template id="shell-paradise"><div class="identity">
+      <svg width="208" height="291" class="theme-portrait" viewBox="0 0 208 250" preserveAspectRatio="xMidYMid slice" role="img" aria-label="云端乐土参考图原画面裁切"><image href="./assets/styles/paradise.png" width="1800" height="1180" /></svg>
+      <div class="identity-caption"><div class="latin director">DIRECTOR</div><div class="micro latin">PERSONAL WORKSPACE</div></div>
+    </div><header class="hero">
+      <div class="theme-art"><svg class="theme-hero" viewBox="720 0 1080 220" preserveAspectRatio="xMidYMid slice" role="img" aria-label="云端乐土参考图原画面裁切"><image href="./assets/styles/paradise.png" width="1800" height="1180" /></svg></div>
+      <div class="brand"><h1 class="wordmark" aria-label="NOOR"><span aria-hidden="true">NO<span class="overlap-letter">O</span>R</span></h1><p class="brand-subtitle latin">CONTROL CENTER</p></div>
+      <nav class="modes" aria-label="工作模式"><button class="active latin" data-mode="CONTROL">CONTROL</button><button class="latin" data-mode="CREATE">CREATE</button><button class="latin" data-mode="REVIEW">REVIEW</button></nav>
+      <div class="hero-caption"><strong>云端乐土</strong><small></small></div><div class="chapter"><small>CHAPTER 01</small><strong>总览</strong></div>
+    </header><div class="theme-backdrop" aria-hidden="true"><svg class="theme-background" viewBox="720 0 1080 220" preserveAspectRatio="xMidYMid slice" role="img" aria-label="云端乐土参考图原画面裁切"><image href="./assets/styles/paradise.png" width="1800" height="1180" /></svg></div></template>
+<template id="shell-freedom"><div class="identity">
+      <svg width="208" height="291" class="theme-portrait" viewBox="0 0 208 230" preserveAspectRatio="xMidYMid slice" role="img" aria-label="橙蓝荒原参考图原画面裁切"><image href="./assets/styles/freedom.png" width="1800" height="1180" /></svg>
+      <div class="identity-caption"><div class="latin director">DIRECTOR</div><div class="micro latin">PERSONAL WORKSPACE</div></div>
+    </div><header class="hero">
+      <div class="theme-art"><svg class="theme-hero" viewBox="940 0 830 216" preserveAspectRatio="xMidYMid slice" role="img" aria-label="橙蓝荒原参考图原画面裁切"><image href="./assets/styles/freedom.png" width="1800" height="1180" /></svg></div>
+      <div class="brand"><h1 class="wordmark" aria-label="NOOR"><span aria-hidden="true">NO<span class="overlap-letter">O</span>R</span></h1><p class="brand-subtitle latin">CONTROL CENTER</p></div>
+      <nav class="modes" aria-label="工作模式"><button class="active latin" data-mode="CONTROL">CONTROL</button><button class="latin" data-mode="CREATE">CREATE</button><button class="latin" data-mode="REVIEW">REVIEW</button></nav>
+      <div class="hero-caption"><strong>橙蓝荒原</strong><small></small></div><div class="chapter"><small>CHAPTER 01</small><strong>总览</strong></div>
+    </header><div class="theme-backdrop"><img class="original-background" src="./assets/styles/freedom-background.png" alt="" decoding="async"></div></template>
+<template id="shell-still-light"><div class="identity">
+      <svg width="208" height="291" class="theme-portrait" viewBox="0 0 208 250" preserveAspectRatio="xMidYMid slice" role="img" aria-label="静光参考图原画面裁切"><image href="./assets/styles/still-light.png" width="1800" height="1180" /></svg>
+      <div class="identity-caption"><div class="latin director">DIRECTOR</div><div class="micro latin">PERSONAL WORKSPACE</div></div>
+    </div><header class="hero">
+      <div class="theme-art still-light-pair" aria-label="静光巡演影像：完整横图与右侧竖图">
+        <img class="still-light-frame still-light-panorama" src="./assets/styles/still-light-hero-original.jpg" width="2048" height="1151" alt="完整连续的 I AM GLORIA 巡演人物拼贴" decoding="async">
+        <svg class="still-light-frame still-light-frame-right" viewBox="0 400 603 850" preserveAspectRatio="xMidYMin slice" role="img" aria-label="新增巡演人物与舞台，冷灰青色调匹配"><image href="./assets/styles/still-light-right-original.jpeg" width="603" height="1304" /></svg>
+      </div>
+      <div class="brand"><h1 class="wordmark" aria-label="NOOR"><span aria-hidden="true">NO<span class="overlap-letter">O</span>R</span></h1><p class="brand-subtitle latin">CONTROL CENTER</p></div>
+      <nav class="modes" aria-label="工作模式"><button class="active latin" data-mode="CONTROL">CONTROL</button><button class="latin" data-mode="CREATE">CREATE</button><button class="latin" data-mode="REVIEW">REVIEW</button></nav>
+      <div class="hero-caption"><strong>静光</strong><small>巡演视觉 / 留白与光</small></div><div class="chapter"><small>CHAPTER 01</small><strong>总览</strong></div>
+    </header><div class="theme-backdrop" aria-hidden="true"></div></template>
+<template id="shell-revelation"><div class="identity">
+      <svg width="208" height="291" class="theme-portrait" viewBox="0 0 208 291" preserveAspectRatio="xMidYMid slice" role="img" aria-label="黑白书页参考图原画面裁切"><image href="./assets/styles/revelation.png" width="1800" height="1180" /></svg>
+      <div class="identity-caption"><div class="latin director">DIRECTOR</div><div class="micro latin">PERSONAL WORKSPACE</div></div>
+    </div><header class="hero">
+      <div class="theme-art"><svg class="theme-hero" viewBox="1300 0 500 216" preserveAspectRatio="xMidYMid slice" role="img" aria-label="黑白书页参考图原画面裁切"><image href="./assets/styles/revelation.png" width="1800" height="1180" /></svg></div>
+      <div class="brand"><h1 class="wordmark" aria-label="NOOR"><span aria-hidden="true">NO<span class="overlap-letter">O</span>R</span></h1><p class="brand-subtitle latin">CONTROL CENTER</p></div>
+      <nav class="modes" aria-label="工作模式"><button class="active latin" data-mode="CONTROL">CONTROL</button><button class="latin" data-mode="CREATE">CREATE</button><button class="latin" data-mode="REVIEW">REVIEW</button></nav>
+      <div class="hero-caption"><strong>启示路</strong><small>从星尘，回到秩序。</small></div><div class="chapter"><small>CHAPTER 01</small><strong>总览</strong></div>
+    </header><div class="theme-backdrop" aria-hidden="true"><svg class="theme-background" viewBox="1300 0 500 216" preserveAspectRatio="xMidYMid slice" role="img" aria-label="黑白书页参考图原画面裁切"><image href="./assets/styles/revelation.png" width="1800" height="1180" /></svg></div></template>
+<!-- THEME_BODY_BOOTSTRAP -->
+</body>
+</html>

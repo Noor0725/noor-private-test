@@ -1,0 +1,386 @@
+/* Adaptation of the user's nine-chapter demo. Real media and business renderers
+   are retained; this sheet is requested only by the dynamic entry. */
+:root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter {
+ --gutter:clamp(24px,3.25vw,64px);--text:#eae6df;--muted:#bec5c5;--accent:#d6cfac;--line:#ffffff2b;
+ display:flex;flex-direction:column;min-height:100svh;position:relative;isolation:isolate;
+ padding:clamp(80px,5.5vw,112px) var(--gutter) 50px!important;gap:0;overflow:clip;border-top:1px solid #ffffff18;
+ background:var(--night-bg);color:var(--text);
+}
+:root[data-display-mode=dynamic] .demo-chapter>.stream-chapter-body {width:100%;margin:0!important;padding:0!important;position:relative;z-index:2;min-width:0;background:none}
+:root[data-display-mode=dynamic] .demo-chapter>.stream-chapter-body::before {display:none!important}
+:root[data-display-mode=dynamic] .demo-chapter>.stream-chapter-end {margin:32px 0 0!important;padding:14px 0 0;opacity:.45;font-size:11px}
+:root[data-display-mode=dynamic] .demo-heading {position:static;display:flex;align-items:center;min-height:48svh;margin:0 0 64px;flex:1;min-width:0}
+:root[data-display-mode=dynamic] .demo-title {position:relative;z-index:1;max-width:64%;pointer-events:none}
+:root[data-display-mode=dynamic] .demo-eyebrow {font:12px/1.7 var(--numeric);letter-spacing:.16em;color:var(--accent);margin:0 0 20px}
+:root[data-display-mode=dynamic] .demo-english {font:400 clamp(64px,7.1vw,128px)/.88 var(--displayLatin);letter-spacing:-.045em;margin:0 0 24px}
+:root[data-display-mode=dynamic] .demo-english>span{display:block}
+:root[data-display-mode=dynamic] .demo-title h2 {font:400 clamp(24px,2.15vw,36px)/1.35 var(--headingCJK);margin:18px 0 10px}
+:root[data-display-mode=dynamic] .demo-description {font:400 clamp(13px,1.03vw,17px)/1.85 var(--headingCJK);margin:0;max-width:32em;color:#eae6dfc9}
+:root[data-display-mode=dynamic] .demo-media {position:absolute;inset:0;z-index:-3;overflow:hidden;pointer-events:none}
+:root[data-display-mode=dynamic] .demo-parallax-media {position:absolute;inset:-12% 0;height:124%;width:100%;transform-origin:center}
+:root[data-display-mode=dynamic] .demo-parallax-media>.chapter-video {position:absolute;inset:0;width:100%;height:100%;margin:0;max-width:none;background:transparent}
+:root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter .demo-parallax-media :is(.chapter-video-stage,video),
+:root[data-display-mode=dynamic] .demo-parallax-media>img {display:block;position:absolute;inset:0;width:100%!important;height:100%!important;aspect-ratio:auto!important;object-fit:cover!important;object-position:center;max-width:none;filter:none!important;transform:none!important;border:0;box-shadow:none;background:transparent}
+:root[data-display-mode=dynamic] .demo-parallax-media .chapter-video-stage {overflow:visible}
+:root[data-display-mode=dynamic] .demo-parallax-media video {pointer-events:auto}
+:root[data-display-mode=dynamic] .demo-shade {position:absolute;inset:0;z-index:-2;pointer-events:none;background:linear-gradient(90deg,color-mix(in srgb,var(--night-bg) 94%,transparent),color-mix(in srgb,var(--night-bg) 48%,transparent) 65%),linear-gradient(0deg,var(--night-bg),transparent 65%)}
+:root[data-display-mode=dynamic] .demo-chapter.stream-layout-projects {--night-bg:#0b0d0e}
+:root[data-display-mode=dynamic] .demo-chapter.stream-layout-projects .demo-heading {display:grid;grid-template-columns:5fr 7fr;gap:32px;min-height:53svh}
+:root[data-display-mode=dynamic] .stream-layout-projects .demo-title {max-width:none;grid-column:1;grid-row:1}
+:root[data-display-mode=dynamic] .stream-layout-projects .demo-title h2 {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+:root[data-display-mode=dynamic] .stream-layout-projects .demo-english {font-size:clamp(70px,8vw,144px)}
+:root[data-display-mode=dynamic] .stream-layout-projects .demo-description {font-size:clamp(17px,1.4vw,23px)}
+:root[data-display-mode=dynamic] .stream-layout-projects .demo-media {position:relative;grid-column:2;grid-row:1;inset:auto;z-index:0;width:min(100%,640px);aspect-ratio:4/3;justify-self:end;border-radius:100%;box-shadow:0 0 0 1px #ffffff1c}
+:root[data-display-mode=dynamic] .stream-layout-projects .demo-shade {display:none}
+:root[data-display-mode=dynamic] .demo-chapter :is(.night-project-row,.night-review-row) {transition:background .25s,color .25s;min-height:76px}
+:root[data-display-mode=dynamic] .demo-chapter :is(.night-project-row,.night-review-row):hover {background:#d4d4b615;color:#fff}
+:root[data-display-mode=dynamic] .demo-chapter.stream-layout-approvals {--night-bg:#101c24;--accent:#b8cdd4}
+:root[data-display-mode=dynamic] .stream-layout-approvals .demo-shade {background:linear-gradient(90deg,#0b151cf0,#0b151c88 65%,#0b151cc4),linear-gradient(0deg,#101c24,transparent 80%)}
+:root[data-display-mode=dynamic] .demo-chapter.stream-layout-approvals:has(.has-selection) {display:grid;grid-template-columns:7fr 5fr;column-gap:40px;align-items:start}
+:root[data-display-mode=dynamic] .stream-layout-approvals:has(.has-selection) .demo-heading {grid-column:1;grid-row:1;margin:30px 0 48px;min-height:360px}
+:root[data-display-mode=dynamic] .stream-layout-approvals:has(.has-selection) .demo-title {max-width:100%}
+:root[data-display-mode=dynamic] .stream-layout-approvals:has(.has-selection)>.stream-chapter-body {display:contents}
+:root[data-display-mode=dynamic] .stream-layout-approvals:has(.has-selection) .night-approvals,
+:root[data-display-mode=dynamic] .stream-layout-approvals:has(.has-selection) .night-review-layout {display:contents}
+:root[data-display-mode=dynamic] .stream-layout-approvals:has(.has-selection) .night-list-heading {grid-column:1;grid-row:2}
+:root[data-display-mode=dynamic] .stream-layout-approvals:has(.has-selection) .night-review-list {grid-column:1;grid-row:3;z-index:2}
+:root[data-display-mode=dynamic] .stream-layout-approvals:has(.has-selection) .night-review-detail {grid-column:2;grid-row:1/5;z-index:3;margin:24px 0 0;background:#dfe8edeF;position:relative;overflow-wrap:anywhere}
+:root[data-display-mode=dynamic] .stream-layout-approvals:has(.has-selection)>.stream-chapter-end {grid-column:1/-1}
+:root[data-display-mode=dynamic] .demo-chapter.stream-layout-artifacts {--night-bg:#0d1015;--accent:#e1b3dc}
+:root[data-display-mode=dynamic] .stream-layout-artifacts .demo-heading {min-height:48svh}
+:root[data-display-mode=dynamic] .stream-layout-artifacts .demo-parallax-media {inset:-8% 0;height:116%}
+/* The legacy collection crop used fill and 123.985% height for the old water
+   clip. A demo scene must keep the current AFTERLAND source's aspect ratio. */
+:root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-artifacts .demo-parallax-media video {object-fit:contain!important;object-position:75% 22%}
+:root[data-display-mode=dynamic] .stream-layout-artifacts .demo-shade {background:linear-gradient(90deg,#0d1015d9,transparent 70%),linear-gradient(0deg,#0d1015 8%,#0d101588 40%,transparent 70%)}
+:root[data-display-mode=dynamic] .demo-chapter .night-file-groups {background:#0d1015b8;padding:22px 24px;border:1px solid var(--line)}
+:root[data-display-mode=dynamic] .demo-chapter .night-file-grid {grid-template-columns:repeat(4,minmax(0,1fr))}
+:root[data-display-mode=dynamic] .demo-chapter.stream-layout-workflows {--night-bg:#29160e;--accent:#f3c87c}
+:root[data-display-mode=dynamic] .stream-layout-workflows .demo-shade {background:linear-gradient(0deg,#29160e 0%,#29160e55 75%),linear-gradient(90deg,#29160eaa,transparent 70%)}
+:root[data-display-mode=dynamic] .demo-chapter .night-workflow-line {grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;border-top:1px solid var(--line);padding-top:30px}
+:root[data-display-mode=dynamic] .demo-chapter .night-step {padding:20px 16px!important;border:1px solid var(--line)!important;background:#110d0a75;min-width:0}
+:root[data-display-mode=dynamic] .demo-chapter .night-step.is-current {border-color:var(--accent)!important;background:#110d0ae8}
+:root[data-display-mode=dynamic] .demo-chapter.stream-layout-library {--night-bg:#0d171e;--accent:#9ec6dd}
+:root[data-display-mode=dynamic] .stream-layout-library .demo-title {margin-left:auto;max-width:52%;text-align:right}
+:root[data-display-mode=dynamic] .stream-layout-library .demo-shade {background:linear-gradient(0deg,#0d171e,#0d171e40 75%),linear-gradient(270deg,#0d171ec7,transparent 75%)}
+:root[data-display-mode=dynamic] .demo-chapter .night-library-portals {gap:24px}
+:root[data-display-mode=dynamic] .demo-chapter .night-library-portal {min-height:152px;padding:22px 20px 22px 36%;background:#0d171e77;border:1px solid #b7d2e633;overflow:hidden}
+:root[data-display-mode=dynamic] .demo-chapter .night-portal-art {left:8px;top:16px;width:32%;height:120px;border-radius:50%;border:1px solid #c4d7e124;mask-image:none}
+:root[data-display-mode=dynamic] .demo-chapter .night-portal-copy>strong {font-size:22px}
+:root[data-display-mode=dynamic] .demo-chapter.stream-layout-agents {--night-bg:#1a070a;--accent:#ef5b65;background:#1a070a}
+:root[data-display-mode=dynamic] .stream-layout-agents .demo-heading {min-height:340px;margin-bottom:64px}
+:root[data-display-mode=dynamic] .stream-layout-agents .demo-title {max-width:85%}
+:root[data-display-mode=dynamic] .stream-layout-agents .demo-english {font-size:clamp(78px,8vw,142px);color:#e64753;line-height:.82;margin-bottom:-12px}
+:root[data-display-mode=dynamic] .stream-layout-agents .demo-english>span+span {margin-left:9vw}
+:root[data-display-mode=dynamic] .stream-layout-agents .demo-title h2 {font-size:38px;position:relative}
+:root[data-display-mode=dynamic] .stream-layout-agents .demo-media {inset:0 0 42% 30%;opacity:.65}
+:root[data-display-mode=dynamic] .stream-layout-agents .demo-shade {background:linear-gradient(90deg,#1a070a 5%,transparent 90%),linear-gradient(0deg,#1a070a 38%,transparent 100%)}
+:root[data-display-mode=dynamic] .demo-chapter.stream-layout-agents .night-agent-entry {grid-template-columns:52px minmax(100px,.7fr) minmax(0,1fr);gap:16px}
+:root[data-display-mode=dynamic] .demo-chapter.stream-layout-agents .night-agent-entry h3 {font-size:clamp(26px,2.4vw,40px)}
+:root[data-display-mode=dynamic] .demo-chapter .night-agent-number {font-size:80px}
+:root[data-display-mode=dynamic] .demo-chapter .night-agent-role {font-size:18px}
+:root[data-display-mode=dynamic] .demo-chapter.stream-layout-activity {--night-bg:#121d24;--accent:#a6cbdc;display:grid;grid-template-columns:5fr 7fr;gap:48px;align-items:start;overflow:visible}
+:root[data-display-mode=dynamic] .stream-layout-activity .demo-heading {position:sticky;top:96px;min-height:0;margin:24px 0 0}
+:root[data-display-mode=dynamic] .stream-layout-activity .demo-title {max-width:100%}
+:root[data-display-mode=dynamic] .stream-layout-activity .demo-media {position:absolute;inset:-80px -25% -120px -15%;opacity:.2;z-index:-2}
+:root[data-display-mode=dynamic] .stream-layout-activity .demo-shade {display:none}
+:root[data-display-mode=dynamic] .demo-chapter .night-activity {padding:8px 0;background:transparent;border:0}
+:root[data-display-mode=dynamic] .demo-chapter .night-event {padding-bottom:28px}
+:root[data-display-mode=dynamic] .demo-chapter .night-event-summary {white-space:normal}
+:root[data-display-mode=dynamic] .demo-chapter.stream-layout-settings {--night-bg:#15231f;--accent:#b9d9c7}
+:root[data-display-mode=dynamic] .stream-layout-settings .demo-title {width:50%;max-width:none}
+:root[data-display-mode=dynamic] .demo-setting-note {z-index:1;width:45%;margin-left:5%;padding-left:32px;border-left:1px solid var(--line)}
+:root[data-display-mode=dynamic] .demo-setting-note p {display:grid;gap:10px;margin:24px 0}
+:root[data-display-mode=dynamic] .demo-setting-note span {font-size:14px;color:var(--muted)}
+:root[data-display-mode=dynamic] .demo-chapter .settings-split {display:block}
+:root[data-display-mode=dynamic] .demo-chapter .settings-split>.page-panel {padding:20px 0;background:#15231fbb}
+:root[data-display-mode=dynamic] .demo-chapter .setting-row {padding:20px 16px}
+:root[data-display-mode=dynamic] .demo-chapter .night-tools-content {background:var(--night-bg)}
+:root[data-display-mode=dynamic] .stream-nav>.stream-nav-toggle,
+:root[data-display-mode=dynamic] #workspace-scope-bar .quick-actions-toggle {background:#0b0e11bd;border:1px solid #ffffff25;border-radius:50%;color:#eee;mix-blend-mode:normal}
+@media(max-width:1000px){
+ :root[data-display-mode=dynamic] .demo-chapter .night-file-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ :root[data-display-mode=dynamic] .demo-chapter .night-workflow-line{grid-template-columns:repeat(3,minmax(0,1fr))}
+ :root[data-display-mode=dynamic] .stream-layout-projects .demo-english{font-size:clamp(60px,8vw,100px)}
+ :root[data-display-mode=dynamic] .demo-chapter.stream-layout-approvals:has(.has-selection){column-gap:24px;grid-template-columns:1fr 1fr}
+ :root[data-display-mode=dynamic] .demo-chapter.stream-layout-agents .night-agent-entry{grid-template-columns:40px 100px minmax(0,1fr);gap:10px}
+}
+@media(max-width:700px){
+ :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter{display:flex!important;padding:84px 22px 30px!important;min-height:100svh}
+ :root[data-display-mode=dynamic] .demo-heading{display:block!important;position:static!important;min-height:48svh!important;margin:0 0 48px!important}
+ :root[data-display-mode=dynamic] .demo-title{max-width:100%!important;width:100%!important;margin:0!important;text-align:left!important}
+ :root[data-display-mode=dynamic] .demo-eyebrow{font-size:10px;margin-bottom:20px;letter-spacing:.12em}
+ :root[data-display-mode=dynamic] .demo-english{font-size:clamp(48px,13vw,85px)!important;line-height:.96;overflow-wrap:normal}
+ :root[data-display-mode=dynamic] .demo-description{font-size:14px;max-width:26em}
+ :root[data-display-mode=dynamic] .stream-layout-projects .demo-media{position:relative;width:100%;max-width:450px;margin:32px auto 0;aspect-ratio:4/3}
+ :root[data-display-mode=dynamic] .stream-layout-projects .demo-title{position:relative;top:0}
+ :root[data-display-mode=dynamic] .stream-layout-projects .demo-heading{display:flex!important;flex-direction:column-reverse;align-items:stretch;gap:30px}
+ :root[data-display-mode=dynamic] .demo-chapter.stream-layout-approvals:has(.has-selection)>.stream-chapter-body{display:block}
+ :root[data-display-mode=dynamic] .stream-layout-approvals:has(.has-selection) .night-approvals{display:block}
+ :root[data-display-mode=dynamic] .stream-layout-approvals:has(.has-selection) .night-review-layout{display:block}
+ :root[data-display-mode=dynamic] .stream-layout-approvals:has(.has-selection) .night-review-detail{margin-top:24px}
+ :root[data-display-mode=dynamic] .demo-chapter .night-file-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ :root[data-display-mode=dynamic] .demo-chapter .night-file-groups{padding:14px}
+ :root[data-display-mode=dynamic] .demo-chapter .night-workflow-line{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ :root[data-display-mode=dynamic] .demo-chapter .night-library-portals{grid-template-columns:1fr;gap:16px}
+ :root[data-display-mode=dynamic] .demo-chapter .night-library-portal{min-height:144px}
+ :root[data-display-mode=dynamic] .demo-chapter.stream-layout-agents .night-agent-entries{grid-template-columns:1fr}
+ :root[data-display-mode=dynamic] .demo-chapter.stream-layout-agents .night-agent-entry{grid-column:1!important;grid-row:auto!important;margin:0 0 24px!important;padding:0!important;grid-template-columns:32px 100px minmax(0,1fr)}
+ :root[data-display-mode=dynamic] .demo-chapter .night-agent-number{font-size:52px}
+ :root[data-display-mode=dynamic] .demo-chapter .night-agent-role{font-size:15px}
+ :root[data-display-mode=dynamic] .demo-chapter.stream-layout-agents .demo-media{inset:0 0 55%;opacity:.5}
+ :root[data-display-mode=dynamic] .demo-setting-note{width:100%;margin:30px 0 0;padding-left:20px}
+ :root[data-display-mode=dynamic] .demo-chapter .setting-row{padding:20px 0}
+ :root[data-display-mode=dynamic] .stream-layout-activity .demo-heading{min-height:34svh!important}
+}
+@media(prefers-reduced-motion:reduce){:root[data-display-mode=dynamic] .demo-parallax-media,:root[data-display-mode=dynamic] .demo-title{transform:none!important;opacity:1!important}}
+:root[data-display-mode=dynamic][data-reduced-motion=true] :is(.demo-parallax-media,.demo-title){transform:none!important;opacity:1!important}
+
+/* v28 touch fixes: media has a non-negative local stack and a real-source cover. */
+:root[data-display-mode=dynamic] .stream-layout-activity .demo-heading{isolation:isolate}
+:root[data-display-mode=dynamic] .stream-layout-activity .demo-media{z-index:0;opacity:1}
+:root[data-display-mode=dynamic] .stream-layout-activity .demo-shade{display:block;inset:-80px -25% -120px -15%;z-index:1;background:#121d24cc}
+:root[data-display-mode=dynamic] .stream-layout-activity .demo-title{z-index:2}
+:root[data-display-mode=dynamic] .stream-layout-activity .chapter-video-fallback{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;pointer-events:none;z-index:0}
+:root[data-display-mode=dynamic] .stream-layout-activity .demo-parallax-media video{z-index:1;opacity:0}
+:root[data-display-mode=dynamic] .stream-layout-activity .chapter-video[data-video-frame=ready] video{opacity:1}
+:root[data-display-mode=dynamic] :is(.night-agent-entry,.night-agent-copy,.agent-entry-summary,.agent-status-fields dd){min-width:0;max-width:100%}
+:root[data-display-mode=dynamic] .agent-entry-task{max-width:20rem;overflow-wrap:anywhere}
+:root[data-display-mode=dynamic] .identifier-copy{display:inline-flex;flex-direction:column;align-items:flex-start;min-width:0;max-width:20rem}
+:root[data-display-mode=dynamic] .identifier-copy button{min-width:0;max-width:100%;padding:3px 0;text-align:left;font:inherit;overflow-wrap:anywhere;border-bottom:1px dotted currentColor}
+:root[data-display-mode=dynamic] .identifier-copy-status{font-size:11px;color:var(--muted)}
+:root[data-display-mode=dynamic] .night-file-ledger{width:100%;border-top:1px solid var(--line)}
+:root[data-display-mode=dynamic] :is(.night-file-ledger-head,.night-file-ledger-row){display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1.5fr) minmax(0,.6fr) minmax(0,.8fr) minmax(0,1.35fr) 48px;gap:18px;align-items:center;padding:20px 0;border-bottom:1px solid var(--line)}
+:root[data-display-mode=dynamic] .night-file-ledger-head{font-size:12px;color:var(--muted)}
+:root[data-display-mode=dynamic] .night-file-ledger-row{font-size:14px}
+:root[data-display-mode=dynamic] .night-file-ledger-row>span{min-width:0;overflow-wrap:anywhere}
+:root[data-display-mode=dynamic] .night-file-ledger-row>span:first-child{font-size:18px}
+:root[data-display-mode=dynamic] .dynamic-setting-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin:24px 0}
+:root[data-display-mode=dynamic] .dynamic-setting-card{min-width:0;padding:20px;border:1px solid var(--line);border-radius:4px}
+:root[data-display-mode=dynamic] .dynamic-setting-card .setting-row{display:flex;flex-direction:column;align-items:stretch;gap:16px;min-width:0}
+:root[data-display-mode=dynamic] .dynamic-setting-card .setting-row>div{max-width:100%;min-width:0}
+:root[data-display-mode=dynamic] .dynamic-setting-card .button-row{flex-wrap:wrap}
+:root[data-display-mode=dynamic] .dynamic-advanced-settings{border-block:1px solid var(--line);padding:20px 0;margin:24px 0}
+:root[data-display-mode=dynamic] .dynamic-advanced-settings>summary{cursor:pointer;font-size:16px}
+@media(max-width:900px){
+ :root[data-display-mode=dynamic] .dynamic-setting-cards{grid-template-columns:1fr}
+ :root[data-display-mode=dynamic] .night-file-ledger-head{display:none}
+ :root[data-display-mode=dynamic] .night-file-ledger-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 18px}
+ :root[data-display-mode=dynamic] .night-file-ledger-row>span:first-child{grid-column:1/-1}
+ :root[data-display-mode=dynamic] .night-file-ledger-row>span[data-label]:not(:first-child)::before{content:attr(data-label);display:block;font-size:11px;color:var(--muted);margin-bottom:4px}
+}
+
+/* v31 desktop framing. These are local media stages, not backgrounds sized
+   by the record list. The established <768px composition is unchanged. */
+@media(min-width:768px){
+ :root[data-display-mode=dynamic] .demo-chapter:is(.stream-layout-workflows,.stream-layout-activity) .demo-heading{display:grid;position:relative;inset:auto;width:100%;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);align-items:center;gap:clamp(28px,4vw,72px);min-height:0;margin:0 0 56px;flex:none}
+ :root[data-display-mode=dynamic] .demo-chapter:is(.stream-layout-workflows,.stream-layout-activity) .demo-title{grid-column:1;grid-row:1;width:100%;max-width:none;transform:none!important;opacity:1!important}
+ :root[data-display-mode=dynamic] .demo-chapter:is(.stream-layout-workflows,.stream-layout-activity) .demo-english{font-size:clamp(56px,5.3vw,100px);line-height:.98}
+ :root[data-display-mode=dynamic] .demo-chapter:is(.stream-layout-workflows,.stream-layout-activity) .demo-media{position:relative;inset:auto;grid-column:2;grid-row:1;z-index:0;width:100%;aspect-ratio:var(--demo-media-ratio);max-height:600px;overflow:hidden;opacity:1;background:var(--night-bg);box-shadow:0 0 0 1px #eae6df21}
+ :root[data-display-mode=dynamic] .demo-chapter:is(.stream-layout-workflows,.stream-layout-activity) .demo-parallax-media{inset:0;height:100%;transform:none!important;will-change:auto!important}
+ :root[data-display-mode=dynamic] .demo-chapter:is(.stream-layout-workflows,.stream-layout-activity) .demo-parallax-media :is(.chapter-video-stage,video,.chapter-video-fallback){width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important}
+ :root[data-display-mode=dynamic] .demo-chapter:is(.stream-layout-workflows,.stream-layout-activity) .demo-shade{display:none}
+ /* Record content flows below the scene. No sticky half-column, oversized
+    background inset or unrelated empty block beside a long activity log. */
+ :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-activity{display:flex;flex-direction:column;align-items:stretch;gap:0;overflow:clip;min-height:0}
+ :root[data-display-mode=dynamic] .demo-chapter.stream-layout-activity>.stream-chapter-body{width:100%}
+ :root[data-display-mode=dynamic] .demo-chapter.stream-layout-activity .night-activity{background:transparent}
+ :root[data-display-mode=dynamic] .demo-chapter.stream-layout-activity .night-event-timeline{max-width:1120px}
+ /* Restore the broad portal presence rather than capping it at 640px.
+    Its original oval framing remains; the film and playback are untouched. */
+ :root[data-display-mode=dynamic] .demo-chapter.stream-layout-projects .demo-heading{grid-template-columns:minmax(0,3fr) minmax(0,7fr);min-height:62svh;gap:clamp(24px,3vw,56px)}
+ :root[data-display-mode=dynamic] .demo-chapter.stream-layout-projects .demo-media{width:min(100%,calc(70svh * 4 / 3),1100px);max-width:none}
+ :root[data-display-mode=dynamic] .demo-chapter.stream-layout-projects .demo-english{font-size:clamp(50px,6.5vw,124px)}
+ /* The opening's scale, typography, geometry and shared motion clock stay
+    intact; only the old lavender endpoint becomes the film's warm sand. */
+ :root[data-display-mode=dynamic] .stream-layout-overview .narrative-opening-sticky::before{background:#c4a47d}
+ :root[data-display-mode=dynamic] .stream-layout-overview :is(.narrative-statement,.narrative-collage){background:#d5b995}
+}
+@media(min-width:768px) and (max-width:1000px){
+ :root[data-display-mode=dynamic] .demo-chapter:is(.stream-layout-projects,.stream-layout-workflows,.stream-layout-activity) .demo-heading{grid-template-columns:minmax(0,1fr);gap:32px;min-height:0}
+ :root[data-display-mode=dynamic] .demo-chapter:is(.stream-layout-projects,.stream-layout-workflows,.stream-layout-activity) .demo-media{grid-column:1;grid-row:2;justify-self:center;width:min(100%,760px)}
+}
+/* Keep the footer's existing record/approval caveat, without a pink strip
+   unrelated to the final green chapter. Loading status stays truthful. */
+:root[data-display-mode=dynamic] #workspace>footer,
+:root[data-display-mode=dynamic] #data-status{background:#15231f;color:#c0cbb9;border-color:#d2dfbc47}
+
+/* Reference finish for the existing Projects and Activity layouts. This is
+   presentation only: the chapter geometry, controls and records are unchanged. */
+:root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-projects {
+  --night-bg:#26292c; --text:#eee9df; --muted:#b7b2a9; --accent:#d8c9aa; --line:#cfc1a94a;
+  background:linear-gradient(125deg,#313539 0%,#24272a 46%,#1d2022 100%); color:var(--text);
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-projects::before {
+  background:radial-gradient(ellipse 44% 50% at 74% 26%,#a48b5a18,transparent 76%);
+}
+:root[data-display-mode=dynamic] .stream-layout-projects .demo-english {color:#f3ede2}
+:root[data-display-mode=dynamic] .stream-layout-projects .demo-description {color:#d7d0c4}
+:root[data-display-mode=dynamic] .stream-layout-projects .demo-media {
+  box-shadow:0 0 0 1px #d8c9aa30,0 0 48px #0009;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 15%,#000 100%);
+  mask-image:linear-gradient(90deg,transparent 0%,#000 15%,#000 100%);
+}
+:root[data-display-mode=dynamic] .stream-layout-projects .night-project-ledger,
+:root[data-display-mode=dynamic] .stream-layout-projects :is(.night-project-columns,.night-project-row) {border-color:#cbbd9e55}
+:root[data-display-mode=dynamic] .stream-layout-projects .night-project-columns {color:#b4ac9d}
+:root[data-display-mode=dynamic] .stream-layout-projects .night-project-row:hover {background:#c3ac7b12}
+
+:root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-activity {
+  --night-bg:#142a36; --text:#e4ebed; --muted:#c2d1d7; --accent:#b8d2df; --line:#b4c9d353;
+  background:linear-gradient(120deg,#233f50 0%,#1b3443 45%,#122632 100%); color:var(--text);
+}
+:root[data-display-mode=dynamic] .stream-layout-activity .demo-english {color:#b9d0dc}
+:root[data-display-mode=dynamic] .stream-layout-activity .demo-description {color:#d4dfe2}
+:root[data-display-mode=dynamic] .stream-layout-activity .demo-media {box-shadow:0 0 0 1px #bed6df26,0 12px 36px #08131b2b}
+:root[data-display-mode=dynamic] .stream-layout-activity .night-event-timeline {border-color:#aac0ca7a}
+:root[data-display-mode=dynamic] .stream-layout-activity .night-event::before {border-color:#e1ecef;background:#c4d6dc}
+:root[data-display-mode=dynamic] .stream-layout-activity .night-event time {color:#c2d3da}
+
+@font-face {font-family:'Cormorant Garamond';src:url('../assets/CormorantGaramond-Regular.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}
+/* 05: one continuous real-video scene and a data-derived open timeline. */
+:root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-workflows {
+  --night-bg:#392519; --text:#fff3e3; --muted:#ecdac5; --accent:#f1c987;
+  background:#392519; isolation:isolate; overflow:clip;
+}
+:root[data-display-mode=dynamic] .demo-chapter.stream-layout-workflows .demo-heading {
+  position:static; display:flex; min-height:58svh; margin:0 0 32px;
+}
+:root[data-display-mode=dynamic] .demo-chapter.stream-layout-workflows .demo-title {
+  position:relative; z-index:2; max-width:58%; opacity:1!important;
+}
+:root[data-display-mode=dynamic] .demo-chapter.stream-layout-workflows .demo-media {
+  position:absolute; inset:0 0 auto; width:100%; max-width:none; height:72%; max-height:none;
+  aspect-ratio:auto; border:0; border-radius:0; box-shadow:none; z-index:0; background:#713e29;
+}
+:root[data-display-mode=dynamic] .demo-chapter.stream-layout-workflows .demo-parallax-media {
+  position:absolute; inset:0; height:100%; width:100%; transform:none!important;
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-workflows .demo-parallax-media :is(.chapter-video-stage,video,.chapter-video-fallback) {
+  width:100%!important; height:100%!important; object-fit:cover!important; object-position:65% center!important;
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-workflows .demo-parallax-media video {transform:none!important;object-fit:contain!important;object-position:65% top!important}
+:root[data-display-mode=dynamic] .demo-chapter.stream-layout-workflows .demo-shade {
+  display:block; position:absolute; inset:0 0 auto; height:72%; z-index:1; pointer-events:none;
+  background:linear-gradient(0deg,#392519 0%,#392519 12%,rgba(57,37,25,.76) 20%,transparent 42%),linear-gradient(90deg,rgba(38,23,14,.90) 0%,rgba(38,23,14,.64) 27%,rgba(38,23,14,.05) 58%,rgba(38,23,14,.16) 100%);
+}
+:root[data-display-mode=dynamic] .demo-chapter.stream-layout-workflows>.stream-chapter-body {position:relative;z-index:2}
+:root[data-display-mode=dynamic] .demo-chapter.stream-layout-workflows .night-workflow-top {display:flex;align-items:baseline;justify-content:space-between;gap:18px;padding:0 0 20px}
+:root[data-display-mode=dynamic] .demo-chapter.stream-layout-workflows .night-workflow-line {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;padding:0 0 28px;border:0}
+:root[data-display-mode=dynamic] .demo-chapter.stream-layout-workflows .night-step {position:relative;display:block;min-width:0;padding:0 16px 0 0!important;border:0!important;border-radius:0;background:transparent!important;box-shadow:none;color:var(--text);isolation:isolate}
+:root[data-display-mode=dynamic] .demo-chapter.stream-layout-workflows .night-step:not(:last-child)::after {content:'';position:absolute;left:7px;right:-7px;top:52px;width:auto;height:1px;background:#ffffff66;z-index:0}
+:root[data-display-mode=dynamic] .demo-chapter.stream-layout-workflows .night-step.is-ready:not(:last-child)::after {background:#ead6b7ab}
+:root[data-display-mode=dynamic] .demo-chapter.stream-layout-workflows .night-step-number {display:block;height:30px;font:400 27px/30px 'Cormorant Garamond',var(--displayLatin)}
+:root[data-display-mode=dynamic] .demo-chapter.stream-layout-workflows .night-step-point {position:relative;z-index:1;display:block;box-sizing:border-box;width:14px;height:14px;margin:15px 0 20px;border:1px solid #d8b999;border-radius:50%;background:#392519;box-shadow:none}
+:root[data-display-mode=dynamic] .demo-chapter.stream-layout-workflows .night-step.is-ready .night-step-point {border-color:#f4dfbe;background:#f4dfbe}
+:root[data-display-mode=dynamic] .demo-chapter.stream-layout-workflows .night-step.is-current .night-step-point {border-color:#e8b660;background:#e8b660;box-shadow:0 0 0 4px #e9ad564d}
+:root[data-display-mode=dynamic] .demo-chapter.stream-layout-workflows .night-step:not(.is-ready):not(.is-current) {opacity:.55}
+:root[data-display-mode=dynamic] .demo-chapter.stream-layout-workflows .night-step strong {display:block;margin:0 0 6px;font-size:18px;line-height:1.5}
+:root[data-display-mode=dynamic] .demo-chapter.stream-layout-workflows .night-step-description {display:-webkit-box;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;color:#d5c9ba;font:12px/1.7 var(--bodyCJK)}
+:root[data-display-mode=dynamic] .demo-chapter.stream-layout-workflows .night-step-state {display:block;min-height:0;margin-top:7px;color:#edbe74;font-size:12px}
+:root[data-display-mode=dynamic] .demo-chapter.stream-layout-workflows .night-step-state-visually-hidden {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:root[data-display-mode=dynamic] .demo-chapter.stream-layout-workflows .night-step:focus-visible {outline:2px solid #edbe74;outline-offset:5px}
+:root[data-display-mode=dynamic] .demo-chapter.stream-layout-workflows .night-workflow-support {position:relative}
+@media(max-width:767px){
+ :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-workflows .demo-heading {position:static!important;min-height:55svh!important;margin-bottom:24px!important}
+ :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-workflows .demo-title {position:relative;z-index:2;max-width:75%!important}
+ :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-workflows .demo-media {position:absolute;inset:0 0 auto;width:100%;height:72%;max-height:none;aspect-ratio:auto;border:0;box-shadow:none}
+ :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-workflows .demo-media::after {border:0}
+ :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-workflows .demo-shade {display:block}
+ :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-workflows .night-workflow-top {display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px}
+ :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-workflows .night-workflow-line {display:grid;grid-template-columns:1fr 1fr;gap:24px 14px}
+ :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-workflows .night-step {display:block;padding:0 8px 0 0!important;min-height:0}
+ :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-workflows .night-step:not(:last-child)::after {left:7px;right:-7px;top:52px;width:auto;height:1px}
+ :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-workflows .night-step:nth-child(2n)::after {display:none}
+ :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-workflows .night-step-number {height:30px;text-align:left;font-size:27px;line-height:30px}
+ :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-workflows .night-step-point {margin:15px 0 20px;width:14px;height:14px}
+ :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-workflows .night-step strong {margin:0 0 6px;font-size:17px}
+}
+/* A neutral track remains continuous; readiness stays derived per node. */
+@media(min-width:768px){
+ :root[data-display-mode=dynamic] .demo-chapter.stream-layout-workflows .night-workflow-line {background:linear-gradient(#ffffff33,#ffffff33) left 52px / calc(100% - 14px) 1px no-repeat}
+}
+:root[data-display-mode=dynamic] .demo-chapter.stream-layout-workflows .night-node-detail[open]>.night-disclosure-body {animation:workflow-detail-appear .24s ease both}
+@keyframes workflow-detail-appear {from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){:root[data-display-mode=dynamic] .demo-chapter.stream-layout-workflows .night-node-detail[open]>.night-disclosure-body{animation:none}}
+:root[data-reduced-motion=true] .demo-chapter.stream-layout-workflows .night-node-detail[open]>.night-disclosure-body{animation:none}
+@media(max-width:767px){
+ :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-workflows :is(.demo-media,.demo-shade) {height:min(70svh,620px)}
+ :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-workflows .demo-parallax-media video {transform:none!important;object-position:0% 35%!important}
+ :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-workflows .night-step:not(:last-child)::after {display:block}
+ :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-workflows .night-step:nth-child(2n)::after {display:none}
+}
+
+/* Editorial project portal and activity backdrop; desktop only. */
+@media(min-width:768px){
+ :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-projects {isolation:isolate}
+ :root[data-display-mode=dynamic] .demo-chapter.stream-layout-projects .demo-heading {position:static;grid-template-columns:minmax(0,3fr) minmax(0,7fr);min-height:72svh;gap:clamp(24px,3vw,56px)}
+ :root[data-display-mode=dynamic] .demo-chapter.stream-layout-projects .demo-media {
+  width:min(100%,calc(80svh * 4 / 3),1150px);max-width:none;aspect-ratio:4/3;border-radius:50%;
+  mask-image:none;-webkit-mask-image:none;
+  box-shadow:0 0 0 1px #b9aa895e,0 0 0 10px #181816,0 0 0 11px #9f91703f,0 0 0 20px #101111,0 0 0 21px #72694f36;
+ }
+ :root[data-display-mode=dynamic] .demo-chapter.stream-layout-projects .demo-project-brand {position:absolute;left:calc(var(--gutter) + 26px);top:clamp(30px,3vw,54px);z-index:2;display:flex;align-items:center;gap:18px;color:#eae3d8}
+ :root[data-display-mode=dynamic] .demo-chapter.stream-layout-projects .demo-project-brand span:first-child {font:400 28px/1 var(--displayLatin);letter-spacing:-.04em}
+ :root[data-display-mode=dynamic] .demo-chapter.stream-layout-projects .demo-project-brand span:last-child {border-left:1px solid #bcb4a570;padding-left:18px;font:400 9px/1.25 var(--displayLatin);letter-spacing:.06em}
+ :root[data-display-mode=dynamic] .demo-chapter.stream-layout-projects .demo-eyebrow {visibility:hidden}
+ :root[data-display-mode=dynamic] .demo-chapter.stream-layout-projects .demo-english {overflow:visible;white-space:nowrap}
+
+ :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-activity {
+  --night-bg:#13212b;--text:#e5edf0;--muted:#c5d4db;--accent:#b9d2dc;--line:#cad8df66;
+  display:grid!important;grid-template-columns:minmax(0,32%) minmax(0,35%) minmax(0,33%);gap:0;align-items:start;
+  min-height:100svh;position:relative;isolation:isolate;overflow:clip;background:#13212b;
+ }
+ :root[data-display-mode=dynamic] .demo-chapter.stream-layout-activity .demo-heading {display:block!important;position:static!important;grid-column:1;grid-row:1;min-height:0;margin:0;padding:0 24px 0 0;z-index:2}
+ :root[data-display-mode=dynamic] .demo-chapter.stream-layout-activity .demo-title {position:relative;z-index:2;width:100%;max-width:100%;transform:none!important;opacity:1!important}
+ :root[data-display-mode=dynamic] .demo-chapter.stream-layout-activity .demo-media {position:absolute;grid-column:1/-1;inset:-88px calc(-1 * var(--gutter)) -50px auto;z-index:0;width:68vw;height:auto;max-width:none;max-height:none;aspect-ratio:auto;opacity:1;border:0;border-radius:0;box-shadow:none;background:#13212b;mask-image:linear-gradient(90deg,transparent 0%,#000 34%);-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 34%)}
+ :root[data-display-mode=dynamic] .demo-chapter.stream-layout-activity .demo-parallax-media {position:sticky;top:0;inset-block-start:0;width:100%;height:100svh;transform:none!important;will-change:auto!important;mask-image:linear-gradient(0deg,transparent 0%,transparent 12%,#000 25%);-webkit-mask-image:linear-gradient(0deg,transparent 0%,transparent 12%,#000 25%)}
+ :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-activity .demo-parallax-media :is(.chapter-video-stage,video,.chapter-video-fallback) {width:100%!important;height:100%!important;object-fit:cover!important;object-position:center center!important}
+ :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-activity .demo-parallax-media video {transform:scale(1.08)!important;transform-origin:center}
+ :root[data-display-mode=dynamic] .demo-chapter.stream-layout-activity .demo-shade {display:block;position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(0deg,#13212b 0%,rgba(19,33,43,.96) 6%,transparent 18%),linear-gradient(90deg,#13212b 0%,#13212b 32%,rgba(19,33,43,.75) 55%,transparent 80%)}
+ :root[data-display-mode=dynamic] .demo-chapter.stream-layout-activity>.stream-chapter-body {grid-column:2;grid-row:1;position:relative;z-index:2;width:100%;padding:8px 12px 0!important}
+ :root[data-display-mode=dynamic] .demo-chapter.stream-layout-activity .night-activity {background:transparent;border:0}
+ :root[data-display-mode=dynamic] .demo-chapter.stream-layout-activity .night-event-timeline {border-color:#cad8df8c}
+ :root[data-display-mode=dynamic] .demo-chapter.stream-layout-activity>.stream-chapter-end {grid-column:1/-1;position:relative;z-index:2}
+}
+@media(max-width:767px){
+ :root[data-display-mode=dynamic] .demo-chapter.stream-layout-projects .demo-project-brand {display:flex;align-items:center;gap:14px;margin-bottom:22px;color:#eae3d8}
+ :root[data-display-mode=dynamic] .demo-chapter.stream-layout-projects .demo-project-brand span:first-child {font:400 24px/1 var(--displayLatin)}
+ :root[data-display-mode=dynamic] .demo-chapter.stream-layout-projects .demo-project-brand span:last-child {border-left:1px solid #bcb4a570;padding-left:14px;font:400 9px/1.25 var(--displayLatin)}
+}
+
+/* 05 gallery: original supplied stills, with only their lower player overlays
+   clipped inside each frame. Existing workflow data and controls remain below. */
+:root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-workflows {--night-bg:#160e08;background:#160e08}
+:root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-workflows .demo-heading.workflow-gallery {display:block!important;position:relative!important;min-height:0!important;margin:0 0 52px!important;flex:none;width:100%;isolation:isolate}
+:root[data-display-mode=dynamic] .workflow-gallery-canvas {display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:clamp(12px,2vw,34px);align-items:start;position:relative;padding:32px 0 0;min-height:clamp(650px,66vw,1060px)}
+:root[data-display-mode=dynamic] .workflow-scene {position:relative;margin:0;min-width:0}
+:root[data-display-mode=dynamic] .workflow-scene-1 {grid-column:1 / span 4;grid-row:1;margin-top:32px;z-index:1}
+:root[data-display-mode=dynamic] .workflow-scene-2 {grid-column:6 / span 6;grid-row:1;margin-top:95px;z-index:2}
+:root[data-display-mode=dynamic] .workflow-scene-3 {grid-column:4 / span 5;grid-row:2;margin-top:-48px;z-index:3}
+:root[data-display-mode=dynamic] .workflow-scene-4 {grid-column:9 / span 4;grid-row:2;margin-top:36px;z-index:2}
+:root[data-display-mode=dynamic] .workflow-scene-frame {position:relative;overflow:hidden;aspect-ratio:2.18;background:#261710;border:1px solid #e4cba342;box-shadow:0 12px 42px #0006}
+:root[data-display-mode=dynamic] .workflow-scene-1 .workflow-scene-frame {transform:rotate(-2deg);border:5px solid #d6bba577}
+:root[data-display-mode=dynamic] .workflow-scene-3 .workflow-scene-frame {aspect-ratio:2.45}
+:root[data-display-mode=dynamic] .workflow-original-film .chapter-video,:root[data-display-mode=dynamic] .workflow-original-film .chapter-video-stage {width:100%;height:100%;aspect-ratio:auto!important;margin:0}
+:root[data-display-mode=dynamic] .workflow-original-film .chapter-video-stage video {width:100%!important;height:100%!important;object-fit:cover!important;object-position:center 35%}
+:root[data-display-mode=dynamic] .workflow-scene-frame img {display:block;position:absolute;inset:0 auto auto 0;width:100%;height:120%;object-fit:cover;object-position:center top;transition:transform .35s ease}
+:root[data-display-mode=dynamic] .workflow-scene-frame figcaption {position:absolute;right:12px;bottom:12px;padding:5px 8px;background:#160e08c9;color:#f1e3d4;font:11px/1.2 ui-monospace,monospace;letter-spacing:.1em;opacity:0;transition:opacity .25s ease;pointer-events:none}
+@media(hover:hover) and (pointer:fine){:root[data-display-mode=dynamic] .workflow-scene:hover img {transform:scale(1.035)}:root[data-display-mode=dynamic] .workflow-scene:hover figcaption {opacity:1}}
+:root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-workflows .workflow-gallery-title {position:absolute;z-index:4;left:2%;top:37%;width:82%;max-width:none;opacity:1!important;pointer-events:none;color:#f5e6d4;text-shadow:0 2px 24px #160e08a6}
+:root[data-display-mode=dynamic] .workflow-gallery-title .demo-english {font-size:clamp(68px,9.2vw,170px);line-height:.87;opacity:.86;mix-blend-mode:screen;white-space:normal}
+:root[data-display-mode=dynamic] .workflow-gallery-title h2 {font-size:clamp(28px,3vw,46px)}
+@media(max-width:767px){
+ :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-workflows .demo-heading.workflow-gallery {display:block!important;position:relative!important;min-height:0!important;margin-bottom:30px!important}
+ :root[data-display-mode=dynamic] .workflow-gallery-canvas {grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 10px;min-height:0;padding-top:8px}
+ :root[data-display-mode=dynamic] .workflow-scene-1 {grid-column:1 / span 3;grid-row:1;margin-top:8px}
+ :root[data-display-mode=dynamic] .workflow-scene-2 {grid-column:2 / span 3;grid-row:2;margin-top:0}
+ :root[data-display-mode=dynamic] .workflow-scene-3 {grid-column:1 / span 3;grid-row:3;margin-top:-12px}
+ :root[data-display-mode=dynamic] .workflow-scene-4 {grid-column:2 / span 3;grid-row:4;margin-top:-4px}
+ :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-workflows .workflow-gallery-title {position:absolute!important;left:3%;top:27%;width:94%!important;max-width:94%!important;z-index:4}
+ :root[data-display-mode=dynamic] .workflow-gallery-title .demo-english {font-size:clamp(43px,12vw,70px)!important;line-height:.96}
+ :root[data-display-mode=dynamic] .workflow-gallery-title h2 {font-size:26px}
+ :root[data-display-mode=dynamic] .workflow-scene-1 .workflow-scene-frame {border-width:3px}
+}
+@media(prefers-reduced-motion:reduce){:root[data-display-mode=dynamic] .workflow-scene-frame img{transition:none}}
+:root[data-reduced-motion=true] .workflow-scene-frame img{transition:none}

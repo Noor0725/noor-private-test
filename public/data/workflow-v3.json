@@ -1,0 +1,346 @@
+{
+  "isDemo": true,
+  "schema": 3,
+  "projects": [
+    {
+      "id": "ppt",
+      "name": "精品课 PPT",
+      "category": "精品课",
+      "owner": "HERMES（示例）",
+      "stage": "内容审核",
+      "next": "确认策划稿与结构稿",
+      "lifecycle": "active",
+      "description": "整理教学目标、课程结构与课堂练习。所有材料均为新建示例。",
+      "acceptance": "教学目标清晰；课程结构完整；内容审核与初稿定版分别确认。",
+      "deadline": ""
+    },
+    {
+      "id": "noor",
+      "name": "NOOR 控制中心",
+      "category": "个人项目",
+      "owner": "CODEX（示例）",
+      "stage": "本地试用",
+      "next": "审核交互结构示例",
+      "lifecycle": "active",
+      "description": "建立带人工审核节点的个人工作台。",
+      "acceptance": "独立导航可用；文件保留原色；版本与审批一致。",
+      "deadline": ""
+    },
+    {
+      "id": "manual",
+      "name": "操作手册",
+      "category": "文案",
+      "owner": "本人",
+      "stage": "文档检查",
+      "next": "检查术语与章节结构",
+      "lifecycle": "done",
+      "description": "检查无敏感内容的示例操作说明。",
+      "acceptance": "同版本 Word 与 PDF 内容一致，打开和下载均可用。",
+      "deadline": ""
+    },
+    {
+      "id": "paper",
+      "name": "论文 · 格式整理",
+      "category": "论文",
+      "owner": "本人",
+      "stage": "格式校对",
+      "next": "核对引用与参考文献格式",
+      "lifecycle": "active",
+      "description": "仅演示格式整理、文献管理与引用核对，不涉及代写。",
+      "acceptance": "引用格式统一，参考文献字段完整。",
+      "deadline": ""
+    },
+    {
+      "id": "report",
+      "name": "汇报 PPT",
+      "category": "PPT",
+      "owner": "CODEX（示例）",
+      "stage": "需求整理",
+      "next": "补充汇报范围",
+      "lifecycle": "active",
+      "description": "本地演示记录，尚未准备材料或启动制作。",
+      "acceptance": "待明确汇报目的、受众与材料清单。",
+      "deadline": ""
+    },
+    {
+      "id": "copy",
+      "name": "品牌文案归档",
+      "category": "文案",
+      "owner": "GEMINI（示例）",
+      "stage": "已归档",
+      "next": "保留历史材料",
+      "lifecycle": "archived",
+      "description": "演示随项目归档的文字材料。",
+      "acceptance": "历史版本只读，不覆盖当前文件。",
+      "deadline": ""
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task-ppt",
+      "projectId": "ppt",
+      "title": "确认策划稿与结构稿",
+      "owner": "HERMES（示例）",
+      "status": "todo"
+    },
+    {
+      "id": "task-noor",
+      "projectId": "noor",
+      "title": "审核交互结构示例",
+      "owner": "CODEX（示例）",
+      "status": "todo"
+    },
+    {
+      "id": "task-manual",
+      "projectId": "manual",
+      "title": "检查术语与章节结构",
+      "owner": "本人",
+      "status": "done"
+    },
+    {
+      "id": "task-paper",
+      "projectId": "paper",
+      "title": "核对引用与参考文献格式",
+      "owner": "本人",
+      "status": "todo"
+    },
+    {
+      "id": "task-report",
+      "projectId": "report",
+      "title": "补充汇报范围",
+      "owner": "CODEX（示例）",
+      "status": "todo"
+    },
+    {
+      "id": "task-copy",
+      "projectId": "copy",
+      "title": "保留历史材料",
+      "owner": "GEMINI（示例）",
+      "status": "done"
+    }
+  ],
+  "files": [
+    {
+      "id": "brief",
+      "projectId": "ppt",
+      "name": "精品课_内容策划稿.md",
+      "type": "text",
+      "currentVersionId": "brief-v1",
+      "versions": [
+        {
+          "id": "brief-v0",
+          "label": "v0.9",
+          "summary": "初步范围记录",
+          "at": "2026-10-23T08:30:00+08:00",
+          "content": "# 精品课内容策划 · 历史示例\n\n初步范围：概念理解与案例讲解。"
+        },
+        {
+          "id": "brief-v1",
+          "label": "v1.0",
+          "summary": "补充课堂练习与审批范围",
+          "at": "2026-10-23T08:30:00+08:00",
+          "content": "# 精品课内容策划 · v1.0\n\n仅用于 NOOR 本地演示，不是客户材料。\n\n一、教学目标\n理解核心概念，并能用自己的语言说明。\n\n二、课程结构\n概念导入 → 案例讲解 → 独立练习。\n\n三、课堂练习\n根据给出的无敏感示例归纳步骤。\n\n本次决定：确认目标、范围与材料组织。\n此审批不代表初稿定版、发布或对外交付。"
+        }
+      ]
+    },
+    {
+      "id": "lesson",
+      "projectId": "ppt",
+      "name": "精品课_结构示例.pdf",
+      "type": "pdf",
+      "currentVersionId": "lesson-v1",
+      "versions": [
+        {
+          "id": "lesson-v1",
+          "label": "v1.0",
+          "summary": "新建无敏感示例材料",
+          "at": "2026-10-23T08:30:00+08:00",
+          "url": "./assets/samples/lesson-v1.pdf",
+          "previewImage": "./assets/samples/lesson-v1.png"
+        }
+      ]
+    },
+    {
+      "id": "prototype",
+      "projectId": "noor",
+      "name": "NOOR_交互结构示例.svg",
+      "type": "image",
+      "currentVersionId": "prototype-v1",
+      "versions": [
+        {
+          "id": "prototype-v1",
+          "label": "v1.0",
+          "summary": "新建无敏感示例材料",
+          "at": "2026-10-23T08:30:00+08:00",
+          "url": "./assets/samples/noor-plan-v1.svg"
+        }
+      ]
+    },
+    {
+      "id": "manual-file",
+      "projectId": "manual",
+      "name": "操作手册_示例.docx",
+      "type": "docx",
+      "currentVersionId": "manual-v1",
+      "versions": [
+        {
+          "id": "manual-v1",
+          "label": "v1.0",
+          "summary": "新建无敏感示例材料",
+          "at": "2026-10-23T08:30:00+08:00",
+          "url": "./assets/samples/manual-v1.docx",
+          "previewUrl": "./assets/samples/manual-v1.pdf",
+          "previewImage": "./assets/samples/manual-v1.png"
+        }
+      ]
+    },
+    {
+      "id": "references",
+      "projectId": "paper",
+      "name": "论文格式整理与参考文献字段核对清单_用于测试长中文文件名的本地无敏感示例.md",
+      "type": "text",
+      "currentVersionId": "references-v1",
+      "versions": [
+        {
+          "id": "references-v1",
+          "label": "v1.0",
+          "summary": "新建无敏感示例材料",
+          "at": "2026-10-23T08:30:00+08:00",
+          "content": "# 论文格式整理清单\n\n1. 核对标题层级。\n2. 统一参考文献格式。\n3. 检查引用与文献条目的对应关系。\n\n仅做格式与文献管理示例，不提供论文代写。"
+        }
+      ]
+    },
+    {
+      "id": "archive",
+      "projectId": "copy",
+      "name": "品牌说明_归档示例.md",
+      "type": "text",
+      "currentVersionId": "archive-v1",
+      "versions": [
+        {
+          "id": "archive-v1",
+          "label": "v1.0",
+          "summary": "新建无敏感示例材料",
+          "at": "2026-10-23T08:30:00+08:00",
+          "content": "# 品牌说明 · 归档示例\n\n这是用于检查归档筛选的无敏感文字。"
+        }
+      ]
+    }
+  ],
+  "approvals": [
+    {
+      "id": "content",
+      "projectId": "ppt",
+      "fileId": "brief",
+      "versionId": "brief-v1",
+      "kind": "内容审核",
+      "applicant": "HERMES（示例）",
+      "question": "教学目标、内容范围与练习安排是否清楚？",
+      "status": "pending",
+      "required": true,
+      "createdAt": "2026-10-23T08:30:00+08:00"
+    },
+    {
+      "id": "structure",
+      "projectId": "ppt",
+      "fileId": "lesson",
+      "versionId": "lesson-v1",
+      "kind": "初稿定版",
+      "applicant": "CODEX（示例）",
+      "question": "课程结构是否完整，是否可作为本地初稿？",
+      "status": "pending",
+      "required": true,
+      "createdAt": "2026-10-23T08:30:00+08:00"
+    },
+    {
+      "id": "draft",
+      "projectId": "noor",
+      "fileId": "prototype",
+      "versionId": "prototype-v1",
+      "kind": "初稿定版",
+      "applicant": "CODEX（示例）",
+      "question": "人工审核与版本记录的交互结构是否符合预期？",
+      "status": "pending",
+      "required": true,
+      "createdAt": "2026-10-23T08:30:00+08:00"
+    }
+  ],
+  "activities": [
+    {
+      "id": "sample-ppt",
+      "projectId": "ppt",
+      "title": "已准备项目示例",
+      "actor": "HERMES（示例）",
+      "type": "项目",
+      "result": "示例记录",
+      "detail": "随本地演示数据提供的固定示例，不是真实执行日志。",
+      "fileId": "brief",
+      "at": "2026-10-23T08:30:00+08:00",
+      "source": "sample"
+    },
+    {
+      "id": "sample-noor",
+      "projectId": "noor",
+      "title": "已准备项目示例",
+      "actor": "CODEX（示例）",
+      "type": "项目",
+      "result": "示例记录",
+      "detail": "随本地演示数据提供的固定示例，不是真实执行日志。",
+      "fileId": "prototype",
+      "at": "2026-10-23T08:30:00+08:00",
+      "source": "sample"
+    },
+    {
+      "id": "sample-manual",
+      "projectId": "manual",
+      "title": "已准备项目示例",
+      "actor": "本人",
+      "type": "项目",
+      "result": "示例记录",
+      "detail": "随本地演示数据提供的固定示例，不是真实执行日志。",
+      "fileId": "manual-file",
+      "at": "2026-10-23T08:30:00+08:00",
+      "source": "sample"
+    },
+    {
+      "id": "sample-paper",
+      "projectId": "paper",
+      "title": "已准备项目示例",
+      "actor": "本人",
+      "type": "项目",
+      "result": "示例记录",
+      "detail": "随本地演示数据提供的固定示例，不是真实执行日志。",
+      "fileId": "references",
+      "at": "2026-10-23T08:30:00+08:00",
+      "source": "sample"
+    },
+    {
+      "id": "sample-report",
+      "projectId": "report",
+      "title": "已准备项目示例",
+      "actor": "CODEX（示例）",
+      "type": "项目",
+      "result": "示例记录",
+      "detail": "随本地演示数据提供的固定示例，不是真实执行日志。",
+      "fileId": "",
+      "at": "2026-10-23T08:30:00+08:00",
+      "source": "sample"
+    },
+    {
+      "id": "sample-copy",
+      "projectId": "copy",
+      "title": "已准备项目示例",
+      "actor": "GEMINI（示例）",
+      "type": "项目",
+      "result": "示例记录",
+      "detail": "随本地演示数据提供的固定示例，不是真实执行日志。",
+      "fileId": "archive",
+      "at": "2026-10-23T08:30:00+08:00",
+      "source": "sample"
+    }
+  ],
+  "preferences": {
+    "density": "standard",
+    "reducedMotion": false
+  }
+}

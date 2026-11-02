@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import postcss from 'postcss';
+const read=x=>fs.readFileSync(new URL(`../../${x}`,import.meta.url),'utf8');
+test('dynamic shared theme sheet excludes static theme-specific selectors',()=>{
+ const css=postcss.parse(read('public/css/theme-dynamic-shared.css'));let shared=0;
+ css.walkRules(rule=>{assert.doesNotMatch(rule.selector,/\[data-style(?:[=\]~|^$*])/);shared++;});assert.ok(shared>0);
+});
+test('entry has mode-specific styles and no eager dynamic stylesheet or initial static image',()=>{
+ const shell=read('noor-shell.html');assert.match(shell,/data-static-css="css\/style-variants.css" data-dynamic-css="css\/theme-dynamic-shared.css"/);assert.match(shell,/data-static-css="css\/page-themes.css"/);assert.doesNotMatch(shell,/<link[^>]+(?:night-scenes|lenis|dynamic-scroll)/);
+ const initial=shell.slice(0,shell.indexOf('<template id="shell-'));assert.doesNotMatch(initial,/<img[^>]+\s+src="\.\/assets\/portrait-original/);assert.doesNotMatch(initial,/<image[^>]+\s+href="\.\/assets\/red-sea-source/);
+});
+test('mode-specific presentation modules are guarded and share data contracts',()=>{
+ const wf=read('public/js/workflow-views.js'),ws=read('public/js/workspace-views.js');assert.match(wf,/readDisplayMode\(\)==='static' \? await import\('\.\/static-business.js'\)/);assert.match(wf,/readDisplayMode\(\)==='dynamic' \? await import\('\.\/night-business.js'\)/);assert.match(ws,/readDisplayMode\(\)==='dynamic' \? import\('\.\/night-workspace.js'\) : import\('\.\/static-workspace-views.js'\)/);
+});
+
+test('static and dynamic workflow modules load disjoint presentation modules',async()=>{
+ const {spawnSync}=await import('node:child_process'),os=await import('node:os'),path=await import('node:path');
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'noor-module-graph-'));
+ try{
+  const graph=mode=>{
+   const log=path.join(dir,mode+'.log');
+   const code=`globalThis.location={href:'http://local/?display=${mode}#/projects'};globalThis.localStorage={getItem:()=>null};await import('./public/js/workflow-views.js');`;
+   const child=spawnSync(process.execPath,['--no-warnings','--experimental-loader','./tests/platform/esm-graph-loader.mjs','--input-type=module','-e',code],{cwd:process.cwd(),env:{...process.env,NOOR_TEST_MODULE_GRAPH:log},encoding:'utf8'});
+   assert.equal(child.status,0,child.stderr);return fs.readFileSync(log,'utf8');
+  };
+  const stat=graph('static'),dyn=graph('dynamic');
+  assert.match(stat,/static-business\.js/);assert.match(stat,/static-workspace-views\.js/);assert.match(stat,/static-agent-entry\.js/);
+  assert.doesNotMatch(stat,/night-business\.js|night-workspace\.js|chapter-video\.js|dynamic-agent-entry\.js|lenis|gsap|ScrollTrigger|demo-story/);
+  assert.match(dyn,/night-business\.js/);assert.match(dyn,/night-workspace\.js/);assert.match(dyn,/chapter-video\.js/);assert.match(dyn,/dynamic-agent-entry\.js/);
+  assert.doesNotMatch(dyn,/static-business\.js|static-workspace-views\.js|static-agent-entry\.js/);
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
+
+test('built entry documents contain only their own presentation shell',async()=>{
+ const {default:legacy}=await import('../../lib/noor/shell.mjs');
+ const {default:stat,shellScriptHashes:staticHashes}=await import('../../lib/noor/shell-static.mjs');
+ const {default:dyn,shellScriptHashes:dynamicHashes}=await import('../../lib/noor/shell-dynamic.mjs');
+ assert.match(stat,/boot-static\.js/);assert.doesNotMatch(stat,/data-dynamic-css|boot-dynamic\.js/);
+ assert.match(stat,/<template id="shell-black">/);assert.match(stat,/id="project-count"/);
+ assert.match(dyn,/boot-dynamic\.js/);assert.doesNotMatch(dyn,/data-static-css|boot-static\.js|<template id="shell-|id="project-count"|class="approval-note"/);
+ assert.match(dyn,/<section class="stats" hidden><\/section>/);assert.match(dyn,/<div class="workspace-grid" hidden><\/div>/);assert.match(dyn,/id="route-view"/);
+ assert.match(legacy,/boot-legacy\.js/);assert.match(legacy,/data-static-css/);assert.match(legacy,/data-dynamic-css/);assert.deepEqual(staticHashes,dynamicHashes);
+});

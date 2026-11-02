@@ -1,0 +1,275 @@
+/* v25 feedback: business-first collection; light continues into the process
+   and agent reading areas. Load last. Source films, playback and static themes
+   are unchanged. Every atmospheric layer is non-interactive and stationary. */
+
+/* COLLECTION — one modest side scene, no duplicated photographic backdrop. */
+:root[data-display-mode=dynamic] .stream-layout-overview .reading-sequence {
+  background: radial-gradient(ellipse 58% 76% at -24% 32%, #9c7c9f65 0 59%, #e9dce6 59.3% 63%, transparent 63.4%), linear-gradient(116deg,#d1c0d1,#ece5e6 45%,#e9dfd1 100%);
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts {
+  padding-top: 66px;
+  background: linear-gradient(110deg, #d7e5e8, #edf3f1 58%, #d1e1e6);
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts > .narrative-chapter-heading {
+  --text: #243c47;
+  --muted: #49616c;
+  --micro: #536c77;
+  --accent: #2d6172;
+  --border: #8da8b4;
+  --line: #a6bdc6;
+  grid-template-columns: minmax(0, 1.25fr) minmax(260px, .75fr);
+  align-items: center;
+  min-height: 0;
+  gap: 6%;
+  margin-bottom: 22px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts > .narrative-chapter-heading::before,
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts > .narrative-chapter-heading::after {
+  content: none;
+  display: none;
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts .narrative-chapter-heading > .stream-heading-copy {
+  display: block;
+  max-width: none;
+  color: var(--text);
+  text-shadow: none;
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts .narrative-chapter-heading h2 {
+  font-size: clamp(46px, 5.8vw, 86px);
+  white-space: normal;
+  line-height: 1.2;
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts .narrative-chapter-heading .stream-kicker {
+  margin-bottom: 16px;
+  color: var(--muted);
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts .narrative-chapter-heading .stream-headline {
+  margin-top: 18px;
+  color: var(--text);
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts .narrative-chapter-heading .stream-description {
+  color: var(--muted);
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts .narrative-chapter-heading > .stream-chapter-art {
+  width: 100%;
+  max-width: 470px;
+  margin: 0;
+  padding: 0;
+  justify-self: end;
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts .narrative-chapter-word {
+  display: none;
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts .chapter-video-stage {
+  box-shadow: 0 12px 26px #284c5b24;
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts > .stream-chapter-body {
+  padding-top: 0;
+  background: transparent;
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts > .stream-chapter-body::before {
+  content: none;
+  display: none;
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts > .stream-chapter-end {
+  background: transparent;
+}
+
+/* PROCESS — the warm ridge and its shadow continue for the full reading area,
+   rather than fading out before the workflow list starts. */
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-workflows > .narrative-chapter-heading {
+  min-height: 0;
+  margin-bottom: 30px;
+  gap: 7%;
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-workflows .narrative-chapter-heading > .stream-chapter-art {
+  margin: 18px 0 0;
+  padding: 0;
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-workflows > .stream-chapter-body,
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-agents > .stream-chapter-body {
+  position: relative;
+  isolation: isolate;
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-workflows > .stream-chapter-body::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -30px calc(var(--gutter) * -1) -60px;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 86% 62% at -23% 16%, #a3643547 0 51%, #f9e8cb7a 51.3% 54%, transparent 54.4%),
+    radial-gradient(ellipse 64% 74% at 111% 88%, #ad724731 0 55%, #fff3d857 55.4% 59%, transparent 59.4%),
+    linear-gradient(118deg, #f8ecd7 0%, #ecd5b6 42%, #dfbd96 72%, #f4e7d1 100%);
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-workflows .workflow-board .workflow-node-detail {
+  background: #fbf0dd;
+  box-shadow: 10px 22px 42px #82553224;
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-workflows .workflow-board .handoff-history {
+  background: linear-gradient(110deg, #fff6e580, #fff6e520);
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-workflows .workflow-board .workflow-step.selected {
+  background: #e9c4a4;
+}
+
+/* RED STAGE — a wine-dark room around the real film, opening into a rose
+   reading plane. No duplicate still or pale rectangular video surround. */
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-agents > .narrative-chapter-heading {
+  --text: #f7e8e4;
+  --muted: #dfc2ca;
+  --micro: #ccabb8;
+  --accent: #f2c5b7;
+  --line: #8e566a;
+  color: var(--text);
+  gap: 30px;
+  margin-bottom: 0;
+  padding-bottom: 50px;
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-agents > .narrative-chapter-heading::before {
+  content: '';
+  position: absolute;
+  z-index: -2;
+  inset: -110px calc(var(--gutter) * -1) 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 52% 63% at 59% 47%, #81313b70, transparent 77%),
+    linear-gradient(180deg, #29171f 0%, #341b25 50%, #744153 81%, #c7a3ad 100%);
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-agents .narrative-chapter-heading > .stream-chapter-art {
+  width: 68%;
+  max-width: 1060px;
+  margin: 0 auto;
+  padding: 0;
+  justify-self: center;
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-agents .narrative-chapter-heading .chapter-video-stage {
+  background: #21151a;
+  box-shadow: 0 18px 54px #1b0d1a55;
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-agents .narrative-chapter-word {
+  color: #dca0b2;
+  opacity: .09;
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-agents > .stream-chapter-body {
+  padding-top: 24px;
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-agents > .stream-chapter-body::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 calc(var(--gutter) * -1) -60px;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, #c7a3ad 0, transparent 180px),
+    radial-gradient(ellipse 70% 85% at 0% 24%, #f2dce3b8, transparent 76%),
+    radial-gradient(ellipse 78% 63% at 112% 76%, #72394d3b 0 50%, #ead0d95c 50.5% 54%, transparent 54.5%),
+    linear-gradient(116deg, #dec2cd 0 47%, #c095a755 47.4% 71%, #d7b4c0 71.4% 100%);
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-agents .agent-entry-card {
+  background: linear-gradient(115deg, #f6e6ec40, #f6e6ec08 78%);
+}
+
+@media (max-width: 900px) {
+  :root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts > .narrative-chapter-heading {
+    grid-template-columns: minmax(0, 1.15fr) minmax(200px, .85fr);
+    gap: 24px;
+    margin-bottom: 20px;
+    padding-bottom: 20px;
+  }
+  :root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts .narrative-chapter-heading > .stream-chapter-art {
+    width: 100%;
+    max-width: 360px;
+    margin: 0;
+    justify-self: end;
+  }
+  :root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-workflows > .narrative-chapter-heading {
+    gap: 28px;
+    margin-bottom: 28px;
+  }
+  :root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-agents .narrative-chapter-heading > .stream-chapter-art {
+    width: 86%;
+    margin: 0 auto;
+    justify-self: center;
+  }
+}
+@media (max-width: 600px) {
+  :root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts {
+    padding-top: 54px;
+  }
+  :root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts > .narrative-chapter-heading {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  :root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts .narrative-chapter-heading h2 {
+    font-size: clamp(42px, 11vw, 62px);
+  }
+  :root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts .narrative-chapter-heading > .stream-chapter-art {
+    width: 72%;
+    max-width: 290px;
+  }
+  :root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-agents .narrative-chapter-heading > .stream-chapter-art {
+    width: 100%;
+    margin: 0;
+  }
+  :root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-agents > .narrative-chapter-heading {
+    gap: 26px;
+    padding-bottom: 34px;
+  }
+  :root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-workflows > .stream-chapter-body::before {
+    background:
+      radial-gradient(ellipse 125% 60% at -85% 25%, #a3643540 0 60%, #fff0d58f 60.5% 65%, transparent 65.5%),
+      linear-gradient(110deg, #f6e8ce, #e5c6a0 76%, #f2e2ca);
+  }
+}
+
+/* Other working chapters continue their own material into the body only.
+   The portal heading and all opening media are deliberately outside this scope. */
+:root[data-display-mode=dynamic] .dynamic-chapter:is(.stream-layout-projects,.stream-layout-approvals,.stream-layout-library,.stream-layout-activity) > .stream-chapter-body {
+  position: relative;
+  isolation: isolate;
+}
+:root[data-display-mode=dynamic] .dynamic-chapter:is(.stream-layout-projects,.stream-layout-approvals,.stream-layout-library,.stream-layout-activity) > .stream-chapter-body::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -24px calc(var(--gutter) * -1) -52px;
+  pointer-events: none;
+}
+/* Portal light becomes a cool floor reflection under the project workspace. */
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-projects > .stream-chapter-body::before {
+  background:
+    radial-gradient(ellipse 62% 24% at 69% 9%, #c6ccad29, transparent 78%),
+    linear-gradient(127deg, #1a2325 0 39%, #344743 39.4% 67%, #202c2e 67.4% 100%),
+    #1a2325;
+}
+/* The decision sheet sits between a rose margin and an ivory reading light. */
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-approvals > .stream-chapter-body::before {
+  background:
+    radial-gradient(ellipse 70% 68% at 94% 24%, #fff8e4cc, transparent 78%),
+    linear-gradient(100deg, #c8a598 0%, #e2ccbe 29%, #f1e5d5 29.5%, #e6d2c5 100%);
+}
+/* Cool reflected light runs through the source index and the reading margin. */
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-library > .stream-chapter-body::before {
+  background:
+    radial-gradient(ellipse 80% 43% at 104% 27%, #6b94a34a, transparent 76%),
+    radial-gradient(ellipse 57% 14% at 61% 37%, #f3ffffc2, transparent 82%),
+    linear-gradient(115deg, #b8cdd3 0%, #e7f0ed 40%, #c9dbdf 76%, #a8c3cd 100%);
+}
+/* A ledger has a shaded spine and a wide quiet paper column. */
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-activity > .stream-chapter-body::before {
+  background:
+    linear-gradient(90deg, #c1c6b6 0%, #e1e4d7 5%, #f2f1e6 5.4%, #f2f1e6 60%, #d9ddcf 61%, #eaeade 100%),
+    #ebe9df;
+}
+@media (max-width: 600px) {
+  :root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-projects > .stream-chapter-body::before {
+    background: radial-gradient(ellipse 85% 40% at 100% 15%, #b5c0a629, transparent 80%), linear-gradient(110deg, #1a2325, #30413d 78%, #202c2e);
+  }
+  :root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-approvals > .stream-chapter-body::before {
+    background: radial-gradient(ellipse 90% 50% at 100% 20%, #fff8e4b3, transparent 85%), linear-gradient(95deg, #d5b7a8, #f0e4d5 32%, #e6d2c5);
+  }
+}

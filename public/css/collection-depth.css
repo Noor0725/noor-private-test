@@ -1,0 +1,179 @@
+/* COLLECTION: the existing still extends the film's water walls into a real
+   spatial setting. The picture stays complete; only its surroundings move.
+   Load after chapter-atmosphere.css. No other chapter participates. */
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts {
+  --page-bg: #e3ecec;
+  --panel-rgb: 240 247 246;
+  --inner-rgb: 220 233 235;
+  background: var(--page-bg);
+}
+
+/* Retire the earlier pale atmospheric wash. These layers otherwise continue
+   beyond the film and interfere with the deliberately quiet reading surface. */
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts::before,
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts::after {
+  content: none;
+  display: none;
+}
+
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts > .narrative-chapter-heading {
+  --text: #edf8f6;
+  --muted: #c4dde0;
+  --micro: #b4d3da;
+  --accent: #d4f5f1;
+  --border: #8fbac4;
+  --line: #7a9da8;
+  position: relative;
+  isolation: isolate;
+  gap: clamp(34px, 4vw, 64px);
+  margin-bottom: 0;
+  padding-bottom: clamp(46px, 5vw, 80px);
+  color: var(--text);
+}
+
+/* The source is a still, never a second playing video. Its large water walls
+   stay visible in the side margins; the source's central light joins the film. */
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts > .narrative-chapter-heading::before {
+  content: '';
+  position: absolute;
+  z-index: -2;
+  inset: -150px calc(var(--gutter) * -1 - 30px) -110px;
+  pointer-events: none;
+  user-select: none;
+  background-color: #183441;
+  background-image: url('../assets/motion/collection.jpg');
+  background-size: auto 130%;
+  background-position: 50% 78%;
+  background-repeat: no-repeat;
+  transform: translateY(calc(var(--atmosphere-shift, 0px) * .7)) scale(calc(1.04 + var(--chapter-progress, .5) * .055));
+  transform-origin: 50% 60%;
+}
+
+/* Dark upper air protects the title. The brighter bottom fog is the passage
+   into the light reading plane, not a moving overlay on the file table. */
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts > .narrative-chapter-heading::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -150px calc(var(--gutter) * -1 - 30px) -112px;
+  pointer-events: none;
+  user-select: none;
+  background:
+    linear-gradient(180deg, #102734f5 0%, #163642db 19%, #183e4c33 41%, transparent 65%, #dce9eaa6 85%, #e3ecec 98%),
+    radial-gradient(ellipse 22% 52% at 50% 62%, #e8ffff80, #caedf22b 52%, transparent 78%),
+    linear-gradient(90deg, #10263259, transparent 23%, transparent 77%, #10263259);
+}
+
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts .narrative-chapter-heading > .stream-heading-copy {
+  position: relative;
+  z-index: 2;
+  color: #edf8f6;
+  text-shadow: 0 2px 18px #081c2b80;
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts .narrative-chapter-heading :is(.stream-kicker, .stream-description) {
+  color: #d0e4e6;
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts .narrative-chapter-heading .stream-headline {
+  color: #edf8f6;
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts .narrative-chapter-word {
+  color: #d7f4f4;
+  opacity: .1;
+  text-shadow: none;
+}
+
+/* Keep enough wall visible on either side to read the depth. The untouched
+   video owns the foreground; the compact controls can retain their own layout. */
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts .narrative-chapter-heading > .stream-chapter-art {
+  position: relative;
+  z-index: 1;
+  width: 86%;
+  max-width: 1560px;
+  margin: 0 auto;
+  padding: 0;
+  justify-self: center;
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts .chapter-video-stage {
+  background: #183442;
+  box-shadow: 0 0 72px 26px #1939478c, 0 24px 70px #10283259;
+  /* Only the source's empty 130px upper black margin leaves the viewport.
+     The water scene and its lower subtitles stay complete; source unchanged. */
+  aspect-ratio: 1280 / 542!important;
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts .chapter-video-stage video {
+  position:absolute;
+  top:-23.985%;
+  left:0;
+  width:100%!important;
+  height:123.985%!important;
+  object-fit:fill!important;
+}
+
+/* A continuous, opaque reading plane begins after the scene. It is wider than
+   the content column, so no photographed detail can sit behind a filter, file
+   name, preview or action. Existing form and table geometry stays intact. */
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts > .stream-chapter-body {
+  position: relative;
+  z-index: 2;
+  isolation: isolate;
+  padding-top: clamp(24px, 3vw, 42px);
+  background: #e3ecec;
+  color: var(--text);
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts > .stream-chapter-body::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 calc(var(--gutter) * -1) -40px;
+  pointer-events: none;
+  user-select: none;
+  background: #e3ecec;
+  box-shadow: 0 -18px 38px 9px #e3ecec;
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts > .stream-chapter-end {
+  position: relative;
+  z-index: 2;
+  background: #e3ecec;
+}
+
+@media (max-width: 900px) {
+  :root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts > .narrative-chapter-heading {
+    gap: 36px;
+    padding-bottom: 44px;
+  }
+  :root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts .narrative-chapter-heading > .stream-chapter-art {
+    width: 100%;
+    max-width: 100%;
+  }
+  :root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts > .narrative-chapter-heading::before {
+    background-position: 50% 55%;
+  }
+  :root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts .chapter-video-stage {
+    box-shadow: 0 0 40px 15px #18394799, 0 15px 36px #10283240;
+  }
+}
+@media (max-width: 600px) {
+  :root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts > .narrative-chapter-heading {
+    gap: 30px;
+    padding-bottom: 34px;
+  }
+  :root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts > .narrative-chapter-heading::before,
+  :root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts > .narrative-chapter-heading::after {
+    top: -100px;
+    bottom: -65px;
+  }
+  :root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts > .narrative-chapter-heading::after {
+    background:
+      linear-gradient(180deg, #102734f5, #163642c4 36%, transparent 63%, #dce9ead9 88%, #e3ecec),
+      radial-gradient(ellipse 38% 38% at 50% 67%, #e8ffff61, transparent 80%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce), (pointer: coarse) {
+  :root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts > .narrative-chapter-heading::before {
+    transform: none;
+  }
+}
+:root[data-display-mode=dynamic][data-reduced-motion=true] .dynamic-chapter.stream-layout-artifacts > .narrative-chapter-heading::before {
+  transform: none;
+}

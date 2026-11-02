@@ -1,0 +1,45 @@
+/* Six source-preserving visual studies; shared workflow markup and model. */
+:root{--surface-solid:rgb(var(--panel-rgb));--hero-caption:none;--backdrop-opacity:0;--art-mask:linear-gradient(to right,transparent,#000 18%);--control-border:var(--border)}
+/* Photo-led studies use only visible artwork areas, never the screenshot UI as a background. */
+/* Book study: numbered chapters, straight rules and flat editorial sections. */
+
+/* Route themes share one origin and one workflow. File previews retain their original colours. */
+/* Paint the document canvas as well as the themed body. Boundary feedback is
+   disabled on the document only; ordinary and nested scrolling stay native. */
+html{min-height:100%;background-color:var(--page-bg);overscroll-behavior-y:none}
+body{min-height:100vh;min-height:100dvh;background-color:var(--page-bg);overscroll-behavior-y:none}
+.page-theme-label{font:11px/1.6 var(--bodyCJK);color:var(--muted);letter-spacing:.08em}
+.theme-assignment{margin:20px 0 6px;list-style:none;padding:0;border-top:1px solid var(--line)}
+.theme-assignment li{border-bottom:1px solid var(--line)}
+.theme-assignment a{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:15px 0;color:var(--text);font-size:15px}
+.theme-assignment a:hover{color:var(--accent)}
+.theme-assignment span:last-child{color:var(--muted)}
+.theme-backdrop .original-background{display:block;width:100%;height:100%;object-fit:cover;object-position:center;filter:none;opacity:1}
+@media(max-width:700px){.page-theme-label{font-size:10px}.theme-assignment a{font-size:14px;gap:14px}}
+
+/* Gloria 2.0: keep the supplied right-hand portrait inside the artwork frame.
+   Capping its aspect ratio avoids vertical cropping on very wide windows;
+   the SVG anchors to the right when the sunset panorama has to be cropped. */
+
+/* v0.4.4 r3: one complete, continuous panorama plus one portrait source.
+   The panorama is contained at its original ratio, never split or cropped. */
+
+/* r5: the original Afterland crop supplies the right-hand light and texture.
+   The rail colour blends for 120px only; it never washes the content canvas. */
+/* One Library-style navigation rhythm, with each page's own palette. */
+
+/* Preserve each page structure when its palette changes. */
+:root[data-layout=revelation] .panel,:root[data-layout=revelation] .stat,:root[data-layout=revelation] .filters,:root[data-layout=revelation] .inner-panel{border-radius:0;box-shadow:none}:root[data-layout=revelation] .panel{background:transparent;border-width:1px 0 0;border-color:var(--border)}:root[data-layout=revelation] .panel-header{padding-left:0;padding-right:0}:root[data-layout=revelation] .panel-header:before{display:none}:root[data-layout=revelation] .stat{border-width:1px 0;background:transparent}:root[data-layout=revelation] .page-panel{padding:24px 0}:root[data-layout=revelation] .filters{padding:16px;background:var(--layout-filter-bg,rgb(var(--inner-rgb)/var(--inner-opacity)))}:root[data-layout=revelation] .inner-panel{padding:18px 0!important;border-width:1px 0 0;background:transparent}:root[data-layout=revelation] .project-list-item{border:1px solid var(--border);padding:20px;background:var(--layout-item-bg,rgb(var(--panel-rgb)))}:root[data-layout=revelation] .project-glyph{display:none}:root[data-layout=revelation] .selected,:root[data-layout=revelation] .selected-row{background:var(--layout-selected-bg,var(--selected-bg));color:var(--text);border-color:var(--layout-selected-border,var(--accent))!important}:root[data-layout=revelation] .settings-split{grid-template-columns:1fr}:root[data-layout=revelation] .settings-nav{display:flex;flex-direction:row;flex-wrap:wrap;padding:8px 0;gap:14px;border-top:0;border-bottom:1px solid var(--line)}:root[data-layout=revelation] .settings-nav a{border-radius:0;font:17px var(--bodyCJK)}:root[data-layout=revelation] .setting-row{padding:26px 0}:root[data-layout=revelation] .role-initial,:root[data-layout=revelation] .collaboration-flow>div,:root[data-layout=revelation] .agent-role,:root[data-layout=revelation] .queue-item,:root[data-layout=revelation] .raw-log,:root[data-layout=revelation] .outline-button,:root[data-layout=revelation] .primary-button{border-radius:0}
+
+.theme-editor{min-width:0}
+.theme-edit-row{display:grid;grid-template-columns:minmax(70px,.55fr) minmax(180px,1.4fr) auto;align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.theme-edit-row select{width:100%;max-width:100%;min-width:0}
+.theme-edit-row label{font-family:var(--headingCJK);font-size:16px}
+.theme-edit-actions{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 10px}
+#theme-edit-status{margin-top:14px}
+.theme-preview-bar{position:fixed;z-index:20;bottom:16px;left:max(16px,calc(var(--sidebar-width) + 16px));right:16px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;padding:12px 16px;border:1px solid var(--border);background:rgb(var(--panel-rgb));color:var(--text);box-shadow:0 4px 24px #0004;font-size:13px}
+@media(max-width:700px){.theme-edit-row{grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:14px 0}.theme-edit-row label{grid-column:1/-1;font-size:15px}.theme-edit-actions>*{flex:1 1 100px}.theme-preview-bar{bottom:8px;left:8px;right:8px;gap:6px;padding:10px}.theme-preview-bar>span{width:100%;text-align:center}}
+
+/* Wasteland detail hierarchy: only the two right-hand readers. */
+
+/* Theme names and slogans belong in Settings, not the page artwork. */

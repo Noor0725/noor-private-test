@@ -1,0 +1,247 @@
+/* Material-led chapter atmosphere. The opening and closing water stage are
+   intentionally outside this file. No media, content or controls move here. */
+:root[data-display-mode=dynamic] .dynamic-chapter:is(
+  .stream-layout-projects,
+  .stream-layout-approvals,
+  .stream-layout-artifacts,
+  .stream-layout-workflows,
+  .stream-layout-library,
+  .stream-layout-agents,
+  .stream-layout-activity
+)::before,
+:root[data-display-mode=dynamic] .dynamic-chapter:is(
+  .stream-layout-approvals,
+  .stream-layout-artifacts,
+  .stream-layout-workflows,
+  .stream-layout-library,
+  .stream-layout-activity
+)::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* PORTAL — a small spill of the film's overhead ivory light. The approved
+   dark chapter, its figure and every working surface retain their tokens. */
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-projects::before {
+  inset: -80px -5% auto;
+  height: min(1100px, 125svh);
+  background:
+    radial-gradient(ellipse 38% 46% at 50% 29%, #d6d2b81f, #d6d2b808 48%, transparent 75%),
+    radial-gradient(ellipse 72% 50% at 50% 72%, #4f686419, transparent 76%);
+  transform: translateY(calc(var(--atmosphere-shift, 0px) * .35));
+}
+
+/* DECISION — a paper margin and a warmer pool of reading light. No repeated
+   image or animation is needed around the review queue. */
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-approvals {
+  --page-bg: #e9ded5;
+  --panel-rgb: 247 237 227;
+  --inner-rgb: 235 221 210;
+  background-color: var(--page-bg);
+  background-image: linear-gradient(115deg, #e3d3c9 0, #f0e6da 55%, #e9ded5 100%);
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-approvals::before {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: min(750px, 95svh);
+  background: radial-gradient(ellipse 57% 70% at 74% 17%, #fff8e480, transparent 78%);
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-approvals::after {
+  top: 94px;
+  bottom: 60px;
+  left: calc(var(--gutter) * .48);
+  width: 1px;
+  background: linear-gradient(180deg, transparent, #87675830 100px, #87675819 75%, transparent);
+}
+
+/* COLLECTION — cool side walls open towards a pale blue light source.
+   Wide gradients suggest depth without reproducing a frame of the film. */
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts {
+  --page-bg: #e0e8e8;
+  --text: #243c47;
+  --muted: #49616c;
+  --micro: #536c77;
+  --accent: #2d6172;
+  --gold: #785137;
+  --border: #8da8b4;
+  --line: #a6bdc6;
+  --panel-rgb: 238 245 244;
+  --inner-rgb: 217 231 234;
+  --selected-bg: #c4dbe1;
+  --gold-bg: #e5d9c9;
+  --cyan-bg: #c8dfe4;
+  --button-text: #fff;
+  background-color: var(--page-bg);
+  background-image: linear-gradient(180deg, #afc6d0 0, #cadce0 510px, #e0e8e8 1150px);
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts::before {
+  inset: -80px -10% auto;
+  height: min(1300px, 145svh);
+  background:
+    radial-gradient(ellipse 16% 61% at 58% 38%, #f0ffffa6 0, #e8ffff5c 32%, transparent 75%),
+    linear-gradient(104deg, #3e667a1c 0, transparent 32%, transparent 72%, #395d741f 100%);
+  transform: translateY(calc(var(--atmosphere-shift, 0px) * .8));
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts::after {
+  top: min(660px, 76svh);
+  left: -10%;
+  width: 120%;
+  height: 340px;
+  background: radial-gradient(ellipse 55% 30% at 55% 35%, #efffff8c, #e8f8fa30 60%, transparent 83%);
+  opacity: calc(.55 + var(--chapter-progress, .5) * .25);
+  transform: translateY(calc(var(--atmosphere-shift, 0px) * -.4));
+}
+
+/* PROCESS — the sand ridge catches amber light; the operational area settles
+   into warm paper. Curved fields replace a flat orange chapter slab. */
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-workflows {
+  --page-bg: #f0e1ca;
+  --text: #47382d;
+  --muted: #6d513e;
+  --micro: #795c46;
+  --accent: #974a2d;
+  --gold: #824c2b;
+  --border: #bd9778;
+  --line: #ceb294;
+  --panel-rgb: 249 237 218;
+  --inner-rgb: 239 216 191;
+  --selected-bg: #e9c4a4;
+  --gold-bg: #ead0aa;
+  --cyan-bg: #e8cdb3;
+  --button-text: #fff;
+  background-color: var(--page-bg);
+  background-image: linear-gradient(180deg, #e6c09c 0, #ecd0ac 480px, #f0e1ca 1060px);
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-workflows::before {
+  inset: -120px -18% auto;
+  height: min(1130px, 140svh);
+  background:
+    radial-gradient(ellipse 38% 44% at 24% 17%, #fff0c9b3, #ffe1a32e 54%, transparent 80%),
+    radial-gradient(ellipse 92% 59% at 100% 103%, #ae63371a 0, #a9532e21 66%, #f9dca233 66.4%, transparent 67.2%);
+  transform: translateY(calc(var(--atmosphere-shift, 0px) * .65));
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-workflows::after {
+  top: 150px;
+  left: -22%;
+  width: 145%;
+  height: min(870px, 95svh);
+  background: radial-gradient(ellipse 90% 68% at 4% 108%, #bd784614 0, transparent 68%, #fff1d23b 68.3%, transparent 69%);
+  opacity: .75;
+  transform: translateY(calc(var(--atmosphere-shift, 0px) * -.3));
+}
+
+/* SOURCE BOOK — blue-grey air and one horizontal reflected light. Ink-blue
+   depth stays near the film; transparent body panels keep a light foundation. */
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-library {
+  --page-bg: #dce5e5;
+  --text: #243b44;
+  --muted: #49616a;
+  --micro: #536b73;
+  --accent: #315f6c;
+  --gold: #76513c;
+  --border: #92aab1;
+  --line: #a9bdc2;
+  --panel-rgb: 235 243 242;
+  --inner-rgb: 211 226 228;
+  --selected-bg: #c2d9df;
+  --gold-bg: #dfd8c8;
+  --cyan-bg: #c6dde1;
+  --button-text: #fff;
+  background-color: var(--page-bg);
+  background-image: linear-gradient(180deg, #b0c4cc 0, #c3d3d8 480px, #dce5e5 1100px);
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-library::before {
+  inset: -60px -10% auto;
+  height: min(1050px, 125svh);
+  background:
+    radial-gradient(ellipse 46% 38% at 83% 42%, #17374726, #1c455b0d 57%, transparent 80%),
+    radial-gradient(ellipse 32% 40% at 63% 38%, #edf9fa70, transparent 75%);
+  transform: translateY(calc(var(--atmosphere-shift, 0px) * .5));
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-library::after {
+  top: min(590px, 68svh);
+  left: -12%;
+  width: 124%;
+  height: 230px;
+  background:
+    radial-gradient(ellipse 43% 8% at 65% 31%, #e1f5fa99, transparent 83%),
+    radial-gradient(ellipse 33% 35% at 65% 50%, #b3d3dc38, transparent 78%);
+  opacity: calc(.6 + var(--chapter-progress, .5) * .2);
+  transform: translateY(calc(var(--atmosphere-shift, 0px) * -.35));
+}
+
+/* RED STAGE — a restrained burgundy spill only. Keep the already approved
+   chapter palette, media placement, controls and scroll treatment intact. */
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-agents::before {
+  inset: -30px -5% auto;
+  height: min(1250px, 140svh);
+  background:
+    radial-gradient(ellipse 58% 42% at 51% 49%, #72273c1c, #742b4009 66%, transparent 82%),
+    radial-gradient(ellipse 38% 26% at 50% 83%, #f0d3c51f, transparent 80%);
+  transform: translateY(calc(var(--atmosphere-shift, 0px) * .3));
+}
+
+/* RECORD — a quiet paper field and a single margin axis. Unlike the film
+   chapters, neither layer moves while the chronological entries are read. */
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-activity {
+  --page-bg: #ebe9df;
+  --panel-rgb: 247 245 236;
+  --inner-rgb: 234 233 221;
+  background-color: var(--page-bg);
+  background-image: linear-gradient(105deg, #e1e1d5 0, #f0eee4 54%, #e8e5d9 100%);
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-activity::before {
+  inset: 0 0 auto;
+  height: 640px;
+  background: radial-gradient(ellipse 70% 58% at 73% 0, #fffdf173, transparent 85%);
+}
+:root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-activity::after {
+  top: 98px;
+  bottom: 60px;
+  left: calc(var(--gutter) * .48);
+  width: 1px;
+  background: linear-gradient(180deg, #6e78632e, #6e786314 75%, transparent);
+}
+
+/* Compact screens retain the material colour but shorten the decorative
+   field. No extra page height, clipped controls or touch target changes. */
+@media (max-width: 800px) {
+  :root[data-display-mode=dynamic] .dynamic-chapter:is(
+    .stream-layout-artifacts,
+    .stream-layout-workflows,
+    .stream-layout-library
+  )::before { height: 960px; }
+  :root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-artifacts::after { top: 540px; }
+  :root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-library::after { top: 460px; }
+  :root[data-display-mode=dynamic] .dynamic-chapter.stream-layout-workflows::after { top: 130px; height: 710px; }
+}
+@media (prefers-reduced-motion: reduce), (pointer: coarse) {
+  :root[data-display-mode=dynamic] .dynamic-chapter:is(
+    .stream-layout-projects,
+    .stream-layout-artifacts,
+    .stream-layout-workflows,
+    .stream-layout-library,
+    .stream-layout-agents
+  )::before,
+  :root[data-display-mode=dynamic] .dynamic-chapter:is(
+    .stream-layout-artifacts,
+    .stream-layout-workflows,
+    .stream-layout-library
+  )::after { transform: none; opacity: 1; }
+}
+:root[data-display-mode=dynamic][data-reduced-motion=true] .dynamic-chapter:is(
+  .stream-layout-projects,
+  .stream-layout-artifacts,
+  .stream-layout-workflows,
+  .stream-layout-library,
+  .stream-layout-agents
+)::before,
+:root[data-display-mode=dynamic][data-reduced-motion=true] .dynamic-chapter:is(
+  .stream-layout-artifacts,
+  .stream-layout-workflows,
+  .stream-layout-library
+)::after { transform: none; opacity: 1; }

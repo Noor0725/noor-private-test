@@ -1,0 +1,22 @@
+/* The film is the interaction surface; normal playback has no visual toolbar. */
+:root[data-display-mode=dynamic] .dynamic-chapter .chapter-video{isolation:isolate}
+:root[data-display-mode=dynamic] .dynamic-chapter .chapter-video-controls{display:none!important}
+:root[data-display-mode=dynamic] .dynamic-chapter .chapter-video-stage:has(video:focus-visible){outline:2px solid currentColor;outline-offset:5px}
+:root[data-display-mode=dynamic] .dynamic-chapter video[role=button]{cursor:pointer;touch-action:pan-y}
+:root[data-display-mode=dynamic] .dynamic-chapter .chapter-video-status{display:none;min-height:0;margin:0}
+:root[data-display-mode=dynamic] .dynamic-chapter .chapter-video .chapter-video-status:not([hidden]){display:block;position:absolute;z-index:4;right:12px;bottom:12px;width:max-content;max-width:min(72vw,320px);padding:10px 14px;border:1px solid #ffffff65;background:#172936;color:#fff;font:13px/1.6 var(--bodyCJK);pointer-events:none}
+/* The original credit has extensive empty black margins. A centered viewport
+   enlarges its real, complete signature; the MP4 remains unchanged. */
+:root[data-display-mode=dynamic] .narrative-opening .stream-story-credit{width:clamp(220px,15vw,280px);left:28px;top:100px}
+:root[data-display-mode=dynamic] .narrative-opening .stream-story-credit>div{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:root[data-display-mode=dynamic] .narrative-opening .stream-story-credit .chapter-video-stage{aspect-ratio:2/1!important;background:#000;box-shadow:none}
+:root[data-display-mode=dynamic] .narrative-opening .stream-story-credit .chapter-video-stage video{position:absolute;left:-190%;top:-190%;width:480%!important;height:480%!important;max-width:none!important;object-fit:contain!important;transform:none!important}
+@media(max-width:900px){
+ :root[data-display-mode=dynamic] .narrative-opening .stream-story-credit{position:relative;top:auto;left:auto;width:min(350px,80%);margin:0 0 0;padding-top:0;display:block}
+ :root[data-display-mode=dynamic] .narrative-opening .stream-story-credit .chapter-video-stage{aspect-ratio:2.6/1!important}
+ :root[data-display-mode=dynamic] .narrative-opening-sticky{padding-top:100px}
+}
+@media(max-width:600px){
+ :root[data-display-mode=dynamic] .narrative-opening-sticky{padding-top:105px}
+ :root[data-display-mode=dynamic] .narrative-opening .stream-story-credit{width:100%;max-width:350px;padding:0;margin:0}
+}

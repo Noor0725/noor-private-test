@@ -1,0 +1,346 @@
+{
+  "archiveSha256": "fc5651c0b67bf77363e6edee3d9007563f92ea76d6beaf56b7301d828db24440",
+  "parts": 18,
+  "assets": [
+    {
+      "path": "public/assets/CormorantGaramond-Regular.ttf",
+      "sha256": "6d37a86241a25d63f8fe6018b4c083449886b7165c1acb15edd0f574f690ecf7",
+      "size": 290236
+    },
+    {
+      "path": "public/assets/CosmicSolace-Regular.otf",
+      "sha256": "b1a2027ab86d10a737ef4f266409bcdfc68789bfd293079f4e553fb2623c68ba",
+      "size": 89868
+    },
+    {
+      "path": "public/assets/cursors/locked-vortex.png",
+      "sha256": "6b757fc50536299502f12b82fa4d400f10af415e7c555973cd351880fa219c01",
+      "size": 1782750
+    },
+    {
+      "path": "public/assets/motion/activity-source-hq-web-20261028.jpg",
+      "sha256": "e6f1e94552feb8e892768b49bb7685144a6dfb6641bf39cb1b760911148ecee5",
+      "size": 238841
+    },
+    {
+      "path": "public/assets/motion/activity-source-hq-web-20261028.mp4",
+      "sha256": "64a7c5dce49a42c8f5e8666ce3541bf731f35d89f081b821ae2def0ffa58511e",
+      "size": 22133714
+    },
+    {
+      "path": "public/assets/motion/afterland-a-source-hq-20261028.jpg",
+      "sha256": "51a03fbf74ffd9528ed5c1b2f3758cd9b1e3e77cdf60df7c21575012e36449e2",
+      "size": 133425
+    },
+    {
+      "path": "public/assets/motion/afterland-a-source-hq-20261028.mp4",
+      "sha256": "e225a2d69d82e6157727c7270d4f76f9d54f26a67ab2e1bb9f96225d68cb858e",
+      "size": 1498922
+    },
+    {
+      "path": "public/assets/motion/agent-codex-source-hq-20261028.jpg",
+      "sha256": "3f688ee5bca62fec341c0bb88f658cf593b7e491bea90305285f473cd108ab07",
+      "size": 241498
+    },
+    {
+      "path": "public/assets/motion/agent-grok-source-hq-20261028.jpg",
+      "sha256": "f73ed9dbfa96a9d2fe58417147449afc7978b1cffe90a8a2ba08674de95c42e0",
+      "size": 209479
+    },
+    {
+      "path": "public/assets/motion/agents-source-hq-20261028.jpg",
+      "sha256": "2413f2a98960656d37fe780501edfee53e2fa2fc2e8def984a3dba69bc40f4d5",
+      "size": 136251
+    },
+    {
+      "path": "public/assets/motion/agents-source-hq-20261028.mp4",
+      "sha256": "bdc9288b8415382848bf33ac54ccd3f7f5e3688514074bcaf5eb68fd86d60204",
+      "size": 2257375
+    },
+    {
+      "path": "public/assets/motion/agents-source-original-still-20261029.png",
+      "sha256": "eb2ca0ecdbffa77011591de7e091f16aabdec747fd12f6d25880ed233fc98642",
+      "size": 1065179
+    },
+    {
+      "path": "public/assets/motion/approvals-reflection-hq-20261028.jpg",
+      "sha256": "407913e6cfa5597c66062a5b06ffa877188654a713b3e80a3cd8bfb5bdd28288",
+      "size": 117994
+    },
+    {
+      "path": "public/assets/motion/approvals-reflection-hq-20261028.mp4",
+      "sha256": "bb979b810fd2ff26bdec0b77b8b77b10eea50e013304d9b1b9495d23b3d2b29b",
+      "size": 2492820
+    },
+    {
+      "path": "public/assets/motion/approvals-source-hq-20261028.jpg",
+      "sha256": "1d27203aecafedbff25668176260439dd90864c32c77e1ebe1cb5c79a031119e",
+      "size": 284251
+    },
+    {
+      "path": "public/assets/motion/approvals-source-hq-20261028.mp4",
+      "sha256": "63f1fff6e6dff1ac38c1b1fa18e8b95ef93debf26ebc6c1b399ec353f77c8581",
+      "size": 10921243
+    },
+    {
+      "path": "public/assets/motion/cloud.jpg",
+      "sha256": "bb1e622d69db941bb61b0228e065c352cd516ebe3e5ab1e4a6795a8b82719989",
+      "size": 43742
+    },
+    {
+      "path": "public/assets/motion/cloud.mp4",
+      "sha256": "180325a971342db9b6672161d46f4c174fb10b8adf155e169aec735ab18136d1",
+      "size": 545392
+    },
+    {
+      "path": "public/assets/motion/collection.jpg",
+      "sha256": "c71c75ae55b2f3af18324407e9c63f864a13a385881cafd262f7d3842de4643e",
+      "size": 84500
+    },
+    {
+      "path": "public/assets/motion/collection.mp4",
+      "sha256": "31e6c1f43136584a82bce41ff7fdceab72c3b4765ded60da45f7e7e3ec7dc38e",
+      "size": 1155174
+    },
+    {
+      "path": "public/assets/motion/credit.jpg",
+      "sha256": "35902faadef06a7d3606deb04afde5d8a104994d95aacaa839785faac0675407",
+      "size": 8477
+    },
+    {
+      "path": "public/assets/motion/credit.mp4",
+      "sha256": "29e66142c3b3dcef81f4eaa6ccb0350d977685af3c8ce5a111f73462d71f0524",
+      "size": 17299
+    },
+    {
+      "path": "public/assets/motion/library-source-hq-20261028.jpg",
+      "sha256": "c9a244eeb1d2db15d63167516810e958014c1413e529ae1ec2db8a6f18e1aa5c",
+      "size": 165589
+    },
+    {
+      "path": "public/assets/motion/library-source-hq-20261028.mp4",
+      "sha256": "c883bd14509c13921675890f3a59df9aec4ccbe80ef205849978c56481d69ea0",
+      "size": 5729484
+    },
+    {
+      "path": "public/assets/motion/overview-source-hq-20261028.jpg",
+      "sha256": "6f35305c37fced7dde524ae4db86ea91f1f3776b53d7dab61bdad812c2ec413c",
+      "size": 173085
+    },
+    {
+      "path": "public/assets/motion/overview-source-hq-20261028.mp4",
+      "sha256": "664f7b5e6decd93f02c207545699ec96a4d46273e426c817d24dee9f4ceecb81",
+      "size": 6726030
+    },
+    {
+      "path": "public/assets/motion/portal.jpg",
+      "sha256": "d4fec3e0e3f2a5396947ab9b204ba989999a89acd4bb4fc449b7706ddc271e76",
+      "size": 83612
+    },
+    {
+      "path": "public/assets/motion/portal.mp4",
+      "sha256": "e2940674898293a9e27e6c6c286af04e667528ea4cf35b6942d937fdefa5e212",
+      "size": 1314176
+    },
+    {
+      "path": "public/assets/motion/process.jpg",
+      "sha256": "5cc2f05fad7e236a05a4104a9ec406c0fc2677b17f7b3d3cbc88a5ba75c6cb87",
+      "size": 71047
+    },
+    {
+      "path": "public/assets/motion/process.mp4",
+      "sha256": "27a1772c6c4d47fa1ef59d937abfa334fe7c5cc841622ce8eb755d8197917270",
+      "size": 377338
+    },
+    {
+      "path": "public/assets/motion/projects-source-hq-20261028.jpg",
+      "sha256": "ab28cf116e9fe04d2134c71d95d4dbd07cd62febb128665143e125e44e6f6f2b",
+      "size": 309036
+    },
+    {
+      "path": "public/assets/motion/projects-source-hq-20261028.mp4",
+      "sha256": "0ff1f8bb6e5f9afe50698a26cdd483e425bd4d63c43d735680d99f9b61d19a31",
+      "size": 10434525
+    },
+    {
+      "path": "public/assets/motion/red-stage.jpg",
+      "sha256": "98a5bc2fadd5dbba86cdb75680c735a4ee778fb3f9ba8e6f03c8afdf023e3460",
+      "size": 35214
+    },
+    {
+      "path": "public/assets/motion/red-stage.mp4",
+      "sha256": "cec50b73c56dd9f0ef2a1a8ffe3523306b6c299ee8e3b9ded8288743d556a616",
+      "size": 224135
+    },
+    {
+      "path": "public/assets/motion/reflection.jpg",
+      "sha256": "ee16fed7fb41cce74c8aa155f0a11a440b0c902aa4e1887ad5b1d6501f0da5a2",
+      "size": 27035
+    },
+    {
+      "path": "public/assets/motion/reflection.mp4",
+      "sha256": "d877672139a0d2a9217dd99b697bcbe68a438ef598dad262a36ea5034d97965d",
+      "size": 234861
+    },
+    {
+      "path": "public/assets/motion/settings-source-hq-20261028.jpg",
+      "sha256": "d1d352d2d63c8823e6780c6dee9f407b91fb37b683f655568cf68bc4db23e610",
+      "size": 101521
+    },
+    {
+      "path": "public/assets/motion/settings-source-hq-20261028.mp4",
+      "sha256": "413a7d2766d5842dd707f40f42ecedc3b4f1e41b9c5b6c1770e10574e1bc3d62",
+      "size": 7809046
+    },
+    {
+      "path": "public/assets/motion/snow.jpg",
+      "sha256": "5776b5fc969a0b1b4430e0e5c4aab5f9a10db105038db8c536435c8d25d1736a",
+      "size": 62030
+    },
+    {
+      "path": "public/assets/motion/snow.mp4",
+      "sha256": "0c4c2d98d262aea770a41788ef87267adc7023b9d0b83eeb87204a8d0cd90c43",
+      "size": 4755755
+    },
+    {
+      "path": "public/assets/motion/stairs.jpg",
+      "sha256": "ceb93f0594c04ab0e99593e4afed76d5ea1a9609ce559e6c9d5b478dfaa522ca",
+      "size": 60324
+    },
+    {
+      "path": "public/assets/motion/stairs.mp4",
+      "sha256": "17dc8baa1fcbb2dcf59348eb927ae15c0c42176191997f4bc62bfb8271ff8a80",
+      "size": 3211519
+    },
+    {
+      "path": "public/assets/motion/water-story.jpg",
+      "sha256": "4cce1bcff4c4f8401edc4087127d6bdeed4171e2bd420bfda29c5c3f355cf35d",
+      "size": 43005
+    },
+    {
+      "path": "public/assets/motion/water-story.mp4",
+      "sha256": "aeac86e69cb01be1f7141ed0ebc4ae1ba2bfd5ded452d9cb80a9636b0ebf3e06",
+      "size": 5573071
+    },
+    {
+      "path": "public/assets/motion/workflow-scene-01.jpeg",
+      "sha256": "8eb59c27a3ff2a31671030960594ee7c140a70388592f2acb7fb1da0ba053853",
+      "size": 109702
+    },
+    {
+      "path": "public/assets/motion/workflow-scene-02.jpeg",
+      "sha256": "1848680cfb66174abd183999b12fbbfb3614806d38ac71e1b4877ce3ab9019e2",
+      "size": 127963
+    },
+    {
+      "path": "public/assets/motion/workflow-scene-03.jpeg",
+      "sha256": "bfee5b5258a4f9b7313b6cd4e5006d7b9653ae7270f2547e563d78a218c5473b",
+      "size": 81823
+    },
+    {
+      "path": "public/assets/motion/workflows-source-hq-20261028.jpg",
+      "sha256": "07a9299c5f132fb3ebea21599d7d13a0b5cea6f242a5cd399dc61a8fbe3f03c1",
+      "size": 261553
+    },
+    {
+      "path": "public/assets/motion/workflows-source-hq-20261028.mp4",
+      "sha256": "c715edd0fcb6c8d6c9872aacc733e285e9f3bcdec0bfa576a3f7a214a7f9e555",
+      "size": 7539151
+    },
+    {
+      "path": "public/assets/night-sketches/butterfly.jpeg",
+      "sha256": "a3d315253a0038211c14eace5d1bc71d55ada9a92a10e6742ca9de924b26d5d8",
+      "size": 183257
+    },
+    {
+      "path": "public/assets/night-sketches/door.jpeg",
+      "sha256": "64a093f425624ef0c767a7cc1f5eecd7064917c0d8f2ab8954c62ca833a0661b",
+      "size": 147737
+    },
+    {
+      "path": "public/assets/night-sketches/vortex.jpeg",
+      "sha256": "ba6ed917bde42f45df316ce20687ca535d80cf6af1c0d55ffff1676a33c54622",
+      "size": 146020
+    },
+    {
+      "path": "public/assets/portrait-original.jpeg",
+      "sha256": "90df35f1563ebf357a29f3b5c0e3ad92261039cb1036eae4d79d94f0c7d0403f",
+      "size": 197066
+    },
+    {
+      "path": "public/assets/red-sea-source.png",
+      "sha256": "dc5cd3bba867eaf5e9b4aabc39f1610240e958d761c0a681c01390a0838b4e11",
+      "size": 1454874
+    },
+    {
+      "path": "public/assets/samples/lesson-v1.png",
+      "sha256": "710fd5d28068bed61380ee08a398fbfec99db9810692e7e627770f0397932962",
+      "size": 32888
+    },
+    {
+      "path": "public/assets/samples/manual-v1.docx",
+      "sha256": "179e6f83105664ca8000cc801d605230e01c6ded86c4e9559b53562c9c4a988e",
+      "size": 918
+    },
+    {
+      "path": "public/assets/samples/manual-v1.png",
+      "sha256": "a6042f87b94b52a5e5ff6a0dc7798771d6377a79c1a1edd75a19ed9bb86c042f",
+      "size": 29593
+    },
+    {
+      "path": "public/assets/styles/freedom-background.png",
+      "sha256": "71b5ea6fed29e816b5bd66bbfe327056dea80406eafa8b42ec6eb1b9b2b929c2",
+      "size": 1960668
+    },
+    {
+      "path": "public/assets/styles/freedom.png",
+      "sha256": "10650fc845b701691cb58846ff240c8fbc56b86f5516a7337d6e151cf6acd8be",
+      "size": 995626
+    },
+    {
+      "path": "public/assets/styles/next-era-background.png",
+      "sha256": "6444be357e1166289462c25426526e505c32dc874ff0fc463cfcc072adbf36b1",
+      "size": 929878
+    },
+    {
+      "path": "public/assets/styles/next-era.png",
+      "sha256": "cb44ea294e68fb46faab8833fc72ee4f7362a1495c8c2a8dc7251d7a32262561",
+      "size": 2114651
+    },
+    {
+      "path": "public/assets/styles/paradise.png",
+      "sha256": "8a5f058fe2a08adf51ee2f1e5b70ac2f13f69f334f623dd30fba8b531e7902af",
+      "size": 1011946
+    },
+    {
+      "path": "public/assets/styles/revelation.png",
+      "sha256": "7af7553687783cc31bb73cd7ce9f9328ae649c33609b6d85ce7b9d50ac2079a4",
+      "size": 407425
+    },
+    {
+      "path": "public/assets/styles/rose.png",
+      "sha256": "92eb5d93e33c13d1193db48014462893b39a3b1d5d3be571e6138ce387ffb8f4",
+      "size": 750119
+    },
+    {
+      "path": "public/assets/styles/still-light-hero-original.jpg",
+      "sha256": "840b382862a196c7b39eab833c88be6fb2d7703f3d2ab941d37778d0c0d32db4",
+      "size": 498251
+    },
+    {
+      "path": "public/assets/styles/still-light-right-original.jpeg",
+      "sha256": "071428959dc852ffc5332887dbaf676b444baa41a583a719418a4423f09878b4",
+      "size": 190599
+    },
+    {
+      "path": "public/assets/styles/still-light.png",
+      "sha256": "41eea08e24f10bca401cf63d4d28dd8492db6f76277740c011322daad291e975",
+      "size": 659092
+    },
+    {
+      "path": "tests/maintenance/fixtures/v052-synthetic-workspace.noor2",
+      "sha256": "d21d0b67db932593058686f67f130b6674ca4397ef3747a657b77b2a4cea7363",
+      "size": 21873
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "hashes": {
+    "drizzle/0000_pretty_punisher.sql": "cb0ab5c80acfd6646a747ef7796208db969737ef32f590bc53f67a5c6889b336",
+    "drizzle/0001_purple_magdalene.sql": "47cde42c0725d076c220144f9eaab4a7bae5bb34a1d429d4d457650347a3e3b0",
+    "drizzle/meta/0000_snapshot.json": "cddd60854a907669f4c3ae00889a44a12313c32dc51b20d11f7e8767d7884222",
+    "drizzle/meta/0001_snapshot.json": "8f2f233db8d039a4a055e964da445852fd5c85948b64b1e9a8fc69668c89e805"
+  },
+  "journalEntries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1792905709517,
+      "tag": "0000_pretty_punisher",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1792911929958,
+      "tag": "0001_purple_magdalene",
+      "breakpoints": true
+    }
+  ]
+}

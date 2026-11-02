@@ -1,0 +1,123 @@
+/* Route themes share one origin and one workflow. File previews retain their original colours. */
+/* Paint the document canvas as well as the themed body. Boundary feedback is
+   disabled on the document only; ordinary and nested scrolling stay native. */
+html{min-height:100%;background-color:var(--page-bg);overscroll-behavior-y:none}
+body{min-height:100vh;min-height:100dvh;background-color:var(--page-bg);overscroll-behavior-y:none}
+.page-theme-label{font:11px/1.6 var(--bodyCJK);color:var(--muted);letter-spacing:.08em}
+:root[data-style] .hero .theme-art{right:calc(0px - var(--sea-bleed))}
+.theme-assignment{margin:20px 0 6px;list-style:none;padding:0;border-top:1px solid var(--line)}
+.theme-assignment li{border-bottom:1px solid var(--line)}
+.theme-assignment a{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:15px 0;color:var(--text);font-size:15px}
+.theme-assignment a:hover{color:var(--accent)}
+.theme-assignment span:last-child{color:var(--muted)}
+:root[data-style=next-era] .theme-backdrop,:root[data-style=freedom] .theme-backdrop{mask-image:none;top:222px}
+.theme-backdrop .original-background{display:block;width:100%;height:100%;object-fit:cover;object-position:center;filter:none;opacity:1}
+:root[data-style=next-era] .theme-backdrop::after,:root[data-style=freedom] .theme-backdrop::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgb(5 17 20 / .68),transparent 190px,transparent calc(100% - 90px),rgb(5 17 20 / .35))}
+:root[data-style=freedom] .theme-backdrop::after{background:linear-gradient(180deg,rgb(45 24 19 / .62),transparent 190px,transparent calc(100% - 90px),rgb(45 24 19 / .3))}
+:root[data-style=next-era]{--panel-opacity:.80;--inner-opacity:.68}
+:root[data-style=freedom]{--panel-opacity:.76;--inner-opacity:.65}
+@media(max-width:1450px){:root[data-style=next-era] .theme-backdrop,:root[data-style=freedom] .theme-backdrop{top:210px}}
+@media(max-width:1150px){:root[data-style=next-era] .theme-backdrop,:root[data-style=freedom] .theme-backdrop{top:200px}}
+@media(max-width:700px){:root[data-style] .hero .theme-art{right:0}:root[data-style=next-era] .theme-backdrop,:root[data-style=freedom] .theme-backdrop{top:458px}.page-theme-label{font-size:10px}.theme-assignment a{font-size:14px;gap:14px}}
+
+/* Gloria 2.0: keep the supplied right-hand portrait inside the artwork frame.
+   Capping its aspect ratio avoids vertical cropping on very wide windows;
+   the SVG anchors to the right when the sunset panorama has to be cropped. */
+:root[data-style=rose] .hero{--rose-art-height:221px}
+:root[data-style=rose] .hero .theme-art{left:auto;top:0;bottom:auto;height:var(--rose-art-height);width:calc(100% + var(--sea-bleed) - var(--sea-text-edge));max-width:calc(var(--rose-art-height) * 5);mask-image:linear-gradient(#000 80%,transparent 100%)}
+:root[data-style=rose] .hero .theme-hero{mask-image:linear-gradient(to right,transparent,#000 10%)}
+@media(max-width:1450px){:root[data-style=rose] .hero{--rose-art-height:209px}}
+@media(max-width:1150px){:root[data-style=rose] .hero{--rose-art-height:199px}}
+@media(max-width:700px){
+  :root[data-style=rose] .hero{--rose-art-height:145px}
+  :root[data-style=rose] .hero .theme-art{left:0;right:0;top:140px;width:100%;max-width:none;mask-image:linear-gradient(transparent,#000 10%,#000 80%,transparent)}
+}
+
+/* v0.4.4 r3: one complete, continuous panorama plus one portrait source.
+   The panorama is contained at its original ratio, never split or cropped. */
+:root[data-style=still-light] .hero{--still-art-height:215px}
+:root[data-style=still-light] .hero .still-light-pair{left:auto;width:min(calc(42% + var(--sea-bleed)),calc(var(--still-art-height) * 2.489 + 3px));right:calc(0px - var(--sea-bleed));top:0;bottom:auto;height:auto;aspect-ratio:2.5;display:grid;grid-template-columns:1.77932fr .70941fr;gap:3px;overflow:hidden;mask-image:linear-gradient(to right,transparent,#000 4%,#000);border:0}
+:root[data-style=still-light] .hero .still-light-frame{display:block;width:100%;height:100%;min-width:0;overflow:hidden;mask-image:none;border:0}
+:root[data-style=still-light] .hero .still-light-panorama{object-fit:contain;object-position:center;filter:none}
+:root[data-style=still-light] .hero .still-light-frame-right{filter:saturate(.32) brightness(1.08) contrast(.92);border-left:1px solid rgb(161 176 180 / .15)}
+:root[data-style=still-light] #page-backdrop{display:none}
+@media(max-width:1450px){:root[data-style=still-light] .hero{--still-art-height:203px}}
+@media(max-width:1150px){:root[data-style=still-light] .hero{--still-art-height:193px}:root[data-style=still-light] .hero .still-light-pair{width:min(calc(100% - var(--sea-text-edge) + var(--sea-bleed)),calc(var(--still-art-height) * 2.489 + 3px))}}
+@media(max-width:700px){:root[data-style=still-light] .hero .still-light-pair{left:0;right:0;width:100%;top:140px;max-height:145px}}
+
+/* r5: the original Afterland crop supplies the right-hand light and texture.
+   The rail colour blends for 120px only; it never washes the content canvas. */
+:root[data-style=paradise]{--page-bg:#655d67;--sidebar-bg:#cab7b1;--panel-opacity:.72;--inner-opacity:.40;--panel-blur:8px;--body-wash:linear-gradient(180deg,#b9b0bd 0,#f3cdb8 350px,#887b83 700px,#514d59 1100px)}
+:root[data-style=paradise] .sidebar{background:var(--sidebar-bg);border-right-color:transparent;box-shadow:none}
+:root[data-style=paradise] #page-backdrop{left:var(--sidebar-width);top:0;bottom:0;mask-image:none;overflow:hidden;background:linear-gradient(180deg,#eec9b5,#514b59)}
+:root[data-style=paradise] #page-backdrop .theme-background{filter:blur(38px) saturate(.75);opacity:.92;transform:scale(1.12)}
+:root[data-style=paradise] #page-backdrop::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#cab7b1 0,transparent 120px),linear-gradient(180deg,transparent 160px,rgb(241 194 174 / .24) 340px,rgb(67 61 78 / .55) 690px,rgb(47 45 59 / .88) 1100px),radial-gradient(ellipse at 25% 85%,rgb(42 44 60 / .65),transparent 60%);pointer-events:none}
+:root[data-style=paradise] .hero .theme-hero{filter:saturate(.87)}
+:root[data-style=paradise] .panel,:root[data-style=paradise] .stat{box-shadow:none;border-color:rgb(255 246 230 / .55)}
+/* One Library-style navigation rhythm, with each page's own palette. */
+:root[data-style] .sidebar .identity{height:374px}
+:root[data-style] .sidebar .theme-portrait{height:291px}
+:root[data-style] .sidebar .identity-caption{top:307px}
+:root[data-style] .sidebar .nav-label,:root[data-style] .sidebar .nav-icon{display:none}
+:root[data-style] .sidebar .nav-item{border-radius:0;min-height:60px;margin:0 0 9px;padding-left:36px;gap:8px}
+:root[data-style] .sidebar .nav-item.selected{background:var(--accent);color:var(--button-text,#111)}
+:root[data-style] .sidebar .nav-item.selected .nav-count{color:inherit}
+:root[data-style] .sidebar .nav-item.selected::before{display:none}
+:root[data-style] .sidebar-bottom{margin-left:14px;margin-right:14px}
+:root[data-style] .settings-link{width:100%;text-align:left;min-height:52px;padding:10px 36px;border-radius:0}
+:root[data-style] .settings-link[aria-current=page]{background:var(--accent);color:var(--button-text,#111)}
+@media(max-width:1100px){
+ :root[data-style] .sidebar .identity{height:323px}
+ :root[data-style] .sidebar .theme-portrait{height:250px}
+ :root[data-style] .sidebar .identity-caption{top:260px}
+ :root[data-style] .sidebar .nav-item{min-height:52px;margin-bottom:4px;padding-left:24px}
+ :root[data-style] .settings-link{padding-left:24px}
+}
+@media(max-width:700px){
+ :root[data-style=paradise]{--panel-opacity:.84}
+ :root[data-style=paradise] #page-backdrop::after{background:linear-gradient(180deg,rgb(238 204 187 / .60) 0,rgb(238 204 187 / .72) 680px,rgb(47 45 59 / .85) 1600px)}
+ :root[data-style] .sidebar .identity{display:none}
+ :root[data-style] .sidebar .nav-item{font-size:14px;min-height:44px;margin:0;padding:7px 10px}
+ :root[data-style] .settings-link{width:auto;min-height:44px;padding:8px 10px}
+}
+
+/* Preserve each page structure when its palette changes. */
+:root[data-layout=revelation] .panel,:root[data-layout=revelation] .stat,:root[data-layout=revelation] .filters,:root[data-layout=revelation] .inner-panel{border-radius:0;box-shadow:none}:root[data-layout=revelation] .panel{background:transparent;border-width:1px 0 0;border-color:var(--border)}:root[data-layout=revelation] .panel-header{padding-left:0;padding-right:0}:root[data-layout=revelation] .panel-header:before{display:none}:root[data-layout=revelation] .stat{border-width:1px 0;background:transparent}:root[data-layout=revelation] .page-panel{padding:24px 0}:root[data-layout=revelation] .filters{padding:16px;background:var(--layout-filter-bg,rgb(var(--inner-rgb)/var(--inner-opacity)))}:root[data-layout=revelation] .inner-panel{padding:18px 0!important;border-width:1px 0 0;background:transparent}:root[data-layout=revelation] .project-list-item{border:1px solid var(--border);padding:20px;background:var(--layout-item-bg,rgb(var(--panel-rgb)))}:root[data-layout=revelation] .project-glyph{display:none}:root[data-layout=revelation] .selected,:root[data-layout=revelation] .selected-row{background:var(--layout-selected-bg,var(--selected-bg));color:var(--text);border-color:var(--layout-selected-border,var(--accent))!important}:root[data-layout=revelation] .settings-split{grid-template-columns:1fr}:root[data-layout=revelation] .settings-nav{display:flex;flex-direction:row;flex-wrap:wrap;padding:8px 0;gap:14px;border-top:0;border-bottom:1px solid var(--line)}:root[data-layout=revelation] .settings-nav a{border-radius:0;font:17px var(--bodyCJK)}:root[data-layout=revelation] .setting-row{padding:26px 0}:root[data-layout=revelation] .role-initial,:root[data-layout=revelation] .collaboration-flow>div,:root[data-layout=revelation] .agent-role,:root[data-layout=revelation] .queue-item,:root[data-layout=revelation] .raw-log,:root[data-layout=revelation] .outline-button,:root[data-layout=revelation] .primary-button{border-radius:0}
+
+.theme-editor{min-width:0}
+.theme-edit-row{display:grid;grid-template-columns:minmax(70px,.55fr) minmax(180px,1.4fr) auto;align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.theme-edit-row select{width:100%;max-width:100%;min-width:0}
+.theme-edit-row label{font-family:var(--headingCJK);font-size:16px}
+.theme-edit-actions{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 10px}
+#theme-edit-status{margin-top:14px}
+.theme-preview-bar{position:fixed;z-index:20;bottom:16px;left:max(16px,calc(var(--sidebar-width) + 16px));right:16px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;padding:12px 16px;border:1px solid var(--border);background:rgb(var(--panel-rgb));color:var(--text);box-shadow:0 4px 24px #0004;font-size:13px}
+@media(max-width:700px){.theme-edit-row{grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:14px 0}.theme-edit-row label{grid-column:1/-1;font-size:15px}.theme-edit-actions>*{flex:1 1 100px}.theme-preview-bar{bottom:8px;left:8px;right:8px;gap:6px;padding:10px}.theme-preview-bar>span{width:100%;text-align:center}}
+
+:root[data-style=revelation]{--layout-selected-bg:#33312d;--layout-selected-border:#aaa69a;--layout-filter-bg:#211f1c;--layout-item-bg:#1d1c1a}
+
+/* Wasteland detail hierarchy: only the two right-hand readers. */
+:root[data-style="black"] :is(.file-detail,.review-detail){border-color:#353e42;box-shadow:none}
+:root[data-style="black"] :is(.file-detail,.review-detail) .detail-focus{align-items:flex-start;gap:18px;margin-bottom:10px}
+:root[data-style="black"] :is(.file-detail,.review-detail) .detail-focus h3{font-size:25px;line-height:1.4;letter-spacing:0;color:#f1f3f0;overflow-wrap:anywhere}
+:root[data-style="black"] :is(.file-detail,.review-detail) .detail-eyebrow{font:12px/1.6 var(--font-ui,sans-serif);color:#98a4a7;margin:0 0 18px}
+:root[data-style="black"] :is(.file-detail,.review-detail) .detail-provenance{border-block:1px solid #343c40;padding:14px 0;margin:18px 0;color:#a8b1b3}
+:root[data-style="black"] :is(.file-detail,.review-detail) .detail-provenance summary{cursor:pointer;font-size:12px;color:#aeb7b8}
+:root[data-style="black"] :is(.file-detail,.review-detail) .detail-provenance[open] summary{margin-bottom:16px}
+:root[data-style="black"] :is(.file-detail,.review-detail) .meta-grid{font-size:12px}
+:root[data-style="black"] :is(.file-detail,.review-detail) .preview-toolbar{margin:20px 0 12px;gap:12px;flex-wrap:wrap}
+:root[data-style="black"] :is(.file-detail,.review-detail) .preview-toolbar>strong,:root[data-style="black"] :is(.file-detail,.review-detail) .preview-toolbar>span{font-size:12px;color:#9aa6a8;font-weight:400}
+:root[data-style="black"] :is(.file-detail,.review-detail) .preview-toolbar button{padding:10px 14px;min-height:40px;border:1px solid #5e747a;border-radius:4px;color:#e3e9e9;background:#182327;font-size:13px}
+:root[data-style="black"] :is(.file-detail,.review-detail) .preview-toolbar button:first-child{color:#091416;background:#55c9cf;border-color:#55c9cf;font-weight:600}
+:root[data-style="black"] :is(.file-detail,.review-detail) .file-preview:has(.text-document){background:#e2e2d9;border-color:#677071}
+:root[data-style="black"] :is(.file-detail,.review-detail) .text-document{background:#e2e2d9;color:#252d2d;font-size:14px;line-height:1.85;padding:24px;max-height:470px;overflow:auto}
+:root[data-style="black"] :is(.file-detail,.review-detail) .inner-panel{background:transparent;border:0;border-top:1px solid #343c40;padding:20px 0 0;margin-top:22px}
+:root[data-style="black"] :is(.file-detail,.review-detail) .inner-panel h3{font-size:13px;color:#aeb8ba}
+:root[data-style="black"] :is(.file-detail,.review-detail) .inner-panel p{font-size:14px;line-height:1.8;color:#d4dad9}
+:root[data-style="black"] .review-detail .decision-question{border-left:0;background:#1b2225;padding:18px;color:#e5e7e1;line-height:1.8}
+:root[data-style="black"] .review-detail .decision-question strong{color:#a7b2b4;font-size:12px;margin-bottom:8px}
+:root[data-style="black"] :is(.file-detail,.review-detail) .notice{border-color:#5d5748;color:#d3c9b5;background:#26241f}
+:root[data-style="black"] :is(.file-detail,.review-detail) .preview-note{color:#9eaaac;line-height:1.7;font-size:12px}
+
+/* Theme names and slogans belong in Settings, not the page artwork. */
+:root[data-style] .hero .hero-caption,
+:root[data-style] .sidebar #page-theme-label{display:none!important}

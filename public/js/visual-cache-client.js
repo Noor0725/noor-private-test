@@ -1,0 +1,48 @@
+// Optional visual cache only. No business state, auth or private files enter it.
+let registrationPromise;
+export function startVisualCache(){
+ if(typeof navigator==='undefined'||!navigator.serviceWorker||!globalThis.isSecureContext)return Promise.resolve(null);
+ if(!registrationPromise)registrationPromise=navigator.serviceWorker.register('/noor-visual-sw.js',{scope:'/',type:'module',updateViaCache:'none'}).then(registration=>{
+  // Browser lifecycle keeps a completed update waiting while old pages are open.
+  // Updates never skipWaiting, claim a page, reload it or ask for persistent storage.
+  let lastCheck=0;
+  const check=()=>{const now=Date.now();if(document.hidden||now-lastCheck<5*60_000)return;lastCheck=now;void registration.update().catch(()=>{});};
+  check();
+  document.addEventListener('visibilitychange',check);
+  // Long visible sessions prepare updates too, without relying on a new visit.
+  // Hidden pages do no periodic network work; checks are at least 5 min apart.
+  setInterval(check,15*60_000);
+  return registration;
+ }).catch(()=>null);
+ return registrationPromise;
+}
+function controllerReady({signal}={}){
+ if(navigator.serviceWorker?.controller)return Promise.resolve(navigator.serviceWorker.controller);
+ return new Promise(resolve=>{
+  let done=false;
+  const finish=value=>{if(done)return;done=true;clearTimeout(timer);navigator.serviceWorker?.removeEventListener('controllerchange',check);document.removeEventListener('visibilitychange',visibility);signal?.removeEventListener('abort',abort);resolve(value);};
+  const check=()=>{if(navigator.serviceWorker?.controller)finish(navigator.serviceWorker.controller);};
+  const abort=()=>finish(null),visibility=()=>{if(document.hidden)abort();};
+  const timer=setTimeout(abort,15000);
+  navigator.serviceWorker?.addEventListener('controllerchange',check);
+  document.addEventListener('visibilitychange',visibility);signal?.addEventListener('abort',abort,{once:true});
+  void startVisualCache().then(registration=>{if(!registration)abort();else check();});
+  if(signal?.aborted||document.hidden)abort();else check();
+ });
+}
+export async function warmVisualAsset(path,{signal}={}){
+ if(signal?.aborted||typeof document==='undefined'||document.hidden)return false;
+ const worker=await controllerReady({signal});
+ if(!worker||signal?.aborted||document.hidden)return false;
+ const url=new URL(path,location.href);
+ if(url.origin!==location.origin||url.search||!url.pathname.startsWith('/assets/')||!url.pathname.endsWith('.mp4'))return false;
+ return new Promise(resolve=>{
+  const channel=new MessageChannel(),id=crypto.randomUUID();let done=false;
+  const finish=value=>{if(done)return;done=true;clearTimeout(timer);signal?.removeEventListener('abort',abort);channel.port1.close();resolve(value);};
+  const abort=()=>{worker.postMessage({type:'NOOR_VISUAL_CANCEL',id});finish(false);};
+  const timer=setTimeout(abort,90000);
+  channel.port1.onmessage=event=>finish(event.data?.ok===true);
+  signal?.addEventListener('abort',abort,{once:true});
+  try{worker.postMessage({type:'NOOR_VISUAL_WARM',id,path:url.pathname},[channel.port2]);}catch{finish(false);}
+ });
+}

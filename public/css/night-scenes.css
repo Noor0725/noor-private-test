@@ -1,0 +1,215 @@
+/* Private night study: real-film chapters. Everything is dynamic-only.
+   Image framing moves; all working surfaces stay in normal document flow. */
+:root[data-display-mode=dynamic] .dynamic-chapter[data-night-layout]{
+ --text:#e8efef;--muted:#bacbd1;--micro:#a5bcc7;--accent:#d6dee0;--line:#bccfd244;--border:#bdcbd46b;--button-text:#14222a;--selected-bg:#aac5d322;--panel-rgb:28 45 54;--inner-rgb:34 55 64;
+ --night-bg:#162730;--page-bg:var(--night-bg);--night-poster:url('../assets/motion/library-source-hq-20261028.jpg');
+ padding:0 0 54px;background:var(--night-bg);color:var(--text);color-scheme:dark;overflow:clip;scroll-margin-top:0;
+}
+:root[data-display-mode=dynamic] .dynamic-chapter[data-night-layout]::before,
+:root[data-display-mode=dynamic] .dynamic-chapter[data-night-layout]::after{display:none;content:none}
+:root[data-display-mode=dynamic] .dynamic-chapter[data-night-layout]>.stream-chapter-body{
+ position:relative;z-index:3;padding:0 var(--gutter) 64px;margin:0;isolation:isolate;min-width:0;background:transparent;scroll-margin-top:86px;
+}
+:root[data-display-mode=dynamic] .dynamic-chapter[data-night-layout]>.stream-chapter-body::before{
+ content:'';display:block;position:absolute;z-index:-1;inset:0;pointer-events:none;
+ background:linear-gradient(180deg,var(--night-bg) 0%,color-mix(in srgb,var(--night-bg) 94%,transparent) 25%,color-mix(in srgb,var(--night-bg) 88%,transparent) 100%),var(--night-poster) center top / 100% auto no-repeat;box-shadow:none;
+}
+:root[data-display-mode=dynamic] .dynamic-chapter[data-night-layout]>.stream-chapter-end{margin:0 var(--gutter);background:transparent;color:var(--muted);border-color:var(--line)}
+:root[data-display-mode=dynamic] .stream-layout-projects[data-night-layout]{--night-bg:#0d0f10;--night-poster:url('../assets/motion/projects-source-hq-20261028.jpg');--text:#eeece2;--muted:#bec2bb;--accent:#ddd4b5;--line:#dedac05c}
+:root[data-display-mode=dynamic] .stream-layout-approvals[data-night-layout]{--night-bg:#2b424d;--night-poster:url('../assets/motion/approvals-reflection-hq-20261028.jpg')}
+:root[data-display-mode=dynamic] .stream-layout-artifacts[data-night-layout]{--night-bg:#181c25;--night-poster:url('../assets/motion/afterland-a-source-hq-20261028.jpg');--accent:#d4adce;--muted:#c4bcc9;--line:#b7b2be4d}
+:root[data-display-mode=dynamic] .stream-layout-workflows[data-night-layout]{--night-bg:#32180f;--night-poster:url('../assets/motion/workflows-source-hq-20261028.jpg');--text:#fbecdf;--muted:#d5b6a0;--accent:#f2cf88;--line:#dfb89850;--panel-rgb:63 32 22;--inner-rgb:77 38 24;--selected-bg:#e9bc7b18}
+:root[data-display-mode=dynamic] .stream-layout-activity[data-night-layout]{--night-bg:#19303d;--night-poster:url('../assets/motion/activity-source-hq-web-20261028.jpg');--accent:#c6dce9;--text:#dfedf3}
+:root[data-display-mode=dynamic] .stream-layout-settings[data-night-layout]{--night-bg:#26362e;--night-poster:url('../assets/motion/settings-source-hq-20261028.jpg');--text:#e6e8d9;--muted:#c0cbb9;--accent:#e4e4c8;--line:#d2dfbc47;--panel-rgb:38 54 46;--inner-rgb:47 66 56;--selected-bg:#d5e1c318}
+
+:root[data-display-mode=dynamic] .night-scene{--scene-progress:0;--scene-scale:1.07;--scene-pan:36px;--scene-aperture:12%;position:relative;min-height:108svh;margin:0;background:var(--night-bg);isolation:isolate}
+:root[data-display-mode=dynamic] .night-scene-sticky{position:sticky;top:0;height:100svh;min-height:620px;overflow:clip;isolation:isolate}
+:root[data-display-mode=dynamic] .night-film{position:absolute;inset:0;z-index:-3;transform:translateY(var(--scene-pan)) scale(var(--scene-scale));transform-origin:65% 45%;clip-path:inset(var(--scene-aperture) 0 0 0);will-change:transform,clip-path}
+:root[data-display-mode=dynamic] .night-film .chapter-video{margin:0;height:100%;max-width:none;width:100%;background:transparent}
+:root[data-display-mode=dynamic] .dynamic-chapter[data-night-layout] .night-film .chapter-video-stage{height:100%;width:100%;aspect-ratio:auto!important;margin:0;background:var(--night-bg);box-shadow:none;border:0;transform:none;overflow:clip}
+:root[data-display-mode=dynamic] .dynamic-chapter[data-night-layout] .night-film video{position:static;top:auto;left:auto;display:block;width:100%!important;height:100%!important;object-fit:contain!important;object-position:center;filter:none;transform:none}
+:root[data-display-mode=dynamic] .night-scene-shade{position:absolute;z-index:-2;inset:0;pointer-events:none;background:linear-gradient(90deg,var(--night-bg) 0%,color-mix(in srgb,var(--night-bg) 85%,transparent) 22%,transparent 67%),linear-gradient(180deg,transparent 64%,var(--night-bg) 99%)}
+:root[data-display-mode=dynamic] .night-scene-copy{position:absolute;left:var(--gutter);top:26%;max-width:56%;z-index:2;color:var(--text);pointer-events:none}
+:root[data-display-mode=dynamic] .night-chapter-index{font:13px/1.5 var(--displayLatin);letter-spacing:.12em;margin:0 0 26px;color:var(--muted)}
+:root[data-display-mode=dynamic] .night-scene-english{font:400 clamp(70px,10vw,180px)/.79 var(--displayLatin);letter-spacing:-.045em;margin:0 0 30px}
+:root[data-display-mode=dynamic] .night-scene-english>span{display:block}
+:root[data-display-mode=dynamic] .night-scene-copy h2{font:400 clamp(30px,3vw,56px)/1.3 var(--headingCJK);letter-spacing:.08em;margin:0 0 18px}
+:root[data-display-mode=dynamic] .night-scene-description{font:400 clamp(15px,1.4vw,23px)/1.7 var(--bodyCJK);margin:0;max-width:30em;letter-spacing:.04em;color:var(--text)}
+:root[data-display-mode=dynamic] .night-scene-rule{position:absolute;bottom:7%;left:var(--gutter);right:var(--gutter);height:1px;background:var(--line);transform:scaleX(calc(.25 + var(--scene-progress)*.75));transform-origin:left;pointer-events:none}
+/* Portal opens into the left-hand title, keeping the original film unchanged. */
+:root[data-display-mode=dynamic] .night-scene-portal{min-height:112svh}
+:root[data-display-mode=dynamic] .night-scene-portal .night-film{inset:-2% -6% 8% 32%;clip-path:ellipse(calc(41% + var(--scene-progress)*8%) 49% at 53% 42%);transform:scale(calc(.88 + var(--scene-progress)*.12));transform-origin:68% 40%}
+:root[data-display-mode=dynamic] .night-scene-portal .night-film video{object-fit:cover;object-position:50% 50%}
+:root[data-display-mode=dynamic] .night-scene-portal .night-scene-shade{background:linear-gradient(90deg,#0d0f10 0%,#0d0f10d9 25%,transparent 55%),linear-gradient(0deg,#0d0f10 4%,transparent 42%)}
+:root[data-display-mode=dynamic] .night-scene-portal .night-scene-copy{top:30%;max-width:48%}
+:root[data-display-mode=dynamic] .night-scene-portal .night-scene-copy h2{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+:root[data-display-mode=dynamic] .night-scene-portal .night-scene-english{font-size:clamp(78px,8.6vw,155px);margin-bottom:28px}
+/* The collection yields to files earlier; no giant player consumes the work area. */
+:root[data-display-mode=dynamic] .night-scene-collection{min-height:80svh}
+:root[data-display-mode=dynamic] .night-scene-collection .night-scene-sticky{height:80svh;min-height:520px}
+:root[data-display-mode=dynamic] .night-scene-collection .night-film{inset:0;transform:translateY(calc(var(--scene-pan)*.3));clip-path:none;transform-origin:center}
+:root[data-display-mode=dynamic] .night-scene-collection .night-scene-copy{top:23%;max-width:37%}
+:root[data-display-mode=dynamic] .night-scene-collection .night-scene-english{font-size:clamp(58px,6.2vw,106px);line-height:.9;margin-bottom:22px}
+:root[data-display-mode=dynamic] .night-scene-collection .night-scene-shade{background:linear-gradient(90deg,#181c25 0%,#181c25c9 25%,transparent 61%),linear-gradient(0deg,#181c25 0%,#181c2570 20%,transparent 54%)}
+:root[data-display-mode=dynamic] .night-scene-decision .night-scene-copy{top:20%;max-width:62%}
+:root[data-display-mode=dynamic] .night-scene-decision .night-film{inset:0 -15% 0 23%}
+:root[data-display-mode=dynamic] .night-scene-decision .night-scene-english{font-size:clamp(80px,12vw,200px)}
+:root[data-display-mode=dynamic] .night-scene-process .night-film{inset:0 -14% 0 12%}
+:root[data-display-mode=dynamic] .night-scene-process .night-scene-copy{top:33%;max-width:64%}
+:root[data-display-mode=dynamic] .night-scene-process .night-scene-english{font-size:clamp(70px,9vw,155px)}
+:root[data-display-mode=dynamic] .night-scene-source .night-film{inset:0 20% 0 -15%;transform-origin:38% 40%}
+:root[data-display-mode=dynamic] .night-scene-source{min-height:92svh}
+:root[data-display-mode=dynamic] .night-scene-source .night-scene-sticky{height:92svh}
+:root[data-display-mode=dynamic] .stream-layout-library[data-night-layout]{padding-bottom:24px}
+:root[data-display-mode=dynamic] .stream-layout-library[data-night-layout]>.stream-chapter-body{padding-bottom:24px}
+:root[data-display-mode=dynamic] .night-scene-source .night-scene-copy{left:60%;top:33%;max-width:37%}
+:root[data-display-mode=dynamic] .night-scene-source .night-scene-english{font-size:clamp(60px,7vw,120px);letter-spacing:-.04em}
+:root[data-display-mode=dynamic] .night-scene-source .night-scene-description{font-size:clamp(14px,1.2vw,20px)}
+:root[data-display-mode=dynamic] .night-scene-source .night-scene-shade{background:linear-gradient(270deg,#162730 0%,#162730de 24%,transparent 55%),linear-gradient(0deg,#162730 1%,transparent 48%)}
+:root[data-display-mode=dynamic] .night-scene-record .night-film{inset:-8% -10% 0 30%;clip-path:polygon(var(--scene-aperture) 0,100% 0,100% 100%,0 100%)}
+:root[data-display-mode=dynamic] .night-scene-record .night-scene-english{font-size:clamp(95px,14vw,240px)}
+:root[data-display-mode=dynamic] .night-scene-record .night-scene-copy{top:17%;max-width:62%}
+:root[data-display-mode=dynamic] .night-scene-settings .night-scene-copy{top:23%;max-width:58%}
+:root[data-display-mode=dynamic] .night-scene-settings .night-scene-english{font-size:clamp(86px,12vw,205px);color:#dadfca}
+:root[data-display-mode=dynamic] .night-scene-settings .night-film{inset:0 -10% 0 15%}
+
+/* An icon, not a label pill. The existing reversible dropdown keeps its focus contract. */
+:root[data-display-mode=dynamic] .stream-nav>.stream-nav-toggle{width:48px;min-width:48px;height:48px;padding:12px;justify-content:center;border:0;border-radius:0;box-shadow:none;background:transparent;backdrop-filter:none}
+:root[data-display-mode=dynamic] .stream-nav .stream-nav-current-wrap{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+:root[data-display-mode=dynamic] .stream-nav-glyph{width:26px;flex-basis:26px;height:20px}
+:root[data-display-mode=dynamic] .stream-nav-glyph i{width:26px;height:1px;top:6px}
+:root[data-display-mode=dynamic] .stream-nav-glyph i:last-child{top:13px}
+:root[data-display-mode=dynamic] [data-stream-menu][aria-expanded=true] .stream-nav-glyph i:first-child{transform:translateY(3.5px) rotate(45deg)}
+:root[data-display-mode=dynamic] [data-stream-menu][aria-expanded=true] .stream-nav-glyph i:last-child{transform:translateY(-3.5px) rotate(-45deg)}
+:root[data-display-mode=dynamic] .stream-nav:not([data-nav-chapter=overview]){--nav-ink:#eef0e5;--nav-surface:rgba(21,34,39,.96);--nav-edge:#bdcfcb45;--nav-hover:#b5d6d326}
+:root[data-display-mode=dynamic] .narrative-brand{color:#eeefe5;background:transparent;mix-blend-mode:difference}
+:root[data-display-mode=dynamic] .narrative-brand small{display:none}
+:root[data-display-mode=dynamic] .night-scene :focus-visible{outline:2px solid currentColor;outline-offset:6px}
+:root[data-display-mode=dynamic] :is(.night-review-detail,.night-detail-view,.night-material-view,.night-event.is-open){scroll-margin-top:86px}
+
+/* Reading and controls use their own opaque light surface where needed. */
+:root[data-display-mode=dynamic] .dynamic-chapter[data-night-layout] :is(input,textarea,select){max-width:100%;min-width:0;color:var(--text);background:color-mix(in srgb,var(--night-bg) 92%,transparent);border-color:var(--border)}
+:root[data-display-mode=dynamic] .dynamic-chapter[data-night-layout] .file-preview pre{white-space:pre-wrap;overflow-wrap:anywhere}
+:root[data-display-mode=dynamic] .dynamic-chapter[data-night-layout] :is(.panel,.split-view,.page-panel,.file-detail){min-width:0}
+:root[data-display-mode=dynamic] .dynamic-chapter[data-night-layout] :is(.night-review-detail,.night-file-detail,.night-material) :is(input,textarea,select){background:#e4edf0;color:#172e3c;border-color:#8ba2ae}
+:root[data-display-mode=dynamic] .stream-layout-settings[data-night-layout] .settings-split{margin:0;position:relative;grid-template-columns:minmax(160px,.3fr) minmax(0,1fr);gap:6%;color:var(--text)}
+:root[data-display-mode=dynamic] .stream-layout-settings[data-night-layout] .settings-split>.panel{background:#26362eed;border:0;box-shadow:none;color:var(--text)}
+:root[data-display-mode=dynamic] .stream-layout-settings[data-night-layout] .settings-nav{background:transparent;border:0}
+:root[data-display-mode=dynamic] .stream-layout-settings[data-night-layout] .setting-row{border-color:var(--line)}
+:root[data-display-mode=dynamic] .stream-layout-settings[data-night-layout] .setting-row>select{flex-shrink:0;min-inline-size:8rem}
+@media(max-width:1000px){
+ :root[data-display-mode=dynamic] .stream-layout-settings[data-night-layout] .setting-row{flex-wrap:wrap;align-items:flex-start;gap:14px}
+ :root[data-display-mode=dynamic] .stream-layout-settings[data-night-layout] .setting-row>div:first-child{flex-basis:100%;min-width:0}
+}
+
+@media(max-width:1000px){
+ :root[data-display-mode=dynamic] .night-scene-sticky{min-height:580px}
+ :root[data-display-mode=dynamic] .night-scene-source .night-scene-copy{left:53%;max-width:43%}
+ :root[data-display-mode=dynamic] .night-scene-english{font-size:clamp(65px,11vw,130px)}
+ :root[data-display-mode=dynamic] .night-scene-source .night-scene-english{font-size:6.5vw}
+ :root[data-display-mode=dynamic] .night-scene-collection{min-height:clamp(480px,56vw,80svh)}
+ :root[data-display-mode=dynamic] .night-scene-collection .night-scene-sticky{height:clamp(480px,56vw,80svh);min-height:0}
+}
+@media(max-width:650px){
+ :root[data-display-mode=dynamic] .dynamic-chapter[data-night-layout]{--gutter:22px;padding-bottom:30px}
+ :root[data-display-mode=dynamic] .night-scene{min-height:110svh}
+ :root[data-display-mode=dynamic] .night-scene-sticky{height:86svh;min-height:560px}
+ :root[data-display-mode=dynamic] .night-scene .night-film{inset:8% -24% 18%;transform:scale(var(--scene-scale));clip-path:inset(var(--scene-aperture) 0 0);opacity:1}
+ :root[data-display-mode=dynamic] .night-scene .night-film video{object-fit:contain;object-position:center 30%}
+ :root[data-display-mode=dynamic] .night-scene .night-scene-shade{background:linear-gradient(0deg,var(--night-bg) 0%,color-mix(in srgb,var(--night-bg) 85%,transparent) 21%,transparent 57%)}
+ :root[data-display-mode=dynamic] .night-scene .night-scene-copy{left:22px;right:22px;top:auto;bottom:10%;max-width:none}
+ :root[data-display-mode=dynamic] .night-scene .night-scene-english{font-size:clamp(54px,13.2vw,86px);line-height:.86;margin-bottom:20px;letter-spacing:-.04em}
+ :root[data-display-mode=dynamic] .night-scene .night-scene-copy h2{font-size:28px;margin-bottom:12px}
+ :root[data-display-mode=dynamic] .night-scene .night-scene-description{font-size:15px;line-height:1.65;max-width:28em}
+ :root[data-display-mode=dynamic] .night-chapter-index{font-size:12px;margin-bottom:16px}
+ :root[data-display-mode=dynamic] .night-scene-portal .night-film{inset:5% -26% 18%;clip-path:ellipse(calc(38% + var(--scene-progress)*12%) 45% at 53% 40%)}
+ :root[data-display-mode=dynamic] .night-scene-portal .night-scene-english{font-size:17vw}
+ :root[data-display-mode=dynamic] .night-scene-source .night-scene-english{font-size:12.3vw}
+ :root[data-display-mode=dynamic] .night-scene-source{min-height:86svh}
+ :root[data-display-mode=dynamic] .night-scene-source .night-scene-sticky{height:86svh;min-height:560px}
+ :root[data-display-mode=dynamic] .night-scene-collection{min-height:88svh}
+ :root[data-display-mode=dynamic] .night-scene-collection .night-film{inset:7% 0 32%;transform:none;clip-path:none}
+ :root[data-display-mode=dynamic] .night-scene-process .night-film{inset:5% -40% 26%}
+ :root[data-display-mode=dynamic] .night-scene-rule{bottom:5%}
+ :root[data-display-mode=dynamic] .dynamic-chapter[data-night-layout]>.stream-chapter-body{padding:0 22px 40px}
+ :root[data-display-mode=dynamic] .stream-layout-settings[data-night-layout] .settings-split{grid-template-columns:minmax(0,1fr);gap:26px}
+ :root[data-display-mode=dynamic] .stream-layout-settings[data-night-layout] .settings-nav{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+ :root[data-display-mode=dynamic] .stream-layout-settings[data-night-layout] .settings-nav a{font-size:13px;padding:9px 12px}
+ :root[data-display-mode=dynamic] .stream-nav>.stream-nav-toggle{min-width:44px;width:44px;height:44px;padding:9px}
+ :root[data-display-mode=dynamic] .narrative-brand{left:16px;top:18px}
+ :root[data-display-mode=dynamic] .narrative-brand>span{font-size:39px}
+}
+@media(prefers-reduced-motion:reduce){.night-scene{min-height:auto!important}.night-scene-sticky{position:relative!important}.night-film,.night-scene-rule{transform:none!important;clip-path:none!important;will-change:auto!important}}
+:root[data-reduced-motion=true] .night-scene{min-height:auto!important}
+:root[data-reduced-motion=true] .night-scene-sticky{position:relative!important}
+:root[data-reduced-motion=true] :is(.night-film,.night-scene-rule){transform:none!important;clip-path:none!important;will-change:auto!important}
+
+/* Timeline and preferences share their scene rather than following an empty poster. */
+@media(min-width:1101px){
+ :root[data-display-mode=dynamic] :is(.stream-layout-activity,.stream-layout-settings)[data-night-layout]{display:grid;grid-template-columns:40% minmax(0,1fr);align-items:start}
+ :root[data-display-mode=dynamic] :is(.stream-layout-activity,.stream-layout-settings)[data-night-layout]>.night-scene{grid-column:1/-1;grid-row:1;align-self:stretch;min-height:100svh}
+ :root[data-display-mode=dynamic] :is(.stream-layout-activity,.stream-layout-settings)[data-night-layout]>.night-scene .night-scene-sticky{height:100svh;min-height:680px}
+ :root[data-display-mode=dynamic] :is(.stream-layout-activity,.stream-layout-settings)[data-night-layout]>.stream-chapter-body{grid-column:2;grid-row:1;margin:150px 0 0;padding:0 var(--gutter) 70px 0;min-width:0}
+ :root[data-display-mode=dynamic] :is(.stream-layout-activity,.stream-layout-settings)[data-night-layout]>.stream-chapter-body::before{background:none}
+ :root[data-display-mode=dynamic] :is(.stream-layout-activity,.stream-layout-settings)[data-night-layout]>.stream-chapter-end{grid-column:1/-1;width:auto}
+ :root[data-display-mode=dynamic] :is(.night-scene-record,.night-scene-settings) .night-scene-copy{top:18%;max-width:33%}
+ :root[data-display-mode=dynamic] :is(.night-scene-record,.night-scene-settings) .night-scene-english{font-size:clamp(74px,8vw,140px);line-height:.85}
+ :root[data-display-mode=dynamic] :is(.night-scene-record,.night-scene-settings) .night-scene-description{font-size:clamp(15px,1.15vw,20px)}
+ :root[data-display-mode=dynamic] .night-scene-record .night-film{inset:0 0 0 28%;transform:translateY(calc(var(--scene-pan)*.35));clip-path:inset(var(--scene-aperture) 0 0)}
+ :root[data-display-mode=dynamic] .night-scene-record .night-scene-shade{background:linear-gradient(90deg,#19303d 0%,#19303de6 33%,#19303dbd 61%,#19303d28),linear-gradient(0deg,#19303d,transparent 50%)}
+ :root[data-display-mode=dynamic] .stream-layout-activity[data-night-layout] .night-activity{padding:24px 28px;background:linear-gradient(90deg,#19303de6,#19303d90 80%,transparent);border:0}
+ :root[data-display-mode=dynamic] .stream-layout-activity[data-night-layout] .night-event-summary{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+ :root[data-display-mode=dynamic] .stream-layout-settings[data-night-layout]>.stream-chapter-body{margin-top:175px}
+ :root[data-display-mode=dynamic] .stream-layout-settings[data-night-layout] .settings-split{grid-template-columns:minmax(0,1fr);gap:20px}
+ :root[data-display-mode=dynamic] .stream-layout-settings[data-night-layout] .settings-nav{display:flex;flex-wrap:wrap;gap:6px}
+ :root[data-display-mode=dynamic] .stream-layout-settings[data-night-layout] .settings-nav a{font-size:14px;padding:10px 12px}
+ :root[data-display-mode=dynamic] .stream-layout-settings[data-night-layout] .settings-split>.panel{background:#26362ee8;padding:28px}
+ :root[data-display-mode=dynamic] .night-scene-settings .night-film{inset:0 0 0 20%;transform:translateY(calc(var(--scene-pan)*.3))}
+}
+@media(max-width:1100px){
+ :root[data-display-mode=dynamic] :is(.night-scene-record,.night-scene-settings){min-height:78svh}
+ :root[data-display-mode=dynamic] :is(.night-scene-record,.night-scene-settings) .night-scene-sticky{height:78svh;min-height:560px}
+}
+
+/* AFTERLAND exists once, at its real frame ratio. Files continue on its dark ground. */
+:root[data-display-mode=dynamic] .stream-layout-artifacts[data-night-layout]>.stream-chapter-body::before{background:linear-gradient(180deg,#181c25,#10151c 72%)}
+:root[data-display-mode=dynamic] .night-scene-collection .night-scene-rule{display:none}
+:root[data-display-mode=dynamic] #workspace-scope-bar .quick-actions-toggle{width:44px;min-width:44px;height:44px;padding:10px;border:0;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none;color:#eef1eb;mix-blend-mode:difference}
+:root[data-display-mode=dynamic] #workspace-scope-bar .quick-actions-toggle>span:last-child{display:none}
+:root[data-display-mode=dynamic] #workspace-scope-bar .quick-actions-plus{font-family:var(--bodyCJK);font-size:25px;font-weight:300}
+@media(max-width:650px){
+ :root[data-display-mode=dynamic] .night-scene-collection .night-scene-sticky{height:88svh;min-height:540px}
+ :root[data-display-mode=dynamic] .night-scene-collection .night-scene-copy{bottom:9%;max-width:none}
+ :root[data-display-mode=dynamic] .night-scene-collection .night-scene-english{font-size:clamp(48px,12vw,76px)}
+}
+
+/* 05/08: AI still images with container parallax, never video playback. */
+:root[data-display-mode=dynamic] .night-scene[data-night-media-kind=ai-still] .night-film{inset:0;transform:translateY(calc(var(--scene-pan)*.35));clip-path:none;transform-origin:center;will-change:transform}
+:root[data-display-mode=dynamic] .night-ai-still{margin:0;width:100%;height:100%;background:var(--night-bg)}
+:root[data-display-mode=dynamic] .night-ai-still img{display:block;width:100%;height:100%;object-fit:contain;object-position:center;filter:none;transform:none}
+:root[data-display-mode=dynamic] .night-scene-process .night-ai-still img{width:auto;max-width:100%;margin-inline:auto;mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
+:root[data-display-mode=dynamic] .night-scene-record .night-ai-still img{object-fit:cover;object-position:75% center}
+:root[data-display-mode=dynamic] .night-media-caption{position:absolute;right:var(--gutter);bottom:3%;z-index:2;margin:0;font:12px/1.5 var(--bodyCJK);color:var(--muted);letter-spacing:.06em;pointer-events:none}
+@media(max-width:650px){
+ :root[data-display-mode=dynamic] .night-scene[data-night-media-kind=ai-still] .night-film{inset:6% 0 38%;transform:translateY(calc(var(--scene-pan)*.2));clip-path:none}
+ :root[data-display-mode=dynamic] .night-ai-still img{object-position:center top}
+ :root[data-display-mode=dynamic] .night-scene-record .night-ai-still img{object-fit:contain;object-position:center top}
+ :root[data-display-mode=dynamic] .night-scene-process .night-ai-still img{mask-image:linear-gradient(0deg,transparent,#000 15%)}
+ :root[data-display-mode=dynamic] .night-media-caption{right:22px;bottom:2%;font-size:11px}
+}
+
+/* Settings remain controls over the green scene, with a compact horizontal index. */
+:root[data-display-mode=dynamic] .stream-layout-settings[data-night-layout] .settings-nav{display:flex!important;flex-direction:row;flex-wrap:wrap;gap:6px 18px;padding:12px 0!important;background:transparent!important;border-bottom:1px solid var(--line)!important}
+:root[data-display-mode=dynamic] .stream-layout-settings[data-night-layout] .settings-nav a{width:auto;flex:0 0 auto;display:inline-flex;align-items:center;min-height:44px;padding:9px 2px;border:0;background:transparent;color:var(--muted);font-size:14px}
+:root[data-display-mode=dynamic] .stream-layout-settings[data-night-layout] .settings-nav a.selected{color:var(--text);box-shadow:inset 0 -1px currentColor}
+@media(min-width:1101px){
+ :root[data-display-mode=dynamic] .stream-layout-settings[data-night-layout]{display:block}
+ :root[data-display-mode=dynamic] .stream-layout-settings[data-night-layout]>.night-scene{min-height:66svh}
+ :root[data-display-mode=dynamic] .stream-layout-settings[data-night-layout]>.night-scene .night-scene-sticky{height:66svh;min-height:520px}
+ :root[data-display-mode=dynamic] .stream-layout-settings[data-night-layout]>.stream-chapter-body{margin:0;padding:0 var(--gutter) 52px}
+ :root[data-display-mode=dynamic] .stream-layout-settings[data-night-layout] .settings-split{display:block}
+ :root[data-display-mode=dynamic] .stream-layout-settings[data-night-layout] .settings-split>.page-panel{padding:20px 0;background:transparent}
+ :root[data-display-mode=dynamic] .stream-layout-settings[data-night-layout] .settings-split>.page-panel>h3{font-size:20px;margin-bottom:18px}
+ :root[data-display-mode=dynamic] .stream-layout-settings[data-night-layout] .setting-row{padding:20px 0}
+ :root[data-display-mode=dynamic] .stream-layout-settings[data-night-layout] .night-scene-copy{top:16%;max-width:44%}
+}
