@@ -1,0 +1,11 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "noor-public-showcase",
+  "main": "worker/showcase.mjs",
+  "compatibility_date": "2026-05-15",
+  "assets": {
+    "directory": "./dist-showcase",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api", "/api/*"]
+  }
+}

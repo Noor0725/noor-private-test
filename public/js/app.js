@@ -38,7 +38,7 @@ try{
 const drafts=createDraftStore();
 const $=s=>document.querySelector(s),dialog=$('#detail-dialog');
 const blank=(scope='demo')=>scope==='personal'?emptyPersonalWorkspace():({isDemo:true,schema:3,projects:[],tasks:[],files:[],approvals:[],activities:[],preferences:{density:'standard',reducedMotion:false},workspace:emptyWorkspace()});
-let initialScope='personal'; // Hosted records never read or migrate local personal keys.
+let initialScope='demo'; // Public showcase uses bundled synthetic data only.
 let state={scope:initialScope,data:blank(initialScope),mode:'normal',error:'',loading:false,hasLoaded:false,lastReadAt:null,opener:null,openerSelector:null,toastTimer:null};
 const storageKey=()=>state.scope==='personal'?PERSONAL_STORAGE_KEY:STORAGE_KEY;
 const themePreviewBar=document.createElement('aside');themePreviewBar.className='theme-preview-bar';themePreviewBar.setAttribute('aria-label','页面风格预览');themePreviewBar.hidden=true;document.body.append(themePreviewBar);
@@ -68,22 +68,14 @@ function restoreFocus(){const target=state.opener?.isConnected?state.opener:stat
 // close event fires after synchronous render, so resolve the original trigger again.
  dialog.addEventListener('close',()=>{pendingRestore=null;restoreFocus();});
  dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)close();}});
-function mutate(change){
- if(state.scope==='personal')throw Error('个人记录必须经云端接口保存');
- if(state.loading||state.mode!=='normal'||state.error)throw new WorkflowError('请先重新加载有效工作区后操作');
- if(localStorage.getItem(storageKey())!==storageSnapshot){load();throw new WorkflowError('其他标签页已更新记录，已重新加载，请确认后重试');}
- const next=structuredClone(state.data);change(next);validateWorkflow(next);
- try{if(state.scope==='personal')storageSnapshot=savePersonalWorkspace(localStorage,next,storageSnapshot);else{const serialized=JSON.stringify(next);localStorage.setItem(STORAGE_KEY,serialized);storageSnapshot=serialized;}}catch(error){throw new WorkflowError(error.name==='QuotaExceededError'?'本地存储空间不足，本次更改未保存':error.message||'本地存储不可用，本次更改未保存');}
- state.data=next;render();
-}
+function mutate(){throw new WorkflowError('展示版仅供浏览，项目、审批和资料上传尚未接通。');}
+
 async function load(){
  if(state.loading)return;state.loading=true;state.error='';if(!state.hasLoaded)render();else{$('#workspace-scope-bar p').hidden=false;$('#workspace-scope-bar p').textContent='正在刷新，暂时保留上次读取的记录…';}
  try{
   if(state.scope==='personal'){const loaded=await cloudRequest('state');state.data=loaded.data;state.publicReadOnly=loaded.publicReadOnly===true;cloudRevision=loaded.revision;}
   else{
-   const saved=localStorage.getItem(STORAGE_KEY);storageSnapshot=saved;
-   if(saved!==null)state.data=validateWorkflow(JSON.parse(saved));
-   else {const res=await fetch('./data/workflow-v3.json',{cache:'no-store'});if(!res.ok)throw new Error('HTTP '+res.status);state.data=validateWorkflow(await res.json());}
+   const res=await fetch('./data/workflow-v3.json',{cache:'no-store'});if(!res.ok)throw new Error('HTTP '+res.status);state.data=validateWorkflow(await res.json());
    if(!state.data.isDemo)throw new WorkflowError('演示存储类型不符，原记录未改动');
    state.data=validateWorkflow(migrateWorkspace(state.data,await readWorkspaceSeed()));
   }
@@ -100,11 +92,11 @@ function render(){
  document.title=document.title.replace(/ — (?:本地演示|个人工作区)$/,'')+(state.scope==='demo'?' — 本地演示':'');
  $('#workspace-scope-bar').innerHTML=quickActionsMarkup(state.loading);
  cleanupQuickActions=mountQuickActions($('#workspace-scope-bar'));
- if(quickActionsFocused)$('#workspace-scope-bar [data-quick-toggle]').focus({preventScroll:true});
+ if(quickActionsFocused)$('#workspace-scope-bar [data-quick-toggle]')?.focus({preventScroll:true});
  $('.dialog-eyebrow').textContent=state.scope==='personal'?'NOOR':'NOOR / 本地演示';
  const approvalNote=$('.approval-note');if(approvalNote)approvalNote.textContent=state.scope==='personal'?'只确认指定版本，不启动 Agent、不发送或发布。':'仅模拟当前版本确认，不包含发布或对外交付。';
  const boundary=document.querySelector('#workspace>footer>span:last-child');
- if(boundary)boundary.innerHTML=section==='agents'?'最近提交不代表在线 · 自报与人工审核分别保存':state.scope==='personal'?'审批仅作记录 · 不自动执行或对外交付':'所有状态、文件与审批均为演示 · <button data-action="reset">重置演示</button>';
+ if(boundary)boundary.innerHTML=section==='agents'?'最近提交不代表在线 · 自报与人工审核分别保存':state.scope==='personal'?'审批仅作记录 · 不自动执行或对外交付':'公开展示版 · 所有状态、文件与审批均为示例' ;
  themePreviewBar.hidden=!themePreferences.preview;
  if(themePreferences.preview)themePreviewBar.innerHTML='<span>页面风格预览 · 尚未保存</span><button class="outline-button" data-action="theme-return">返回页面风格</button><button class="primary-button" data-action="theme-save">保存</button><button class="outline-button" data-action="theme-cancel">取消</button>';
  const d=state.mode==='normal'?state.data:{...blank(state.scope),preferences:state.data.preferences};
@@ -124,7 +116,7 @@ function render(){
  const current=path.join('/');if(current!==lastPath){window.scrollTo({top:0,behavior:'instant'});$('#page-title')?.focus({preventScroll:true});lastPath=current;}
  if(state.scope==='personal'&&['projects','approvals','artifacts','library','workflows'].includes(section)){const related=jobs(d).filter(j=>section==='projects'?j.projectId===path[1]:section==='approvals'?j.deliveries.some(x=>x.approvalId===q.get('selected')):section==='artifacts'?j.deliveries.some(x=>x.fileId===q.get('selected')):section==='library'?j.inputs.some(x=>x.materialId===q.get('selected')):j.projectId===q.get('project'));if(related.length)$('#route-view').insertAdjacentHTML('beforeend',`<section class="panel page-panel"><h3>关联的智能体任务登记</h3><div class="button-row">${related.map(j=>`<a class="outline-button" href="${e(url('agents',{selected:j.id}))}">${e(j.agent)} · ${e(j.title)} · ${e(agentJobState(d,j).label)}</a>`).join('')}</div><p class="subtle">来源见任务记录：人工登记、合成测试或未经核验的 Agent 自报；不代表后台已连接。</p></section>`);}
  if(streaming){$('.stats').hidden=true;$('.workspace-grid').hidden=true;$('#route-view').hidden=false;stream.updateStreamMarkup($('#route-view'),streamMarkup(d,path,q,renderPage,overview,{loading:!state.hasLoaded,readFailed:!!state.error}));}
- if(streaming||section==='agents')cleanupAgentStatus=mountAgentStatus($('#route-view'),{materials:state.data.workspace.materials});
+ // Agent status and private APIs are not connected in this showcase.
  const reviewId=document.querySelector('[data-review]')?.dataset.review;if(reviewId&&$('#review-comment'))$('#review-comment').value=drafts.read('review-comment',{aid:reviewId})?.comment||'';
  mountDisplayMode(render);
  mountStream(render,state.hasLoaded);
@@ -163,6 +155,8 @@ async function fileAction(id,vid,download,scope='output'){const f=(scope==='libr
 
 document.addEventListener('click',async event=>{
  const b=event.target.closest('button');if(!b)return;
+ if(ownerActions.has(b.dataset.action)||b.dataset.decision||b.dataset.mode==='CREATE'||['reset','confirm-reset','export','reclaim-uploads','cancel-upload'].includes(b.dataset.action)){toast('展示版仅供浏览，项目、审批和资料上传尚未接通。');return;}
+ if(b.dataset.action==='connection-info'){show('展示版说明','<p>此页面只展示合成示例，智能体连接和业务后台尚未接通。</p>');return;}
  if(publicOwnerAction(b)){showOwnerAccess();return;}
  if(b.dataset.nav)return go(b.dataset.nav);
  if(b.dataset.mode)return b.dataset.mode==='CREATE'?projectDialog():go(b.dataset.mode==='REVIEW'?'approvals':'overview');
@@ -240,6 +234,7 @@ document.addEventListener('click',async event=>{
 document.addEventListener('submit',async event=>{
  const form=event.target;if(!(form instanceof HTMLFormElement))return;event.preventDefault();
  if(form.dataset.filter){const params=Object.fromEntries([...new FormData(form)].filter(([,v])=>String(v).trim()));go(form.dataset.filter,params);return;}
+ toast('展示版仅供浏览，项目、审批和资料上传尚未接通。');return;
  const values=Object.fromEntries(new FormData(form)),button=form.querySelector('[type="submit"]');if(form.dataset.submitting==='true'||!button)return;form.dataset.submitting='true';button.disabled=true;
  try{
   if(state.scope==='personal'){await cloudForm(form,values);drafts.remove(form.id,form.dataset);return;}
@@ -261,7 +256,7 @@ document.addEventListener('submit',async event=>{
 document.addEventListener('change',async event=>{
  const n=event.target;
  if(n.id==='restore-confirm'){const b=$('[data-action=apply-restore]');if(b)b.disabled=!(pendingRestore?.downloaded&&n.checked);return;}
- if(n.id==='workspace-scope'){
+ if(n.id==='workspace-scope'){n.value='demo';toast('展示版仅提供合成示例。');return;
   if(state.loading||cloudSaving||cloudUploading||!['personal','demo'].includes(n.value)){n.value=state.scope;return;}
   try{drafts.clear();discardPending();state.hasLoaded=false;state.lastReadAt=null;localStorage.setItem(WORKSPACE_SELECTION_KEY,n.value);close();state.scope=n.value;state.data=blank(state.scope);state.mode='normal';state.error='';lastPath='';void load();}catch(error){toast('无法保存工作区选择，原记录未改变。');render();}return;
  }
@@ -269,6 +264,7 @@ document.addEventListener('change',async event=>{
  if(n.closest('[data-filter]')&&n.tagName==='SELECT')return n.closest('form').requestSubmit();
  if(n.id==='demo-state'){state.mode=n.value;render();return;}
  if((n.id==='density'||n.id==='reduced-motion')&&state.scope==='personal'&&state.publicReadOnly){render();showOwnerAccess();return;}
+ if(n.id==='density'||n.id==='reduced-motion'){if(n.id==='density')state.data.preferences.density=n.value;else state.data.preferences.reducedMotion=n.checked;render();toast('显示设置已更新，仅在本次浏览生效。');return;}
  if(n.id==='density'||n.id==='reduced-motion')try{if(state.scope==='personal'){await cloudMutate('preferences',n.id==='density'?{density:n.value}:{reducedMotion:n.checked});toast('显示设置已保存。');return;}mutate(d=>{if(n.id==='density')d.preferences.density=n.value;else d.preferences.reducedMotion=n.checked;});toast('显示设置已保存。');}catch(err){toast(err.message);render();}
 });
 window.addEventListener('hashchange',()=>{close();render();});

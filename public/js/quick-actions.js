@@ -1,9 +1,9 @@
 export function quickActionsMarkup(loading=false){
- return `<div class="quick-actions"><button type="button" class="quick-actions-toggle" data-quick-toggle aria-expanded="false" aria-controls="quick-actions-menu" aria-label="打开常用操作"><span class="quick-actions-plus" aria-hidden="true">＋</span><span>操作</span></button><div id="quick-actions-menu" class="quick-actions-menu" data-open="false" aria-hidden="true" inert hidden><div class="quick-actions-clip"><div class="quick-actions-list"><a href="/public-submit.html#upload" data-quick-item style="--quick-order:0"><span>上传资料</span><i aria-hidden="true">↗</i></a><a href="/public-submit.html#report" data-quick-item style="--quick-order:1"><span>提交状态</span><i aria-hidden="true">↗</i></a><button type="button" data-action="retry" data-quick-item style="--quick-order:2" ${loading?'disabled':''}><span>刷新</span><i aria-hidden="true">↻</i></button></div></div></div></div><p role="status" aria-live="polite" ${loading?'':'hidden'}></p>`;
+ return `<p class="showcase-note" role="status" aria-live="polite">公开展示版 · 示例数据，项目、审批与上传尚未接通。</p><p role="status" aria-live="polite" ${loading?'':'hidden'}></p>`;
 }
 
 export function mountQuickActions(bar){
- const root=bar.querySelector('.quick-actions'),toggle=root.querySelector('[data-quick-toggle]'),menu=root.querySelector('#quick-actions-menu');
+ const root=bar.querySelector('.quick-actions');if(!root)return()=>{};const toggle=root.querySelector('[data-quick-toggle]'),menu=root.querySelector('#quick-actions-menu');
  const doc=bar.ownerDocument,win=doc.defaultView;
  const reduced=()=>Boolean(win.matchMedia?.('(prefers-reduced-motion: reduce)').matches||doc.documentElement.dataset.reducedMotion==='true');
  let open=false,disposed=false,frame=0,secondFrame=0,timer=0;
