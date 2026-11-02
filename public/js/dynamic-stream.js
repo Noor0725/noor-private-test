@@ -1,3 +1,4 @@
+import {mountRefinements,internalRoute,isInspectorRoute,pressFeedback,highlightArrival} from './chapter-refinements.js';
 import {demoHeading,mountDemoMotion,demoTicker} from './demo-story.js';
 import {mountDynamicScroll} from './dynamic-scroll.js';
 import {readDisplayMode,navigateDisplayMode} from './display-mode.js';
@@ -67,7 +68,7 @@ function openingMarkup(v){
    <div class="narrative-hero-film stream-chapter-art" data-stream-scene="overview"><div class="opening-film-plane">${artwork('overview')}<div class="opening-slices" aria-hidden="true"><i></i><i></i></div><div class="opening-edge-pixels" aria-hidden="true">${Array.from({length:16},(_,i)=>`<i style="--pixel:${i};--px:${i%4};--py:${Math.floor(i/4)}"></i>`).join('')}</div><div class="opening-crosshairs" aria-hidden="true"><i>+</i><i>+</i><i>+</i><i>+</i></div></div></div>
    <svg class="opening-gesture" viewBox="0 0 1000 420" fill="none" aria-hidden="true"><path pathLength="1" d="M38 303C260 135 472 58 559 95C638 128 408 367 311 347C220 328 640 164 888 183C1013 193 813 276 679 283L945 321"/></svg>
    <div class="opening-scroll-readout" aria-hidden="true"><span data-opening-velocity>SCROLL // 000.0 PX/S</span><span data-opening-frame>SCROLL FRAME // 001—084</span></div>
-   <div class="narrative-now"><span class="narrative-now-label">此刻 / IN FOCUS</span><a href="#/approvals"><strong>${v.c.pending}</strong><span>项待我审批 ↗</span></a><a href="#/projects"><b>${v.c.projects}</b><span>个项目 ↗</span></a></div>
+   <div class="narrative-now"><span class="narrative-now-label">此刻 / IN FOCUS</span><a href="#/approvals"><strong${String(v.c.pending)==='1'?' class="optical-one"':''}>${v.c.pending}</strong><span>项待我审批 <i aria-hidden="true">↗</i></span></a><a href="#/projects"><b${String(v.c.projects)==='1'?' class="optical-one"':''}>${v.c.projects}</b><span>个项目 <i aria-hidden="true">↗</i></span></a></div>
    <div class="narrative-opening-note"><span>NOOR</span><p>项目、材料与下一步。<br>在这里，继续。</p><a href="#/projects">查看项目 ↗</a></div>
    <span class="narrative-scroll-note" aria-hidden="true">PROJECTS ↓</span>
   </div>
@@ -96,7 +97,7 @@ export function streamMarkup(d,path,q,renderPage,overview,{loading=false,readFai
  return `<nav class="stream-nav" aria-label="动态章节导航" data-nav-chapter="overview"><button type="button" class="stream-nav-toggle" data-stream-menu aria-expanded="false" aria-controls="stream-menu" aria-label="打开章节目录，当前总览"><span class="stream-nav-current-wrap"><span data-stream-current>总览</span></span><span class="stream-nav-glyph" aria-hidden="true"><i></i><i></i></span></button><div id="stream-menu" data-menu-open="false" aria-hidden="true" inert hidden><div class="stream-menu-clip"><div class="stream-menu-scroll">${chapters.map(([id,label],i)=>`<button type="button" data-stream-jump="${id}" style="--menu-order:${i};--menu-reverse:${chapters.length-i}"><strong>${label}</strong></button>`).join('')}<p class="stream-nav-error" role="status" hidden></p></div></div></div></nav>`+chapters.map(([id,label],i)=>{
  const c=contexts.get(id)||{path:[id],q:new URLSearchParams()},scene=scenes[id],[en,headline,description]=chapterCopy[id];
   return `<section class="dynamic-chapter stream-layout-${id} ${id!=='overview'?'demo-chapter':''}" id="chapter-${id}" data-chapter="${id}" data-context="${encodeURIComponent(c.path.join('/')+'?'+c.q.toString())}" ${nightSceneHeading(id,i)?'data-night-layout="true"':''} data-chapter-theme="${scene.theme}" data-stream-palette="${scene.palette}" aria-labelledby="stream-title-${id}">
-  ${id==='overview'?openingMarkup(v):chapterHeading(id,label,i)}
+  ${id==='overview'?openingMarkup(v):chapterHeading(id,label,i).replace('PROJECTS / —','PROJECTS / '+v.c.projects).replace('AWAITING REVIEW / —','AWAITING REVIEW / '+v.c.pending)}
   <div class="stream-chapter-body"${id==='settings'?' id="settings-content"':''}>${loading?`<p class="subtle" role="status" data-stream-loading>${readFailed?'记录暂不可读取，请重新加载；影像仍可浏览。':'正在读取已保存记录…'}</p>`:id==='overview'?overviewMarkup(d,v):renderPage(d,c.path,c.q).replaceAll('id="page-title"',`id="chapter-title-${id}"`)}</div><div class="stream-chapter-end" aria-hidden="true"><span>${en}</span><span>${String(i+1).padStart(2,'0')} / 09</span></div></section>`;
  }).join('');
 }
@@ -111,6 +112,7 @@ export function updateStreamMarkup(root,markup){
  }
  for(const [old,next] of pairs){
   old.dataset.context=next.dataset.context;
+  for(const key of ['data-project-count','data-project-pending']){const target=old.querySelector(`[${key}]`),fresh=next.querySelector(`[${key}]`);if(target&&fresh)target.textContent=fresh.textContent;}
   const body=old.querySelector('.stream-chapter-body'),fresh=next.querySelector('.stream-chapter-body');
   body.replaceChildren(...fresh.childNodes);
   const counts=old.querySelector('.narrative-now'),newCounts=next.querySelector('.narrative-now');
@@ -123,20 +125,28 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
  if(readDisplayMode()!=='dynamic')return;
  const root=document.querySelector('#route-view'),nav=root?.querySelector('.stream-nav'),toggle=nav?.querySelector('[data-stream-menu]');if(!toggle)return;
  for(const s of drafts){const chapter=root.querySelector(`[data-chapter="${s.chapter}"]`);for(const n of chapter?.querySelectorAll('input:not([type=file]),textarea,select')||[])if(matchesStreamField(s,chapter,n)){n.value=s.value;if(n.type==='checkbox')n.checked=s.checked;}}
- let navigation,scrollClock;
- const jump=(id,focus=false,smooth=false)=>{scrollClock?.cancelMomentum();navigation?.close();const section=document.getElementById('chapter-'+id);if(focus)section?.querySelector(`#stream-title-${id}`)?.focus({preventScroll:true});const top=id==='overview'?0:Math.max(0,window.scrollY+(section?.getBoundingClientRect().top||0));if(smooth&&scrollClock)scrollClock.scrollTo(top);else if(id==='overview')window.scrollTo({top:0,behavior:'instant'});else section?.scrollIntoView({behavior:'instant',block:'start'});navigation?.close();};
+ let navigation,scrollClock,interactionChapter=null,stopRefinements=()=>{};
+ const jump=(id,focus=false,smooth=false)=>{interactionChapter=null;scrollClock?.cancelMomentum();navigation?.close();const section=document.getElementById('chapter-'+id);if(focus)section?.querySelector(`#stream-title-${id}`)?.focus({preventScroll:true});const top=id==='overview'?0:Math.max(0,window.scrollY+(section?.getBoundingClientRect().top||0));if(smooth&&scrollClock)scrollClock.scrollTo(top,{duration:.9,onComplete:()=>highlightArrival(section)});else if(id==='overview')window.scrollTo({top:0,behavior:'instant'});else section?.scrollIntoView({behavior:'instant',block:'start'});navigation?.close();};
  navigation=mountChapterNavigation(nav,{jump:id=>{const c=contexts.get(id)||{path:[id],q:new URLSearchParams()},next='#/'+c.path.join('/')+(c.q.size?'?'+c.q:'');if(location.hash!==next){history.pushState(history.state,'',chapterURL(next));lastRoute=location.hash;}jump(id,true,true);},toStatic:()=>navigateDisplayMode('static')});
- const click=e=>{const b=e.target.closest('button');if(!b)return;
+ const click=e=>{
+  if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+  const a=e.target.closest('a[href]'),route=internalRoute(a?.getAttribute('href'));
+  if(route&&!isInspectorRoute(route)&&!route.q.size&&route.path.length===1&&chapters.some(([id])=>id===route.path[0])){
+   e.preventDefault();pressFeedback(a);history.pushState(history.state,'',chapterURL(route.hash));lastRoute=location.hash;jump(route.path[0],true,true);return;
+  }
+  const b=e.target.closest('button');if(!b)return;
   if(b.hasAttribute('data-settings-content')){const section=root.querySelector('#settings-content');section?.scrollIntoView({behavior:'instant',block:'start'});section?.querySelector('h2')?.focus({preventScroll:true});}
  };
  const syncContext=id=>{
   // A changed hash belongs to navigation that has not rendered yet.
-  if(!ready||location.hash!==lastRoute||!chapters.some(([chapter])=>chapter===id))return;
+  if(interactionChapter||document.documentElement.dataset.chapterJump==='true'||document.documentElement.dataset.disclosureAnimating==='true'||document.querySelector('dialog[open]')||!ready||location.hash!==lastRoute||!chapters.some(([chapter])=>chapter===id))return;
   const c=contexts.get(id)||{path:[id],q:new URLSearchParams()},next='#/'+c.path.join('/')+(c.q.size?'?'+c.q:'');
   if(location.hash!==next)history.replaceState(history.state,'',chapterURL(next));
   lastRoute=location.hash;
  };
  const context=e=>{const section=e.target.closest('.dynamic-chapter');if(section)syncContext(section.dataset.chapter);};
+ const releaseContext=e=>{if(e.type!=='keydown'||['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(e.key))interactionChapter=null;};
+ window.addEventListener('wheel',releaseContext,{passive:true});window.addEventListener('touchmove',releaseContext,{passive:true});window.addEventListener('keydown',releaseContext);
  root.addEventListener('pointerdown',context,true);root.addEventListener('focusin',context,true);root.addEventListener('click',click);
  let current='',disposed=false,motionCleanup=()=>{},nightCleanup=()=>{};
  const startMotion=()=>{if(disposed)return;
@@ -144,7 +154,10 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
   // overview download when the user opens another chapter directly.
   if(videoRoot!==root){stopVideos();videoRoot=root;stopVideos=mountChapterVideos(root);}
   else root.dispatchEvent?.(new Event('noor:content-update'));
-  scrollClock=mountDynamicScroll(root,{ticker});nightCleanup=mountNightScenes(root,scrollClock);const stopNarrative=mountNarrativeMotion(root,id=>{
+  scrollClock=mountDynamicScroll(root,{ticker});
+  stopRefinements=mountRefinements(root,{setContext:hash=>{const route=internalRoute(hash);interactionChapter=route.path[0];navigation.setCurrent(interactionChapter,chapters.find(([id])=>id===interactionChapter)?.[1]||'');contexts.set(route.path[0],{path:route.path,q:route.q});history.replaceState(history.state,'',chapterURL(hash));lastRoute=location.hash;}});
+  nightCleanup=mountNightScenes(root,scrollClock);const stopNarrative=mountNarrativeMotion(root,id=>{
+  if(interactionChapter||document.documentElement.dataset.chapterJump==='true'||document.documentElement.dataset.disclosureAnimating==='true'||document.querySelector('dialog[open]'))return;
   if(id!==current){current=id;const index=chapters.findIndex(x=>x[0]===id);if(index>=0)navigation.setCurrent(id,chapters[index][1]);}
   syncContext(id);
  },scrollClock);const stopDemo=mountStory(root,scrollClock);motionCleanup=()=>{stopNarrative();stopDemo();};};
@@ -158,5 +171,5 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
   startMotion();
  });
  if(route!==lastRoute){const id=route.replace(/^#\//,'').split(/[/?]/)[0],prior=lastRoute.replace(/^#\//,'').split(/[/?]/)[0];restoreFrame=restore(()=>{if(id===prior&&id!=='overview'){const section=document.getElementById('chapter-'+id);const detail=section?.querySelector('.night-review-detail,.night-file-detail,.night-detail-view,.night-material-view,.night-event.is-open');(detail||section?.querySelector('.stream-chapter-body'))?.scrollIntoView({behavior:'instant',block:'start'});}else jump(id||'overview');});lastRoute=route;}else if(viewportAnchor){const anchor=viewportAnchor;restoreFrame=restore(()=>{const section=document.getElementById(anchor.id);if(section)window.scrollBy(0,section.getBoundingClientRect().top-anchor.top);});}else startMotion();
- dispose=()=>{disposed=true;cancelAnimationFrame(restoreFrame);motionCleanup();nightCleanup();scrollClock?.dispose();navigation.dispose();root.removeEventListener('pointerdown',context,true);root.removeEventListener('focusin',context,true);root.removeEventListener('click',click);};
+ dispose=()=>{disposed=true;cancelAnimationFrame(restoreFrame);motionCleanup();nightCleanup();stopRefinements();scrollClock?.dispose();navigation.dispose();window.removeEventListener('wheel',releaseContext);window.removeEventListener('touchmove',releaseContext);window.removeEventListener('keydown',releaseContext);root.removeEventListener('pointerdown',context,true);root.removeEventListener('focusin',context,true);root.removeEventListener('click',click);};
 }

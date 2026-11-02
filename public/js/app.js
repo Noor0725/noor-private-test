@@ -1,3 +1,4 @@
+import {mountDetailInspector} from './detail-inspector.js';
 import {quickActionsMarkup,mountQuickActions} from './quick-actions.js';
 import {presentationReady} from './boot.js';
 import {readDisplayMode,navigateDisplayMode} from './display-mode.js';
@@ -68,6 +69,7 @@ function restoreFocus(){const target=state.opener?.isConnected?state.opener:stat
 // close event fires after synchronous render, so resolve the original trigger again.
  dialog.addEventListener('close',()=>{pendingRestore=null;restoreFocus();});
  dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)close();}});
+mountDetailInspector({dialog,render:({path,q})=>renderPage(state.data,path,q,state.mode),show,close});
 function mutate(){throw new WorkflowError('展示版仅供浏览，项目、审批和资料上传尚未接通。');}
 
 async function load(){
@@ -113,7 +115,7 @@ function render(){
  const banner=$('#data-status');banner.hidden=state.loading||!(state.error||state.mode!=='normal');
  banner.innerHTML=state.loading?(state.hasLoaded?'正在刷新，显示上次读取的记录…':'正在读取工作区…'):state.error?`${state.hasLoaded?'刷新失败，以下为上次读取的记录；请重新加载后再修改。 ':''}${e(state.error)} <button class="outline-button" data-action="retry">重新加载</button>${state.scope==='demo'?' <button class="outline-button" data-action="reset">恢复示例（需确认）</button>':''}`:state.mode==='empty'?'无数据示例，不会覆盖已保存记录。 <button class="outline-button" data-action="retry">恢复正常数据</button>':'错误状态示例：数据暂不可用。 <button class="outline-button" data-action="retry">重新加载</button>';
  if(!state.hasLoaded&&!state.loading&&(state.error||state.mode==='error'))document.querySelectorAll('.stat-value').forEach(x=>x.textContent='—');
- const current=path.join('/');if(current!==lastPath){window.scrollTo({top:0,behavior:'instant'});$('#page-title')?.focus({preventScroll:true});lastPath=current;}
+ const current=path.join('/');if(current!==lastPath){if(!streaming){window.scrollTo({top:0,behavior:'instant'});$('#page-title')?.focus({preventScroll:true});}lastPath=current;}
  if(state.scope==='personal'&&['projects','approvals','artifacts','library','workflows'].includes(section)){const related=jobs(d).filter(j=>section==='projects'?j.projectId===path[1]:section==='approvals'?j.deliveries.some(x=>x.approvalId===q.get('selected')):section==='artifacts'?j.deliveries.some(x=>x.fileId===q.get('selected')):section==='library'?j.inputs.some(x=>x.materialId===q.get('selected')):j.projectId===q.get('project'));if(related.length)$('#route-view').insertAdjacentHTML('beforeend',`<section class="panel page-panel"><h3>关联的智能体任务登记</h3><div class="button-row">${related.map(j=>`<a class="outline-button" href="${e(url('agents',{selected:j.id}))}">${e(j.agent)} · ${e(j.title)} · ${e(agentJobState(d,j).label)}</a>`).join('')}</div><p class="subtle">来源见任务记录：人工登记、合成测试或未经核验的 Agent 自报；不代表后台已连接。</p></section>`);}
  if(streaming){$('.stats').hidden=true;$('.workspace-grid').hidden=true;$('#route-view').hidden=false;stream.updateStreamMarkup($('#route-view'),streamMarkup(d,path,q,renderPage,overview,{loading:!state.hasLoaded,readFailed:!!state.error}));}
  // Agent status and private APIs are not connected in this showcase.

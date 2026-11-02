@@ -1,17 +1,17 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {mountDynamicScroll} from '../../public/js/dynamic-scroll.js';
+import {mountDynamicScroll,chapterEase} from '../../public/js/dynamic-scroll.js';
 function harness(){
  const target=()=>({listeners:new Map(),addEventListener(k,f){const a=this.listeners.get(k)||new Set();a.add(f);this.listeners.set(k,a);},removeEventListener(k,f){this.listeners.get(k)?.delete(f);},emit(k,e={}){for(const f of this.listeners.get(k)||[])f(e);}});
  const pending=new Map(),engines=[],observers=[];let serial=0,locked=false;
  const media={reduce:{...target(),matches:false},coarse:{...target(),matches:false}};
- const html={dataset:{},style:{overflow:'auto'}};
+ const html={dataset:{},style:{overflow:'auto'},scrollHeight:12000};
  const doc={...target(),hidden:false,documentElement:html,querySelector:q=>q.includes('dialog[open]')&&locked?{}:null};
- const win={...target(),scrollY:120,scrollTo(o){this.nativeScroll=o;},matchMedia:q=>q.includes('reduce')?media.reduce:media.coarse,requestAnimationFrame:fn=>{const id=++serial;pending.set(id,fn);return id;},cancelAnimationFrame:id=>pending.delete(id)};doc.defaultView=win;
+ const win={...target(),innerHeight:800,scrollY:120,scrollTo(o){this.nativeScroll=o;this.scrollY=o.top;},matchMedia:q=>q.includes('reduce')?media.reduce:media.coarse,requestAnimationFrame:fn=>{const id=++serial;pending.set(id,fn);return id;},cancelAnimationFrame:id=>pending.delete(id)};doc.defaultView=win;
  const root={...target(),ownerDocument:doc};
  class Observer{constructor(fn){this.fn=fn;this.dead=false;observers.push(this);}observe(){}disconnect(){this.dead=true;}}
  globalThis.MutationObserver=Observer;globalThis.ResizeObserver=Observer;
  class Engine{constructor(options){this.options=options;this.isScrolling=false;this.calls=[];engines.push(this);}raf(t){this.calls.push(t);this.isScrolling=false;}scrollTo(y,o){this.cancel=[y,o];this.isScrolling=false;}destroy(){this.destroyed=true;}stop(){this.stopped=true;}start(){this.stopped=false;}resize(){this.resized=true;}}
- const flush=()=>{const batch=[...pending.values()];pending.clear();batch.forEach(fn=>fn(16.67));};
+ const flush=(time=16.67)=>{const batch=[...pending.values()];pending.clear();batch.forEach(fn=>fn(time));};
  return {root,doc,win,html,media,pending,engines,observers,Engine,flush,setLock:v=>locked=v};
 }
 test('one frame clock coalesces scroll layers, stops when settled, and fully disposes',()=>{
@@ -57,7 +57,10 @@ test('a layout resize cannot reset an active inertia target; it is applied once 
 });
 test('intentional smooth jumps have one owner; reduced motion remains instant',()=>{
  const h=harness(),c=mountDynamicScroll(h.root,{Engine:h.Engine}),e=h.engines[0];
- c.scrollTo(4000);assert.deepEqual(e.cancel,[4000,{force:true}]);assert.equal(h.win.nativeScroll,undefined);
- h.media.coarse.matches=true;h.media.coarse.emit('change');c.scrollTo(2000);assert.deepEqual(h.win.nativeScroll,{top:2000,behavior:'smooth'});
+ let arrived=0;c.scrollTo(4000,{onComplete:()=>arrived++});assert.equal(e.cancel[0],4000);assert.equal(e.cancel[1].duration,.9);assert.equal(e.cancel[1].easing,chapterEase);assert.equal(h.win.nativeScroll,undefined);assert.equal(h.html.dataset.chapterJump,'true');e.cancel[1].onComplete();assert.equal(arrived,1);assert.equal(h.html.dataset.chapterJump,undefined);
+ h.media.coarse.matches=true;h.media.coarse.emit('change');c.scrollTo(2000);h.flush(0);h.flush(450);assert.ok(h.win.scrollY>120&&h.win.scrollY<2000);h.flush(900);assert.deepEqual(h.win.nativeScroll,{top:2000,behavior:'instant'});assert.equal(h.html.dataset.chapterJump,undefined);
  h.media.reduce.matches=true;h.media.reduce.emit('change');c.scrollTo(1000);assert.deepEqual(h.win.nativeScroll,{top:1000,behavior:'instant'});c.dispose();
 });
+
+test('jump can be interrupted without firing arrival and uses the same bounded clock',()=>{const h=harness(),c=mountDynamicScroll(h.root,{Engine:h.Engine});let done=0;c.scrollTo(5000,{onComplete:()=>done++});h.win.emit('wheel');assert.equal(h.html.dataset.chapterJump,undefined);assert.equal(done,0);h.flush();assert.equal(h.pending.size,0);c.dispose();});
+test('chapter easing is monotonic with exact endpoints',()=>{assert.equal(chapterEase(0),0);assert.equal(chapterEase(1),1);let last=0;for(let i=1;i<=100;i++){const value=chapterEase(i/100);assert.ok(value>=last&&value<=1);last=value;}});

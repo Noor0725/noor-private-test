@@ -32,7 +32,7 @@ async function fixture({hash='#/settings',saved={}}={}){
   scrollTo({top}){scrollY=top;scrolls.push(top);win.emit('scroll');},
   scrollBy(_x,dy){scrollY+=dy;scrolls.push(scrollY);win.emit('scroll');}});
  Object.defineProperty(win,'scrollY',{get:()=>scrollY});
- doc.defaultView=win;doc.documentElement={dataset:{displayMode:'dynamic',reducedMotion:'false'},style:{}};doc.hidden=false;root.ownerDocument=doc;
+ doc.defaultView=win;doc.documentElement={scrollHeight:9000,dataset:{displayMode:'dynamic',reducedMotion:'false'},style:{}};doc.hidden=false;root.ownerDocument=doc;
  const sections=stream.chapters.map(([id],i)=>{
   const section=target(),heading=target(),body=target(),field=target();
   section.id='chapter-'+id;section.dataset.chapter=id;
@@ -68,10 +68,10 @@ async function fixture({hash='#/settings',saved={}}={}){
  const renderRoute=()=>{const [p,q='']=loc.hash.slice(2).split('?');remember(p.split('/')[0],{path:p.split('/'),q:new URLSearchParams(q)});};
  renderRoute();
  const mount=(ready=true)=>stream.mountStream(()=>{renderCount++;},ready,{ticker:null,mountStory:()=>()=>{}});
- const paint=()=>{const next=[...frames.values()];frames.clear();next.forEach(fn=>fn());};
+ let elapsed=0;const paint=()=>{elapsed+=1000;const next=[...frames.values()];frames.clear();next.forEach(fn=>fn(elapsed));};
  const move=id=>{scrollY=stream.chapters.findIndex(([key])=>key===id)*1000;win.emit('scroll');paint();};
  const cleanup=()=>{stream.captureStream();for(const [key,descriptor] of previous){if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];}};
- return {stream,win,root,nav,buttons,toggle,menu,sections,loc,replacements,scrolls,historyState,mount,paint,move,cleanup,
+ return {stream,win,doc,root,nav,buttons,toggle,menu,sections,loc,replacements,scrolls,historyState,mount,paint,move,cleanup,
   renderRoute,remember,historyLength:()=>historyLength,renderCount:()=>renderCount,scrollY:()=>scrollY,
   pendingFrames:()=>[...frames.values()],navigate(next){loc.hash=next;historyLength++;}};
 }
@@ -164,7 +164,10 @@ test('intentional directory navigation pushes once, closes menu and keeps the en
   f.mount();f.paint();const before=f.historyLength();
   f.nav.emit('click',{target:f.buttons.find(b=>b.dataset.streamJump==='activity')});
   assert.equal(f.historyLength(),before+1);assert.equal(f.loc.hash,'#/activity');
-  assert.equal(f.scrollY(),7000);assert.equal(f.renderCount(),0);
+  assert.equal(f.doc.documentElement.dataset.chapterJump,'true');
+  f.root.emit('focusin',{target:f.sections.find(s=>s.dataset.chapter==='projects').field});
+  assert.equal(f.loc.hash,'#/activity','intermediate focus must not replace the pending target');
+  f.paint();f.paint();assert.equal(f.scrollY(),7000);assert.equal(f.renderCount(),0);
   f.move('agents');f.move('activity');f.move('settings');f.move('projects');
   assert.equal(f.historyLength(),before+1);assert.equal(f.renderCount(),0);
   assert.ok(f.replacements.every(url=>url.startsWith('/?display=dynamic&keep=1#/')));
