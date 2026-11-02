@@ -24,7 +24,14 @@ export function agentEntryRecords(d){
 export function latestEntryRecord(records,agent){return records.filter(r=>r.agent===agent).sort((a,b)=>(validTime(b.observedAt)?Date.parse(b.observedAt):0)-(validTime(a.observedAt)?Date.parse(a.observedAt):0)||(validTime(b.updatedAt)?Date.parse(b.updatedAt):0)-(validTime(a.updatedAt)?Date.parse(a.updatedAt):0))[0];}
 export function renderEntrySummary(r){return r?`<span class="agent-entry-status">${e(r.status)}</span><strong class="agent-entry-task">${r.identifier&&readDisplayMode()==='dynamic'?identifierMarkup(r.identifier):e(r.title)}</strong>${r.summary?`<span class="agent-entry-description">${e(r.summary.slice(0,140))}</span>`:''}<span class="agent-entry-time">更新时间 ${e(validTime(r.updatedAt)?time(r.updatedAt):validTime(r.observedAt)?time(r.observedAt):'未记录')}</span><span class="agent-entry-provenance">${e(r.source)}${r.stale?' · 历史记录，已过时':''}</span>`:'<span class="agent-entry-status">暂无上报</span><span class="agent-entry-task">暂无任务记录</span><span class="agent-entry-time">更新时间 —</span>';}
 export function renderAgentCards(d,q=new URLSearchParams(),{editorial=false}={}){
- if(d.isDemo)return '<p class="notice">任务登记在个人工作区使用。此处为独立演示数据，不代表真实智能体状态。</p>';
+ if(d.isDemo){
+  const id=q.get('agent')||'';
+  if(id){const role=CURRENT_AGENT_ROLES.find(item=>item.id===id);return `<div class="section-heading agent-detail-heading"><h3>${e(role?.name||id)}</h3>${link('agents','← 返回智能体')}</div><section class="panel page-panel"><h4>${e(role?.role||'历史记录')}</h4><p class="notice">公开展示版仅展示角色；真实任务、状态和产物尚未接通。</p></section>`;}
+  return agentEntry.renderAgentEntry(d,{e,url,agentEntryRecords,latestEntryRecord,renderEntrySummary})
+   .replace('正在读取 HERMES / CODEX 来源状态；先显示已读取的记录。','公开展示版：真实智能体状态与任务尚未接通。')
+   .replace('HERMES / CODEX 的最近记录不代表实时在线；点开查看任务、进展与产物。','角色与画面仅供展示，不代表智能体在线或正在执行。')
+   .replaceAll('查看任务与产物','查看角色');
+ }
  const all=jobs(d),requested=q.get('agent')||all.find(j=>j.id===q.get('selected'))?.agent||'',filter=[...CURRENT_AGENT_ROLES.map(a=>a.id),'GROK BOT'].includes(requested)?requested:'',project=q.get('project')||'',status=q.get('status')||'';
  if(!filter)return agentEntry.renderAgentEntry(d,{e,url,agentEntryRecords,latestEntryRecord,renderEntrySummary});
  if(filter==='GENSPARK')return `<div class="section-heading agent-detail-heading"><h3>GENSPARK</h3>${link('agents','← 返回智能体')}</div><section class="panel page-panel" aria-label="GENSPARK 角色"><h4>多模型讨论与审查</h4><p>由 HERMES / CODEX 监督。</p><p class="notice">此处仅展示角色分工，不提供连接测试、状态上报或自动调度。</p></section>`;
