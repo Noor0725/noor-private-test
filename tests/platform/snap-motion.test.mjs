@@ -32,3 +32,7 @@ test('click flash has an 80 ms highlight phase and respects reduced motion',()=>
  const h=fixture();flashPress(h.nodes.top);const a=h.animations[0];assert.equal(a.frames[1].offset*a.options.duration,80);assert.equal(a.options.easing,LANDO_EXPO);a.finish();
  h.systemQuiet(true);flashPress(h.nodes.top);assert.equal(h.animations.length,1);
 });
+test('clicking any project, review or artifact row never flashes it white',()=>{
+ const h=fixture();const row=h.nodes.top;row.closest=()=>row;
+ flashPress(row);assert.equal(h.animations.length,0);
+});

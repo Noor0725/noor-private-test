@@ -4,7 +4,7 @@ const running=new WeakMap(),presses=new WeakMap();
 const quiet=doc=>doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches||doc.documentElement.dataset.reducedMotion==='true';
 
 export function flashPress(node){
- if(!node||quiet(node.ownerDocument)||node.disabled)return;
+ if(!node||quiet(node.ownerDocument)||node.disabled||node.closest?.('.night-project-row,.night-review-row,.night-file-ledger-row'))return;
  const previous=presses.get(node);previous?.cancel();
  const animation=node.animate([{backgroundColor:'#eae6df',color:'#101719',borderColor:'#eae6df',offset:0},{backgroundColor:'#eae6df',color:'#101719',borderColor:'#eae6df',offset:2/3},{backgroundColor:'#bca77d26',color:'#eae6df',borderColor:'#d2c2a4'}],{duration:120,easing:LANDO_EXPO});
  presses.set(node,animation);animation.onfinish=()=>{if(presses.get(node)===animation)presses.delete(node);};

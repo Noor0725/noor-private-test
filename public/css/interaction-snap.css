@@ -4,22 +4,32 @@
 #detail-dialog [data-snap-rule]{position:relative;border-bottom-color:transparent!important;border-top-color:transparent!important}
 #detail-dialog .snap-divider{display:block;position:absolute;bottom:0;left:0;right:0;height:1px;background:var(--line,#c7d6dd40);transform:scaleX(1);transform-origin:left;pointer-events:none}
 #detail-dialog .snap-divider-top{top:0;bottom:auto}
-:root[data-display-mode=dynamic] :is(button:not(.chapter-video-toggle),a.primary-button,a.outline-button,.page-tabs a,.night-project-row,.night-review-row,.night-event-trigger,.night-file-ledger-row,.night-text-link){
+:root[data-display-mode=dynamic] :is(button:not(.chapter-video-toggle),a.primary-button,a.outline-button,.page-tabs a,.night-event-trigger,.night-text-link:not(.night-file-ledger-row .night-text-link)){
  background-image:linear-gradient(#eae6df,#eae6df);background-repeat:no-repeat;background-position:left center;background-size:0% 100%;
  transition:background-size .2s var(--lando-expo),color .2s var(--lando-expo),border-color .2s var(--lando-expo),box-shadow .2s var(--lando-expo);transform:none;
 }
-:root[data-display-mode=dynamic] :is(button:not(.chapter-video-toggle),a.primary-button,a.outline-button,.page-tabs a,.night-project-row,.night-review-row,.night-event-trigger,.night-file-ledger-row,.night-text-link):is(:hover,:focus-visible,:active):not(:disabled){background-size:100% 100%;color:#101719!important;border-color:#eae6df!important;box-shadow:inset 0 0 0 1px #eae6df}
-:root[data-display-mode=dynamic] :is(.night-project-row,.night-review-row,.night-event-trigger,.night-file-ledger-row):is(:hover,:focus-visible,:active) :is(span,strong,small,time,a){color:#101719!important}
-:root[data-display-mode=dynamic] [data-inspector-source=true]{background-color:#d2c2a421;border-color:#d2c2a4;box-shadow:inset 2px 0 #d2c2a4}
+:root[data-display-mode=dynamic] :is(button:not(.chapter-video-toggle),a.primary-button,a.outline-button,.page-tabs a,.night-event-trigger,.night-text-link:not(.night-file-ledger-row .night-text-link)):is(:hover,:focus-visible,:active):not(:disabled){background-size:100% 100%;color:#101719!important;border-color:#eae6df!important;box-shadow:inset 0 0 0 1px #eae6df}
+:root[data-display-mode=dynamic] .night-event-trigger:is(:hover,:focus-visible,:active) :is(span,strong,small,time,a){color:#101719!important}
+:root[data-display-mode=dynamic] [data-inspector-source=true]:not(.night-project-row):not(.night-review-row):not(.night-file-ledger-row a){background-color:#d2c2a421;border-color:#d2c2a4;box-shadow:inset 2px 0 #d2c2a4}
 :root[data-display-mode=dynamic] :is(.night-row-action,.narrative-now a i){transition:translate .2s var(--lando-expo)}
-:root[data-display-mode=dynamic] :is(.night-project-row,.night-review-row):hover .night-row-action{translate:3px -3px}
+/* Rows keep a translucent glow; only the action capsule gets a light fill. */
+:root[data-display-mode=dynamic] .dynamic-chapter :is(.night-project-row,.night-review-row,.night-file-ledger-row){--row-accent:#eae6df;position:relative;transition:background-color .25s var(--lando-expo),box-shadow .25s var(--lando-expo);}
+:root[data-display-mode=dynamic] .dynamic-chapter .night-review-row{--row-accent:#7dd3fc}
+:root[data-display-mode=dynamic] .dynamic-chapter :is(.night-project-row,.night-review-row,.night-file-ledger-row):is(:hover,:focus-visible,:focus-within,:active,.is-selected,[data-inspector-source=true],:has([data-inspector-source=true])){background:linear-gradient(90deg,rgba(255,255,255,.08) 0%,rgba(255,255,255,.02) 70%,transparent 100%)!important;box-shadow:inset 2px 0 var(--row-accent),inset 0 1px rgba(255,255,255,.3),inset 0 -1px rgba(255,255,255,.3);color:#eae6df!important}
+:root[data-display-mode=dynamic] .dynamic-chapter :is(.night-project-row,.night-review-row,.night-file-ledger-row):is(:hover,:focus-visible,:focus-within,:active,.is-selected,[data-inspector-source=true],:has([data-inspector-source=true])) :is(span,strong,small,time,a){color:#eae6df!important}
+:root[data-display-mode=dynamic] .dynamic-chapter :is(.night-project-name,.night-review-title,.night-file-ledger-row>span:first-child){transition:transform .25s var(--lando-expo)}
+:root[data-display-mode=dynamic] .dynamic-chapter :is(.night-project-row,.night-review-row,.night-file-ledger-row):is(:hover,:focus-visible,:focus-within,:active)>:is(.night-project-name,.night-review-title,span:first-child){transform:translate3d(8px,0,0)}
+:root[data-display-mode=dynamic] .dynamic-chapter :is(.night-row-action,.night-file-ledger-row .night-text-link){display:inline-flex;align-items:center;justify-self:end;align-self:center;gap:4px;padding:4px 8px;border:1px solid transparent;border-radius:999px;background:none;color:#eae6df!important;white-space:nowrap;transition:border-color .25s var(--lando-expo)}
+:root[data-display-mode=dynamic] .dynamic-chapter :is(.night-project-row,.night-review-row,.night-file-ledger-row):is(:hover,:focus-visible,:focus-within,:active) :is(.night-row-action,.night-text-link){background:#eae6df!important;color:#0b0d10!important;border-color:#eae6df}
+:root[data-display-mode=dynamic] .dynamic-chapter :is(.night-project-row,.night-review-row,.night-file-ledger-row):is(:hover,:focus-visible,:focus-within,:active) :is(.night-row-action,.night-text-link) .night-action-arrow{color:#0b0d10!important;transform:translate3d(2px,-2px,0)}
+:root[data-display-mode=dynamic] .night-action-arrow{display:inline-block;transition:transform .25s var(--lando-expo)}
 :root[data-display-mode=dynamic] .setting-pills input:checked+span{animation:none}
 :root[data-display-mode=dynamic] .setting-pills label span{transition:background .2s var(--lando-expo),color .2s var(--lando-expo);transform:none}
 /* Generic form min-sizes must not turn invisible radios into overlapping hit areas. */
 :root[data-display-mode=dynamic] .setting-pills input{position:absolute;inset:0 auto auto 0;width:1px;height:1px;min-width:0;min-height:0;padding:0;border:0;margin:0;clip-path:inset(50%);pointer-events:none}
 @media(prefers-reduced-motion:reduce){
- :root[data-display-mode=dynamic] :is(button,a,.night-event-trigger,.night-file-ledger-row,.setting-pills label span){transition:none!important}
+ :root[data-display-mode=dynamic] :is(button,a,.night-event-trigger,.night-file-ledger-row,.night-project-name,.night-review-title,.night-file-ledger-row>span:first-child,.night-row-action,.night-action-arrow,.setting-pills label span){transition:none!important}
  #detail-dialog.noor-snap-dialog{clip-path:none!important;transform:none!important}
 }
-:root[data-reduced-motion=true] :is(button,a,.night-event-trigger,.night-file-ledger-row,.setting-pills label span){transition:none!important}
+:root[data-reduced-motion=true] :is(button,a,.night-event-trigger,.night-file-ledger-row,.night-project-name,.night-review-title,.night-file-ledger-row>span:first-child,.night-row-action,.night-action-arrow,.setting-pills label span){transition:none!important}
 :root[data-reduced-motion=true] #detail-dialog.noor-snap-dialog{clip-path:none!important;transform:none!important}
