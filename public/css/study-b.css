@@ -1,0 +1,483 @@
+/* B — compact film gallery. Only local study sections participate. */
+:root[data-study="b"] #route-view .study-target {
+  --study-space: clamp(28px, 3.35vw, 60px);
+  display: block !important;
+  min-height: 100svh;
+  padding: 88px var(--study-space) 34px !important;
+  background: var(--night-bg);
+  color: var(--text);
+  isolation: isolate;
+  overflow: visible;
+}
+
+:root[data-study="b"] #route-view .study-target .study-heading {
+  position: relative !important;
+  inset: auto !important;
+  display: grid !important;
+  grid-template-columns: minmax(250px, .31fr) minmax(0, .69fr);
+  align-items: center;
+  gap: 26px;
+  width: 100%;
+  min-height: 0 !important;
+  height: clamp(310px, 35.8svh, 390px);
+  margin: 0 0 25px !important;
+  padding: 0 !important;
+  overflow: visible;
+}
+
+:root[data-study="b"] #route-view .study-target .study-title {
+  position: relative !important;
+  inset: auto !important;
+  grid-column: 1;
+  grid-row: 1;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0 4px 0 0;
+  transform: none !important;
+  opacity: 1 !important;
+  text-shadow: none;
+  z-index: 3;
+}
+
+:root[data-study="b"] #route-view .study-target .demo-eyebrow {
+  margin: 0 0 23px;
+  color: var(--muted);
+  font: 11px/1.5 var(--operational-mono, ui-monospace, monospace);
+  letter-spacing: .12em;
+}
+
+:root[data-study="b"] #route-view .study-target .demo-english {
+  margin: 0 0 18px;
+  color: var(--text);
+  font-family: var(--displayLatin);
+  font-size: clamp(58px, 5.3vw, 88px) !important;
+  font-weight: 400;
+  line-height: .88;
+  letter-spacing: -.035em;
+  opacity: 1;
+  mix-blend-mode: normal;
+  text-shadow: none;
+}
+
+:root[data-study="b"] #route-view .study-target .demo-english > span {
+  display: block;
+}
+
+:root[data-study="b"] #route-view .study-target .study-title h2 {
+  margin: 0 0 10px;
+  color: var(--text);
+  font-family: var(--headingCJK);
+  font-size: clamp(22px, 1.9vw, 30px);
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+:root[data-study="b"] #route-view .study-target .demo-description {
+  max-width: 27em;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+:root[data-study="b"] #route-view .study-target .study-gallery {
+  position: relative;
+  grid-column: 2;
+  grid-row: 1;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  isolation: isolate;
+}
+
+:root[data-study="b"] #route-view .study-target .study-film {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  aspect-ratio: 3456 / 1948;
+  border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
+  border-radius: 0;
+  background: #080c0d;
+  overflow: hidden;
+  box-shadow: 0 12px 24px #00000032;
+}
+
+:root[data-study="b"] #route-view .study-target .study-film img {
+  position: static;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: center;
+  transform: none;
+  filter: none;
+  opacity: 1;
+}
+
+:root[data-study="b"] #route-view .study-target .study-primary {
+  left: 24%;
+  top: 4%;
+  width: 60%;
+  z-index: 1;
+}
+
+:root[data-study="b"] #route-view .study-target .study-secondary {
+  left: 0;
+  top: 0;
+  width: 37%;
+  z-index: 2;
+}
+
+:root[data-study="b"] #route-view .study-target .study-tertiary {
+  right: 0;
+  bottom: 1%;
+  width: 35%;
+  z-index: 3;
+}
+
+/* Quiet sources remain one complete panel, with no duplicated frames. */
+:root[data-study="b"] #route-view .study-target .study-gallery[data-media-count="1"] {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+:root[data-study="b"] #route-view .study-target .study-gallery[data-media-count="1"] .study-primary {
+  position: relative;
+  inset: auto;
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  flex: none;
+}
+
+:root[data-study="b"] #route-view .study-target.stream-layout-artifacts .study-primary {
+  aspect-ratio: 2348 / 990;
+}
+
+:root[data-study="b"] #route-view .study-target.stream-layout-activity .study-film {
+  aspect-ratio: 2.02;
+}
+
+:root[data-study="b"] #route-view .study-target.stream-layout-activity .study-film img {
+  object-position: 50% 0;
+}
+
+/* A continuous reading band begins immediately below the gallery. */
+:root[data-study="b"] #route-view .study-target > .stream-chapter-body {
+  position: relative;
+  display: block;
+  grid-column: auto;
+  grid-row: auto;
+  width: 100%;
+  max-width: none;
+  margin: 0 !important;
+  padding: 14px 0 0 !important;
+  border-top: 1px solid var(--line);
+  background: var(--night-bg);
+  color: var(--text);
+  z-index: 4;
+}
+
+:root[data-study="b"] #route-view .study-target > .stream-chapter-body::before,
+:root[data-study="b"] #route-view .study-target > .stream-chapter-body::after {
+  display: none !important;
+  content: none !important;
+}
+
+:root[data-study="b"] #route-view .study-target .night-business {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 13px;
+}
+
+:root[data-study="b"] #route-view .study-target .night-list-heading {
+  min-height: 40px;
+  padding: 0 0 8px;
+  align-items: center;
+}
+
+:root[data-study="b"] #route-view .study-target .night-list-heading > h3 {
+  margin: 0;
+  padding: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 400;
+}
+
+:root[data-study="b"] #route-view .study-target .night-list-heading h3 small {
+  margin-left: 12px;
+  font-size: 12px;
+}
+
+:root[data-study="b"] #route-view .study-target .night-tools > summary {
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 7px;
+}
+
+:root[data-study="b"] #route-view .study-target :is(.night-project-columns, .night-project-row) {
+  grid-template-columns: minmax(220px, 2.1fr) minmax(170px, 1.3fr) minmax(110px, .8fr) minmax(90px, .7fr) minmax(110px, .85fr) 70px;
+  gap: 20px;
+}
+
+:root[data-study="b"] #route-view .study-target .night-project-columns {
+  padding: 8px 4px;
+  font-size: 11px;
+}
+
+:root[data-study="b"] #route-view .study-target .night-project-row {
+  min-height: 62px;
+  padding: 8px 4px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+:root[data-study="b"] #route-view .study-target .night-project-row strong {
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+:root[data-study="b"] #route-view .study-target .night-project-row small {
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+:root[data-study="b"] #route-view .study-target .night-review-row {
+  min-height: 66px;
+  padding: 9px 8px;
+  grid-template-columns: minmax(0, 1fr) 80px 104px 105px;
+  gap: 22px;
+  font-size: 13px;
+}
+
+:root[data-study="b"] #route-view .study-target .night-review-title strong {
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+:root[data-study="b"] #route-view .study-target .night-review-title small {
+  margin-top: 1px;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+:root[data-study="b"] #route-view .study-target :is(.night-file-ledger-head, .night-file-ledger-row) {
+  grid-template-columns: minmax(230px, 2.25fr) minmax(180px, 1.7fr) 70px 120px minmax(180px, 1.3fr) 56px;
+  gap: 20px;
+  min-height: 44px;
+  padding: 7px 4px;
+  font-size: 13px;
+}
+
+:root[data-study="b"] #route-view .study-target .night-file-ledger-head {
+  min-height: 32px;
+  font-size: 11px;
+}
+
+:root[data-study="b"] #route-view .study-target .night-file-ledger-row > span:first-child {
+  font-size: 14px;
+}
+
+:root[data-study="b"] #route-view .study-target .night-text-link {
+  padding-block: 3px;
+  font-size: 12px;
+}
+
+:root[data-study="b"] #route-view .study-target .night-event-timeline {
+  max-width: none;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border-left: 0;
+  border-top: 1px solid var(--line);
+}
+
+:root[data-study="b"] #route-view .study-target .night-event {
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+:root[data-study="b"] #route-view .study-target .night-event::before {
+  display: none;
+}
+
+:root[data-study="b"] #route-view .study-target .night-event-trigger {
+  display: grid;
+  grid-template-columns: 155px minmax(260px, 1.1fr) minmax(260px, 1.1fr) 100px;
+  gap: 22px;
+  align-items: center;
+  min-height: 66px;
+  padding: 11px 4px;
+  text-decoration: none;
+}
+
+:root[data-study="b"] #route-view .study-target .night-event time {
+  font-size: 12px;
+}
+
+:root[data-study="b"] #route-view .study-target .night-event strong {
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+:root[data-study="b"] #route-view .study-target .night-event-summary {
+  max-width: 100%;
+  width: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: normal;
+}
+
+:root[data-study="b"] #route-view .study-target .night-event-toggle {
+  justify-content: flex-end;
+  gap: 12px;
+  font-size: 11px;
+}
+
+:root[data-study="b"] #route-view .study-target > .stream-chapter-end {
+  margin: 25px 0 0;
+  padding: 16px 0 0;
+  color: var(--muted);
+  background: transparent;
+}
+
+@media (min-width: 1101px) and (max-height: 800px) {
+  :root[data-study="b"] #route-view .study-target {
+    padding-top: 78px !important;
+  }
+  :root[data-study="b"] #route-view .study-target .study-heading {
+    height: 285px;
+    margin-bottom: 20px !important;
+  }
+  :root[data-study="b"] #route-view .study-target .demo-english {
+    font-size: clamp(55px, 4.9vw, 77px) !important;
+  }
+}
+
+@media (max-width: 1100px) {
+  :root[data-study="b"] #route-view .study-target .study-heading {
+    grid-template-columns: minmax(220px, .34fr) minmax(0, .66fr);
+    height: 300px;
+    gap: 20px;
+  }
+  :root[data-study="b"] #route-view .study-target .demo-english {
+    font-size: 60px !important;
+  }
+  :root[data-study="b"] #route-view .study-target :is(.night-project-columns, .night-project-row) {
+    grid-template-columns: minmax(180px, 2fr) minmax(130px, 1.1fr) 98px 80px 100px;
+    gap: 14px;
+  }
+  :root[data-study="b"] #route-view .study-target :is(.night-file-ledger-head, .night-file-ledger-row) {
+    grid-template-columns: minmax(190px, 2fr) minmax(150px, 1.5fr) 55px 100px minmax(150px, 1.2fr) 48px;
+    gap: 12px;
+  }
+  :root[data-study="b"] #route-view .study-target .night-event-trigger {
+    grid-template-columns: 125px minmax(220px, 1fr) minmax(180px, .9fr) 88px;
+    gap: 15px;
+  }
+}
+
+@media (max-width: 800px) {
+  :root[data-study="b"] #route-view .study-target {
+    --study-space: 22px;
+    padding-top: 85px !important;
+  }
+  :root[data-study="b"] #route-view .study-target .study-heading {
+    display: flex !important;
+    flex-direction: column;
+    align-items: stretch;
+    height: auto;
+    gap: 24px;
+    margin-bottom: 24px !important;
+  }
+  :root[data-study="b"] #route-view .study-target .study-title {
+    padding: 0;
+  }
+  :root[data-study="b"] #route-view .study-target .demo-eyebrow {
+    margin-bottom: 16px;
+  }
+  :root[data-study="b"] #route-view .study-target .demo-english {
+    font-size: clamp(52px, 11vw, 78px) !important;
+  }
+  :root[data-study="b"] #route-view .study-target .demo-english > span {
+    display: inline;
+  }
+  :root[data-study="b"] #route-view .study-target .demo-english > span + span::before {
+    content: ' ';
+  }
+  :root[data-study="b"] #route-view .study-target .study-gallery {
+    height: min(55vw, 340px);
+    flex: none;
+  }
+  :root[data-study="b"] #route-view .study-target .study-gallery[data-media-count="1"] {
+    height: auto;
+  }
+  :root[data-study="b"] #route-view .study-target .study-gallery[data-media-count="1"] .study-primary {
+    width: 100%;
+    height: auto;
+  }
+  :root[data-study="b"] #route-view .study-target .night-project-columns {
+    display: none;
+  }
+  :root[data-study="b"] #route-view .study-target .night-project-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 18px;
+    padding: 14px 0;
+  }
+  :root[data-study="b"] #route-view .study-target .night-review-row {
+    grid-template-columns: minmax(0, 1fr) 60px 80px;
+    gap: 10px;
+  }
+  :root[data-study="b"] #route-view .study-target .night-review-row > .night-row-action {
+    grid-column: 1 / -1;
+  }
+  :root[data-study="b"] #route-view .study-target .night-file-ledger-head {
+    display: none;
+  }
+  :root[data-study="b"] #route-view .study-target .night-file-ledger-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px 16px;
+    padding: 14px 0;
+  }
+  :root[data-study="b"] #route-view .study-target .night-file-ledger-row > span:first-child {
+    grid-column: 1 / -1;
+  }
+  :root[data-study="b"] #route-view .study-target .night-event-trigger {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 5px 16px;
+    padding: 15px 0;
+  }
+  :root[data-study="b"] #route-view .study-target .night-event time {
+    grid-column: 1;
+  }
+  :root[data-study="b"] #route-view .study-target .night-event strong,
+  :root[data-study="b"] #route-view .study-target .night-event-summary {
+    grid-column: 1;
+  }
+  :root[data-study="b"] #route-view .study-target .night-event-toggle {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+  }
+}
+
+/* Single-shot chapters use a reversed editorial plate, rather than a smaller copy of A. */
+@media(min-width:901px){
+ :root[data-study="b"] #route-view .study-target .study-heading[data-media-count="1"]{grid-template-columns:minmax(0,.62fr) minmax(0,.38fr)}
+ :root[data-study="b"] #route-view .study-target .study-heading[data-media-count="1"] .study-title{grid-column:2;grid-row:1;padding-left:24px}
+ :root[data-study="b"] #route-view .study-target .study-heading[data-media-count="1"] .study-gallery{grid-column:1;grid-row:1}
+ :root[data-study="b"] #route-view .study-target .study-heading[data-media-count="1"] .study-primary{left:0;right:auto}
+}

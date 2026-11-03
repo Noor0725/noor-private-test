@@ -1,3 +1,4 @@
+import {studyHeading,STUDY_CHAPTERS} from './study-layout.js';
 import {gsap} from './vendor/gsap-3.12.5/index.js';
 import {ScrollTrigger} from './vendor/gsap-3.12.5/ScrollTrigger.js';
 import {animateProjectOculus,mountProjectAperture} from './project-oculus.js';
@@ -23,6 +24,7 @@ function workflowGalleryMarkup(){
 }
 export function demoHeading(id,index){
  const c=copy[id];if(!c)return '';
+ if(STUDY_CHAPTERS.includes(id))return studyHeading(id,index,c);
  if(id==='workflows')return workflowGalleryMarkup();
  const media=id==='agents'?'<img src="/assets/motion/agents-source-original-still-20261029.png" width="3456" height="1948" alt="" loading="lazy" decoding="async">':chapterVideoMarkup(id);
 

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import postcss from 'postcss';
 import {demoHeading} from '../../public/js/demo-story.js';
 import {CHAPTER_VIDEOS} from '../../public/js/chapter-video.js';
+import {assertSelectedGallery,assertOriginalWorkflowGallery,selectedMedia} from './fixtures/selected-media.mjs';
 import {activityDisplayText,renderNightBusiness} from '../../public/js/night-business.js';
 import {renderNightWorkspacePage} from '../../public/js/night-workspace.js';
 import {emptyPersonalWorkspace} from '../../public/js/personal-workspace.js';
@@ -20,11 +21,13 @@ test('mobile overrides are entirely scoped below 768px and after the chapter cas
  assert.doesNotMatch(css,/narrative-hero-film|requestAnimationFrame|animation:/);
  root.walkDecls('font-family',d=>assert.ok(d.parent.selectors.every(s=>/\.agent-entry-time|\.identifier-copy button,\.night-event time/.test(s))));
 });
-test('compact video frames retain source ratios while workflow uses its responsive gallery',()=>{
- for(const id of ['projects','approvals','artifacts','library','activity','settings']){
+test('compact selected galleries keep all three images; remaining video ratios and original workflow gallery stay responsive',()=>{
+ for(const id of ['library','settings']){
   assert.ok(demoHeading(id,1).includes(`--demo-media-ratio:1280 / ${CHAPTER_VIDEOS[id].height}`));
  }
+ for(const id of Object.keys(selectedMedia))assertSelectedGallery(demoHeading(id,1),id);
  const workflow=demoHeading('workflows',4);
+ assertOriginalWorkflowGallery(workflow);
  assert.match(workflow,/workflow-gallery-canvas/);
  assert.doesNotMatch(workflow,/--demo-media-ratio/);
  assert.match(workflow,/data-video-id="workflows"/);
@@ -33,6 +36,13 @@ test('compact video frames retain source ratios while workflow uses its responsi
  assert.match(galleryCss,/workflow-gallery-canvas\s*\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
  assert.match(galleryCss,/@media\(prefers-reduced-motion:reduce\)/);
  assert.match(galleryCss,/:root\[data-reduced-motion=true\] \.workflow-scene-frame img\{transition:none\}/);
+ assert.match(galleryCss,/\.workflow-scene-frame\s*\{[^}]*aspect-ratio:2\.18/);
+ const selectedCss=fs.readFileSync(new URL('../../public/css/selected-gallery.css',import.meta.url),'utf8');
+ assert.ok(shell.indexOf('css/selected-gallery.css')>shell.indexOf('css/mobile-responsive.css'));
+ assert.match(selectedCss,/@media\(max-width:900px\)/);
+ assert.match(selectedCss,/\.study-target \.study-gallery\{display:grid!important/);
+ assert.match(selectedCss,/:is\(\.study-secondary,\.study-tertiary\)\{display:block!important/);
+ assert.match(selectedCss,/\.study-target \.study-film img\{height:100%;object-fit:cover/);
  assert.match(demoHeading('agents',6),/--demo-media-ratio:3456 \/ 1948/);
  assert.equal(demoHeading('overview',0),'');
  assert.match(css,/object-fit:contain!important/);

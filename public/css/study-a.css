@@ -1,0 +1,11 @@
+/* A: a single cinematic plate, quiet title, full-width operational ledger. */
+:root[data-study="a"] #route-view .study-target{height:100svh;display:grid;grid-template-rows:46svh minmax(0,1fr) 18px;gap:18px;padding:40px 44px 24px}
+:root[data-study="a"] #route-view .study-target .study-heading{display:grid!important;grid-template-columns:minmax(0,.38fr) minmax(0,.62fr);align-items:center;gap:54px}
+:root[data-study="a"] #route-view .study-target .study-gallery{height:100%;display:grid;align-items:center}
+:root[data-study="a"] #route-view .study-target .study-primary{width:min(100%,74.5svh);height:auto;justify-self:end;aspect-ratio:3456/1948}
+:root[data-study="a"] #route-view .study-target.stream-layout-artifacts .study-primary{aspect-ratio:2348/990}
+:root[data-study="a"] #route-view .study-target .study-secondary,:root[data-study="a"] #route-view .study-target .study-tertiary{display:none}
+:root[data-study="a"] #route-view .study-target .stream-chapter-body{align-self:start;border-top:1px solid var(--study-line);padding-top:14px}
+:root[data-study="a"] #route-view .study-target .night-file-ledger-row{grid-template-columns:minmax(260px,2.5fr) minmax(100px,1.1fr) 60px 70px 155px 70px;min-height:43px;padding-top:8px;padding-bottom:8px}
+:root[data-study="a"] #route-view .study-target .night-file-ledger-head{grid-template-columns:minmax(260px,2.5fr) minmax(100px,1.1fr) 60px 70px 155px 70px}
+:root[data-study="a"] #route-view .study-target[data-projects-expanded="true"]{height:auto;grid-template-rows:46svh auto 18px}

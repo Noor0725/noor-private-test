@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import postcss from 'postcss';
 import {demoHeading} from '../../public/js/demo-story.js';
+import {assertSelectedGallery,assertOriginalWorkflowGallery} from './fixtures/selected-media.mjs';
 const css=fs.readFileSync(new URL('../../public/css/demo-story.css',import.meta.url),'utf8');
 const revision=css.slice(css.indexOf('/* v31 desktop framing.'));
 const editor=css.slice(css.indexOf('/* Editorial project portal and activity backdrop; desktop only.'));
@@ -28,17 +29,14 @@ test('portal grows beyond its old 640px cap; opening changes are color-only',()=
  opening.forEach(r=>r.walkDecls(d=>assert.equal(d.prop,'background')));
  assert.doesNotMatch(opening.map(r=>r.toString()).join(''),/#d2c6d5/);
 });
-test('projects and activity retain real video; workflow combines the original video and supplied gallery',()=>{
+test('selected projects and activity use own approved frames; workflow retains source video and original gallery',()=>{
  for(const id of ['projects','activity']){
   const html=demoHeading(id,1);
-  assert.match(html,/data-chapter-video-media/);
+  assertSelectedGallery(html,id);
   assert.doesNotMatch(html,/<button|重播|播放中|无声|loop|autoplay/);
  }
  const workflow=demoHeading('workflows',4);
- assert.match(workflow,/workflow-scene-01\.jpeg/);
- assert.match(workflow,/workflow-scene-02\.jpeg/);
- assert.match(workflow,/workflow-scene-03\.jpeg/);
- assert.match(workflow,/data-video-id="workflows"/);
+ assertOriginalWorkflowGallery(workflow);
  assert.match(workflow,/data-chapter-video-media/);
  assert.match(revision,/#workspace>footer,[\s\S]*background:#15231f;color:#c0cbb9/);
 });

@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import {streamMarkup,updateStreamMarkup} from '../../public/js/dynamic-stream.js';
 import {emptyPersonalWorkspace} from '../../public/js/personal-workspace.js';
 import {overview,renderPage} from '../../public/js/workflow-views.js';
+import {demoHeading} from '../../public/js/demo-story.js';
+import {assertSelectedGallery,assertOriginalWorkflowGallery,assertOriginalVideo,selectedMedia,originalVideoFiles} from './fixtures/selected-media.mjs';
 let fixtureId=0;
 async function mediaFixture(){
  const {mountChapterVideos}=await import(`../../public/js/chapter-video.js?lifecycle=${++fixtureId}`);
@@ -29,11 +31,17 @@ async function mediaFixture(){
  const paint=async()=>{const work=[...frames.values()];frames.clear();work.forEach(fn=>fn());await Promise.resolve();};
  return {root,entries,win,doc,warmed,paint,cleanup(){stop();for(const[k,d]of prior){if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k];}}};
 }
-test('loading markup keeps eight video stages and the workflow gallery without invented records',()=>{
+test('loading markup keeps four original video stages, twelve selected frames and workflow gallery without invented records',()=>{
  const html=streamMarkup(emptyPersonalWorkspace(),['overview'],new URLSearchParams(),renderPage,overview,{loading:true});
  assert.equal((html.match(/data-stream-loading/g)||[]).length,9);
- assert.equal((html.match(/data-chapter-video-media/g)||[]).length,8);
- for(const n of ['01','02','03'])assert.match(html,new RegExp(`workflow-scene-${n}\\.jpeg`));
+ assert.equal((html.match(/data-chapter-video-media/g)||[]).length,4);
+ for(const id of Object.keys(selectedMedia)){
+  assert.match(html,new RegExp(`data-demo-heading="${id}"`));
+  assertSelectedGallery(demoHeading(id,1),id);
+  for(const [file] of selectedMedia[id])assert.ok(html.includes(`src="/assets/study-media/${file}"`));
+ }
+ for(const id of Object.keys(originalVideoFiles))assertOriginalVideo(html,id);
+ assertOriginalWorkflowGallery(demoHeading('workflows',4));
  assert.match(html,/<strong>—<\/strong>/);
  assert.doesNotMatch(html,/暂无符合条件|data-action="agent-register"/);
  const failed=streamMarkup(emptyPersonalWorkspace(),['overview'],new URLSearchParams(),renderPage,overview,{loading:true,readFailed:true});
