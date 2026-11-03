@@ -22,11 +22,14 @@ export const approvedSourceMedia=Object.freeze({
   ['activity-2.jpg','be1bb6f219e9e590ddf9d9bd75a502a7f142b7ab68caf229c3b483b2d4c8bf2f'],
   ['activity-1.jpg','6b3690ac65e91aa3d8d1a930e46f788d962bc0056f5f4f0e831240587dc3c080']])
 });
-// Active composition: chapter 02 uses one frame; 03/04/08 retain three.
+// Selected compositions now lead with their original film.
+// 02 is one film; 03/04/08 each retain their two supporting source frames.
 // Keep the original source checksum inventory above unchanged.
 export const selectedMedia=Object.freeze({
- ...approvedSourceMedia,
- projects:Object.freeze(approvedSourceMedia.projects.slice(0,1))
+ projects:Object.freeze([]),
+ approvals:Object.freeze(approvedSourceMedia.approvals.slice(1)),
+ artifacts:Object.freeze(approvedSourceMedia.artifacts.slice(1)),
+ activity:Object.freeze(approvedSourceMedia.activity.slice(1))
 });
 const workflowFrames=Object.freeze([
  ['workflow-scene-01.jpeg','8eb59c27a3ff2a31671030960594ee7c140a70388592f2acb7fb1da0ba053853'],
@@ -34,7 +37,9 @@ const workflowFrames=Object.freeze([
  ['workflow-scene-03.jpeg','bfee5b5258a4f9b7313b6cd4e5006d7b9653ae7270f2547e563d78a218c5473b']
 ]);
 export const originalVideoFiles=Object.freeze({
- overview:'overview-source-hq-20261028',workflows:'workflows-source-hq-20261028',
+ overview:'overview-source-hq-20261028',projects:'projects-source-hq-20261028',
+ approvals:'approvals-reflection-hq-20261028',artifacts:'afterland-a-source-hq-20261028',
+ activity:'activity-source-hq-web-20261028',workflows:'workflows-source-hq-20261028',
  library:'library-source-hq-20261028',settings:'settings-source-hq-20261028'
 });
 const publicAsset=(folder,file)=>new URL(`../../../public/assets/${folder}/${file}`,import.meta.url);
@@ -44,9 +49,10 @@ const sha256=value=>createHash('sha256').update(value).digest('hex');
 export function assertSelectedGallery(html,id){
  const expected=selectedMedia[id];assert.ok(expected,`unknown selected chapter: ${id}`);
  const tags=[...html.matchAll(/<img\b[^>]*\bsrc="\/assets\/study-media\/([^"]+)"[^>]*>/g)];
- assert.deepEqual(tags.map(match=>match[1]),expected.map(([file])=>file),`${id} must use its own ${expected.length} selected frames in order`);
- assert.match(html,new RegExp(`data-media-count="${expected.length}"`));
- assert.doesNotMatch(html,/data-chapter-video-media|data-video-id=/);
+ assert.deepEqual(tags.map(match=>match[1]),expected.map(([file])=>file),`${id} must retain its own ${expected.length} supporting frames in order`);
+ assert.match(html,new RegExp(`data-media-count="${expected.length+1}"`));
+ assert.equal((html.match(/data-chapter-video-media/g)||[]).length,1,`${id} must have one original lead film`);
+ assertOriginalVideo(html,id);
  for(const [index,[file,hash]] of expected.entries()){
   assert.match(tags[index][0],/loading="eager"/);
   assert.match(tags[index][0],/decoding="async"/);

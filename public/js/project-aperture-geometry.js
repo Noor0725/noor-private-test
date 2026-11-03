@@ -1,19 +1,7 @@
-// Source-specific camera-move fit for the unchanged PORTAL clip (0–6.29s).
-// Early source corners are safely cropped to a true ellipse inside the raster;
-// later keys follow the receding portal. This is not real-time contour detection.
-export const PORTAL_APERTURE_KEYS=Object.freeze([
- [0,.5,.5,.470,.490],[1,.5,.5,.465,.490],[2,.5,.5,.435,.490],
- [3,.5,.5,.385,.490],[4,.5,.5,.334,.485],[5,.5,.5,.300,.475],
- [6.291667,.5,.505,.281,.455]
-].map(Object.freeze));
-export function projectApertureAt(time=0){
- const t=Math.max(0,Math.min(PORTAL_APERTURE_KEYS.at(-1)[0],Number.isFinite(time)?time:0));
- const right=PORTAL_APERTURE_KEYS.findIndex(key=>key[0]>=t);
- const b=PORTAL_APERTURE_KEYS[Math.max(0,right)],a=PORTAL_APERTURE_KEYS[Math.max(0,right-1)];
- const p=b[0]===a[0]?0:(t-a[0])/(b[0]-a[0]);
- const [cx,cy,rx,ry]=a.slice(1).map((v,i)=>v+(b[i+1]-v)*p);
- return {cx,cy,rx,ry,time:t};
-}
+// One quiet theatre opening. The source film keeps its own camera move;
+// the frame and perimeter lettering never morph or follow video time.
+export const PROJECT_APERTURE=Object.freeze({cx:.5,cy:.5,rx:.468,ry:.476});
+export function projectApertureAt(){return {...PROJECT_APERTURE};}
 // Exact convex intersection: retain available ellipse arcs, close only along
 // actual video edges. A large opening can never enclose pixels outside its raster.
 export function projectApertureBoundary({cx,cy,rx,ry}){

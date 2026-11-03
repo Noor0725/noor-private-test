@@ -1,33 +1,77 @@
 /* Selected second-version composition. Keep 03 / 04 / 08 collages intact.
    Load after flow-ui.css: this layer changes geometry, not the source media. */
 
-/* 02: one true circular theatre window above a full-width project ledger. */
+/* 02: restore the preview's top-bleed theatre, with quiet, shared geometry. */
 :root[data-study="selected"] #route-view #chapter-projects {
-  height:auto;min-height:100dvh;grid-template-rows:auto auto 18px;
-  row-gap:28px;align-content:start;
+  --study-ground:#07090a;--night-bg:#07090a;--flow-surface:#0d1011;--flow-pill:#171a1c;
+  --project-hero-height:clamp(360px,56dvh,640px);--project-bleed:clamp(100px,14dvh,160px);
+  height:auto;min-height:100dvh;grid-template-rows:var(--project-hero-height) auto 18px;
+  row-gap:28px;align-content:start;overflow:clip;
+  background:#07090a!important;
 }
 :root[data-study="selected"] #route-view #chapter-projects .study-heading {
-  grid-template-columns:minmax(0,.38fr) minmax(0,.62fr);
-  min-height:0!important;height:auto;gap:clamp(24px,4vw,64px);
+  grid-template-columns:minmax(0,.38fr) minmax(0,.62fr);align-items:center;
+  min-height:0!important;height:var(--project-hero-height);gap:clamp(24px,3vw,54px);
+}
+:root[data-study="selected"] #route-view #chapter-projects .study-title {
+  min-width:0;max-width:100%;z-index:4;padding-right:12px;
+}
+:root[data-study="selected"] #route-view #chapter-projects .demo-english {
+  font-size:clamp(62px,7.3vw,146px)!important;letter-spacing:-.04em;
 }
 :root[data-study="selected"] #route-view #chapter-projects .study-gallery {
-  display:grid!important;grid-template-columns:minmax(0,1fr)!important;
-  grid-template-rows:auto!important;place-items:center;height:auto!important;
-  min-height:0!important;padding:20px;box-sizing:border-box;
+  position:relative!important;display:block!important;height:100%!important;
+  min-height:0!important;grid-column:2!important;grid-row:1!important;padding:0;
+  box-sizing:border-box;isolation:isolate;
 }
 :root[data-study="selected"] #route-view #chapter-projects .study-primary {
-  position:relative!important;inset:auto!important;grid-column:1!important;grid-row:1!important;
-  width:min(100%,58dvh)!important;height:auto!important;aspect-ratio:1 / 1!important;
-  border-radius:50%;justify-self:center;align-self:center;margin:0;
-  transform:none!important;rotate:none!important;overflow:hidden;
-  box-shadow:0 0 0 1px #b7a47c42,0 0 0 9px #181a19,0 0 0 10px #9683612e,0 0 0 17px #0d0f10,0 0 0 18px #554e3f40,0 14px 32px #0005;
+  position:absolute!important;inset:auto 0 0 auto!important;grid-column:auto!important;grid-row:auto!important;
+  width:min(100%,calc((var(--project-hero-height) + var(--project-bleed)) * 1.24))!important;
+  height:auto!important;aspect-ratio:1.24!important;max-height:none;max-width:none;margin:0;
+  border:0;border-radius:0;background:transparent;box-shadow:none!important;
+  transform:none!important;rotate:none!important;overflow:visible;transition:none!important;
 }
-:root[data-study="selected"] #route-view #chapter-projects .study-primary img {
-  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;
+:root[data-study="selected"] #route-view #chapter-projects .study-primary .demo-parallax-media {
+  position:absolute;inset:0;width:100%;height:100%;border-radius:50%;overflow:hidden;
+  clip-path:ellipse(46.8% 47.6% at 50% 50%);transform:none!important;will-change:auto!important;
+}
+:root[data-study="selected"] #route-view #chapter-projects .study-primary :is(.chapter-video-stage,.chapter-video-fallback,video,img) {
+  position:absolute;inset:0;width:100%!important;height:100%!important;
+  object-fit:cover!important;object-position:50% 50%!important;border-radius:0;
+  transform:none!important;scale:none!important;filter:none!important;transition:none!important;
 }
 :root[data-study="selected"] #route-view #chapter-projects :is(.study-secondary,.study-tertiary) {display:none!important}
 :root[data-study="selected"] #route-view #chapter-projects > .stream-chapter-body {
   grid-column:1 / -1;grid-row:auto;width:100%;min-width:0;
+}
+:root[data-study="selected"] #route-view #chapter-projects .project-edge-shadow {stroke:#07090a;stroke-width:24}
+:root[data-study="selected"] #route-view #chapter-projects .project-edge-metal {stroke:#20221f;stroke-width:10}
+:root[data-study="selected"] #route-view #chapter-projects .project-edge-highlight {stroke:#a794694d;stroke-width:1}
+:root[data-study="selected"] #route-view #chapter-projects .project-perimeter-type {
+  font-family:var(--operational-mono,ui-monospace,monospace);font-size:10px;letter-spacing:1.8px;opacity:.54;
+}
+@media(min-width:901px) and (max-width:1100px) {
+  :root[data-study="selected"] #route-view #chapter-projects {--project-hero-height:clamp(300px,38dvh,330px)}
+}
+@media(max-width:900px) {
+  :root[data-study="selected"] #route-view #chapter-projects {
+    padding:0 24px 32px!important;--project-hero-height:auto;--project-bleed:0px;
+  }
+  :root[data-study="selected"] #route-view #chapter-projects .study-heading {
+    display:flex!important;flex-direction:column!important;gap:26px!important;height:auto!important;
+  }
+  :root[data-study="selected"] #route-view #chapter-projects .study-gallery {
+    flex:none;order:0!important;width:100%!important;height:auto!important;min-height:0!important;
+    aspect-ratio:1.45;margin:-13% 0 0!important;
+  }
+  :root[data-study="selected"] #route-view #chapter-projects .study-primary {
+    inset:auto 0 0!important;width:100%!important;height:auto!important;aspect-ratio:1.24!important;
+  }
+  :root[data-study="selected"] #route-view #chapter-projects .study-title {
+    flex:none;order:1!important;width:100%!important;padding:0!important;
+  }
+  :root[data-study="selected"] #route-view #chapter-projects .demo-english {font-size:clamp(56px,11vw,96px)!important}
+  :root[data-study="selected"] #route-view #chapter-projects .project-perimeter-type {font-size:8px;letter-spacing:1.1px}
 }
 
 /* 04: a wider reading column; no filename or timestamp can fracture into lines.

@@ -57,14 +57,14 @@ test('only one actually visible clip is selected, with stable center ties', () =
  assert.equal(activeChapterIndex(bounds, 0), -1);
 });
 
-test('fixed media inventory reserves exact exported ratios with inline autoplay looping and no eager source', () => {
+test('fixed media inventory reserves exact exported ratios with inline playback, no loop and no eager source', () => {
  for (const [id, config] of Object.entries(CHAPTER_VIDEOS)) {
   const html = chapterVideoMarkup(id);
-  assert.match(html, /muted playsinline webkit-playsinline autoplay loop preload="none"/);
+  assert.match(html, /muted playsinline webkit-playsinline preload="none"/);
   assert.match(html, /object-fit:contain/);
   assert.ok(html.includes(`aspect-ratio:1280/${config.height}`));
   assert.ok(html.includes(`data-src="/assets/motion/${config.file}.mp4"`));
-  assert.doesNotMatch(html.match(/<video\b[^>]*>/)[0], /\ssrc=/);
+  assert.doesNotMatch(html.match(/<video\b[^>]*>/)[0], /\s(?:src=|loop(?:\s|>)|autoplay(?:\s|>))/);
   assert.equal(html.includes('data-chapter-video-fallback'),id==='activity');
   assert.match(html, /data-chapter-video-media/);
   assert.doesNotMatch(html, /data-chapter-video-(?:toggle|time|progress|scroll)\b/);

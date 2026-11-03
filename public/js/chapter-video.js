@@ -152,7 +152,7 @@ export function chapterVideoMarkup(requestedId) {
  return `<figure class="chapter-video" data-chapter-video data-video-id="${id}" data-video-state="poster" data-video-mode="${config.behavior}" data-video-time="0.00" data-video-duration="0.00">
   <div class="chapter-video-stage" data-chapter-video-stage style="aspect-ratio:1280/${config.height}">
    ${id==='activity'?`<img class="chapter-video-fallback" data-chapter-video-fallback src="/assets/motion/${config.file}.jpg" alt="" loading="lazy" decoding="async">`: ''}
-   <video data-chapter-video-media muted playsinline webkit-playsinline autoplay loop preload="none" width="1280" height="${config.height}" poster="/assets/motion/${config.file}.jpg" data-src="/assets/motion/${config.file}.mp4" tabindex="0" role="button" aria-pressed="false" aria-label="播放 ${config.title}" aria-describedby="chapter-video-status-${id}" style="display:block;width:100%;height:100%;object-fit:contain"></video>
+   <video data-chapter-video-media muted playsinline webkit-playsinline preload="none" width="1280" height="${config.height}" poster="/assets/motion/${config.file}.jpg" data-src="/assets/motion/${config.file}.mp4" tabindex="0" role="button" aria-pressed="false" aria-label="播放 ${config.title}" aria-describedby="chapter-video-status-${id}" style="display:block;width:100%;height:100%;object-fit:contain"></video>
   </div>
   <figcaption class="chapter-video-status" id="chapter-video-status-${id}" data-chapter-video-status role="status" hidden></figcaption>
  </figure>`;
@@ -353,9 +353,13 @@ export function mountChapterVideos(root,{warmAsset=warmVisualAsset}={}) {
   video.muted = true;
   video.volume = 0;
   video.playsInline = true;
-  video.autoplay = true;
-  video.loop = true;
-  for (const attribute of ['muted', 'playsinline', 'webkit-playsinline', 'autoplay', 'loop']) video.setAttribute(attribute, '');
+  // The original films play once per session. Inline playback does not require
+  // native autoplay or looping; visibility and explicit gestures drive play().
+  video.autoplay = false;
+  video.loop = false;
+  video.removeAttribute('autoplay');
+  video.removeAttribute('loop');
+  for (const attribute of ['muted', 'playsinline', 'webkit-playsinline']) video.setAttribute(attribute, '');
   video.controls = false;
   const toggle = () => {
    if (preferences.paused && !savePaused(false)) {
@@ -431,7 +435,10 @@ export function mountChapterVideos(root,{warmAsset=warmVisualAsset}={}) {
  });
  // Retry synchronously inside each first gesture, not in requestAnimationFrame.
  // Do not load every chapter or override pause / reduced-motion preferences.
- const retryVisiblePlayback = () => {
+ const retryVisiblePlayback = event => {
+  // A tap on the film is handled by its own click toggle. Retrying on the
+  // preceding touchstart would start it and immediately pause it on click.
+  if (event?.target?.closest?.('[data-chapter-video-media]')) return;
   if (disposed || document.hidden || preferences.paused || restricted()) return;
   entries.forEach(entry => { entry.autoplayBlocked = false; });
   window.cancelAnimationFrame(frame);

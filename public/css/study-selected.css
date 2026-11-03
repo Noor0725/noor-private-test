@@ -1149,3 +1149,12 @@
     font-size: 15px;
   }
 }
+
+/* Keep the restored 04 / 08 films inside their existing primary collage plates.
+   The 08 source follows its approved still's top-aligned framing. */
+:root[data-study="selected"] #route-view :is(#chapter-artifacts,#chapter-activity) .study-primary > .study-video {position:absolute;inset:0}
+:root[data-study="selected"] #route-view :is(#chapter-artifacts,#chapter-activity) .study-primary :is(.chapter-video,.chapter-video-stage) {position:absolute!important;inset:0!important;margin:0!important;width:100%!important;height:100%!important;max-width:none!important;aspect-ratio:auto!important;transform:none!important;box-shadow:none!important;background:transparent!important;overflow:hidden}
+:root[data-study="selected"] #route-view :is(#chapter-artifacts,#chapter-activity) .study-primary :is(video,.chapter-video-fallback) {position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:cover!important;object-position:center!important;transform:none!important}
+:root[data-study="selected"] #route-view #chapter-activity .study-primary :is(video,.chapter-video-fallback) {object-position:50% 0!important}
+:root[data-study="selected"] #route-view #chapter-activity .study-primary .chapter-video:not([data-video-frame="ready"]) video {opacity:0!important}
+:root[data-study="selected"] #route-view #chapter-activity .study-primary .chapter-video[data-video-frame="ready"] video {opacity:1!important}

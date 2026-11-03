@@ -1,4 +1,6 @@
-// Selected chapter compositions. Every still comes from that chapter's own film.
+import {chapterVideoMarkup} from './chapter-video.js';
+// Selected chapter compositions. One original film leads each selected gallery;
+// supporting stills remain frames from that same chapter's film.
 // A/B/C query variants remain available for comparison; the default is the chosen mix.
 const candidate=new URLSearchParams(typeof location==='undefined'?'':location.search).get('study')?.toLowerCase();
 const variant=['a','b','c','selected'].includes(candidate)?candidate:'selected';
@@ -18,5 +20,8 @@ const shotAlts={'approvals-hand.jpg':'幽蓝原片中的白衣人物与手腕装
 export function studyHeading(id,index,copy){
  const images=variant==='selected'?selectedShots[id]:shots[id]?.map(frame=>`${id}-${frame}.jpg`);if(!images)return '';
  const classes=['primary','secondary','tertiary'];
- return `<header class="demo-heading study-heading" data-demo-heading="${id}" data-media-count="${images.length}"><div class="demo-title study-title"><p class="demo-eyebrow">${String(index+1).padStart(2,'0')} / 09 — ${copy[2]}</p><p class="demo-english chapter-display-title" aria-hidden="true">${copy[0].map(line=>`<span>${line}</span>`).join('')}</p><h2 id="stream-title-${id}" tabindex="-1">${copy[1]}</h2><p class="demo-description">${copy[3]}</p></div><div class="study-gallery" data-media-count="${images.length}">${images.map((file,n)=>`<figure class="study-film study-${classes[n]}"><img src="/assets/study-media/${file}" alt="${shotAlts[file]||titles[id]}，来自本章原视频真实画面" loading="eager" decoding="async"></figure>`).join('')}</div></header>`;
+ const media=(file,n)=>variant==='selected'&&n===0
+  ? `<figure class="study-film study-primary${id==='projects'?' demo-media':''}"><div class="${id==='projects'?'demo-parallax-media':'study-video'}">${chapterVideoMarkup(id)}</div></figure>`
+  : `<figure class="study-film study-${classes[n]}"><img src="/assets/study-media/${file}" alt="${shotAlts[file]||titles[id]}，来自本章原视频真实画面" loading="eager" decoding="async"></figure>`;
+ return `<header class="demo-heading study-heading" data-demo-heading="${id}" data-media-count="${images.length}"><div class="demo-title study-title"><p class="demo-eyebrow">${String(index+1).padStart(2,'0')} / 09 — ${copy[2]}</p><p class="demo-english chapter-display-title" aria-hidden="true">${copy[0].map(line=>`<span>${line}</span>`).join('')}</p><h2 id="stream-title-${id}" tabindex="-1">${copy[1]}</h2><p class="demo-description">${copy[3]}</p></div><div class="study-gallery" data-media-count="${images.length}">${images.map(media).join('')}</div></header>`;
 }

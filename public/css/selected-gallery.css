@@ -14,12 +14,14 @@
  :root[data-study="selected"] #route-view #chapter-projects :is(.study-secondary,.study-tertiary){display:block;position:relative;width:100%;height:auto;aspect-ratio:3456/1948;grid-column:2}
  :root[data-study="selected"] #route-view #chapter-projects .study-secondary{grid-row:1;align-self:end}
  :root[data-study="selected"] #route-view #chapter-projects .study-tertiary{grid-row:2;align-self:start}
- :root[data-study="selected"] #route-view #chapter-approvals .study-heading{grid-template-columns:minmax(0,.62fr) minmax(0,.38fr);height:37svh;min-height:325px!important;gap:40px;margin-bottom:26px!important}
+ /* 03: the main plate stays in flow, so a wide/short window reserves the
+    full collage height before the approval ledger begins. */
+ :root[data-study="selected"] #route-view #chapter-approvals .study-heading{grid-template-columns:minmax(0,.62fr) minmax(0,.38fr);height:auto;min-height:325px!important;gap:40px;margin-bottom:26px!important}
  :root[data-study="selected"] #route-view #chapter-approvals .study-title{grid-column:2;padding-left:14px}
- :root[data-study="selected"] #route-view #chapter-approvals .study-gallery{grid-column:1;grid-row:1}
- :root[data-study="selected"] #route-view #chapter-approvals .study-primary{left:0;top:2%;width:78%;aspect-ratio:3456/1948;z-index:1}
- :root[data-study="selected"] #route-view #chapter-approvals .study-secondary{left:auto;right:0;top:-3%;width:34%;aspect-ratio:1.38;z-index:2;rotate:2deg}
- :root[data-study="selected"] #route-view #chapter-approvals .study-tertiary{right:0;bottom:0;width:34%;aspect-ratio:1.5;z-index:3;rotate:-2deg}
+ :root[data-study="selected"] #route-view #chapter-approvals .study-gallery{grid-column:1;grid-row:1;height:auto;padding-block:2%;box-sizing:border-box}
+ :root[data-study="selected"] #route-view #chapter-approvals .study-primary{position:relative;left:auto;top:auto;width:78%;aspect-ratio:3456/1948;z-index:1}
+ :root[data-study="selected"] #route-view #chapter-approvals .study-secondary{left:auto;right:0;top:2%;width:34%;aspect-ratio:1.38;z-index:2;rotate:2deg}
+ :root[data-study="selected"] #route-view #chapter-approvals .study-tertiary{right:0;bottom:2%;width:34%;aspect-ratio:1.5;z-index:3;rotate:-2deg}
  :root[data-study="selected"] #route-view #chapter-artifacts .study-gallery{grid-template-columns:1fr 1fr;gap:22px 20px;margin-top:70px}
  :root[data-study="selected"] #route-view #chapter-artifacts .study-primary{grid-column:1/-1;aspect-ratio:2348/990}
  :root[data-study="selected"] #route-view #chapter-artifacts :is(.study-secondary,.study-tertiary){display:block;grid-column:auto;inset:auto;width:100%;aspect-ratio:1.7}
@@ -32,6 +34,11 @@
  :root[data-study="selected"] #route-view #chapter-artifacts .stream-chapter-end{margin-top:0}
  :root[data-study="selected"] #route-view #chapter-activity .study-gallery{height:100%}
 }
+/* The restored primary film uses the same bounded plate as its still. */
+:root[data-study="selected"] #route-view #chapter-approvals .study-primary > .study-video{position:absolute;inset:0;width:100%;height:100%}
+:root[data-study="selected"] #route-view #chapter-approvals .study-primary .chapter-video{position:absolute;inset:0;width:100%;height:100%;max-width:none;margin:0;background:transparent}
+:root[data-study="selected"] #route-view #chapter-approvals .study-primary .chapter-video-stage{width:100%;height:100%;aspect-ratio:auto!important;margin:0}
+:root[data-study="selected"] #route-view #chapter-approvals .study-primary video{width:100%!important;height:100%!important;object-fit:cover!important;object-position:center}
 @media(max-width:900px){
  :root[data-study="selected"] #route-view .study-target[data-study-variant] .study-heading{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:26px!important;height:auto!important;min-height:0!important;grid-template-columns:none!important}
  :root[data-study="selected"] #route-view .study-target[data-study-variant] .study-title{width:100%!important;max-width:100%;padding:0!important;grid-area:auto!important;order:1}

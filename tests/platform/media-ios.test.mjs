@@ -9,7 +9,7 @@ class Element extends EventTarget {
  setAttribute(name, value) { this.attributes.set(name, value); }
  removeAttribute(name) { this.attributes.delete(name); }
 }
-async function fixture({reduced = false, paused = false} = {}) {
+async function fixture({reduced = false, paused = false, ids = ['overview', 'projects']} = {}) {
  const originals = new Map(['window', 'document', 'navigator', 'localStorage'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
  const window = new Element(), document = new Element(), motion = new Element();
  motion.matches = reduced;
@@ -24,7 +24,7 @@ async function fixture({reduced = false, paused = false} = {}) {
  const storage = {getItem: () => JSON.stringify({paused}), setItem() {}};
  for (const [key, value] of Object.entries({window, document, navigator: {}, localStorage: storage})) Object.defineProperty(globalThis, key, {value, configurable: true});
  const root = new Element();
- const entries = ['overview', 'projects'].map((id, index) => {
+ const entries = ids.map((id, index) => {
   const figure = new Element(), video = new Element(), stage = new Element(), status = new Element();
   let top = index * 1000;
   stage.getBoundingClientRect = () => ({top, height: 700, bottom: top + 700});
@@ -50,13 +50,17 @@ async function fixture({reduced = false, paused = false} = {}) {
  return {window, document, entries, flush, cleanup() { cleanup(); for (const [key, descriptor] of originals) { if (descriptor) Object.defineProperty(globalThis, key, descriptor); else delete globalThis[key]; } }};
 }
 
-test('every video template has muted inline autoplay and loop without eager chapter sources', () => {
- for (const markup of [...Object.keys(CHAPTER_VIDEOS).map(chapterVideoMarkup), streamVideoMarkup()]) {
+test('chapter templates stay silent and inline without native autoplay, loop or eager source', () => {
+ for (const markup of Object.keys(CHAPTER_VIDEOS).map(chapterVideoMarkup)) {
   const tag = markup.match(/<video\b[^>]*>/)[0];
-  for (const attr of ['muted', 'playsinline', 'webkit-playsinline', 'autoplay', 'loop']) assert.match(tag, new RegExp(`\\s${attr}(?:\\s|>)`));
+  for (const attr of ['muted', 'playsinline', 'webkit-playsinline']) assert.match(tag, new RegExp(`\\s${attr}(?:\\s|>)`));
+  assert.doesNotMatch(tag, /\s(?:autoplay|loop)(?:\s|>)/);
+  assert.doesNotMatch(tag, /\ssrc=/);
  }
+ const local = streamVideoMarkup().match(/<video\b[^>]*>/)[0];
+ assert.match(local, /controls muted playsinline webkit-playsinline/);
+ assert.doesNotMatch(local, /\s(?:autoplay|loop)(?:\s|>)/);
  assert.match(chapterVideoMarkup('overview'), /preload="none"/);
- assert.doesNotMatch(chapterVideoMarkup('overview').match(/<video\b[^>]*>/)[0], /\ssrc=/);
 });
 
 test('autoplay refusal stays silent; first touch retries visible media only and respects manual pause', async () => {
@@ -77,7 +81,8 @@ test('autoplay refusal stays silent; first touch retries visible media only and 
   await f.flush();
   assert.equal(first.video.playCalls, 2, 'manual pause is never undone by gesture');
   assert.equal(second.video.loadCalls, 0);
-  assert.equal(first.video.loop, true);
+  assert.equal(first.video.loop, false);
+  assert.equal(first.video.autoplay, false);
   assert.equal(first.video.playsInline, true);
   f.cleanup();
   f.window.dispatchEvent(new Event('touchstart'));
@@ -112,14 +117,35 @@ for (const setting of [{reduced: true}, {paused: true}]) test(`gesture fallback 
  } finally { f.cleanup(); }
 });
 
-test('local preview retries silently and removes gesture listeners on cleanup', async () => {
+test('local preview stays silent and pauses offscreen without gesture autoplay', async () => {
  const source = await readFile(new URL('../../public/js/stream-video.js', import.meta.url), 'utf8');
  assert.match(source, /video\.defaultMuted = true/);
- assert.match(source, /document\.hidden \|\| !visible\(\) \|\| reduced\(\) \|\| sync\.checked \|\| userPaused/);
- for (const event of ['touchstart', 'scroll']) {
-  assert.ok(source.includes(`addEventListener('${event}', retryVisiblePlayback, {passive: true, once: true})`));
-  assert.ok(source.includes(`removeEventListener('${event}', retryVisiblePlayback)`));
- }
+ assert.match(source, /if \(document\.hidden \|\| !visible\(\)\) video\.pause\(\)/);
+ assert.match(source, /addEventListener\('visibilitychange', queueScroll\)/);
+ assert.match(source, /addEventListener\('volumechange', silence\)/);
+ assert.doesNotMatch(source, /retryVisiblePlayback/);
+});
+
+for (const id of ['credit', 'overview', 'projects', 'approvals', 'artifacts', 'activity']) test(`${id} stops at its natural end until an explicit replay`, async () => {
+ const f = await fixture({ids: [id]});
+ try {
+  f.entries[0].video.reject = false;
+  await f.flush();
+  const {video} = f.entries[0];
+  assert.equal(video.playCalls, 1);
+  assert.equal(video.loop, false);
+  video.currentTime = video.duration;
+  video.paused = true;
+  video.dispatchEvent(new Event('ended'));
+  f.window.dispatchEvent(new Event('touchstart'));
+  f.window.dispatchEvent(new Event('scroll'));
+  f.document.hidden = true; f.document.dispatchEvent(new Event('visibilitychange'));
+  f.document.hidden = false; f.document.dispatchEvent(new Event('visibilitychange'));
+  await f.flush();
+  assert.equal(video.playCalls, 1);
+  video.dispatchEvent(new Event('click')); await f.flush();
+  assert.equal(video.playCalls, 2);
+ } finally { f.cleanup(); }
 });
 
 async function streamFixture({reduced = false} = {}) {
@@ -152,35 +178,46 @@ async function streamFixture({reduced = false} = {}) {
  return {window, document, video, parts, move: value => { top = value; }, cleanup() { cleanup(); for (const [key, descriptor] of originals) { if (descriptor) Object.defineProperty(globalThis, key, descriptor); else delete globalThis[key]; } }};
 }
 
-test('local preview gesture is silent, honors manual pause, and pauses offscreen', async () => {
+test('local preview is manual, muted, non-looping and pauses offscreen or hidden', async () => {
  const f = await streamFixture();
  try {
-  const status = f.parts.status.textContent;
   f.window.dispatchEvent(new Event('touchstart'));
-  assert.equal(f.video.plays, 1);
-  await Promise.resolve();
-  assert.equal(f.parts.status.textContent, status);
-  f.video.reject = false;
   f.window.dispatchEvent(new Event('scroll'));
-  assert.equal(f.video.plays, 2);
-  assert.equal(f.video.paused, false);
+  assert.equal(f.video.plays, 0);
+  assert.equal(f.video.defaultMuted, true);
+  assert.equal(f.video.muted, true);
+  assert.equal(f.video.loop, false);
+  assert.equal(f.video.autoplay, false);
+  f.video.reject = false;
   f.parts.play.dispatchEvent(new Event('click'));
-  assert.equal(f.video.paused, true);
-  f.window.dispatchEvent(new Event('touchstart'));
-  assert.equal(f.video.plays, 2);
-  f.parts.play.dispatchEvent(new Event('click'));
+  assert.equal(f.video.plays, 1);
   assert.equal(f.video.paused, false);
   f.move(-1000);
   f.window.dispatchEvent(new Event('scroll'));
   assert.equal(f.video.paused, true);
+  f.window.dispatchEvent(new Event('touchstart'));
+  assert.equal(f.video.plays, 1);
+  f.move(0);
+  f.parts.play.dispatchEvent(new Event('click'));
+  assert.equal(f.video.paused, false);
+  f.document.hidden = true;
+  f.document.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(f.video.paused, true);
+  f.video.dispatchEvent(new Event('ended'));
+  f.window.dispatchEvent(new Event('scroll'));
+  assert.equal(f.video.plays, 2);
  } finally { f.cleanup(); }
 });
 
-test('local preview reduced-motion preference blocks gesture autoplay', async () => {
+test('local preview reduced-motion blocks scroll sync but permits deliberate playback', async () => {
  const f = await streamFixture({reduced: true});
  try {
   f.window.dispatchEvent(new Event('touchstart'));
   f.window.dispatchEvent(new Event('scroll'));
   assert.equal(f.video.plays, 0);
+  assert.equal(f.parts.sync.disabled, true);
+  f.video.reject = false;
+  f.parts.play.dispatchEvent(new Event('click'));
+  assert.equal(f.video.plays, 1);
  } finally { f.cleanup(); }
 });
