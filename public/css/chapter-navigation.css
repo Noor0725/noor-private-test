@@ -32,7 +32,7 @@
 :root[data-display-mode=dynamic] #stream-menu[hidden]{display:none}
 :root[data-display-mode=dynamic] #stream-menu[data-menu-open=true]{grid-template-rows:1fr;opacity:1;transform:translateY(0);pointer-events:auto}
 .stream-menu-clip{min-height:0;overflow:hidden}
-.stream-menu-scroll{padding:6px;max-height:calc(100svh - 100px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.stream-menu-scroll{padding:6px;max-height:calc(100dvh - 100px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 :root[data-display-mode=dynamic] #stream-menu button{
  display:flex;align-items:center;justify-content:flex-start;width:100%;min-height:44px;padding:8px 10px;margin:0;gap:0;
  border:0;border-radius:4px;background:transparent;color:var(--nav-ink);text-align:left;cursor:pointer;
@@ -55,7 +55,7 @@
  :root[data-display-mode=dynamic] .stream-nav{top:14px;right:14px}
  :root[data-display-mode=dynamic] .stream-nav>.stream-nav-toggle{font-size:13px;min-width:104px;gap:12px;padding:8px 12px}
  :root[data-display-mode=dynamic] #stream-menu{width:min(200px,calc(100vw - 28px))}
- .stream-menu-scroll{max-height:calc(100svh - 88px);padding:6px}
+ .stream-menu-scroll{max-height:calc(100dvh - 88px);padding:6px}
 }
 :root[data-reduced-motion=true] .stream-nav *,
 :root[data-reduced-motion=true] #stream-menu{transition:none!important;animation:none!important}

@@ -55,7 +55,7 @@ async function readWorkspaceSeed(){if(!workspaceSeed){const res=await fetch('./d
 const uuid=prefix=>`${prefix}-${crypto.randomUUID()}`;
 let localRoute=null;
 function route(){if(localRoute&&localRoute.split(/[?]/)[0]!==location.hash.split(/[?]/)[0])localRoute=null;const raw=(localRoute||location.hash).replace(/^#\/?/,'')||'overview';const [path,query='']=raw.split('?');return {path:path.split('/'),q:new URLSearchParams(query)};}
-function go(path,params={}){const next=url(path,params);if(stream){const base=next.split('?')[0];if(location.hash.split('?')[0]!==base)history.pushState(history.state,'',location.pathname+location.search+base);localRoute=next;render();return;}if(location.hash===next)render();else location.hash=next;}
+function go(path,params={}){const next=url(path,params);if(stream){const base=next.split('?')[0];if(base==='#/settings'){if(location.hash!==next)history.pushState(history.state,'',location.pathname+location.search+next);localRoute=null;render();return;}if(location.hash.split('?')[0]!==base)history.pushState(history.state,'',location.pathname+location.search+base);localRoute=next;render();return;}if(location.hash===next)render();else location.hash=next;}
 function toast(msg){clearTimeout(state.toastTimer);$('#toast').textContent=msg;$('#toast').hidden=false;state.toastTimer=setTimeout(()=>$('#toast').hidden=true,4500);}
 function show(title,body,opener=document.activeElement,{animate=true}={}){
  if(stream)applyDrawerTheme(dialog,opener,route().path[0]);

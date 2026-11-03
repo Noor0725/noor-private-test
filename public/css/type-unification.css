@@ -1,70 +1,16 @@
-/* One local Latin / numeric face, with the existing Chinese reading stacks.
-   This aliases the original Cosmic Solace Regular file; it is not a new font.
-   The range keeps Chinese and UI symbols in their appropriate fallback faces. */
-@font-face {
-  font-family: "Cosmic Solace Latin";
-  src: url("../assets/CosmicSolace-Regular.otf") format("opentype");
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  unicode-range: U+0020-007E, U+00A0-024F, U+1E00-1EFF;
-}
-
+/* Decorative lettering is opt-in and limited to pure-English chapter titles.
+   Operational Chinese/Latin text and identifiers always use reading fonts. */
 :root {
-  --displayLatin: "Cosmic Solace Latin", "Cosmic Solace", "Times New Roman", serif;
-  --numeric: "Cosmic Solace Latin", "Cosmic Solace", "Times New Roman", serif;
-  --headingCJK: "Cosmic Solace Latin", "Noto Serif CJK SC", "Songti SC", "STSong", "SimSun", serif;
-  --bodyCJK: "Cosmic Solace Latin", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --font-ui: var(--bodyCJK);
+ --chapterDisplay:"Cosmic Solace","Times New Roman",serif;
+ --displayLatin:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+ --numeric:ui-monospace,"SFMono-Regular",Menlo,Monaco,Consolas,monospace;
+ --headingCJK:"Noto Serif CJK SC","Songti SC","STSong","SimSun",serif;
+ --bodyCJK:-apple-system,BlinkMacSystemFont,"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",Arial,sans-serif;
+ --font-ui:var(--bodyCJK);
 }
-
-/* Includes the independent public-submit page, which does not load themes.css. */
-html,
-body {
-  font-family: var(--bodyCJK);
-}
-button,
-input,
-textarea,
-select,
-option,
-optgroup {
-  font-family: var(--bodyCJK);
-}
-input::file-selector-button {
-  font-family: var(--bodyCJK);
-}
-code,
-pre,
-kbd,
-samp {
-  font-family: var(--bodyCJK);
-}
-
-/* Older editorial font shorthands named Georgia / Arial directly. Keep all
-   existing sizes and line heights; replace only the family they select. */
-.narrative-brand > span,
-.narrative-backtype span,
-.narrative-backtype strong,
-.narrative-now :is(a,button[data-noor-route]) strong,
-.narrative-now :is(a,button[data-noor-route]) b,
-.narrative-opening-note > span,
-.narrative-statement-footer > span,
-.narrative-chapter-word,
-.narrative-menu-art > span,
-.decision-mark > span,
-.decision-mark > em,
-.water-depth > span {
-  font-family: var(--displayLatin);
-}
-.narrative-opening .stream-story-credit > div > strong {
-  font-family: var(--headingCJK);
-}
-
-/* Symbol-only menu affordances deliberately retain a symbol-capable system
-   face. Cosmic Solace has no arrows or playback/menu glyphs. */
-.narrative-menu-glyph,
-#stream-menu button > i,
-[data-chapter-video-toggle] [aria-hidden="true"] {
-  font-family: system-ui, "Apple Symbols", sans-serif;
-}
+html,body,button,input,textarea,select,option,optgroup {font-family:var(--bodyCJK)}
+input::file-selector-button {font-family:var(--bodyCJK)}
+code,pre,kbd,samp {font-family:var(--numeric)}
+:root[data-display-mode=dynamic] #route-view .chapter-display-title,
+:root[data-display-mode=dynamic] #route-view .chapter-display-title * {font-family:var(--chapterDisplay)!important}
+.narrative-menu-glyph,#stream-menu button>i,[data-chapter-video-toggle] [aria-hidden="true"] {font-family:system-ui,"Apple Symbols",sans-serif}

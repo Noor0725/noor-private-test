@@ -23,7 +23,7 @@
 :root[data-display-mode=dynamic] .stream-layout-settings[data-night-layout]{--night-bg:#26362e;--night-poster:url('../assets/motion/settings-source-hq-20261028.jpg');--text:#e6e8d9;--muted:#c0cbb9;--accent:#e4e4c8;--line:#d2dfbc47;--panel-rgb:38 54 46;--inner-rgb:47 66 56;--selected-bg:#d5e1c318}
 
 :root[data-display-mode=dynamic] .night-scene{--scene-progress:0;--scene-scale:1.07;--scene-pan:36px;--scene-aperture:12%;position:relative;min-height:108svh;margin:0;background:var(--night-bg);isolation:isolate}
-:root[data-display-mode=dynamic] .night-scene-sticky{position:sticky;top:0;height:100svh;min-height:620px;overflow:clip;isolation:isolate}
+:root[data-display-mode=dynamic] .night-scene-sticky{position:sticky;top:0;height:100dvh;min-height:620px;overflow:clip;isolation:isolate}
 :root[data-display-mode=dynamic] .night-film{position:absolute;inset:0;z-index:-3;transform:translateY(var(--scene-pan)) scale(var(--scene-scale));transform-origin:65% 45%;clip-path:inset(var(--scene-aperture) 0 0 0);will-change:transform,clip-path}
 :root[data-display-mode=dynamic] .night-film .chapter-video{margin:0;height:100%;max-width:none;width:100%;background:transparent}
 :root[data-display-mode=dynamic] .dynamic-chapter[data-night-layout] .night-film .chapter-video-stage{height:100%;width:100%;aspect-ratio:auto!important;margin:0;background:var(--night-bg);box-shadow:none;border:0;transform:none;overflow:clip}
@@ -147,8 +147,8 @@
 /* Timeline and preferences share their scene rather than following an empty poster. */
 @media(min-width:1101px){
  :root[data-display-mode=dynamic] :is(.stream-layout-activity,.stream-layout-settings)[data-night-layout]{display:grid;grid-template-columns:40% minmax(0,1fr);align-items:start}
- :root[data-display-mode=dynamic] :is(.stream-layout-activity,.stream-layout-settings)[data-night-layout]>.night-scene{grid-column:1/-1;grid-row:1;align-self:stretch;min-height:100svh}
- :root[data-display-mode=dynamic] :is(.stream-layout-activity,.stream-layout-settings)[data-night-layout]>.night-scene .night-scene-sticky{height:100svh;min-height:680px}
+ :root[data-display-mode=dynamic] :is(.stream-layout-activity,.stream-layout-settings)[data-night-layout]>.night-scene{grid-column:1/-1;grid-row:1;align-self:stretch;min-height:100dvh}
+ :root[data-display-mode=dynamic] :is(.stream-layout-activity,.stream-layout-settings)[data-night-layout]>.night-scene .night-scene-sticky{height:100dvh;min-height:680px}
  :root[data-display-mode=dynamic] :is(.stream-layout-activity,.stream-layout-settings)[data-night-layout]>.stream-chapter-body{grid-column:2;grid-row:1;margin:150px 0 0;padding:0 var(--gutter) 70px 0;min-width:0}
  :root[data-display-mode=dynamic] :is(.stream-layout-activity,.stream-layout-settings)[data-night-layout]>.stream-chapter-body::before{background:none}
  :root[data-display-mode=dynamic] :is(.stream-layout-activity,.stream-layout-settings)[data-night-layout]>.stream-chapter-end{grid-column:1/-1;width:auto}

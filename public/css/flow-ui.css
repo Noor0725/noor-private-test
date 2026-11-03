@@ -1,126 +1,79 @@
-/* Flow components only. Chapter composition, footage and the 05 gallery are
-   intentionally outside this layer; native dialog interaction stays in JS. */
-:root{--flow-expo:cubic-bezier(.16,1,.3,1);--flow-rim:rgba(255,255,255,.1);--flow-ink:#eae6df}
-
-/* Functional glass islands. Large data containers do not lift as one plate. */
+/* Compact functional surfaces. Film, chapter scenery and editorial artwork stay
+   in their original layers. Local tokens follow each chapter, never a global green. */
+:root{--flow-expo:cubic-bezier(.16,1,.3,1);--flow-rim:rgba(255,255,255,.09);--flow-ink:#eae6df;--flow-surface:#16181d;--flow-hover:#202329;--flow-pill:#26252b}
+:root[data-display-mode=dynamic] #route-view .dynamic-chapter{
+ --flow-ink:var(--study-ink,var(--text));--flow-surface:color-mix(in srgb,var(--study-ground,var(--night-bg,var(--page-bg))) 86%,#16181d);--flow-hover:color-mix(in srgb,var(--flow-surface) 90%,var(--text));--flow-pill:color-mix(in srgb,var(--study-ground,var(--night-bg,var(--page-bg))) 75%,#16181d);
+}
+:root[data-display-mode=dynamic] #route-view .stream-layout-projects{--flow-surface:#16181d;--flow-pill:#26252b}
 :root[data-display-mode=dynamic] #route-view .dynamic-chapter:not(.stream-layout-workflows) :is(.night-business,.dynamic-setting-card,.night-library-portal){
- border:1px solid var(--flow-rim);border-radius:26px;box-sizing:border-box;
- background:linear-gradient(165deg,rgba(255,255,255,.07) 0%,rgba(255,255,255,.02) 100%);
- backdrop-filter:blur(28px) saturate(140%);-webkit-backdrop-filter:blur(28px) saturate(140%);
- box-shadow:0 20px 50px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.22);
- color:var(--flow-ink);
+ border:1px solid var(--flow-rim);border-radius:14px;box-sizing:border-box;background:var(--flow-surface);color:var(--flow-ink);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
 }
 :root[data-display-mode=dynamic] #route-view .dynamic-chapter:not(.stream-layout-workflows)>.stream-chapter-body>.night-business{padding:14px 18px}
-:root[data-display-mode=dynamic] #route-view .dynamic-chapter:not(.stream-layout-workflows) :is(.dynamic-setting-card,.night-library-portal){
- transition:transform .45s var(--flow-expo),border-color .3s var(--flow-expo),background .3s var(--flow-expo),box-shadow .45s var(--flow-expo);
-}
-:root[data-display-mode=dynamic] #route-view .dynamic-chapter:not(.stream-layout-workflows) .night-library-portal:is(:hover,:focus-visible){
- transform:translate3d(0,-5px,0);border-color:rgba(255,255,255,.24);
- background:linear-gradient(165deg,rgba(255,255,255,.11),rgba(244,63,94,.06));
- box-shadow:0 28px 65px rgba(0,0,0,.65),0 0 35px rgba(244,63,94,.1),inset 0 1px 0 rgba(255,255,255,.35);
- color:var(--flow-ink);
-}
+:root[data-display-mode=dynamic] #route-view .night-library-portal{transition:background .22s var(--flow-expo),border-color .22s var(--flow-expo)}
+:root[data-display-mode=dynamic] #route-view .night-library-portal:is(:hover,:focus-visible){background:var(--flow-hover);border-color:#ffffff29;box-shadow:none;transform:none;color:var(--flow-ink)}
 :root[data-display-mode=dynamic] #route-view .night-library-portal::before,
 :root[data-display-mode=dynamic] #route-view .night-library-portal::after{content:none;display:none}
 :root[data-display-mode=dynamic] #route-view .night-library-portal .night-portal-copy{padding-right:48px}
 
-/* All detail dialogs share one offshore native-modal shell. WAAPI still owns
-   its clip wipe and 14px stagger: no second entrance transform is introduced. */
+/* Native drawer geometry and its existing focus/animation contracts remain. */
 #detail-dialog:is(.noor-inspector,.noor-snap-dialog){
- position:fixed;inset:16px 16px 16px auto;margin:0;
- width:min(740px,calc(100vw - 32px));max-width:calc(100vw - 32px);
- height:calc(100dvh - 32px);max-height:calc(100dvh - 32px);min-height:0;
- border:1px solid rgba(255,255,255,.14);border-radius:28px;padding:28px 32px;
- box-sizing:border-box;overflow:auto;overscroll-behavior:contain;
- background:radial-gradient(ellipse 95% 22% at 50% 0,var(--drawer-glow,rgba(255,255,255,.025)),transparent 82%),linear-gradient(170deg,rgba(24,18,22,.16),rgba(12,13,17,.26)),var(--drawer-bg,rgba(12,14,18,.9));
- backdrop-filter:blur(40px) saturate(160%);-webkit-backdrop-filter:blur(40px) saturate(160%);
- box-shadow:-25px 0 80px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.25);
- color:var(--flow-ink);transition:opacity .4s var(--flow-expo);
- scrollbar-width:thin;scrollbar-color:#ffffff35 transparent;
+ position:fixed;inset:16px 16px 16px auto;margin:0;width:min(740px,calc(100vw - 32px));max-width:calc(100vw - 32px);height:calc(100dvh - 32px);max-height:calc(100dvh - 32px);min-height:0;
+ border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:28px 32px;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;
+ background:var(--flow-surface,#16181d);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;color:var(--flow-ink);transition:opacity .3s var(--flow-expo);scrollbar-width:thin;scrollbar-color:#ffffff35 transparent;
 }
-#detail-dialog:is(.noor-inspector,.noor-snap-dialog)::backdrop{background:rgba(3,5,9,.45);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#detail-dialog[data-theme=approvals]{--flow-surface:#101e24;--flow-pill:#203640}
+#detail-dialog[data-theme=artifacts]{--flow-surface:#211c27;--flow-pill:#292534}
+#detail-dialog[data-theme=workflows]{--flow-surface:#2e1b15;--flow-pill:#4c2d20}
+#detail-dialog[data-theme=library]{--flow-surface:#162730;--flow-pill:#1c3742}
+#detail-dialog[data-theme=agents]{--flow-surface:#251114;--flow-pill:#4c2028}
+#detail-dialog[data-theme=activity]{--flow-surface:#19303d;--flow-pill:#203c4a}
+#detail-dialog[data-theme=settings]{--flow-surface:#26362e;--flow-pill:#2d4637}
+#detail-dialog:is(.noor-inspector,.noor-snap-dialog)::backdrop{background:rgba(3,5,9,.45)}
 #detail-dialog:is(.noor-inspector,.noor-snap-dialog) :is(.close-button,.library-inspector-upload),
 :root[data-display-mode=dynamic] #route-view .night-library-action-toggle{
- display:inline-grid;place-items:center;flex:0 0 40px;box-sizing:border-box;
- width:40px;height:40px;min-width:40px;min-height:40px;padding:0;
- border:1px solid rgba(255,255,255,.15);border-radius:50%;
- background:rgba(255,255,255,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.2);
- color:var(--flow-ink);line-height:1;
- transition:background .2s var(--flow-expo),border-color .2s var(--flow-expo),box-shadow .2s var(--flow-expo);
+ display:inline-grid;place-items:center;flex:0 0 40px;box-sizing:border-box;width:40px;height:40px;min-width:40px;min-height:40px;padding:0;border:1px solid #ffffff26;border-radius:12px;background:#ffffff0d;box-shadow:none;color:var(--flow-ink);line-height:1;
 }
 #detail-dialog:is(.noor-inspector,.noor-snap-dialog) .close-button{font-size:26px}
-#detail-dialog:is(.noor-inspector,.noor-snap-dialog) .close-button:is(:hover,:focus-visible){background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.3);color:var(--flow-ink)!important}
+#detail-dialog:is(.noor-inspector,.noor-snap-dialog) .close-button:is(:hover,:focus-visible){background:#ffffff18;color:var(--flow-ink)!important}
 #detail-dialog:is(.noor-inspector,.noor-snap-dialog) .library-inspector-upload:disabled{opacity:.4;cursor:not-allowed}
-
-/* Search and segmented filtering, without a second title or a submit action. */
-#detail-dialog.noor-inspector .library-inspector-search{
- display:flex;align-items:center;gap:12px;box-sizing:border-box;
- width:100%;min-height:48px;padding:12px 16px;border:1px solid rgba(255,255,255,.1);border-radius:16px;
- background:rgba(255,255,255,.05);box-shadow:inset 0 2px 6px rgba(0,0,0,.4);
- transition:border-color .25s var(--flow-expo),background .25s var(--flow-expo),box-shadow .25s var(--flow-expo);
-}
-#detail-dialog.noor-inspector .library-inspector-search:focus-within{background:rgba(255,255,255,.08);border-color:color-mix(in srgb,var(--drawer-accent,#fb7185) 60%,transparent);box-shadow:inset 0 1px 5px #0005,0 0 0 2px var(--drawer-glow,#ffffff0a)}
+#detail-dialog.noor-inspector .library-inspector-search{display:flex;align-items:center;gap:12px;box-sizing:border-box;width:100%;min-height:48px;padding:12px 16px;border:1px solid #ffffff1a;border-radius:12px;background:#ffffff08;box-shadow:none}
+#detail-dialog.noor-inspector .library-inspector-search:focus-within{border-color:#f7f4eb80;outline:2px solid #f7f4eb33;outline-offset:2px}
 #detail-dialog.noor-inspector .library-inspector-search input{flex:1;min-width:0;width:100%;padding:0;border:0;border-radius:0;outline:0;background:transparent;box-shadow:none;color:var(--flow-ink)}
-#detail-dialog.noor-inspector .library-inspector-search input::placeholder{color:rgba(234,230,223,.45)}
-#detail-dialog.noor-inspector .library-type-pills{display:flex;gap:2px;align-items:center;flex-wrap:wrap;padding:4px;border:1px solid rgba(255,255,255,.1);border-radius:999px;background:rgba(0,0,0,.4)}
-#detail-dialog.noor-inspector .library-type-pill{min-height:34px;padding:7px 10px;border:1px solid transparent;border-radius:999px;background:transparent;color:#eae6df99;transition:background .2s var(--flow-expo),border-color .2s var(--flow-expo),color .2s var(--flow-expo)}
-#detail-dialog.noor-inspector .library-type-pill[aria-pressed=true]{border-color:rgba(255,255,255,.15);background:rgba(255,255,255,.15);box-shadow:inset 0 1px 0 rgba(255,255,255,.25);color:var(--flow-ink)}
-#detail-dialog.noor-inspector .library-type-pill:is(:hover,:focus-visible){background:rgba(255,255,255,.1);border-color:#ffffff24;color:var(--flow-ink)}
-#detail-dialog.noor-inspector .library-project-picker summary{min-height:36px;padding:7px 12px;border:1px solid #ffffff1a;border-radius:999px;background:#ffffff0d;box-shadow:inset 0 1px 0 #ffffff16}
-#detail-dialog.noor-inspector .library-project-popover{padding:8px;border:1px solid #ffffff24;border-radius:18px;background:#11141af5;backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);box-shadow:0 16px 38px #0007,inset 0 1px 0 #ffffff20}
+#detail-dialog.noor-inspector .library-inspector-search input::placeholder{color:#eae6df99}
+#detail-dialog.noor-inspector .library-type-pills{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:0;border:0;background:transparent}
+#detail-dialog.noor-inspector .library-type-pill{min-height:36px;padding:7px 10px;border:1px solid #ffffff26;border-radius:9999px;background:var(--flow-pill);color:#f7f4eb;box-shadow:none}
+#detail-dialog.noor-inspector .library-type-pill[aria-pressed=true]{outline:2px solid #f7f4eb;outline-offset:2px}
+#detail-dialog.noor-inspector .library-project-picker summary{min-height:36px;padding:7px 12px;border:1px solid #ffffff1a;border-radius:12px;background:#ffffff0d;box-shadow:none}
+#detail-dialog.noor-inspector .library-project-popover{padding:8px;border:1px solid #ffffff24;border-radius:12px;background:var(--flow-surface);box-shadow:none;backdrop-filter:none}
 #detail-dialog.noor-inspector .library-project-option{border-radius:12px;color:var(--flow-ink)}
 #detail-dialog.noor-inspector .library-project-option:is(:hover,:focus-visible,[aria-pressed=true]){background:#ffffff12;outline-offset:1px}
 
-/* Individual record tiles. Light text is retained in every interaction state. */
 :root[data-display-mode=dynamic] #route-view .dynamic-chapter:not(.stream-layout-workflows) :is(.night-project-row,.night-review-row,.night-file-ledger-row,.night-event-trigger),
 #detail-dialog:is(.noor-inspector,.noor-snap-dialog) .night-workspace .night-file-row{
- border:1px solid rgba(255,255,255,.07);border-radius:18px;margin:6px 0;
- padding:12px 14px;background:rgba(255,255,255,.03)!important;
- box-sizing:border-box;color:var(--flow-ink)!important;
- transition:background .35s var(--flow-expo),border-color .35s var(--flow-expo),box-shadow .35s var(--flow-expo),transform .35s var(--flow-expo);
+ border:1px solid var(--flow-rim);border-radius:12px;margin:6px 0;padding:12px 14px;background:var(--flow-surface)!important;box-sizing:border-box;color:var(--flow-ink)!important;box-shadow:none;transition:background .22s var(--flow-expo),border-color .22s var(--flow-expo);
 }
 :root[data-display-mode=dynamic] #route-view .dynamic-chapter:not(.stream-layout-workflows) :is(.night-project-row,.night-review-row,.night-file-ledger-row,.night-event-trigger)::after,
 :root[data-display-mode=dynamic] #route-view .dynamic-chapter:not(.stream-layout-workflows) .night-project-row::before{content:none!important;display:none!important}
-:root[data-display-mode=dynamic] #route-view .dynamic-chapter:not(.stream-layout-workflows) :is(.night-project-row,.night-review-row,.night-file-ledger-row,.night-event-trigger):is(:hover,:focus-visible,:focus-within,:active,.is-selected,[data-inspector-source=true],:has([data-inspector-source=true])),
-#detail-dialog:is(.noor-inspector,.noor-snap-dialog) .night-workspace .night-file-row:is(:hover,:focus-visible,:active,[data-inspector-source=true]){
- background:rgba(255,255,255,.07)!important;border-color:rgba(255,255,255,.15);
- box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 10px 30px rgba(0,0,0,.3)!important;
- color:var(--flow-ink)!important;
-}
+:root[data-display-mode=dynamic] #route-view .dynamic-chapter:not(.stream-layout-workflows) :is(.night-project-row,.night-review-row,.night-file-ledger-row,.night-event-trigger):is(:hover,:focus-visible,:focus-within,.is-selected,[data-inspector-source=true]),
+#detail-dialog:is(.noor-inspector,.noor-snap-dialog) .night-workspace .night-file-row:is(:hover,:focus-visible,[data-inspector-source=true]){background:var(--flow-hover)!important;border-color:#ffffff29;box-shadow:none!important;color:var(--flow-ink)!important}
 :root[data-display-mode=dynamic] #route-view .dynamic-chapter:not(.stream-layout-workflows) :is(.night-project-row,.night-review-row,.night-file-ledger-row,.night-event-trigger) :is(strong,small,span,time),
 #detail-dialog:is(.noor-inspector,.noor-snap-dialog) .night-workspace .night-file-row :is(strong,span,small){color:inherit}
-:root[data-display-mode=dynamic] #route-view .dynamic-chapter:not(.stream-layout-workflows) :is(.night-project-row,.night-review-row,.night-file-ledger-row,.night-event-trigger):is(:hover,:focus-visible,:focus-within,:active) :is(strong,small,span,time){color:var(--flow-ink)!important}
-:root[data-display-mode=dynamic] #route-view .dynamic-chapter:not(.stream-layout-workflows) :is(.night-project-row,.night-review-row,.night-file-ledger-row):is(:hover,:focus-visible,:focus-within,:active)>:is(.night-project-name,.night-review-title,span:first-child){transform:none!important}
+:root[data-display-mode=dynamic] #route-view .dynamic-chapter:not(.stream-layout-workflows) :is(.night-project-row,.night-review-row,.night-file-ledger-row):is(:hover,:focus-visible,:focus-within)>:is(.night-project-name,.night-review-title,span:first-child){transform:none!important}
 :root[data-display-mode=dynamic] #route-view .dynamic-chapter:not(.stream-layout-workflows) :is(.night-project-row,.night-review-row,.night-file-ledger-row) :is(.night-row-action,.night-text-link){background:transparent!important;border-color:transparent!important;box-shadow:none!important;color:var(--flow-ink)!important}
-:root[data-display-mode=dynamic] #route-view .dynamic-chapter:not(.stream-layout-workflows) :is(.night-action-arrow,.night-file-arrow,.night-portal-arrow),
-#detail-dialog:is(.noor-inspector,.noor-snap-dialog) .night-workspace .night-file-arrow{
- display:inline-grid;place-items:center;flex:0 0 36px;box-sizing:border-box;
- width:36px;height:36px;min-width:36px;padding:0;border:1px solid #ffffff1a;border-radius:50%;
- background:#ffffff12;box-shadow:inset 0 1px 0 #ffffff1a;color:var(--flow-ink)!important;
- transition:transform .2s var(--flow-expo),background .2s var(--flow-expo),color .2s var(--flow-expo);
-}
-:root[data-display-mode=dynamic] #route-view .dynamic-chapter:not(.stream-layout-workflows) :is(.night-project-row,.night-review-row,.night-file-ledger-row,.night-library-portal):is(:hover,:focus-visible,:focus-within,:active) :is(.night-action-arrow,.night-file-arrow,.night-portal-arrow),
-#detail-dialog:is(.noor-inspector,.noor-snap-dialog) .night-workspace .night-file-row:is(:hover,:focus-visible,:active) .night-file-arrow{background:#eae6df!important;color:#0b0d10!important;transform:translate3d(2px,-2px,0)}
+:root[data-display-mode=dynamic] #route-view :is(.night-action-arrow,.night-file-arrow,.night-portal-arrow),
+#detail-dialog:is(.noor-inspector,.noor-snap-dialog) .night-workspace .night-file-arrow{display:inline-grid;place-items:center;flex:0 0 36px;box-sizing:border-box;width:36px;height:36px;min-width:36px;padding:0;border:1px solid #ffffff1a;border-radius:12px;background:#ffffff0d;box-shadow:none;color:var(--flow-ink)!important}
 :root[data-display-mode=dynamic] #route-view [data-projects-toggle],
 :root[data-display-mode=dynamic] #route-view .night-library-footer .text-link,
-#detail-dialog:is(.noor-inspector,.noor-snap-dialog) :is(.library-page-button,.library-list-complete){
- min-height:38px;padding:8px 16px;border:1px solid rgba(255,255,255,.15);border-radius:999px;
- background:rgba(255,255,255,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.2);color:var(--flow-ink);
-}
+#detail-dialog:is(.noor-inspector,.noor-snap-dialog) :is(.library-page-button,.library-list-complete){min-height:38px;padding:8px 16px;border:1px solid #ffffff26;border-radius:12px;background:#ffffff0d;box-shadow:none;color:var(--flow-ink)}
 #detail-dialog .library-inspector-footer{display:flex;justify-content:flex-end;margin-top:20px;padding-top:16px;border-top:1px solid #ffffff1a}
 #detail-dialog .library-list-complete{min-height:0!important;font-size:12px;line-height:1.5}
 :root[data-display-mode=dynamic] #route-view .dynamic-chapter:not(.stream-layout-workflows) .night-event{border:0}
-
 @media(max-width:767px){
- #detail-dialog:is(.noor-inspector,.noor-snap-dialog){inset:16px 16px 16px auto;width:calc(100vw - 32px);max-width:calc(100vw - 32px);padding:22px 18px;border-radius:28px}
- #detail-dialog.noor-inspector .library-type-pills{border-radius:22px;width:100%;box-sizing:border-box}
- #detail-dialog.noor-inspector .library-type-pill{flex:1 0 auto;justify-content:center;padding-inline:8px}
+ #detail-dialog:is(.noor-inspector,.noor-snap-dialog){padding:22px 18px;border-radius:14px}
+ #detail-dialog.noor-inspector .library-type-pills{width:100%;box-sizing:border-box}
+ #detail-dialog.noor-inspector .library-type-pill{flex:1 0 auto;justify-content:center}
  :root[data-display-mode=dynamic] #route-view .dynamic-chapter:not(.stream-layout-workflows)>.stream-chapter-body>.night-business{padding:12px}
  #detail-dialog.noor-inspector .night-file-row{gap:12px;grid-template-columns:minmax(0,1fr) 36px}
 }
-@media(prefers-reduced-motion:reduce){
- :root[data-display-mode=dynamic] #route-view .dynamic-chapter:not(.stream-layout-workflows) :is(.night-library-portal,.dynamic-setting-card,.night-project-row,.night-review-row,.night-file-ledger-row,.night-event-trigger,.night-action-arrow,.night-portal-arrow),
- #detail-dialog:is(.noor-inspector,.noor-snap-dialog),#detail-dialog.noor-inspector :is(.library-inspector-search,.library-type-pill,.night-file-row,.night-file-arrow){transition:none!important;transform:none!important}
-}
-:root[data-display-mode=dynamic][data-reduced-motion=true] #route-view .dynamic-chapter:not(.stream-layout-workflows) :is(.night-library-portal,.dynamic-setting-card,.night-project-row,.night-review-row,.night-file-ledger-row,.night-event-trigger,.night-action-arrow,.night-portal-arrow),
-:root[data-reduced-motion=true] #detail-dialog:is(.noor-inspector,.noor-snap-dialog),:root[data-reduced-motion=true] #detail-dialog.noor-inspector :is(.library-inspector-search,.library-type-pill,.night-file-row,.night-file-arrow){transition:none!important;transform:none!important}
+@media(prefers-reduced-motion:reduce){#route-view .dynamic-chapter :is(.night-library-portal,.night-project-row,.night-review-row,.night-file-ledger-row,.night-event-trigger),#detail-dialog:is(.noor-inspector,.noor-snap-dialog){transition:none!important}}
+:root[data-reduced-motion=true] #route-view .dynamic-chapter :is(.night-library-portal,.night-project-row,.night-review-row,.night-file-ledger-row,.night-event-trigger),:root[data-reduced-motion=true] #detail-dialog:is(.noor-inspector,.noor-snap-dialog){transition:none!important}

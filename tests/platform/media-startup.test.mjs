@@ -31,7 +31,7 @@ async function mediaFixture(){
  const paint=async()=>{const work=[...frames.values()];frames.clear();work.forEach(fn=>fn());await Promise.resolve();};
  return {root,entries,win,doc,warmed,paint,cleanup(){stop();for(const[k,d]of prior){if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k];}}};
 }
-test('loading markup keeps four original video stages, twelve selected frames and workflow gallery without invented records',()=>{
+test('loading markup keeps four original video stages, ten selected frames and workflow gallery without invented records',()=>{
  const html=streamMarkup(emptyPersonalWorkspace(),['overview'],new URLSearchParams(),renderPage,overview,{loading:true});
  assert.equal((html.match(/data-stream-loading/g)||[]).length,9);
  assert.equal((html.match(/data-chapter-video-media/g)||[]).length,4);
@@ -50,7 +50,7 @@ test('loading markup keeps four original video stages, twelve selected frames an
 test('visible loading starts once; full buffer warms only one next chapter, never the current clip',async()=>{
  const f=await mediaFixture();try{
   await f.paint();const first=f.entries[0].video;
-  assert.equal(first.loads,1);assert.equal(first.plays,1);assert.equal(first.loop,false);
+  assert.equal(first.loads,1);assert.equal(first.plays,1);assert.equal(first.loop,true);
   assert.equal(f.warmed.length,0);
   first.emit('loadedmetadata');first.buffered={length:1,start:()=>0,end:()=>10};first.emit('progress');first.emit('timeupdate');
   assert.equal(f.warmed.length,1);assert.match(f.warmed[0].path,/projects-source/);
@@ -75,7 +75,7 @@ test('manual pause and ended clips do not restart after visibility or business u
   video.emit('click');await f.paint();assert.equal(video.paused,true);
   f.doc.hidden=true;f.doc.emit('visibilitychange');f.doc.hidden=false;f.doc.emit('visibilitychange');f.root.emit('noor:content-update');await f.paint();assert.equal(video.plays,1);
   video.emit('click');await f.paint();assert.equal(video.plays,2);
-  video.currentTime=10;video.paused=true;video.emit('ended');await f.paint();f.root.emit('noor:content-update');await f.paint();assert.equal(video.plays,2);assert.equal(video.loop,false);
+  video.currentTime=10;video.paused=true;video.emit('ended');await f.paint();f.root.emit('noor:content-update');await f.paint();assert.equal(video.plays,2);assert.equal(video.loop,true);
  }finally{f.cleanup();}
 });
 test('startup overlaps CSS/module loading while writes remain uncached and revision-bound',()=>{

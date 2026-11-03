@@ -7,7 +7,7 @@
 /* Paint the document canvas as well as the themed body. Boundary feedback is
    disabled on the document only; ordinary and nested scrolling stay native. */
 html{min-height:100%;background-color:var(--page-bg);overscroll-behavior-y:none}
-body{min-height:100vh;min-height:100dvh;background-color:var(--page-bg);overscroll-behavior-y:none}
+body{min-height:100dvh;background-color:var(--page-bg);overscroll-behavior-y:none}
 .page-theme-label{font:11px/1.6 var(--bodyCJK);color:var(--muted);letter-spacing:.08em}
 .theme-assignment{margin:20px 0 6px;list-style:none;padding:0;border-top:1px solid var(--line)}
 .theme-assignment li{border-bottom:1px solid var(--line)}

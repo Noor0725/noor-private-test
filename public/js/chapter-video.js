@@ -152,7 +152,7 @@ export function chapterVideoMarkup(requestedId) {
  return `<figure class="chapter-video" data-chapter-video data-video-id="${id}" data-video-state="poster" data-video-mode="${config.behavior}" data-video-time="0.00" data-video-duration="0.00">
   <div class="chapter-video-stage" data-chapter-video-stage style="aspect-ratio:1280/${config.height}">
    ${id==='activity'?`<img class="chapter-video-fallback" data-chapter-video-fallback src="/assets/motion/${config.file}.jpg" alt="" loading="lazy" decoding="async">`: ''}
-   <video data-chapter-video-media muted playsinline preload="none" width="1280" height="${config.height}" poster="/assets/motion/${config.file}.jpg" data-src="/assets/motion/${config.file}.mp4" tabindex="0" role="button" aria-pressed="false" aria-label="播放 ${config.title}" aria-describedby="chapter-video-status-${id}" style="display:block;width:100%;height:100%;object-fit:contain"></video>
+   <video data-chapter-video-media muted playsinline webkit-playsinline autoplay loop preload="none" width="1280" height="${config.height}" poster="/assets/motion/${config.file}.jpg" data-src="/assets/motion/${config.file}.mp4" tabindex="0" role="button" aria-pressed="false" aria-label="播放 ${config.title}" aria-describedby="chapter-video-status-${id}" style="display:block;width:100%;height:100%;object-fit:contain"></video>
   </div>
   <figcaption class="chapter-video-status" id="chapter-video-status-${id}" data-chapter-video-status role="status" hidden></figcaption>
  </figure>`;
@@ -170,7 +170,7 @@ export function mountChapterVideos(root,{warmAsset=warmVisualAsset}={}) {
   if (!id || !video || !stage) return null;
   return {id, figure, video, stage, config: CHAPTER_VIDEOS[id], state: sessionFor(id),
    status: figure.querySelector('[data-chapter-video-status]'), loaded: false, ready: false,
-   error: '', pendingPlay: false, serial: 0, manualIntent: false};
+   error: '', autoplayBlocked: false, pendingPlay: false, serial: 0, manualIntent: false};
  }).filter(Boolean);
  if (!entries.length) return () => {};
  const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -256,8 +256,10 @@ export function mountChapterVideos(root,{warmAsset=warmVisualAsset}={}) {
  const play = (entry, manual = false) => {
   if (disposed || document.hidden || preferences.paused || active !== entry || !manual && restricted()) return;
   load(entry);
+  entry.video.defaultMuted = true;
   entry.video.muted = true;
   entry.video.volume = 0;
+  entry.autoplayBlocked = false;
   entry.manualIntent = manual;
   entry.error = '';
   entry.pendingPlay = true;
@@ -277,8 +279,10 @@ export function mountChapterVideos(root,{warmAsset=warmVisualAsset}={}) {
   }).catch(() => {
    if (disposed || serial !== entry.serial) return;
    entry.pendingPlay = false;
-   entry.state.userPaused = true;
-   entry.error = '暂时无法播放，点击画面重试。';
+   // A browser autoplay refusal is not the user's pause preference. Keep the
+   // poster silent and allow the first gesture to retry only the visible clip.
+   entry.autoplayBlocked = !manual;
+   entry.error = manual ? '暂时无法播放，点击画面重试。' : '';
    render(entry);
   });
  };
@@ -298,7 +302,7 @@ export function mountChapterVideos(root,{warmAsset=warmVisualAsset}={}) {
     if (!entry.video.paused || entry.pendingPlay) pause(entry);
     // Retain the paused frame and native position until cleanup or explicit retry.
    } else if (!restricted() && !entry.state.userPaused && !entry.state.ended
-    && !entry.error && entry.video.paused && !entry.pendingPlay) play(entry);
+    && !entry.error && !entry.autoplayBlocked && entry.video.paused && !entry.pendingPlay) play(entry);
    render(entry);
   });
   prepareNext();
@@ -348,7 +352,10 @@ export function mountChapterVideos(root,{warmAsset=warmVisualAsset}={}) {
   video.defaultMuted = true;
   video.muted = true;
   video.volume = 0;
-  video.loop = false;
+  video.playsInline = true;
+  video.autoplay = true;
+  video.loop = true;
+  for (const attribute of ['muted', 'playsinline', 'webkit-playsinline', 'autoplay', 'loop']) video.setAttribute(attribute, '');
   video.controls = false;
   const toggle = () => {
    if (preferences.paused && !savePaused(false)) {
@@ -422,6 +429,16 @@ export function mountChapterVideos(root,{warmAsset=warmVisualAsset}={}) {
  listen(window, 'storage', event => {
   if (event.key === CHAPTER_VIDEO_PREFERENCE_KEY || event.key === null) applyPreferences(readChapterVideoPreferences());
  });
+ // Retry synchronously inside each first gesture, not in requestAnimationFrame.
+ // Do not load every chapter or override pause / reduced-motion preferences.
+ const retryVisiblePlayback = () => {
+  if (disposed || document.hidden || preferences.paused || restricted()) return;
+  entries.forEach(entry => { entry.autoplayBlocked = false; });
+  window.cancelAnimationFrame(frame);
+  reconcile();
+ };
+ listen(window, 'touchstart', retryVisiblePlayback, {passive: true, once: true});
+ listen(window, 'scroll', retryVisiblePlayback, {passive: true, once: true});
  listen(window, 'scroll', schedule, {passive: true});
  listen(window, 'resize', schedule, {passive: true});
  listen(document, 'visibilitychange', () => {

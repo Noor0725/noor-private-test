@@ -8,10 +8,10 @@
   font-display: swap;
 }
 :root {
-  --displayLatin: "Cosmic Solace", "Times New Roman", serif;
+  --displayLatin: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
   --headingCJK: "Noto Serif CJK SC", "Songti SC", "STSong", "SimSun", serif;
   --bodyCJK: "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --numeric: "Cosmic Solace", "Times New Roman", serif;
+  --numeric: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
   --sidebar-width: 208px;
   --page-gutter: 32px;
   --gap: 20px;

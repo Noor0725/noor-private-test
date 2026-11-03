@@ -20,7 +20,7 @@ function workflowGalleryMarkup(){
  const grid='<div class="workflow-reveal-grid" aria-hidden="true">'+Array.from({length:16},()=>'<i></i>').join('')+'</div>';
  const depths=[.18,.08,.12,.05];
  const scenes=[1,2,3,4].map((n,i)=>`<div class="workflow-scene workflow-scene-${n}" data-depth="${depths[i]}" style="--float-duration:${4+i*.65}s"><div class="workflow-motion-shell"><div class="workflow-scene-frame ${n===4?'workflow-original-film':''}"><div class="workflow-scene-content">${n===4?chapterVideoMarkup('workflows'):`<img src="/assets/motion/workflow-scene-0${n}.jpeg" alt="" loading="lazy" decoding="async">`}</div>${grid}</div></div></div>`).join('');
- return `<header class="demo-heading workflow-gallery" data-demo-heading="workflows"><div class="workflow-gallery-canvas">${scenes}</div><div class="demo-title workflow-gallery-title"><p class="demo-eyebrow">05 / 09 — STEP BY STEP</p><p class="demo-english" aria-hidden="true"><span>STEP BY STEP</span></p><h2 id="stream-title-workflows" tabindex="-1">工作流</h2><p class="demo-description">从想法，到被看见的每一步，都有清晰的路径。</p></div></header>`;
+ return `<header class="demo-heading workflow-gallery" data-demo-heading="workflows"><div class="workflow-gallery-canvas">${scenes}</div><div class="demo-title workflow-gallery-title"><p class="demo-eyebrow">05 / 09 — STEP BY STEP</p><p class="demo-english chapter-display-title" aria-hidden="true"><span>STEP BY STEP</span></p><h2 id="stream-title-workflows" tabindex="-1">工作流</h2><p class="demo-description">从想法，到被看见的每一步，都有清晰的路径。</p></div></header>`;
 }
 export function demoHeading(id,index){
  const c=copy[id];if(!c)return '';
@@ -29,7 +29,7 @@ export function demoHeading(id,index){
  const media=id==='agents'?'<img src="/assets/motion/agents-source-original-still-20261029.png" width="3456" height="1948" alt="" loading="lazy" decoding="async">':chapterVideoMarkup(id);
 
  const background=`<div class="demo-media" data-stream-scene="${id}" style="--demo-media-ratio:${id==='agents'?'3456 / 1948':`1280 / ${CHAPTER_VIDEOS[id].height}`}"><div class="demo-parallax-media">${media}</div></div>`;
- return `<header class="demo-heading" data-demo-heading="${id}">${background}<div class="demo-shade" aria-hidden="true"></div><div class="demo-title"><p class="demo-eyebrow">${String(index+1).padStart(2,'0')} / 09${id==='projects'?'':' — '+c[2]}</p><p class="demo-english" aria-hidden="true">${c[0].map(line=>`<span>${line}</span>`).join('')}</p><h2 id="stream-title-${id}" tabindex="-1">${c[1]}</h2><p class="demo-description">${c[3]}</p></div>${id==='settings'?'<div class="demo-setting-note"><p><strong>此刻</strong><span>让工具贴合你的习惯。</span></p><p><strong>下一次</strong><span>保留这份偏好，继续出发。</span></p></div>':''}</header>`;
+ return `<header class="demo-heading" data-demo-heading="${id}">${background}<div class="demo-shade" aria-hidden="true"></div><div class="demo-title"><p class="demo-eyebrow">${String(index+1).padStart(2,'0')} / 09${id==='projects'?'':' — '+c[2]}</p><p class="demo-english chapter-display-title" aria-hidden="true">${c[0].map(line=>`<span>${line}</span>`).join('')}</p><h2 id="stream-title-${id}" tabindex="-1">${c[1]}</h2><p class="demo-description">${c[3]}</p></div>${id==='settings'?'<div class="demo-setting-note"><p><strong>此刻</strong><span>让工具贴合你的习惯。</span></p><p><strong>下一次</strong><span>保留这份偏好，继续出发。</span></p></div>':''}</header>`;
 }
 // Exact scroll ranges from the supplied demo; no pinning and no video seeking.
 // The existing Lenis clock is driven by this same GSAP ticker, not another engine.

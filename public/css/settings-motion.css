@@ -1,0 +1,34 @@
+/* Final settings component layer: solid, compact controls, no glass plates. */
+:root[data-display-mode=dynamic] #route-view .stream-layout-settings .settings-split{position:relative;grid-template-columns:minmax(0,1fr);gap:20px;display:grid}
+:root[data-display-mode=dynamic] #route-view .stream-layout-settings .settings-nav{position:relative;isolation:isolate;display:flex;flex-direction:row;flex-wrap:nowrap;gap:4px;padding:4px!important;border:1px solid var(--line)!important;border-radius:14px;background:color-mix(in srgb,var(--night-bg,var(--page-bg)) 92%,var(--text))!important;overflow-x:auto;max-width:100%;width:max-content;box-shadow:none}
+:root[data-display-mode=dynamic] #route-view .stream-layout-settings .settings-nav :is(a,button[data-noor-route]){position:relative;z-index:1;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:10px 15px;margin:0;border:0!important;border-radius:10px;background:transparent!important;box-shadow:none!important;color:var(--muted);white-space:nowrap;font-size:14px;transition:color 200ms ease}
+:root[data-display-mode=dynamic] #route-view .stream-layout-settings .settings-nav :is(a,button[data-noor-route]).selected{color:#252b29}
+:root[data-display-mode=dynamic] #route-view .stream-layout-settings .settings-nav :is(a,button[data-noor-route])::after{content:none}
+:root[data-display-mode=dynamic] #route-view .stream-layout-settings .settings-split>.page-panel{position:relative;border-radius:14px;padding:22px;background:color-mix(in srgb,var(--night-bg,var(--page-bg)) 97%,var(--text));border:1px solid var(--line);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+:root[data-display-mode=dynamic] #route-view .stream-layout-settings .dynamic-setting-cards{gap:12px}
+:root[data-display-mode=dynamic] #route-view .stream-layout-settings .dynamic-setting-card{min-height:220px;padding:20px 18px;border-radius:14px;background:color-mix(in srgb,var(--night-bg,var(--page-bg)) 94%,var(--text));border:1px solid var(--line);color:var(--text);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+:root[data-display-mode=dynamic] #route-view .stream-layout-settings .setting-pills>div{position:relative;isolation:isolate;gap:4px;padding:4px;border-radius:14px;background:color-mix(in srgb,var(--night-bg,var(--page-bg)) 88%,#000);border:1px solid var(--line)}
+:root[data-display-mode=dynamic] #route-view .stream-layout-settings .setting-pills label{z-index:1}
+:root[data-display-mode=dynamic] #route-view .stream-layout-settings .setting-pills label span{border-radius:10px;background:transparent;transition:color 200ms ease}
+:root[data-display-mode=dynamic] #route-view .stream-layout-settings .setting-pills input:checked+span{background:transparent;color:#252b29;box-shadow:none;animation:none}
+:root[data-display-mode=dynamic] #route-view .stream-layout-settings .settings-sliding-pill{position:absolute;z-index:0;left:0;display:block;pointer-events:none;background:#F7F4EB;border-radius:10px;box-shadow:none;transition:transform 320ms cubic-bezier(.22,1,.36,1),width 320ms cubic-bezier(.22,1,.36,1);will-change:transform,width}
+:root[data-display-mode=dynamic] #route-view .stream-layout-settings .settings-panel-outgoing{pointer-events:none!important;z-index:2;overflow:hidden}
+@media(max-width:700px){
+ :root[data-display-mode=dynamic] #route-view .stream-layout-settings .settings-nav{width:100%}
+ :root[data-display-mode=dynamic] #route-view .stream-layout-settings .settings-nav :is(a,button[data-noor-route]){padding:10px 12px;font-size:13px}
+ :root[data-display-mode=dynamic] #route-view .stream-layout-settings .settings-split>.page-panel{padding:18px 14px}
+}
+@media(prefers-reduced-motion:reduce){
+ :root[data-display-mode=dynamic] #route-view .stream-layout-settings .settings-sliding-pill{transition:none!important}
+}
+:root[data-reduced-motion=true] #route-view .stream-layout-settings .settings-sliding-pill{transition:none!important}
+/* Workspace and connection panels share the chapter's restrained solid skin. */
+:root[data-display-mode=dynamic] #route-view .stream-layout-settings .settings-split>.page-panel>:is(.meta-grid,.setting-row,.notice){
+ margin-block:12px;padding:16px;border:1px solid var(--line);border-radius:12px;
+ background:color-mix(in srgb,var(--night-bg,var(--page-bg)) 94%,var(--text));
+ color:var(--text);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+:root[data-display-mode=dynamic] #route-view .stream-layout-settings .setting-row :is(.text-link,.outline-button){
+ display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:8px 14px;
+ border:1px solid var(--line);border-radius:12px;background:#F7F4EB;color:#252b29;box-shadow:none;
+}

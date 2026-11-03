@@ -10,7 +10,7 @@
   row-gap: 26px;
   align-content: start;
   align-items: start;
-  min-height: 100svh;
+  min-height: 100dvh;
   height: auto;
   padding: clamp(40px, 4.3vw, 68px) clamp(36px, 5vw, 80px) 30px;
   overflow: visible;
@@ -535,7 +535,7 @@
     grid-template-rows: auto auto auto auto;
     gap: 25px;
     padding: 32px 22px 26px;
-    min-height: 100svh;
+    min-height: 100dvh;
   }
 
   :root[data-study="c"] #route-view .study-target .study-title {

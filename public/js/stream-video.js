@@ -10,7 +10,7 @@ export function streamVideoMarkup() {
   <div class="stream-video-intro"><span class="stream-kicker">MOTION / LOCAL PREVIEW</span><h3 id="stream-video-title">本地视频预览</h3><p>尚未配置可发布的视频片段。可选择自己的真实视频，在此浏览器预览；不会上传，刷新页面后需重新选择。</p></div>
   <label class="stream-video-picker">选择本地视频<input type="file" accept="video/*,.mp4,.webm,.mov,.m4v" data-stream-video-file></label>
   <p class="stream-video-status" data-stream-video-status role="status">未选择视频。</p>
-  <div class="stream-video-stage" data-stream-video-stage hidden><video data-stream-video-media controls playsinline preload="metadata" aria-label="所选本地视频"></video></div>
+  <div class="stream-video-stage" data-stream-video-stage hidden><video data-stream-video-media controls muted playsinline webkit-playsinline autoplay loop preload="metadata" aria-label="所选本地视频"></video></div>
   <div class="stream-video-controls" data-stream-video-controls hidden>
    <button type="button" class="outline-button" data-stream-video-play disabled>播放</button>
    <label class="stream-video-sync"><input type="checkbox" data-stream-video-sync disabled>随滚动浏览画面</label>
@@ -34,18 +34,35 @@ export function mountStreamVideo(root) {
  const clear = section.querySelector('[data-stream-video-clear]');
  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
  let objectURL = '', frame = 0, disposed = false, ready = false, desiredTime = null;
+ let userPaused = false, policyPaused = false, manualIntent = false;
+ const silence = () => {
+  video.defaultMuted = true;
+  if (!video.muted) video.muted = true;
+  if (video.volume !== 0) video.volume = 0;
+ };
+ silence();
+ video.playsInline = true;
+ video.autoplay = true;
+ video.loop = true;
+ for (const attribute of ['muted', 'playsinline', 'webkit-playsinline', 'autoplay', 'loop']) video.setAttribute(attribute, '');
+ const visible = () => {
+  const bounds = section.getBoundingClientRect();
+  return !stage.hidden && bounds.top < window.innerHeight && bounds.bottom > 0;
+ };
+ const pauseByPolicy = () => { policyPaused = true; video.pause(); };
  const reduced = () => motion.matches || document.documentElement.dataset.reducedMotion === 'true';
  const resetSource = () => {
   ready = false;
   desiredTime = null;
   sync.checked = false;
-  video.pause();
+  pauseByPolicy();
   video.removeAttribute('src');
   video.load();
   if (objectURL) URL.revokeObjectURL(objectURL);
   objectURL = '';
  };
  const updateMotion = () => {
+  if (reduced() && !manualIntent) pauseByPolicy();
   if (!ready || reduced()) sync.checked = false;
   sync.disabled = !ready || reduced();
   note.textContent = reduced()
@@ -68,11 +85,14 @@ export function mountStreamVideo(root) {
   applySeek();
  };
  const queueScroll = () => {
+  if (document.hidden || !visible()) pauseByPolicy();
   if (!frame && !document.hidden && sync.checked && ready && !reduced()) frame = requestAnimationFrame(updateScroll);
  };
  const setFile = file => {
   resetSource();
   selectedFile = file;
+  userPaused = false;
+  manualIntent = false;
   play.disabled = true;
   stage.hidden = !file;
   controls.hidden = !file;
@@ -108,7 +128,13 @@ export function mountStreamVideo(root) {
   updateMotion();
  };
  const playback = () => {
+  if (!video.paused && (document.hidden || !visible() || sync.checked || userPaused || reduced() && !manualIntent)) {
+   pauseByPolicy();
+   return;
+  }
+  if (video.paused && ready && !policyPaused && !sync.checked) userPaused = true;
   if (!video.paused) {
+   policyPaused = false;
    sync.checked = false;
    desiredTime = null;
    updateMotion();
@@ -116,14 +142,18 @@ export function mountStreamVideo(root) {
   play.textContent = video.paused ? '播放' : '暂停';
  };
  const togglePlay = async () => {
-  if (!video.paused) { video.pause(); return; }
+  if (!video.paused) { userPaused = true; video.pause(); return; }
+  userPaused = false;
+  manualIntent = true;
+  policyPaused = false;
+  silence();
   sync.checked = false;
   updateMotion();
   try { await video.play(); }
   catch { if (!disposed) status.textContent = '暂时无法播放。请使用播放器重试，或选择浏览器支持的视频文件。'; }
  };
  const toggleSync = () => {
-  if (sync.checked && !reduced()) video.pause();
+  if (sync.checked && !reduced()) pauseByPolicy();
   updateMotion();
   queueScroll();
  };
@@ -135,10 +165,24 @@ export function mountStreamVideo(root) {
   updateMotion();
   status.textContent = '浏览器无法读取此视频。可换用支持的视频文件；文件未上传。';
  };
+ // Gesture fallback stays local to the selected, visible file and is silent.
+ const retryVisiblePlayback = () => {
+  if (disposed || !objectURL || document.hidden || !visible() || reduced() || sync.checked || userPaused) return;
+  silence();
+  policyPaused = false;
+  try { Promise.resolve(video.play()).catch(() => {}); } catch { /* Keep the poster. */ }
+ };
+ const nativeIntent = () => { manualIntent = true; userPaused = false; };
  const preferenceObserver = new MutationObserver(updateMotion);
  preferenceObserver.observe(document.documentElement, {attributes: true, attributeFilter: ['data-reduced-motion']});
  input.addEventListener('change', choose);
  video.addEventListener('loadedmetadata', metadata);
+ video.addEventListener('pointerdown', nativeIntent);
+ video.addEventListener('keydown', nativeIntent);
+ video.addEventListener('volumechange', silence);
+ document.addEventListener('visibilitychange', queueScroll);
+ window.addEventListener('touchstart', retryVisiblePlayback, {passive: true, once: true});
+ window.addEventListener('scroll', retryVisiblePlayback, {passive: true, once: true});
  video.addEventListener('error', error);
  video.addEventListener('play', playback);
  video.addEventListener('pause', playback);
@@ -158,6 +202,12 @@ export function mountStreamVideo(root) {
   preferenceObserver.disconnect();
   input.removeEventListener('change', choose);
   video.removeEventListener('loadedmetadata', metadata);
+  video.removeEventListener('pointerdown', nativeIntent);
+  video.removeEventListener('keydown', nativeIntent);
+  video.removeEventListener('volumechange', silence);
+  document.removeEventListener('visibilitychange', queueScroll);
+  window.removeEventListener('touchstart', retryVisiblePlayback);
+  window.removeEventListener('scroll', retryVisiblePlayback);
   video.removeEventListener('error', error);
   video.removeEventListener('play', playback);
   video.removeEventListener('pause', playback);

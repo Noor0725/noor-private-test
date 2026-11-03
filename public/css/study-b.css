@@ -2,7 +2,7 @@
 :root[data-study="b"] #route-view .study-target {
   --study-space: clamp(28px, 3.35vw, 60px);
   display: block !important;
-  min-height: 100svh;
+  min-height: 100dvh;
   padding: 88px var(--study-space) 34px !important;
   background: var(--night-bg);
   color: var(--text);

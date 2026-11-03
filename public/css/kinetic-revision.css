@@ -25,7 +25,7 @@
 :root[data-display-mode=dynamic] .workflow-scene:focus-within{z-index:40!important}
 :root[data-display-mode=dynamic] .workflow-scene:focus-within .workflow-scene-frame{animation-play-state:paused}
 @media(min-width:1000px) and (min-height:700px){
- :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-workflows{padding:3svh var(--gutter)!important;min-height:100svh;gap:0;display:block}
+ :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-workflows{padding:3svh var(--gutter)!important;min-height:100dvh;gap:0;display:block}
  :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-workflows .demo-heading.workflow-gallery{height:62svh!important;min-height:0!important;margin:0!important;display:grid!important;grid-template-columns:32% 68%;gap:0!important;align-items:center}
  :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-workflows .workflow-gallery-title{position:relative!important;inset:auto!important;grid-column:1;grid-row:1;width:100%!important;max-width:none!important;padding-right:24px;pointer-events:none}
  :root[data-display-mode=dynamic] .workflow-gallery-title .demo-english{font-size:clamp(54px,6vw,110px)!important;line-height:.95;mix-blend-mode:normal}
@@ -44,7 +44,7 @@
  :root[data-display-mode=dynamic] .stream-layout-workflows .night-step-description{font-size:12px;line-height:1.5}
  :root[data-display-mode=dynamic] .stream-layout-workflows .night-workflow-support{margin-top:16px}
  :root[data-display-mode=dynamic] .stream-layout-workflows>.stream-chapter-end{display:none}
- :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-activity{padding:6svh var(--gutter) 3svh;grid-template-columns:29% 48% 23%;min-height:100svh}
+ :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-activity{padding:6svh var(--gutter) 3svh;grid-template-columns:29% 48% 23%;min-height:100dvh}
  :root[data-display-mode=dynamic] .stream-layout-activity .night-event-timeline{padding-left:28px;margin-top:14px}
  :root[data-display-mode=dynamic] .stream-layout-activity .night-event{padding-bottom:22px}
  :root[data-display-mode=dynamic] .stream-layout-activity .night-event strong{font-size:22px}
@@ -95,7 +95,7 @@
 @media(min-width:1000px) and (min-height:700px) and (pointer:fine){
  :root[data-display-mode=dynamic] .stream-layout-overview .narrative-opening-sticky{padding:0;min-height:0}
  :root[data-display-mode=dynamic] .narrative-opening .narrative-hero-film{width:100vw!important;min-width:0!important;max-width:none}
- :root[data-display-mode=dynamic] .narrative-opening .narrative-hero-film .chapter-video-stage{height:100svh;aspect-ratio:auto!important}
+ :root[data-display-mode=dynamic] .narrative-opening .narrative-hero-film .chapter-video-stage{height:100dvh;aspect-ratio:auto!important}
  :root[data-display-mode=dynamic] .narrative-opening .narrative-hero-film video{height:100%!important;width:100%!important;object-fit:cover!important}
 }
 @media(max-width:999px),(max-height:699px),(pointer:coarse){

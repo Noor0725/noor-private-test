@@ -9,7 +9,7 @@ export function studyVariantFor(id){return variant==='selected'?selectedVariants
 const shots={projects:[1,2,3],approvals:[2],artifacts:[2],activity:[3,2,1]};
 const titles={projects:'剧场群像',approvals:'幽蓝圆门背影',artifacts:'AFTERLAND',activity:'雪阶人物'};
 const selectedShots={
- projects:['projects-1.jpg','projects-2.jpg','projects-3.jpg'],
+ projects:['projects-1.jpg'],
  approvals:['approvals-2.jpg','approvals-hand.jpg','approvals-device.jpg'],
  artifacts:['artifacts-2.jpg','artifacts-neon.jpg','artifacts-portrait.jpg'],
  activity:['activity-3.jpg','activity-2.jpg','activity-1.jpg']
@@ -18,5 +18,5 @@ const shotAlts={'approvals-hand.jpg':'幽蓝原片中的白衣人物与手腕装
 export function studyHeading(id,index,copy){
  const images=variant==='selected'?selectedShots[id]:shots[id]?.map(frame=>`${id}-${frame}.jpg`);if(!images)return '';
  const classes=['primary','secondary','tertiary'];
- return `<header class="demo-heading study-heading" data-demo-heading="${id}" data-media-count="${images.length}"><div class="demo-title study-title"><p class="demo-eyebrow">${String(index+1).padStart(2,'0')} / 09 — ${copy[2]}</p><p class="demo-english" aria-hidden="true">${copy[0].map(line=>`<span>${line}</span>`).join('')}</p><h2 id="stream-title-${id}" tabindex="-1">${copy[1]}</h2><p class="demo-description">${copy[3]}</p></div><div class="study-gallery" data-media-count="${images.length}">${images.map((file,n)=>`<figure class="study-film study-${classes[n]}"><img src="/assets/study-media/${file}" alt="${shotAlts[file]||titles[id]}，来自本章原视频真实画面" loading="eager" decoding="async"></figure>`).join('')}</div></header>`;
+ return `<header class="demo-heading study-heading" data-demo-heading="${id}" data-media-count="${images.length}"><div class="demo-title study-title"><p class="demo-eyebrow">${String(index+1).padStart(2,'0')} / 09 — ${copy[2]}</p><p class="demo-english chapter-display-title" aria-hidden="true">${copy[0].map(line=>`<span>${line}</span>`).join('')}</p><h2 id="stream-title-${id}" tabindex="-1">${copy[1]}</h2><p class="demo-description">${copy[3]}</p></div><div class="study-gallery" data-media-count="${images.length}">${images.map((file,n)=>`<figure class="study-film study-${classes[n]}"><img src="/assets/study-media/${file}" alt="${shotAlts[file]||titles[id]}，来自本章原视频真实画面" loading="eager" decoding="async"></figure>`).join('')}</div></header>`;
 }

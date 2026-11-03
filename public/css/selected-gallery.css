@@ -7,7 +7,7 @@
  :root[data-study="selected"] #route-view .study-target .study-film:hover img{scale:1.025}
 }
 @media(min-width:901px){
- :root[data-study="selected"] #route-view #chapter-projects{grid-template-rows:46svh auto 18px;height:auto;min-height:100svh;align-content:start;row-gap:24px}
+ :root[data-study="selected"] #route-view #chapter-projects{grid-template-rows:46svh auto 18px;height:auto;min-height:100dvh;align-content:start;row-gap:24px}
  :root[data-study="selected"] #route-view #chapter-projects .study-heading{grid-template-columns:minmax(0,.37fr) minmax(0,.63fr);gap:40px}
  :root[data-study="selected"] #route-view #chapter-projects .study-gallery{height:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(135px,.32fr);grid-template-rows:1fr 1fr;gap:18px;align-items:center}
  :root[data-study="selected"] #route-view #chapter-projects .study-primary{grid-column:1;grid-row:1/3;width:100%;height:auto;aspect-ratio:3456/1948;align-self:center}

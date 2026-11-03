@@ -1,6 +1,6 @@
 /* Selected A / B / C / B composition; original studies remain unchanged. */
 /* A: a single cinematic plate, quiet title, full-width operational ledger. */
-:root[data-study="selected"] #route-view .study-target[data-study-variant="a"]{height:100svh;display:grid;grid-template-rows:46svh minmax(0,1fr) 18px;gap:18px;padding:40px 44px 24px}
+:root[data-study="selected"] #route-view .study-target[data-study-variant="a"]{height:100dvh;display:grid;grid-template-rows:46svh minmax(0,1fr) 18px;gap:18px;padding:40px 44px 24px}
 :root[data-study="selected"] #route-view .study-target[data-study-variant="a"] .study-heading{display:grid!important;grid-template-columns:minmax(0,.38fr) minmax(0,.62fr);align-items:center;gap:54px}
 :root[data-study="selected"] #route-view .study-target[data-study-variant="a"] .study-gallery{height:100%;display:grid;align-items:center}
 :root[data-study="selected"] #route-view .study-target[data-study-variant="a"] .study-primary{width:min(100%,74.5svh);height:auto;justify-self:end;aspect-ratio:3456/1948}
@@ -15,7 +15,7 @@
 :root[data-study="selected"] #route-view .study-target[data-study-variant="b"] {
   --study-space: clamp(28px, 3.35vw, 60px);
   display: block !important;
-  min-height: 100svh;
+  min-height: 100dvh;
   padding: 88px var(--study-space) 34px !important;
   background: var(--night-bg);
   color: var(--text);
@@ -507,7 +507,7 @@
   row-gap: 26px;
   align-content: start;
   align-items: start;
-  min-height: 100svh;
+  min-height: 100dvh;
   height: auto;
   padding: clamp(40px, 4.3vw, 68px) clamp(36px, 5vw, 80px) 30px;
   overflow: visible;
@@ -1032,7 +1032,7 @@
     grid-template-rows: auto auto auto auto;
     gap: 25px;
     padding: 32px 22px 26px;
-    min-height: 100svh;
+    min-height: 100dvh;
   }
 
   :root[data-study="selected"] #route-view .study-target[data-study-variant="c"] .study-title {

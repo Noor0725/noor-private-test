@@ -1,0 +1,45 @@
+/* The summary is the single intentionally recoloured chapter surface. */
+:root[data-display-mode=dynamic] #route-view .night-overview-content{
+ --text:#1c1b1f;--muted:#615e65;--micro:#68656b;--accent:#26252b;--border:rgba(28,27,31,.08);--line:rgba(28,27,31,.12);--button-text:#fff;--panel-rgb:255 255 255;--inner-rgb:246 243 236;--flow-ink:#1c1b1f;--flow-pill:#26252b;--flow-rim:rgba(28,27,31,.08);
+ background:#f6f3ec;color:#1c1b1f;color-scheme:light;
+}
+:root[data-display-mode=dynamic] #route-view .night-overview-content :is(.narrative-statement,.narrative-collage){background:#f6f3ec;color:#1c1b1f}
+:root[data-display-mode=dynamic] #route-view .night-overview-content .narrative-collage::before{background:#f6f3ec}
+:root[data-display-mode=dynamic] #route-view .night-overview-content .narrative-statement-type{
+ font-family:Georgia,'Times New Roman','Songti SC','Noto Serif CJK SC',serif;font-weight:400;letter-spacing:-.045em;color:#1c1b1f;
+}
+:root[data-display-mode=dynamic] #route-view .night-overview-content .narrative-statement-type em{font:italic 400 1em/1.2 Georgia,'Times New Roman','Songti SC','Noto Serif CJK SC',serif;color:#1c1b1f}
+:root[data-display-mode=dynamic] #route-view .night-overview-content :is(.panel,.approval-card,.stream-agent-list>*,.artifact-list>li,.timeline>li){background:#fff;border:1px solid rgba(28,27,31,.08);border-radius:12px;box-shadow:none;color:#1c1b1f}
+:root[data-display-mode=dynamic] #route-view .night-overview-content .narrative-collage>.panel{padding:24px}
+:root[data-display-mode=dynamic] #route-view .night-overview-content :is(.stream-agent-list>*,.artifact-list>li,.timeline>li){padding:14px;margin-block:8px}
+:root[data-display-mode=dynamic] #route-view .night-overview-content .local-table-scroll{border:1px solid rgba(28,27,31,.08);border-radius:12px;background:#fff}
+:root[data-display-mode=dynamic] #route-view .night-overview-content :is(th,td){border-color:rgba(28,27,31,.08)}
+:root[data-display-mode=dynamic] #route-view .night-overview-content .primary-button{background:#26252b;color:#fff;border:1px solid #26252b;border-radius:12px;box-shadow:none}
+:root[data-display-mode=dynamic] #route-view .night-overview-content :is(.outline-button,.text-link){color:#26252b}
+
+/* Operational controls are compact; art frames and the 05 horizontal gallery
+   are deliberately not selected. Native select semantics are unchanged. */
+:root[data-display-mode=dynamic] #route-view .dynamic-chapter :is(.primary-button,.outline-button,.approval-card,.inner-panel,.filters,.night-disclosure,.night-tools-content,.dynamic-setting-card,.agent-work-card,.night-material),
+#detail-dialog :is(.primary-button,.outline-button,.inner-panel,.filters,.night-disclosure){border-radius:12px;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+:root[data-display-mode=dynamic] #route-view .dynamic-chapter[data-night-layout] .primary-button,
+#detail-dialog:is(.noor-inspector,.noor-snap-dialog) .primary-button{background:#f7f4eb;color:#16181d;border:1px solid #f7f4eb}
+:root[data-display-mode=dynamic] #route-view .dynamic-chapter[data-night-layout] .outline-button{background:var(--flow-surface);color:var(--text);border:1px solid rgba(255,255,255,.16)}
+
+/* An actual nested ring: 3px solid outer shell, cream hairline inside. All
+   operational text inherits the UI font, never the decorative chapter face. */
+:root[data-display-mode=dynamic] #route-view .flow-tactile-pill,
+#detail-dialog .flow-tactile-pill{
+ display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:fit-content;max-width:100%;min-height:0;padding:3px!important;box-sizing:border-box;border:1px solid transparent!important;border-radius:9999px!important;background:var(--flow-pill,#26252b)!important;color:#f7f4eb!important;box-shadow:none!important;
+ font-family:var(--font-ui,Arial,sans-serif);font-size:12px;font-weight:400;line-height:1.4;letter-spacing:0;text-decoration:none;white-space:normal;
+}
+:root[data-display-mode=dynamic] #route-view .flow-tactile-pill>.flow-pill-inner,
+#detail-dialog .flow-tactile-pill>.flow-pill-inner{
+ display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 6px;min-width:0;width:100%;padding:4px 10px;border:1px solid rgba(244,241,234,.55);border-radius:9999px;box-sizing:border-box;background:transparent;color:inherit!important;font:inherit;line-height:inherit;
+}
+:root[data-display-mode=dynamic] #route-view .flow-tactile-pill small{color:inherit!important;font-size:10px;margin:0}
+.flow-tactile-pill:is(button,a,[tabindex]):focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.flow-tactile-pill[aria-pressed=true]{outline:2px solid #f7f4eb;outline-offset:2px}
+.flow-tactile-pill[data-flow-reveal=pending]{opacity:0;translate:24px 0}
+.flow-tactile-pill[data-flow-reveal=visible]{opacity:1;translate:0 0;transition:translate .55s var(--flow-expo),opacity .35s ease;transition-delay:var(--flow-reveal-delay,0ms)}
+@media(prefers-reduced-motion:reduce){.flow-tactile-pill[data-flow-reveal]{opacity:1;translate:none;transition:none!important}}
+:root[data-reduced-motion=true] .flow-tactile-pill[data-flow-reveal]{opacity:1;translate:none;transition:none!important}

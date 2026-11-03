@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 
 // Fixed copies of the twelve approved source-video frames. These checks are
 // independent of the release manifest, so an accidental asset replacement fails.
-export const selectedMedia=Object.freeze({
+export const approvedSourceMedia=Object.freeze({
  projects:Object.freeze([
   ['projects-1.jpg','ee0de0830ab8bfe31a02997d7a53c3efbca24830803456f6326c8cb95281b742'],
   ['projects-2.jpg','16b4d2e467d371c020d60b055cf8dcc0476eac3c59b5cc485ae3abb4294d7c93'],
@@ -22,6 +22,12 @@ export const selectedMedia=Object.freeze({
   ['activity-2.jpg','be1bb6f219e9e590ddf9d9bd75a502a7f142b7ab68caf229c3b483b2d4c8bf2f'],
   ['activity-1.jpg','6b3690ac65e91aa3d8d1a930e46f788d962bc0056f5f4f0e831240587dc3c080']])
 });
+// Active composition: chapter 02 uses one frame; 03/04/08 retain three.
+// Keep the original source checksum inventory above unchanged.
+export const selectedMedia=Object.freeze({
+ ...approvedSourceMedia,
+ projects:Object.freeze(approvedSourceMedia.projects.slice(0,1))
+});
 const workflowFrames=Object.freeze([
  ['workflow-scene-01.jpeg','8eb59c27a3ff2a31671030960594ee7c140a70388592f2acb7fb1da0ba053853'],
  ['workflow-scene-02.jpeg','1848680cfb66174abd183999b12fbbfb3614806d38ac71e1b4877ce3ab9019e2'],
@@ -38,8 +44,8 @@ const sha256=value=>createHash('sha256').update(value).digest('hex');
 export function assertSelectedGallery(html,id){
  const expected=selectedMedia[id];assert.ok(expected,`unknown selected chapter: ${id}`);
  const tags=[...html.matchAll(/<img\b[^>]*\bsrc="\/assets\/study-media\/([^"]+)"[^>]*>/g)];
- assert.deepEqual(tags.map(match=>match[1]),expected.map(([file])=>file),`${id} must use its own three frames in order`);
- assert.match(html,/data-media-count="3"/);
+ assert.deepEqual(tags.map(match=>match[1]),expected.map(([file])=>file),`${id} must use its own ${expected.length} selected frames in order`);
+ assert.match(html,new RegExp(`data-media-count="${expected.length}"`));
  assert.doesNotMatch(html,/data-chapter-video-media|data-video-id=/);
  for(const [index,[file,hash]] of expected.entries()){
   assert.match(tags[index][0],/loading="eager"/);

@@ -2,7 +2,7 @@
    are retained; this sheet is requested only by the dynamic entry. */
 :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter {
  --gutter:clamp(24px,3.25vw,64px);--text:#eae6df;--muted:#bec5c5;--accent:#d6cfac;--line:#ffffff2b;
- display:flex;flex-direction:column;min-height:100svh;position:relative;isolation:isolate;
+ display:flex;flex-direction:column;min-height:100dvh;position:relative;isolation:isolate;
  padding:clamp(80px,5.5vw,112px) var(--gutter) 50px!important;gap:0;overflow:clip;border-top:1px solid #ffffff18;
  background:var(--night-bg);color:var(--text);
 }
@@ -106,7 +106,7 @@
  :root[data-display-mode=dynamic] .demo-chapter.stream-layout-agents .night-agent-entry{grid-template-columns:40px 100px minmax(0,1fr);gap:10px}
 }
 @media(max-width:700px){
- :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter{display:flex!important;padding:84px 22px 30px!important;min-height:100svh}
+ :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter{display:flex!important;padding:84px 22px 30px!important;min-height:100dvh}
  :root[data-display-mode=dynamic] .demo-heading{display:block!important;position:static!important;min-height:48svh!important;margin:0 0 48px!important}
  :root[data-display-mode=dynamic] .demo-title{max-width:100%!important;width:100%!important;margin:0!important;text-align:left!important}
  :root[data-display-mode=dynamic] .demo-eyebrow{font-size:10px;margin-bottom:20px;letter-spacing:.12em}
@@ -329,12 +329,12 @@
  :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-activity {
   --night-bg:#13212b;--text:#e5edf0;--muted:#c5d4db;--accent:#b9d2dc;--line:#cad8df66;
   display:grid!important;grid-template-columns:minmax(0,32%) minmax(0,35%) minmax(0,33%);gap:0;align-items:start;
-  min-height:100svh;position:relative;isolation:isolate;overflow:clip;background:#13212b;
+  min-height:100dvh;position:relative;isolation:isolate;overflow:clip;background:#13212b;
  }
  :root[data-display-mode=dynamic] .demo-chapter.stream-layout-activity .demo-heading {display:block!important;position:static!important;grid-column:1;grid-row:1;min-height:0;margin:0;padding:0 24px 0 0;z-index:2}
  :root[data-display-mode=dynamic] .demo-chapter.stream-layout-activity .demo-title {position:relative;z-index:2;width:100%;max-width:100%;transform:none!important;opacity:1!important}
  :root[data-display-mode=dynamic] .demo-chapter.stream-layout-activity .demo-media {position:absolute;grid-column:1/-1;inset:-88px calc(-1 * var(--gutter)) -50px auto;z-index:0;width:68vw;height:auto;max-width:none;max-height:none;aspect-ratio:auto;opacity:1;border:0;border-radius:0;box-shadow:none;background:#13212b;mask-image:linear-gradient(90deg,transparent 0%,#000 34%);-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 34%)}
- :root[data-display-mode=dynamic] .demo-chapter.stream-layout-activity .demo-parallax-media {position:sticky;top:0;inset-block-start:0;width:100%;height:100svh;transform:none!important;will-change:auto!important;mask-image:linear-gradient(0deg,transparent 0%,transparent 12%,#000 25%);-webkit-mask-image:linear-gradient(0deg,transparent 0%,transparent 12%,#000 25%)}
+ :root[data-display-mode=dynamic] .demo-chapter.stream-layout-activity .demo-parallax-media {position:sticky;top:0;inset-block-start:0;width:100%;height:100dvh;transform:none!important;will-change:auto!important;mask-image:linear-gradient(0deg,transparent 0%,transparent 12%,#000 25%);-webkit-mask-image:linear-gradient(0deg,transparent 0%,transparent 12%,#000 25%)}
  :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-activity .demo-parallax-media :is(.chapter-video-stage,video,.chapter-video-fallback) {width:100%!important;height:100%!important;object-fit:cover!important;object-position:center center!important}
  :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-activity .demo-parallax-media video {transform:scale(1.08)!important;transform-origin:center}
  :root[data-display-mode=dynamic] .demo-chapter.stream-layout-activity .demo-shade {display:block;position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(0deg,#13212b 0%,rgba(19,33,43,.96) 6%,transparent 18%),linear-gradient(90deg,#13212b 0%,#13212b 32%,rgba(19,33,43,.75) 55%,transparent 80%)}
