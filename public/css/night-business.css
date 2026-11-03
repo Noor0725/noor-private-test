@@ -1,6 +1,6 @@
 /* Dynamic business bodies only. The static render path and Agents composition stay intact. */
 :root[data-display-mode=dynamic] .dynamic-chapter .night-business { position:relative; min-width:0; color:var(--text); }
-:root[data-display-mode=dynamic] .dynamic-chapter .night-business a { color:inherit; }
+:root[data-display-mode=dynamic] .dynamic-chapter .night-business :is(a,button[data-noor-route]) { color:inherit; }
 :root[data-display-mode=dynamic] .dynamic-chapter .night-list-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:24px; padding-bottom:12px; }
 :root[data-display-mode=dynamic] .dynamic-chapter .night-list-heading>h3 { padding-top:12px; margin:0; font-size:19px; line-height:1.5; }
 :root[data-display-mode=dynamic] .dynamic-chapter .night-list-heading h3 small { margin-left:12px; font-size:14px; font-weight:400; color:var(--muted); }
@@ -53,7 +53,7 @@
 :root[data-display-mode=dynamic] .dynamic-chapter :is(.night-review-detail,.night-file-detail) .decision-question strong { color:var(--accent); }
 :root[data-display-mode=dynamic] .dynamic-chapter :is(.night-review-detail,.night-file-detail) .notice { color:#475b69; background:#d2dfe6; border-color:#a8bac4; font-size:12px; }
 :root[data-display-mode=dynamic] .dynamic-chapter :is(.night-review-detail,.night-file-detail) .page-tabs { gap:8px 18px; }
-:root[data-display-mode=dynamic] .dynamic-chapter :is(.night-review-detail,.night-file-detail) .page-tabs a { font-size:14px; color:var(--muted); }
+:root[data-display-mode=dynamic] .dynamic-chapter :is(.night-review-detail,.night-file-detail) .page-tabs :is(a,button[data-noor-route]) { font-size:14px; color:var(--muted); }
 :root[data-display-mode=dynamic] .dynamic-chapter :is(.night-review-detail,.night-file-detail) .page-tabs .active { color:var(--accent); }
 :root[data-display-mode=dynamic] .dynamic-chapter :is(.night-review-detail,.night-file-detail) .preview-toolbar button { color:var(--accent); background:transparent; border:1px solid var(--border); border-radius:0; padding:8px 10px; font-size:12px; }
 :root[data-display-mode=dynamic] .dynamic-chapter :is(.night-review-detail,.night-file-detail) .primary-button { color:#f4f7f8; background:#203b49; border-color:#203b49; }
@@ -80,7 +80,7 @@
 :root[data-display-mode=dynamic] .dynamic-chapter .night-file-group-heading h3 { position:relative; padding-left:21px; font-size:20px; line-height:1.5; overflow-wrap:anywhere; }
 :root[data-display-mode=dynamic] .dynamic-chapter .night-file-group-heading h3::before { content:''; position:absolute; left:0; top:.18em; width:5px; height:1.2em; border-radius:3px; background:var(--accent); }
 :root[data-display-mode=dynamic] .dynamic-chapter .night-file-group-heading small { font-size:13px; font-weight:400; color:var(--muted); }
-:root[data-display-mode=dynamic] .dynamic-chapter .night-file-group-heading>a { white-space:nowrap; flex-shrink:0; }
+:root[data-display-mode=dynamic] .dynamic-chapter .night-file-group-heading>:is(a,button[data-noor-route]) { white-space:nowrap; flex-shrink:0; }
 :root[data-display-mode=dynamic] .dynamic-chapter .night-file-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:4px 22px; list-style:none; margin:0; padding:0 0 0 21px; }
 :root[data-display-mode=dynamic] .dynamic-chapter .night-file-grid>li { min-width:0; margin:0; padding:0; }
 :root[data-display-mode=dynamic] .dynamic-chapter .night-file-link { display:flex; align-items:center; gap:10px; min-height:42px; padding:5px 0; font-size:13px; line-height:1.5; }
@@ -155,7 +155,7 @@
  :root[data-display-mode=dynamic] .dynamic-chapter .night-event { padding-bottom:29px; }
  :root[data-display-mode=dynamic] .stream-layout-settings .settings-split { grid-template-columns:minmax(0,1fr); min-width:0; gap:22px; }
  :root[data-display-mode=dynamic] .stream-layout-settings .settings-nav { display:flex; flex-direction:row; flex-wrap:wrap; gap:4px 8px; min-width:0; }
- :root[data-display-mode=dynamic] .stream-layout-settings .settings-nav a { min-height:44px; padding:12px 10px; font-size:14px; }
+ :root[data-display-mode=dynamic] .stream-layout-settings .settings-nav :is(a,button[data-noor-route]) { min-height:44px; padding:12px 10px; font-size:14px; }
  :root[data-display-mode=dynamic] .stream-layout-settings .settings-split>.page-panel { min-width:0; padding:18px 0; }
  :root[data-display-mode=dynamic] .stream-layout-settings .setting-row { min-width:0; gap:14px; flex-wrap:wrap; padding-block:22px; }
  :root[data-display-mode=dynamic] .stream-layout-settings .setting-row>div { min-width:0; max-width:100%; }

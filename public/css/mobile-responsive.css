@@ -28,8 +28,8 @@
  :root[data-display-mode=dynamic] .demo-chapter :is([tabindex="-1"],.night-step,.night-agent-entry,.night-event){scroll-margin-top:var(--mobile-nav-clearance)}
 
  /* The frame belongs to the heading, not the entire content-sized chapter.
-    Its aspect ratio comes from the source metadata; contain now fills a
-    compact cinematic frame, rather than adding bars to a screen-tall stage. */
+    Its aspect ratio comes from the source metadata; contain now fills :is(a,button[data-noor-route])
+    compact cinematic frame, rather than adding bars to :is(a,button[data-noor-route]) screen-tall stage. */
  :root[data-display-mode=dynamic] .demo-chapter .demo-heading{display:flex!important;position:relative!important;inset:auto;width:100%;flex:0 0 auto;flex-direction:column;align-items:stretch;min-height:0!important;margin:0 0 32px!important;gap:26px;isolation:isolate}
  :root[data-display-mode=dynamic] .demo-chapter .demo-title{order:0;width:100%!important;max-width:none!important;margin:0!important;text-align:left!important;transform:none!important;opacity:1!important}
  :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter .demo-media{position:relative;inset:auto;order:1;z-index:0;flex:none;width:100%;max-width:none;aspect-ratio:var(--demo-media-ratio,1280 / 722);max-height:430px;margin:0;border:0;border-radius:0;box-shadow:none;opacity:1;overflow:hidden}
@@ -46,7 +46,7 @@
  :root[data-display-mode=dynamic] .demo-chapter .demo-setting-note{order:2;width:100%;margin:0;padding-left:18px}
 
  /* Editorial rows keep real node links and disclosure semantics. Status is
-    aligned right, not a glowing point or a second box within the row. */
+    aligned right, not :is(a,button[data-noor-route]) glowing point or :is(a,button[data-noor-route]) second box within the row. */
  :root[data-display-mode=dynamic] .demo-chapter .night-workflow-line{grid-template-columns:minmax(0,1fr);gap:0;padding:0}
  :root[data-display-mode=dynamic] .demo-chapter .night-step{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(84px,.85fr);align-items:baseline;gap:8px 10px;padding:18px 0!important;min-height:0;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0;background:transparent;box-shadow:none}
  :root[data-display-mode=dynamic] .demo-chapter .night-step:is(.is-current,.is-selected){background:transparent;border-color:var(--line)!important;color:var(--text)}
@@ -71,7 +71,7 @@
  :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-agents .night-agent-entry .agent-entry-summary{grid-column:1/-1;grid-row:4;flex-direction:column;gap:10px}
  :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-agents .night-agent-entry .agent-entry-action{grid-column:1/-1;grid-row:5;margin:4px 0 0;min-height:44px}
  :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-agents .night-agent-entry .agent-entry-status{background:transparent;border:1px solid var(--line);border-radius:0;box-shadow:none;padding:4px 9px}
- :root[data-display-mode=dynamic] .demo-chapter :is(.night-agent-entry a,.night-step,.night-agent-entry):focus-visible{outline:2px solid #eee1d2;outline-offset:4px}
+ :root[data-display-mode=dynamic] .demo-chapter :is(.night-agent-entry :is(a,button[data-noor-route]),.night-step,.night-agent-entry):focus-visible{outline:2px solid #eee1d2;outline-offset:4px}
  :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter .night-agent-entry .agent-entry-time,
  :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter :is(.identifier-copy button,.night-event time){font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-variant-numeric:tabular-nums;letter-spacing:0}
  :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-agents .night-agent-entry :is(.agent-entry-time,.agent-entry-provenance,.agent-entry-description,.agent-entry-status,.agent-entry-action){font-size:12px;line-height:1.8;color:#d6c9c6}

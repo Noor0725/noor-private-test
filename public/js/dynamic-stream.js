@@ -1,3 +1,5 @@
+import {mountProjectDisclosure} from './project-disclosure.js';
+import {internalActionMarkup} from './internal-actions.js';
 import {mountRefinements,internalRoute,isInspectorRoute,pressFeedback,highlightArrival} from './chapter-refinements.js';
 import {demoHeading,mountDemoMotion,demoTicker} from './demo-story.js';
 import {mountDynamicScroll} from './dynamic-scroll.js';
@@ -93,12 +95,12 @@ export function streamMarkup(d,path,q,renderPage,overview,{loading=false,readFai
  const active=path[0];contexts.set(active,{path,q:new URLSearchParams(q)});
  const v=overview(d);
  if(loading)v.c={...v.c,pending:'—',projects:'—',blocked:'—',files:'—'};
- return `<nav class="stream-nav" aria-label="动态章节导航" data-nav-chapter="overview"><button type="button" class="stream-nav-toggle" data-stream-menu aria-expanded="false" aria-controls="stream-menu" aria-label="打开章节目录，当前总览"><span class="stream-nav-current-wrap"><span data-stream-current>总览</span></span><span class="stream-nav-glyph" aria-hidden="true"><i></i><i></i></span></button><div id="stream-menu" data-menu-open="false" aria-hidden="true" inert hidden><div class="stream-menu-clip"><div class="stream-menu-scroll">${chapters.map(([id,label],i)=>`<button type="button" data-stream-jump="${id}" style="--menu-order:${i};--menu-reverse:${chapters.length-i}"><strong>${label}</strong></button>`).join('')}<p class="stream-nav-error" role="status" hidden></p></div></div></div></nav>`+chapters.map(([id,label],i)=>{
+ return internalActionMarkup(`<nav class="stream-nav" aria-label="动态章节导航" data-nav-chapter="overview"><button type="button" class="stream-nav-toggle" data-stream-menu aria-expanded="false" aria-controls="stream-menu" aria-label="打开章节目录，当前总览"><span class="stream-nav-current-wrap"><span data-stream-current>总览</span></span><span class="stream-nav-glyph" aria-hidden="true"><i></i><i></i></span></button><div id="stream-menu" data-menu-open="false" aria-hidden="true" inert hidden><div class="stream-menu-clip"><div class="stream-menu-scroll">${chapters.map(([id,label],i)=>`<button type="button" data-stream-jump="${id}" style="--menu-order:${i};--menu-reverse:${chapters.length-i}"><strong>${label}</strong></button>`).join('')}<p class="stream-nav-error" role="status" hidden></p></div></div></div></nav>`+chapters.map(([id,label],i)=>{
  const c=contexts.get(id)||{path:[id],q:new URLSearchParams()},scene=scenes[id],[en,headline,description]=chapterCopy[id];
   return `<section class="dynamic-chapter stream-layout-${id} ${id!=='overview'?'demo-chapter':''}" id="chapter-${id}" data-chapter="${id}" data-context="${encodeURIComponent(c.path.join('/')+'?'+c.q.toString())}" ${nightSceneHeading(id,i)?'data-night-layout="true"':''} data-chapter-theme="${scene.theme}" data-stream-palette="${scene.palette}" aria-labelledby="stream-title-${id}">
   ${id==='overview'?openingMarkup(v):chapterHeading(id,label,i)}
   <div class="stream-chapter-body"${id==='settings'?' id="settings-content"':''}>${loading?`<p class="subtle" role="status" data-stream-loading>${readFailed?'记录暂不可读取，请重新加载；影像仍可浏览。':'正在读取已保存记录…'}</p>`:id==='overview'?overviewMarkup(d,v):renderPage(d,c.path,c.q).replaceAll('id="page-title"',`id="chapter-title-${id}"`)}</div><div class="stream-chapter-end" aria-hidden="true"><span>${en}</span><span>${String(i+1).padStart(2,'0')} / 09</span></div></section>`;
- }).join('');
+ }).join(''));
 }
 // Only business bodies and live overview counts change on a read/filter/write.
 // The media headings never leave the DOM: decoded frames and native buffers
@@ -123,14 +125,14 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
  if(readDisplayMode()!=='dynamic')return;
  const root=document.querySelector('#route-view'),nav=root?.querySelector('.stream-nav'),toggle=nav?.querySelector('[data-stream-menu]');if(!toggle)return;
  for(const s of drafts){const chapter=root.querySelector(`[data-chapter="${s.chapter}"]`);for(const n of chapter?.querySelectorAll('input:not([type=file]),textarea,select')||[])if(matchesStreamField(s,chapter,n)){n.value=s.value;if(n.type==='checkbox')n.checked=s.checked;}}
- let navigation,scrollClock,interactionChapter=null,stopRefinements=()=>{};
+ let navigation,scrollClock,interactionChapter=null,stopRefinements=()=>{},stopProjects=()=>{};
  const jump=(id,focus=false,smooth=false)=>{interactionChapter=null;scrollClock?.cancelMomentum();navigation?.close();const section=document.getElementById('chapter-'+id);if(focus)section?.querySelector(`#stream-title-${id}`)?.focus({preventScroll:true});const top=id==='overview'?0:Math.max(0,window.scrollY+(section?.getBoundingClientRect().top||0));if(smooth&&scrollClock)scrollClock.scrollTo(top,{duration:.9,onComplete:()=>highlightArrival(section)});else if(id==='overview')window.scrollTo({top:0,behavior:'instant'});else section?.scrollIntoView({behavior:'instant',block:'start'});navigation?.close();};
- navigation=mountChapterNavigation(nav,{jump:id=>{const c=contexts.get(id)||{path:[id],q:new URLSearchParams()},next='#/'+c.path.join('/')+(c.q.size?'?'+c.q:'');if(location.hash!==next){history.pushState(history.state,'',chapterURL(next));lastRoute=location.hash;}jump(id,true,true);},toStatic:()=>navigateDisplayMode('static')});
+ navigation=mountChapterNavigation(nav,{jump:id=>{const next='#/'+id;if(location.hash!==next){history.pushState(history.state,'',chapterURL(next));lastRoute=location.hash;}jump(id,true,true);},toStatic:()=>navigateDisplayMode('static')});
  const click=e=>{
   if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
-  const a=e.target.closest('a[href]'),route=internalRoute(a?.getAttribute('href'));
+  const a=e.target.closest('[data-noor-route]'),route=internalRoute(a?.dataset.noorRoute);
   if(route&&!isInspectorRoute(route)&&!route.q.size&&route.path.length===1&&chapters.some(([id])=>id===route.path[0])){
-   e.preventDefault();pressFeedback(a);history.pushState(history.state,'',chapterURL(route.hash));lastRoute=location.hash;jump(route.path[0],true,true);return;
+   e.preventDefault();e.stopPropagation();pressFeedback(a);history.pushState(history.state,'',chapterURL(route.hash));lastRoute=location.hash;jump(route.path[0],true,true);return;
   }
   const b=e.target.closest('button');if(!b)return;
   if(b.hasAttribute('data-settings-content')){const section=root.querySelector('#settings-content');section?.scrollIntoView({behavior:'instant',block:'start'});section?.querySelector('h2')?.focus({preventScroll:true});}
@@ -138,8 +140,8 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
  const syncContext=id=>{
   // A changed hash belongs to navigation that has not rendered yet.
   if(interactionChapter||document.documentElement.dataset.chapterJump==='true'||document.documentElement.dataset.disclosureAnimating==='true'||document.querySelector('dialog[open]')||!ready||location.hash!==lastRoute||!chapters.some(([chapter])=>chapter===id))return;
-  const c=contexts.get(id)||{path:[id],q:new URLSearchParams()},next='#/'+c.path.join('/')+(c.q.size?'?'+c.q:'');
-  if(location.hash!==next)history.replaceState(history.state,'',chapterURL(next));
+  const next='#/'+id;
+  if(location.hash.split('?')[0]!==next)history.replaceState(history.state,'',chapterURL(next));
   lastRoute=location.hash;
  };
  const context=e=>{const section=e.target.closest('.dynamic-chapter');if(section)syncContext(section.dataset.chapter);};
@@ -153,7 +155,8 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
   if(videoRoot!==root){stopVideos();videoRoot=root;stopVideos=mountChapterVideos(root);}
   else root.dispatchEvent?.(new Event('noor:content-update'));
   scrollClock=mountDynamicScroll(root,{ticker});
-  stopRefinements=mountRefinements(root,{setContext:hash=>{const route=internalRoute(hash);interactionChapter=route.path[0];navigation.setCurrent(interactionChapter,chapters.find(([id])=>id===interactionChapter)?.[1]||'');contexts.set(route.path[0],{path:route.path,q:route.q});history.replaceState(history.state,'',chapterURL(hash));lastRoute=location.hash;}});
+  stopProjects=mountProjectDisclosure(root,(section,extra,open)=>{const top=window.scrollY+section.getBoundingClientRect().top;if(open){const next=extra.getBoundingClientRect().top;if(next>window.innerHeight-100)scrollClock.scrollTo(window.scrollY+Math.min(80,next-window.innerHeight+160),{duration:.45});}else if(window.scrollY>top+200)scrollClock.scrollTo(top+100,{duration:.5});});
+  stopRefinements=mountRefinements(root,{setContext:hash=>{const route=internalRoute(hash);interactionChapter=route.path[0];navigation.setCurrent(interactionChapter,chapters.find(([id])=>id===interactionChapter)?.[1]||'');contexts.set(route.path[0],{path:route.path,q:route.q});}});
   nightCleanup=mountNightScenes(root,scrollClock);const stopNarrative=mountNarrativeMotion(root,id=>{
   if(interactionChapter||document.documentElement.dataset.chapterJump==='true'||document.documentElement.dataset.disclosureAnimating==='true'||document.querySelector('dialog[open]'))return;
   if(id!==current){current=id;const index=chapters.findIndex(x=>x[0]===id);if(index>=0)navigation.setCurrent(id,chapters[index][1]);}
@@ -169,5 +172,5 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
   startMotion();
  });
  if(route!==lastRoute){const id=route.replace(/^#\//,'').split(/[/?]/)[0],prior=lastRoute.replace(/^#\//,'').split(/[/?]/)[0];restoreFrame=restore(()=>{if(id===prior&&id!=='overview'){const section=document.getElementById('chapter-'+id);const detail=section?.querySelector('.night-review-detail,.night-file-detail,.night-detail-view,.night-material-view,.night-event.is-open');(detail||section?.querySelector('.stream-chapter-body'))?.scrollIntoView({behavior:'instant',block:'start'});}else jump(id||'overview');});lastRoute=route;}else if(viewportAnchor){const anchor=viewportAnchor;restoreFrame=restore(()=>{const section=document.getElementById(anchor.id);if(section)window.scrollBy(0,section.getBoundingClientRect().top-anchor.top);});}else startMotion();
- dispose=()=>{disposed=true;cancelAnimationFrame(restoreFrame);motionCleanup();nightCleanup();stopRefinements();scrollClock?.dispose();navigation.dispose();window.removeEventListener('wheel',releaseContext);window.removeEventListener('touchmove',releaseContext);window.removeEventListener('keydown',releaseContext);root.removeEventListener('pointerdown',context,true);root.removeEventListener('focusin',context,true);root.removeEventListener('click',click);};
+ dispose=()=>{disposed=true;cancelAnimationFrame(restoreFrame);motionCleanup();nightCleanup();stopRefinements();stopProjects();scrollClock?.dispose();navigation.dispose();window.removeEventListener('wheel',releaseContext);window.removeEventListener('touchmove',releaseContext);window.removeEventListener('keydown',releaseContext);root.removeEventListener('pointerdown',context,true);root.removeEventListener('focusin',context,true);root.removeEventListener('click',click);};
 }

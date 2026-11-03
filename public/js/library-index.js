@@ -10,7 +10,7 @@ export function libraryIndex(d){
 }
 export function libraryPage(d,q){
  const index=libraryIndex(d),type=q.get('type')||'',project=q.get('project')||'',keyword=(q.get('q')||'').trim().toLowerCase();
- const filtered=d.workspace.materials.filter(m=>(!type||m.type===type)&&(!project||index.projectMaterials.get(project)?.has(m.id))&&index.search.get(m.id).includes(keyword));
+ const filtered=d.workspace.materials.filter(m=>(!type||(type==='documents'?['pdf','restricted'].includes(m.type):m.type===type))&&(!project||index.projectMaterials.get(project)?.has(m.id))&&index.search.get(m.id).includes(keyword));
  const pages=Math.max(1,Math.ceil(filtered.length/50)),raw=q.get('page'),explicit=/^[1-9][0-9]{0,6}$/.test(raw||'');
  let page=explicit?Math.min(pages,Number(raw)):1;
  const selectedIndex=filtered.findIndex(m=>m.id===q.get('selected'));

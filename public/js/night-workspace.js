@@ -1,7 +1,7 @@
 import {libraryPage} from './library-index.js';
 import {TEMPLATES,materialVersion,runForProject} from './workspace-model.js';
 
-const typeNames={text:'文字资料',image:'图片素材',pdf:'PDF 文档',restricted:'受限附件'};
+const typeNames={text:'文字资料',image:'图片素材',pdf:'PDF 文档',restricted:'受限附件',documents:'文档与附件'};
 const typeOptions=[['','全部类型'],...Object.entries(typeNames)];
 
 // Presentation only: the existing actions, filters and version bindings remain authoritative.
@@ -24,7 +24,8 @@ function renderLibrary(d,q,ui){
  const requested=q.get('selected'),material=requested&&paging.selected?.id===requested?paging.selected:null;
  if(categories){
   const sketch=(name,alt)=>`<span class="night-portal-art night-portal-art-${name}" aria-hidden="true"><span class="night-sketch-crop"><img src="./assets/night-sketches/${name}.jpeg" alt="${alt}" loading="lazy" decoding="async" width="707" height="1536"></span></span>`;
-  return `<div class="night-workspace night-library night-library-home"><div class="night-library-entry-tools">${libraryActions(d)}</div><nav class="night-library-portals" aria-label="按真实资料类型浏览"><a class="night-library-portal" href="${e(url('library',{...params,type:'text',page:1}))}">${sketch('door','门与云的素描')}<span class="night-portal-copy"><strong>文字资料</strong><span>文字与来源版本</span><span class="night-portal-arrow" aria-hidden="true">↗</span></span></a><a class="night-library-portal" href="${e(url('library',{...params,type:'image',page:1}))}">${sketch('butterfly','蝴蝶与涟漪的素描')}<span class="night-portal-copy"><strong>图片素材</strong><span>图片与项目引用</span><span class="night-portal-arrow" aria-hidden="true">↗</span></span></a><div class="night-library-portal night-document-portal">${sketch('vortex','漩涡的素描')}<div class="night-portal-copy"><strong>文档与附件</strong><div class="night-document-types">${a('library','PDF ↗',{...params,type:'pdf',page:1},'night-portal-enter')}${a('library','受限附件 ↗',{...params,type:'restricted',page:1},'night-portal-enter')}</div></div></div></nav><div class="night-library-footer">${a('library','查看全部资料 →',{...params,type:'',page:1},'text-link')}<span>来源、版本与项目引用</span></div></div>`;
+  const cards=[['text','door','文字资料','文字与来源版本'],['image','butterfly','图片素材','图片与项目引用'],['documents','vortex','文档与附件','PDF 与受限附件']];
+  return `<div class="night-workspace night-library night-library-home"><div class="night-library-entry-tools">${libraryActions(d)}</div><nav class="night-library-portals" aria-label="按真实资料类型浏览">${cards.map(([type,image,title,description])=>`<button type="button" class="night-library-portal" data-noor-route="${e(url('library',{...params,type,page:1}))}">${sketch(image,title+'素描')}<span class="night-portal-copy"><strong>${title}</strong><span>${description}</span><span class="night-portal-arrow" aria-hidden="true">↗</span></span></button>`).join('')}</nav><div class="night-library-footer">${a('library','查看全部资料 →',{...params,type:'',page:1},'text-link')}<span>来源、版本与项目引用</span></div></div>`;
  }
  if(material)return renderMaterial(d,material,q,params,categoryParams,paging,ui);
  const projectName=id=>paging.index.projectNames.get(id)||'未找到项目';

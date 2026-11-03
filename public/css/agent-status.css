@@ -91,7 +91,7 @@
 :root[data-display-mode=dynamic] .dynamic-chapter .review-detail .decision-question strong{color:var(--accent)}
 :root[data-display-mode=dynamic] #route-view .dynamic-chapter .notice{background:rgb(var(--inner-rgb)/.6);color:var(--muted);border:0;border-left:2px solid var(--border);border-radius:0;padding:16px 20px;font-size:13px;line-height:1.8}
 .dynamic-chapter :is(.selected,.selected-row){background:var(--selected-bg);color:var(--text)}
-.dynamic-chapter :is(a,button,input,select,textarea,summary):focus-visible{outline:2px solid var(--accent);outline-offset:5px}
+.dynamic-chapter :is(:is(a,button[data-noor-route]),button,input,select,textarea,summary):focus-visible{outline:2px solid var(--accent);outline-offset:5px}
 .dynamic-chapter .page-panel{padding:clamp(22px,3vw,44px)}
 .dynamic-chapter .inner-panel{border-radius:0}
 .dynamic-chapter .filters{border:0;border-block:1px solid var(--line);padding:22px 0;margin-bottom:36px;background:transparent;border-radius:0}
@@ -167,7 +167,7 @@
 #stream-menu button>span{font-size:11px;color:#d3c5d5}
 #stream-menu button:last-child{border-top:1px solid #706875;margin-top:7px}
 #stream-menu button:hover,#stream-menu button:focus-visible,#stream-menu button[aria-current=location]{background:#4a404e;outline:1px solid #918694;outline-offset:-1px}
-/* 01 — an opening spread. Identity, landscape, then a decision sheet. */
+/* 01 — an opening spread. Identity, landscape, then :is(a,button[data-noor-route]) decision sheet. */
 .stream-layout-overview{padding-top:36px}
 .stream-story-credit{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap;padding-bottom:18px;border-bottom:1px solid var(--line);font:10px/1.6 var(--bodyCJK);letter-spacing:.12em}
 .stream-story-credit strong{font:500 16px/1.6 var(--bodyCJK);letter-spacing:.04em}
@@ -197,7 +197,7 @@
 .stream-projects table{min-width:720px}.stream-projects td{font-size:15px;padding:23px 8px;overflow-wrap:anywhere}.stream-projects th{font-size:11px}.stream-projects td .deadline{font-size:12px}
 .stream-files .artifact-list{padding:0}.stream-files .artifact-button{padding:22px 0}.stream-files .artifact-name{font-size:18px}.stream-files .text-link{display:inline-block;margin-top:24px}
 .stream-recent .timeline{padding:0}.stream-recent .timeline li{grid-template-columns:42px 12px minmax(0,1fr);gap:12px;padding:14px 0}.stream-recent .timeline .actor{display:none}.stream-recent .timeline .event-copy{font-size:13px;line-height:1.8}
-/* 02 — the only dark wasteland: a cinematic doorway above an open project ledger. */
+/* 02 — the only dark wasteland: :is(a,button[data-noor-route]) cinematic doorway above an open project ledger. */
 .stream-layout-projects{padding-top:110px}
 .stream-layout-projects .stream-chapter-heading{grid-template-columns:minmax(0,.75fr) minmax(0,1.3fr);gap:0;align-items:end;margin-bottom:80px}
 .stream-layout-projects .stream-heading-copy{padding:0 0 40px;margin-right:-9vw}
@@ -213,7 +213,7 @@
 .stream-layout-projects .project-list-meta{margin-top:18px;line-height:1.9}
 :root[data-display-mode=dynamic] .stream-layout-projects .project-master-detail>.page-panel{background:transparent;border-top:1px solid var(--accent);padding:36px 0;min-height:0}
 .stream-layout-projects .detail-columns{grid-template-columns:1.2fr 1fr;gap:30px}
-/* 03 — a pale decision room, with a single image in the margin. */
+/* 03 — :is(a,button[data-noor-route]) pale decision room, with :is(a,button[data-noor-route]) single image in the margin. */
 .stream-layout-approvals{padding-top:120px}
 .stream-layout-approvals .stream-chapter-heading{grid-template-columns:minmax(0,1.5fr) minmax(0,.65fr);align-items:end;gap:7%}
 .stream-layout-approvals .stream-chapter-heading h2{max-width:6em;font-size:clamp(60px,8vw,120px)}
@@ -239,7 +239,7 @@
 :root[data-display-mode=dynamic] .stream-layout-artifacts .table-panel{background:transparent;border-block:1px solid var(--line);padding:14px 0}
 .stream-layout-artifacts .files-table td{padding-block:24px}
 .stream-layout-artifacts .files-split>.file-detail{width:84%;justify-self:end;padding:clamp(24px,4vw,60px)}
-/* 05 — a warm process essay. Six useful rows, no dashboard tiles or arrows. */
+/* 05 — :is(a,button[data-noor-route]) warm process essay. Six useful rows, no dashboard tiles or arrows. */
 .stream-layout-workflows .stream-chapter-heading{grid-template-columns:minmax(0,1.15fr) minmax(0,.8fr);gap:12%;align-items:end;margin-bottom:66px}
 .stream-layout-workflows .stream-chapter-heading h2{font-size:clamp(62px,9.5vw,142px)}
 .stream-layout-workflows .stream-chapter-art{padding-bottom:36px}
@@ -278,7 +278,7 @@
 .stream-layout-workflows .workflow-notice{font-size:12px;line-height:1.9;margin-top:18px}
 .stream-layout-workflows .template-split{grid-template-columns:minmax(210px,.6fr) minmax(0,1.4fr);gap:7%}
 .stream-layout-workflows .template-steps li{padding:24px 0;grid-template-columns:38px minmax(0,1fr) 110px}
-/* 06 — source book: a wide margin and a triptych of real reference artwork. */
+/* 06 — source book: :is(a,button[data-noor-route]) wide margin and :is(a,button[data-noor-route]) triptych of real reference artwork. */
 .stream-layout-library{padding-left:clamp(24px,11vw,170px)}
 .stream-layout-library .stream-chapter-heading{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:14%;align-items:start}
 .stream-layout-library .stream-chapter-art{margin-top:90px}
@@ -289,7 +289,7 @@
 .stream-layout-library .library-table td{padding-block:22px}
 :root[data-display-mode=dynamic] .stream-layout-library .library-detail{background:transparent;border-left:1px solid var(--line);padding:0 0 0 30px}
 :root[data-display-mode=dynamic] .stream-layout-library .library-recent{background:transparent;border-top:1px solid var(--line);padding:30px 0;margin-top:35px}
-/* 07 — a full tour image, followed by an asymmetrical company of three. */
+/* 07 — :is(a,button[data-noor-route]) full tour image, followed by an asymmetrical company of three. */
 .stream-layout-agents{padding-top:112px}
 .stream-layout-agents .stream-chapter-heading{grid-template-columns:1fr;gap:48px;margin-bottom:74px}
 .stream-layout-agents .stream-heading-copy{max-width:80%}
@@ -316,7 +316,7 @@
 .stream-layout-agents .agent-entry-action{font-size:14px;line-height:1.8;display:block;width:100%;padding:22px 0;border-top:1px solid var(--line);margin-top:0}
 .stream-layout-agents .agent-entry-card:hover,.stream-layout-agents .agent-entry-card:focus-visible{border-color:var(--accent)}
 .stream-layout-agents .agent-entry-grid+.subtle{margin-top:50px;font-size:12px}
-/* 08 — large typesetting and a ruled chronological ledger. */
+/* 08 — large typesetting and :is(a,button[data-noor-route]) ruled chronological ledger. */
 .stream-layout-activity .stream-chapter-heading{grid-template-columns:minmax(0,.85fr) minmax(0,1fr);gap:12%;align-items:end;margin-bottom:85px}
 .stream-time-art{font:400 clamp(54px,7.8vw,115px)/1.05 var(--displayLatin);letter-spacing:-.04em;padding:30px 0 0;color:var(--accent)}
 .stream-time-art>span{display:block}.stream-time-art>span:last-child{text-align:right}
@@ -326,7 +326,7 @@
 .stream-layout-activity .event-row{padding:28px 12px 28px 0;border-radius:0;gap:18px}
 .stream-layout-activity .event-row strong{font-size:18px}
 :root[data-display-mode=dynamic] .stream-layout-activity .activity-split>.page-panel{margin-top:80px;border-top:2px solid var(--accent)}
-/* 09 — a rose closing page, quiet controls, a large NOOR signature. */
+/* 09 — :is(a,button[data-noor-route]) rose closing page, quiet controls, :is(a,button[data-noor-route]) large NOOR signature. */
 .stream-layout-settings .stream-chapter-heading{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end;gap:10%;margin-bottom:70px}
 .stream-closing-art{padding-top:40px;color:var(--accent)}
 .stream-closing-art>span{display:block;font:clamp(85px,13vw,210px)/1 var(--displayLatin);letter-spacing:-.07em}
@@ -336,7 +336,7 @@
 .stream-layout-settings .settings-nav a{padding:20px 12px;border-radius:0;border-bottom:1px solid var(--line)}
 :root[data-display-mode=dynamic] .stream-layout-settings .settings-split>.page-panel{background:transparent;border:0;border-top:2px solid var(--accent);padding:30px 0}
 .stream-layout-settings .setting-row{padding:30px 0}
-/* Genuine local video remains a user-controlled part of the workbench. */
+/* Genuine local video remains :is(a,button[data-noor-route]) user-controlled part of the workbench. */
 .stream-video{margin-top:90px;padding:35px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px 8%;align-items:start}
 .stream-video h3{font-size:27px;margin:0 0 12px}.stream-video p{font-size:13px;line-height:1.85;color:var(--muted)}
 .stream-video .stream-kicker{font-size:10px;margin-bottom:12px}.stream-video-picker{display:grid;gap:12px;font-size:13px;min-width:0}.stream-video-picker input{width:100%}
@@ -346,7 +346,7 @@
 .stream-video-stage video{display:block;width:100%;max-height:72vh;aspect-ratio:16/9;object-fit:contain}
 .stream-video-controls{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.stream-video-sync{display:flex;align-items:center;gap:10px;font-size:13px;line-height:1.8}
 /* Unfold actual card bodies below the reading band. Titles, states and links
-   never receive a transform. Interaction locks the current geometry. */
+   never receive :is(a,button[data-noor-route]) transform. Interaction locks the current geometry. */
 .dynamic-chapter .stream-surface{position:relative;isolation:isolate;--card-open:1;--surface-position:50%;--surface-reveal:100%}
 .stream-surface-layer{position:absolute;inset:0;pointer-events:none;z-index:-1;transform-origin:0 0;background:linear-gradient(125deg,color-mix(in srgb,var(--accent) 7%,transparent),transparent 70%);transform:scaleX(calc(.78 + var(--card-open,1)*.22));opacity:.8}
 .stream-surface-layer:after{content:'';position:absolute;left:0;bottom:0;width:var(--surface-reveal);height:1px;background:var(--accent);opacity:.4}

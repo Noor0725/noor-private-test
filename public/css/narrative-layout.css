@@ -44,9 +44,9 @@
 .narrative-now{position:absolute;left:28px;bottom:72px;width:155px;border-top:1px solid var(--border);padding:12px 0 0;z-index:2}
 .narrative-now-label{font:9px/1.5 var(--bodyCJK);letter-spacing:.1em}
 .narrative-now a{display:flex;align-items:baseline;justify-content:space-between;color:inherit;text-decoration:none;border-bottom:1px solid var(--line);padding:9px 0;gap:10px}
-.narrative-now a strong{font:60px/1 Georgia,serif;letter-spacing:-.06em}
-.narrative-now a b{font:26px/1 Georgia,serif}
-.narrative-now a>span{font-size:10px;white-space:nowrap}
+.narrative-now :is(a,button[data-noor-route]) strong{font:60px/1 Georgia,serif;letter-spacing:-.06em}
+.narrative-now :is(a,button[data-noor-route]) b{font:26px/1 Georgia,serif}
+.narrative-now :is(a,button[data-noor-route])>span{font-size:10px;white-space:nowrap}
 .narrative-opening-note{position:absolute;right:28px;bottom:78px;max-width:170px;text-align:right;font-size:11px;line-height:1.8}
 .narrative-opening-note>span{font:34px/1 Georgia,serif;letter-spacing:-.07em}
 .narrative-opening-note p{margin:13px 0}.narrative-opening-note a{color:inherit;text-underline-offset:4px}
@@ -115,7 +115,7 @@
 :root[data-display-mode=dynamic] .stream-layout-settings .narrative-chapter-heading{grid-template-columns:.65fr 1.4fr;gap:7%;align-items:center;min-height:65svh}
 :root[data-display-mode=dynamic] .stream-layout-settings .stream-chapter-art{width:100%;padding:0;margin:0}
 /* The single bounded dropdown quotes the reference's art/link split without
-   turning navigation into a full-screen interruption. */
+   turning navigation into :is(a,button[data-noor-route]) full-screen interruption. */
 :root[data-display-mode=dynamic] .stream-nav{top:22px;right:25px;max-width:calc(100vw - 32px)}
 :root[data-display-mode=dynamic] .stream-nav>button.outline-button{min-width:205px;min-height:48px;border:1px solid #b0a4ab;background:#e5d2d9;color:#332e35;box-shadow:none;gap:15px}
 .stream-nav-index{color:#675865;border-color:#ae98a5}
@@ -140,7 +140,7 @@
  :root[data-display-mode=dynamic] .narrative-opening .narrative-hero-film{width:68vw;min-width:0}
  :root[data-display-mode=dynamic] .narrative-opening .stream-story-credit{width:150px;left:22px;top:114px}
  .narrative-opening .stream-story-credit>div>strong{font-size:18px}
- .narrative-now{left:22px;width:130px;bottom:60px}.narrative-now a strong{font-size:48px}
+ .narrative-now{left:22px;width:130px;bottom:60px}.narrative-now :is(a,button[data-noor-route]) strong{font-size:48px}
  .narrative-opening-note{right:22px;max-width:125px;font-size:10px;bottom:66px}
  .narrative-collage{gap:75px 3.2%}
 }
@@ -159,7 +159,7 @@
  .narrative-opening .stream-story-credit .chapter-video-title{display:none}
  :root[data-display-mode=dynamic] .narrative-opening .narrative-hero-film{width:100%;min-width:0;max-width:850px;align-self:start;margin-top:34px}
  .narrative-opening .narrative-opening-title{top:150px;right:24px}.narrative-opening-title p{display:none}
- .narrative-now{bottom:60px;left:24px;width:180px}.narrative-now a strong{font-size:42px}
+ .narrative-now{bottom:60px;left:24px;width:180px}.narrative-now :is(a,button[data-noor-route]) strong{font-size:42px}
  .narrative-now a{padding-block:6px}.narrative-opening-note{bottom:72px;right:24px;max-width:180px}
  .narrative-opening-note p{margin:8px 0}.narrative-opening-note>span{font-size:30px}
  .narrative-statement{min-height:76svh;padding-top:90px;padding-bottom:70px}
@@ -201,7 +201,7 @@
  :root[data-display-mode=dynamic] .narrative-opening .narrative-hero-film .chapter-video-controls{padding:9px 0;margin-top:5px;gap:9px 13px;min-height:82px;background:transparent}
  .narrative-backtype{top:36%;left:-25%;width:150%;opacity:.15}
  .narrative-backtype span{font-size:18vw}.narrative-backtype strong{font-size:23vw}
- .narrative-now{left:20px;bottom:55px;width:150px}.narrative-now a strong{font-size:40px}
+ .narrative-now{left:20px;bottom:55px;width:150px}.narrative-now :is(a,button[data-noor-route]) strong{font-size:40px}
  .narrative-opening-note{right:20px;bottom:64px;max-width:145px;font-size:10px}
  .narrative-opening-note>span{font-size:28px}.narrative-opening-note p{margin:8px 0}
  .narrative-scroll-note{bottom:22px;font-size:7px}

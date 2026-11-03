@@ -53,12 +53,12 @@
 :root[data-display-mode=dynamic] .narrative-now{width:220px;max-width:calc(50vw - 32px)}
 :root[data-display-mode=dynamic] .narrative-now .optical-one{margin-left:-.06em}
 :root[data-display-mode=dynamic] .narrative-now a{position:relative;gap:16px;justify-content:flex-start}
-:root[data-display-mode=dynamic] .narrative-now a>span{margin-left:auto}
-:root[data-display-mode=dynamic] .narrative-now a::after{content:'';position:absolute;bottom:-1px;left:0;width:100%;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform .45s var(--spring-smooth)}
-:root[data-display-mode=dynamic] .narrative-now a i{display:inline-block;font-style:normal;transition:transform .4s var(--lando-expo)}
-:root[data-display-mode=dynamic] .narrative-now a:is(:hover,:focus-visible)::after{transform:scaleX(1)}
-:root[data-display-mode=dynamic] .narrative-now a:is(:hover,:focus-visible) i{transform:translate(4px,-4px) scale(1.15)}
-/* Short-lived blur only on nearby media during a deliberate chapter jump. */
+:root[data-display-mode=dynamic] .narrative-now :is(a,button[data-noor-route])>span{margin-left:auto}
+:root[data-display-mode=dynamic] .narrative-now :is(a,button[data-noor-route])::after{content:'';position:absolute;bottom:-1px;left:0;width:100%;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform .45s var(--spring-smooth)}
+:root[data-display-mode=dynamic] .narrative-now :is(a,button[data-noor-route]) i{display:inline-block;font-style:normal;transition:transform .4s var(--lando-expo)}
+:root[data-display-mode=dynamic] .narrative-now :is(a,button[data-noor-route]):is(:hover,:focus-visible)::after{transform:scaleX(1)}
+:root[data-display-mode=dynamic] .narrative-now :is(a,button[data-noor-route]):is(:hover,:focus-visible) i{transform:translate(4px,-4px) scale(1.15)}
+/* Short-lived blur only on nearby media during :is(a,button[data-noor-route]) deliberate chapter jump. */
 :root[data-chapter-jump=true] .demo-chapter[data-refinement-near=true] .demo-media{filter:blur(2px)}
 :root[data-display-mode=dynamic] .demo-media{transition:filter .24s var(--spring-smooth)}
 .arrival-highlight{animation:arrival-focus .75s var(--lando-expo)}
@@ -86,7 +86,7 @@
  #detail-dialog.noor-inspector{width:100%;padding:24px 20px max(24px,env(safe-area-inset-bottom))}
  :root[data-inspector-open=true] #workspace{scale:1}
 }
-@media(prefers-reduced-motion:reduce){.arrival-highlight,.setting-pills input:checked+span,.setting-help-content,#detail-dialog.noor-inspector{animation:none!important}#workspace,.narrative-now a i,.narrative-now a::after,.demo-media,.night-event-toggle span{transition:none!important}:root[data-chapter-jump=true] .demo-media{filter:none!important}.noor-mode-curtain{display:none}}
+@media(prefers-reduced-motion:reduce){.arrival-highlight,.setting-pills input:checked+span,.setting-help-content,#detail-dialog.noor-inspector{animation:none!important}#workspace,.narrative-now :is(a,button[data-noor-route]) i,.narrative-now :is(a,button[data-noor-route])::after,.demo-media,.night-event-toggle span{transition:none!important}:root[data-chapter-jump=true] .demo-media{filter:none!important}.noor-mode-curtain{display:none}}
 :root[data-reduced-motion=true] :is(.arrival-highlight,.setting-pills input:checked+span,.setting-help-content,#detail-dialog.noor-inspector){animation:none!important}
-:root[data-reduced-motion=true] :is(#workspace,.narrative-now a i,.narrative-now a::after,.demo-media,.night-event-toggle span){transition:none!important}
+:root[data-reduced-motion=true] :is(#workspace,.narrative-now :is(a,button[data-noor-route]) i,.narrative-now :is(a,button[data-noor-route])::after,.demo-media,.night-event-toggle span){transition:none!important}
 :root[data-reduced-motion=true][data-chapter-jump=true] .demo-media{filter:none!important}

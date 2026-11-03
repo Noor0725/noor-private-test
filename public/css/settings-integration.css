@@ -7,7 +7,7 @@
 :root[data-display-mode=dynamic] .stream-layout-settings .settings-split{gap:5%;grid-template-columns:minmax(145px,.33fr) minmax(0,1.5fr)}
 :root[data-display-mode=dynamic] .stream-layout-settings .settings-nav{border:0;padding-top:26px}
 :root[data-display-mode=dynamic] .stream-layout-settings .settings-nav a{padding:16px 12px;min-height:48px;border:0;border-left:2px solid transparent;background:transparent}
-:root[data-display-mode=dynamic] .stream-layout-settings .settings-nav a.selected{background:#cbe0df;border-color:#345f6a!important;color:#223e49}
+:root[data-display-mode=dynamic] .stream-layout-settings .settings-nav :is(a,button[data-noor-route]).selected{background:#cbe0df;border-color:#345f6a!important;color:#223e49}
 :root[data-display-mode=dynamic] .stream-layout-settings .settings-split>.page-panel{padding:30px clamp(20px,3vw,44px);border:1px solid #fafdfb99;background:#edf4eece;box-shadow:0 20px 80px #52798715}
 :root[data-display-mode=dynamic] .stream-layout-settings>.stream-chapter-end{background:#e1eae5;margin-inline:calc(-1*var(--gutter));padding-inline:var(--gutter)}
 @media(max-width:700px){

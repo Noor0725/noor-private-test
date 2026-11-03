@@ -1,6 +1,6 @@
 import {gsap} from './vendor/gsap-3.12.5/index.js';
 import {ScrollTrigger} from './vendor/gsap-3.12.5/ScrollTrigger.js';
-import {animateProjectOculus} from './project-oculus.js';
+import {animateProjectOculus,mountProjectAperture} from './project-oculus.js';
 import {mountWorkflowGallery} from './workflow-gallery-motion.js';
 import {chapterVideoMarkup,CHAPTER_VIDEOS} from './chapter-video.js';
 if(typeof window!=='undefined')gsap.registerPlugin(ScrollTrigger);
@@ -35,6 +35,7 @@ export function mountDemoMotion(root,clock){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)'),coarse=matchMedia('(pointer: coarse)');
  let context,dead=false,refreshFrame=0,nearby;
  const stopGallery=mountWorkflowGallery(root,clock,{gsap,ScrollTrigger});
+ const stopAperture=mountProjectAperture(root.querySelector('.stream-layout-projects'));
  function configure(){
   nearby?.disconnect();context?.revert();
   for(const media of root.querySelectorAll('.demo-parallax-media'))media.style.willChange='auto';
@@ -58,5 +59,5 @@ export function mountDemoMotion(root,clock){
  root.addEventListener('load',requestRefresh,true);root.addEventListener('loadedmetadata',requestRefresh,true);
  const unsubscribe=clock.subscribe(()=>ScrollTrigger.update());configure();
  document.fonts?.ready.then(()=>{if(!dead)requestRefresh();});
- return()=>{stopGallery();dead=true;cancelAnimationFrame(refreshFrame);unsubscribe();nearby?.disconnect();context?.revert();resize.disconnect();preferences.disconnect();reduced.removeEventListener('change',configure);coarse.removeEventListener('change',configure);root.removeEventListener('load',requestRefresh,true);root.removeEventListener('loadedmetadata',requestRefresh,true);};
+ return()=>{stopAperture();stopGallery();dead=true;cancelAnimationFrame(refreshFrame);unsubscribe();nearby?.disconnect();context?.revert();resize.disconnect();preferences.disconnect();reduced.removeEventListener('change',configure);coarse.removeEventListener('change',configure);root.removeEventListener('load',requestRefresh,true);root.removeEventListener('loadedmetadata',requestRefresh,true);};
 }
