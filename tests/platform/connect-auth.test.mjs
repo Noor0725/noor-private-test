@@ -53,6 +53,48 @@ test('owner authentication stays closed without configuration and rejects wrong 
  } finally { f.close(); }
 });
 
+test('configuration reports only fixed failure codes and keeps invalid values out of responses', async () => {
+ const f = fixture();
+ try {
+  const cases = [
+   [{...f.env, DB: null}, 'auth_db_binding'],
+   [{...f.env, GITHUB_CLIENT_ID: 'bad id'}, 'auth_client_id_invalid'],
+   [{...f.env, GITHUB_CLIENT_SECRET: 'bad secret with inner spaces'}, 'auth_client_secret_invalid'],
+   [{...f.env, GITHUB_CLIENT_SECRET: 'short'}, 'auth_client_secret_invalid']
+  ];
+  for (const [env, code] of cases) {
+   const response = await handleConnectAuth(req(START), env);
+   assert.equal(response.status, 503);
+   const body = await response.json();
+   assert.equal(body.error.code, code);
+   assert.deepEqual(Object.keys(body.error).sort(), ['code', 'message']);
+   assert.doesNotMatch(JSON.stringify(body), /SyntheticClientId|synthetic-client-secret|bad secret|bad id|\bshort\b/);
+   assert.equal(await ownerSession(req(SESSION), env), null);
+  }
+  assert.equal(count(f, 'noor_connect_oauth'), 0);
+  assert.equal(f.calls.length, 0);
+ } finally { f.close(); }
+});
+
+test('copied outer whitespace is trimmed for authorization and token exchange without changing bindings', async () => {
+ const f = fixture();
+ try {
+  const id = f.env.GITHUB_CLIENT_ID, secret = f.env.GITHUB_CLIENT_SECRET;
+  f.env.GITHUB_CLIENT_ID = ' \n' + id + '\t';
+  f.env.GITHUB_CLIENT_SECRET = '\t' + secret + ' \n';
+  const started = await f.begin();
+  assert.equal(started.response.status, 302);
+  assert.equal(new URL(started.response.headers.get('location')).searchParams.get('client_id'), id);
+  const response = await f.invoke(req(CALLBACK + '?code=synthetic-code&state=' + started.state, {headers: started.headers}));
+  assert.equal(response.status, 303);
+  assert.equal(f.calls[0].options.body.get('client_id'), id);
+  assert.equal(f.calls[0].options.body.get('client_secret'), secret);
+  assert.equal(f.env.GITHUB_CLIENT_ID, ' \n' + id + '\t');
+  assert.equal(f.env.GITHUB_CLIENT_SECRET, '\t' + secret + ' \n');
+  assert.equal((await ownerSession(req(SESSION, {headers: {cookie: sidPair(response)}}), f.env, {now: NOW}))?.ownerId, CONNECT_OWNER_ID);
+ } finally { f.close(); }
+});
+
 test('login starts with a bounded state, S256 PKCE and a host-only cookie without requesting repository or email scopes', async () => {
  const f = fixture();
  try {
