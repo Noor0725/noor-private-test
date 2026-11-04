@@ -5,9 +5,9 @@ import {internalRoute,isInspectorRoute,withModeCurtain,highlightArrival} from '.
 import {dynamicAppearance} from '../../public/js/dynamic-settings.js';
 import {renderNightBusiness} from '../../public/js/night-business.js';
 
-test('only a short approval review opens the inspector',()=>{
- assert.equal(isInspectorRoute(internalRoute('#/approvals?selected=a')),true);
- for(const href of ['#/projects/ppt','#/artifacts?selected=f&version=v1','#/library?selected=m','#/agents?agent=HERMES','https://example.test/#/artifacts?selected=x','javascript:alert(1)','#/artifacts','#/activity?selected=e','#/workflows?project=p&step=inputs'])assert.equal(isInspectorRoute(internalRoute(href)),false);
+test('only supported internal record paths open the inspector',()=>{
+ for(const href of ['#/projects/ppt','#/approvals?selected=a','#/artifacts?selected=f&version=v1','#/library?selected=m','#/agents?agent=HERMES'])assert.equal(isInspectorRoute(internalRoute(href)),true);
+ for(const href of ['https://example.test/#/artifacts?selected=x','javascript:alert(1)','#/artifacts','#/activity?selected=e','#/workflows?project=p&step=inputs'])assert.equal(isInspectorRoute(internalRoute(href)),false);
  assert.equal(internalRoute('#/library?selected=m&version=v1').q.get('version'),'v1');
 });
 test('collapsed event keeps the complete record available without displaying it',()=>{

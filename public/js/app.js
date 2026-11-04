@@ -1,9 +1,8 @@
+import {renderLibraryInspector} from './library-inspector-view.js';
 import {applyDrawerTheme} from './drawer-theme.js';
 import {internalActionMarkup,convertInternalAnchors} from './internal-actions.js';
 import {revealDialog,cancelDialogMotion} from './interaction-motion.js';
 import {mountDetailInspector} from './detail-inspector.js';
-import {readRoute,detailPresentation,mountDetailNavigation,plainRouteClick} from './detail-navigation.js';
-import {detailPageMarkup} from './detail-page.js';
 import {quickActionsMarkup,mountQuickActions} from './quick-actions.js';
 import {presentationReady} from './boot.js';
 import {readDisplayMode,navigateDisplayMode} from './display-mode.js';
@@ -43,7 +42,6 @@ try{
 }catch{}
 const drafts=createDraftStore();
 const $=s=>document.querySelector(s),dialog=$('#detail-dialog');
-const detailPage=document.createElement('section');detailPage.id='detail-page';detailPage.className='noor-detail-page';detailPage.hidden=true;detailPage.setAttribute('aria-label','详情工作区');$('#route-view').after(detailPage);
 const blank=(scope='demo')=>scope==='personal'?emptyPersonalWorkspace():({isDemo:true,schema:3,projects:[],tasks:[],files:[],approvals:[],activities:[],preferences:{density:'standard',reducedMotion:false},workspace:emptyWorkspace()});
 let initialScope='demo'; // Public showcase uses bundled synthetic data only.
 let state={scope:initialScope,data:blank(initialScope),mode:'normal',error:'',loading:false,hasLoaded:false,lastReadAt:null,opener:null,openerSelector:null,toastTimer:null};
@@ -55,20 +53,21 @@ let cleanupQuickActions=()=>{};
 let renderGeneration=0,lastPath='',decisionBusyUntil=0,workspaceSeed=null,storageSnapshot=null;
 async function readWorkspaceSeed(){if(!workspaceSeed){const res=await fetch('./data/workspace-v1.json',{cache:'no-store'});if(!res.ok)throw new Error('资料库示例读取失败');workspaceSeed=await res.json();}return workspaceSeed;}
 const uuid=prefix=>`${prefix}-${crypto.randomUUID()}`;
-function route(){return readRoute(location.hash)||readRoute('#/overview');}
-function go(path,params={}){navigation.navigate(url(path,params));}
+let localRoute=null;
+function route(){if(localRoute&&localRoute.split(/[?]/)[0]!==location.hash.split(/[?]/)[0])localRoute=null;const raw=(localRoute||location.hash).replace(/^#\/?/,'')||'overview';const [path,query='']=raw.split('?');return {path:path.split('/'),q:new URLSearchParams(query)};}
+function go(path,params={}){const next=url(path,params);if(stream){const base=next.split('?')[0];if(base==='#/settings'){if(location.hash!==next)history.pushState(history.state,'',location.pathname+location.search+next);localRoute=null;render();return;}if(location.hash.split('?')[0]!==base)history.pushState(history.state,'',location.pathname+location.search+base);localRoute=next;render();return;}if(location.hash===next)render();else location.hash=next;}
 function toast(msg){clearTimeout(state.toastTimer);$('#toast').textContent=msg;$('#toast').hidden=false;state.toastTimer=setTimeout(()=>$('#toast').hidden=true,4500);}
 function show(title,body,opener=document.activeElement,{animate=true}={}){
  if(stream)applyDrawerTheme(dialog,opener,route().path[0]);
  state.opener=opener;state.openerSelector=opener?.id?'#'+CSS.escape(opener.id):opener?.dataset.action?`[data-action="${CSS.escape(opener.dataset.action)}"]`:null;
- $('#detail-title').textContent=title;$('#detail-content').innerHTML=stream?internalActionMarkup(body):body;const upload=dialog.querySelector('.library-inspector-upload');if(upload)$('#detail-title').append(upload);dialog.querySelector('.dialog-eyebrow').textContent=dialog.dataset.inspectorPage==='library'?'NOOR / 资料库':state.scope==='personal'?'NOOR':'NOOR / 本地演示';const form=dialog.querySelector('form');if(form&&!form.dataset.filter){const saved=drafts.read(form.id,form.dataset);if(saved){for(const [name,value] of Object.entries(saved)){const input=form.elements.namedItem(name);if(input&&input.type!=='file')input.value=value;}const note=document.createElement('p');note.className='notice';note.textContent='已恢复当前页面会话的文字草稿；文件请重新选择。';form.prepend(note);}const note=document.createElement('p');note.className='subtle';note.textContent='失败后保留输入；关闭可在本页重新打开恢复草稿。刷新或关闭网页前请保存。';form.append(note);}const review=dialog.querySelector('[data-review]'),comment=dialog.querySelector('#review-comment');if(review&&comment)comment.value=drafts.read('review-comment',{aid:review.dataset.review})?.comment||'';dialog.showModal();if(animate){revealDialog(dialog);dialog.querySelector('.close-button').focus();}else cancelDialogMotion(dialog);
+ if(drafts.size&&state.scope!=='personal')drafts.clear();$('#detail-title').textContent=title;$('#detail-content').innerHTML=stream?internalActionMarkup(body):body;const upload=dialog.querySelector('.library-inspector-upload');if(upload)$('#detail-title').append(upload);dialog.querySelector('.dialog-eyebrow').textContent=dialog.dataset.inspectorPage==='library'?'NOOR / 资料库':state.scope==='personal'?'NOOR':'NOOR / 本地演示';const form=dialog.querySelector('form');if(form&&!form.dataset.filter){const saved=drafts.read(form.id,form.dataset);if(saved){for(const [name,value] of Object.entries(saved)){const input=form.elements.namedItem(name);if(input&&input.type!=='file')input.value=value;}const note=document.createElement('p');note.className='notice';note.textContent='已恢复当前页面会话的文字草稿；文件请重新选择。';form.prepend(note);}const note=document.createElement('p');note.className='subtle';note.textContent='失败后保留输入；关闭可在本页重新打开恢复草稿。刷新或关闭网页前请保存。';form.append(note);}dialog.showModal();if(animate){revealDialog(dialog);dialog.querySelector('.close-button').focus();}else cancelDialogMotion(dialog);
 }
 const ownerActions=new Set(['new-project','edit-project','new-task','edit-task','task-state','new-artifact','submit-version','new-source','file-source','source-version','link-material','handoff','new-version','import-backup','download-before-restore','apply-restore','reclaim-uploads','agent-report','agent-link','agent-register','agent-update','agent-retry','agent-attach','agent-deliver','agent-upload']);
 function publicOwnerAction(b){return state.scope==='personal'&&state.publicReadOnly&&(ownerActions.has(b.dataset.action)||Boolean(b.dataset.decision)||b.dataset.mode==='CREATE');}
 function showOwnerAccess(){show('此操作需要工作区所有者权限','<p>当前为公开只读访问。修改已有记录、审批、恢复与工作区设置需要所有者登录后操作。</p><p>公开访客可以查看资料与附件，也可通过已开放入口新增文件或提交浏览器自报；自报保持未核验，不会自动通过审批。</p><div class="button-row"><a class="primary-button" href="/public-submit.html">新增文件 / 浏览器自报</a><button class="outline-button" data-action="close-dialog">返回查看</button></div>');}
 function rememberForm(form){if(!form?.id||form.dataset.filter)return;drafts.save(form.id,form.dataset,Object.fromEntries([...new FormData(form)].filter(([,v])=>typeof v==='string')));}
 dialog.addEventListener('input',event=>rememberForm(event.target.closest('form')));
-document.addEventListener('input',event=>{if(event.target.id==='review-comment'){const aid=event.target.closest('.night-review-detail')?.querySelector('[data-review]')?.dataset.review||document.querySelector('[data-review]')?.dataset.review;if(aid)drafts.save('review-comment',{aid},{comment:event.target.value});}});
+document.addEventListener('input',event=>{if(event.target.id==='review-comment'){const aid=document.querySelector('[data-review]')?.dataset.review;if(aid)drafts.save('review-comment',{aid},{comment:event.target.value});}});
 window.addEventListener('beforeunload',event=>{if(drafts.size||cloudUploading||cloudSaving){event.preventDefault();event.returnValue='';}});
 function close(){if(cloudUploading||cloudSaving){toast('请先取消上传或等待校验完成');return;}if(dialog.open)dialog.close();}
 dialog.addEventListener('cancel',event=>{if(cloudUploading||cloudSaving){event.preventDefault();toast('请先取消上传或等待校验完成');}});
@@ -76,9 +75,8 @@ function restoreFocus(){const target=state.opener?.isConnected?state.opener:stat
 // close event fires after synchronous render, so resolve the original trigger again.
  dialog.addEventListener('close',()=>{cancelDialogMotion(dialog);pendingRestore=null;restoreFocus();});
  dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)close();}});
-const inspector=mountDetailInspector({dialog,render:({path,q})=>renderPage(state.data,path,q,state.mode),show,close});
-const navigation=mountDetailNavigation({onNavigate:()=>{close();render();}});
-if(stream){convertInternalAnchors(document);document.addEventListener('click',event=>{const b=event.target.closest('[data-noor-route]');if(!b||event.defaultPrevented||!plainRouteClick(event,b))return;event.preventDefault();const href=b.dataset.noorRoute;if(inspector.open(href,b))return;navigation.navigate(href);});}
+const inspector=mountDetailInspector({dialog,render:({path,q})=>path[0]==='library'&&!q.get('selected')?renderLibraryInspector(state.data,q):renderPage(state.data,path,q,state.mode),show,close});
+if(stream){convertInternalAnchors(document);document.addEventListener('click',event=>{const b=event.target.closest('[data-noor-route]');if(!b||event.defaultPrevented||event.button!==0)return;event.preventDefault();const href=b.dataset.noorRoute;if(inspector.open(href,b))return;const [path,query='']=href.slice(2).split('?');go(path,Object.fromEntries(new URLSearchParams(query)));});}
 function mutate(){throw new WorkflowError('展示版仅供浏览，项目、审批和资料上传尚未接通。');}
 
 async function load(){
@@ -95,12 +93,10 @@ async function load(){
  finally{state.loading=false;render();}
 }
 function render(){
- const wasDetail=!!document.documentElement.dataset.detailPage;
- if(!wasDetail)captureStream();
+ captureStream();
  cleanupAgentStatus();cleanupAgentStatus=()=>{};
  const quickActionsFocused=$('#workspace-scope-bar').contains(document.activeElement);cleanupQuickActions();
  const {path,q}=route(),section=path[0],isOverview=section==='overview',streaming=readDisplayMode()==='dynamic';
- const fullPage=streaming&&detailPresentation({path,q})==='page';
  const pageTheme=applyPageTheme(section);
  document.title=document.title.replace(/ — (?:本地演示|个人工作区)$/,'')+(state.scope==='demo'?' — 本地演示':'');
  $('#workspace-scope-bar').innerHTML=quickActionsMarkup(state.loading);
@@ -127,20 +123,12 @@ function render(){
  banner.innerHTML=state.loading?(state.hasLoaded?'正在刷新，显示上次读取的记录…':'正在读取工作区…'):state.error?`${state.hasLoaded?'刷新失败，以下为上次读取的记录；请重新加载后再修改。 ':''}${e(state.error)} <button class="outline-button" data-action="retry">重新加载</button>${state.scope==='demo'?' <button class="outline-button" data-action="reset">恢复示例（需确认）</button>':''}`:state.mode==='empty'?'无数据示例，不会覆盖已保存记录。 <button class="outline-button" data-action="retry">恢复正常数据</button>':'错误状态示例：数据暂不可用。 <button class="outline-button" data-action="retry">重新加载</button>';
  if(!state.hasLoaded&&!state.loading&&(state.error||state.mode==='error'))document.querySelectorAll('.stat-value').forEach(x=>x.textContent='—');
  const current=path.join('/');if(current!==lastPath){if(!streaming){window.scrollTo({top:0,behavior:'instant'});$('#page-title')?.focus({preventScroll:true});}lastPath=current;}
- if(streaming&&!fullPage){$('.stats').hidden=true;$('.workspace-grid').hidden=true;$('#route-view').hidden=false;stream.updateStreamMarkup($('#route-view'),streamMarkup(d,path,q,renderPage,overview,{loading:!state.hasLoaded,readFailed:!!state.error}));}
- detailPage.hidden=!fullPage;$('#route-view').inert=fullPage;
- if(fullPage){
-  if(!wasDetail)stream.suspendStream();
-  document.documentElement.dataset.detailPage=section;$('.stats').hidden=true;$('.workspace-grid').hidden=true;$('#route-view').hidden=true;
-  const unavailable=section==='agents'&&q.get('selected')&&(d.isDemo||!jobs(d).some(j=>j.id===q.get('selected')&&(!q.get('agent')||j.agent===q.get('agent'))&&(!q.get('project')||j.projectId===q.get('project'))&&(!q.get('status')||agentJobState(d,j).key===q.get('status'))));
-  detailPage.innerHTML=detailPageMarkup({route:{path,q},html:renderPage(d,path,q,state.mode),returnHref:navigation.returnHref(),loading:state.loading&&!state.hasLoaded,unavailable});
- }else{delete document.documentElement.dataset.detailPage;detailPage.replaceChildren();}
- if(state.scope==='personal'&&['projects','approvals','artifacts','library','workflows'].includes(section)){const related=jobs(d).filter(j=>section==='projects'?j.projectId===path[1]:section==='approvals'?j.deliveries.some(x=>x.approvalId===q.get('selected')):section==='artifacts'?j.deliveries.some(x=>x.fileId===q.get('selected')):section==='library'?j.inputs.some(x=>x.materialId===q.get('selected')):j.projectId===q.get('project'));if(related.length)(fullPage?detailPage.querySelector('.noor-detail-body'):$('#route-view')).insertAdjacentHTML('beforeend',`<section class="panel page-panel"><h3>关联的智能体任务登记</h3><div class="button-row">${related.map(j=>`<a class="outline-button" href="${e(url('agents',{selected:j.id}))}">${e(j.agent)} · ${e(j.title)} · ${e(agentJobState(d,j).label)}</a>`).join('')}</div><p class="subtle">来源见任务记录：人工登记、合成测试或未经核验的 Agent 自报；不代表后台已连接。</p></section>`);}
+ if(state.scope==='personal'&&['projects','approvals','artifacts','library','workflows'].includes(section)){const related=jobs(d).filter(j=>section==='projects'?j.projectId===path[1]:section==='approvals'?j.deliveries.some(x=>x.approvalId===q.get('selected')):section==='artifacts'?j.deliveries.some(x=>x.fileId===q.get('selected')):section==='library'?j.inputs.some(x=>x.materialId===q.get('selected')):j.projectId===q.get('project'));if(related.length)$('#route-view').insertAdjacentHTML('beforeend',`<section class="panel page-panel"><h3>关联的智能体任务登记</h3><div class="button-row">${related.map(j=>`<a class="outline-button" href="${e(url('agents',{selected:j.id}))}">${e(j.agent)} · ${e(j.title)} · ${e(agentJobState(d,j).label)}</a>`).join('')}</div><p class="subtle">来源见任务记录：人工登记、合成测试或未经核验的 Agent 自报；不代表后台已连接。</p></section>`);}
+ if(streaming){$('.stats').hidden=true;$('.workspace-grid').hidden=true;$('#route-view').hidden=false;stream.updateStreamMarkup($('#route-view'),streamMarkup(d,path,q,renderPage,overview,{loading:!state.hasLoaded,readFailed:!!state.error}));}
  // Agent status and private APIs are not connected in this showcase.
  const reviewId=document.querySelector('[data-review]')?.dataset.review;if(reviewId&&$('#review-comment'))$('#review-comment').value=drafts.read('review-comment',{aid:reviewId})?.comment||'';
  mountDisplayMode(render);
- if(!fullPage)mountStream(render,state.hasLoaded);
- navigation.afterRender({ready:state.hasLoaded||!!state.error,fullPage});
+ mountStream(render,state.hasLoaded);
  verifyPreviews(++renderGeneration);
 }
 async function verifyPreviews(generation){
@@ -185,8 +173,8 @@ document.addEventListener('click',async event=>{
  if(b.dataset.open||b.dataset.download)return fileAction(b.dataset.open||b.dataset.download,b.dataset.version,!!b.dataset.download,b.dataset.scope);
  if(b.dataset.decision){
   if(event.detail>1||Date.now()<decisionBusyUntil)return;
-  const reviewRoot=b.closest('.night-review-detail')||document,comment=reviewRoot.querySelector('#review-comment').value,decision=b.dataset.decision,aid=b.dataset.review,reviewFilters=Object.fromEntries(route().q);
-  if(decision==='returned'&&!comment.trim()){reviewRoot.querySelector('#decision-error').textContent='退回前请填写具体修改意见。';reviewRoot.querySelector('#review-comment').focus();return;}
+  const comment=$('#review-comment').value,decision=b.dataset.decision,aid=b.dataset.review,reviewFilters=Object.fromEntries(route().q);
+  if(decision==='returned'&&!comment.trim()){$('#decision-error').textContent='退回前请填写具体修改意见。';$('#review-comment').focus();return;}
   state.openerSelector=`[data-review="${aid}"]`;b.disabled=true;
   try{if(state.scope==='personal')await cloudMutate('reviewDecide',{approvalId:aid,decision,comment});else mutate(d=>decide(d,aid,decision,comment,new Date().toISOString(),uuid('event')));drafts.remove('review-comment',{aid});decisionBusyUntil=Date.now()+600;go('approvals',{...reviewFilters,selected:aid,status:'done'});toast(state.scope==='personal'?'已保存指定版本的审批结果；未执行或发送。':'已保存指定版本的演示审批结果。');}catch(err){b.disabled=false;toast(err.message);}return;
  }
@@ -254,7 +242,7 @@ document.addEventListener('click',async event=>{
 });
 document.addEventListener('submit',async event=>{
  const form=event.target;if(!(form instanceof HTMLFormElement))return;event.preventDefault();
- if(form.dataset.filter){const params=Object.fromEntries([...new FormData(form)].filter(([,v])=>String(v).trim()));go(form.dataset.filter,params);return;}
+ if(form.dataset.filter){if(stream&&dialog.open&&inspector.filter(form))return;const params=Object.fromEntries([...new FormData(form)].filter(([,v])=>String(v).trim()));go(form.dataset.filter,params);return;}
  toast('展示版仅供浏览，项目、审批和资料上传尚未接通。');return;
  const values=Object.fromEntries(new FormData(form)),button=form.querySelector('[type="submit"]');if(form.dataset.submitting==='true'||!button)return;form.dataset.submitting='true';button.disabled=true;
  try{
@@ -288,6 +276,7 @@ document.addEventListener('change',async event=>{
  if(n.id==='density'||n.id==='reduced-motion'){if(n.id==='density')state.data.preferences.density=n.value;else state.data.preferences.reducedMotion=n.checked;render();toast('显示设置已更新，仅在本次浏览生效。');return;}
  if(n.id==='density'||n.id==='reduced-motion')try{if(state.scope==='personal'){await cloudMutate('preferences',n.id==='density'?{density:n.value}:{reducedMotion:n.checked});toast('显示设置已保存。');return;}mutate(d=>{if(n.id==='density')d.preferences.density=n.value;else d.preferences.reducedMotion=n.checked;});toast('显示设置已保存。');}catch(err){toast(err.message);render();}
 });
+window.addEventListener('hashchange',()=>{localRoute=null;close();render();});
 window.addEventListener('storage',event=>{if(state.scope==='demo'&&(event.key===storageKey()||event.key===null))load();if([THEME_STORAGE_KEY,LEGACY_THEME_KEY,null].includes(event.key)){if(themePreferences.dirty){toast('另一标签页更新了页面风格；本页草稿保留，保存前请刷新核对。');return;}themePreferences.load();render();}});
 document.addEventListener('error',event=>{const n=event.target;if(n.matches?.('[data-preview-resource],.local-file-image')){n.hidden=true;const msg=n.closest('.file-preview')?.nextElementSibling;if(msg)msg.hidden=false;}},true);
 await presentationReady;

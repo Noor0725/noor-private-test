@@ -1,43 +1,51 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import postcss from 'postcss';
-import {mountActivityDisclosure} from '../../public/js/flow-surfaces.js';
-const css=fs.readFileSync(new URL('../../public/css/xdr-light.css',import.meta.url),'utf8');
-const shell=fs.readFileSync(new URL('../../noor-shell.html',import.meta.url),'utf8');
-const parsed=postcss.parse(css);
-const rule=part=>{let found;parsed.nodes.filter(n=>n.type==='rule').forEach(r=>{if(r.selector.endsWith(part))found=Object.fromEntries(r.nodes.filter(n=>n.type==='decl').map(d=>[d.prop,d.value]));});assert.ok(found,part);return found;};
+import {studyHeading} from '../../public/js/study-layout.js';
+import {CHAPTER_VIDEOS} from '../../public/js/chapter-video.js';
 
-test('unified presentation replaces retired visual cascades and retains functional styles',()=>{
- const loaded=[...shell.matchAll(/data-dynamic-css="([^"]+)"/g)].map(m=>m[1]);
- for(const name of ['study-base','study-a','study-b','study-c','study-selected','selected-gallery','projects-oculus','flow-ui','flow-layout-refinements','flow-surfaces','demo-story','kinetic-revision'])assert.ok(!loaded.includes(`css/${name}.css`),name);
- for(const name of ['chapter-navigation','night-business','night-workspace','precise-interactions','settings-motion','media-presentation'])assert.ok(loaded.includes(`css/${name}.css`),name);
- assert.equal(loaded.at(-1),'css/xdr-light.css');
+const css=fs.readFileSync(new URL('../../public/css/flow-layout-refinements.css',import.meta.url),'utf8');
+const shell=fs.readFileSync(new URL('../../noor-shell.html',import.meta.url),'utf8');
+const copy=[['TITLE'],'标题','CHAPTER','Description'];
+
+test('selected 02 has one film plate while 03, 04 and 08 keep three source plates',()=>{
+  for(const [chapter,count] of [['projects',1],['approvals',3],['artifacts',3],['activity',3]]){
+    const heading=studyHeading(chapter,1,copy);
+    assert.equal((heading.match(/<figure class="study-film\b/g)||[]).length,count,chapter);
+    assert.equal((heading.match(/data-chapter-video-media\b/g)||[]).length,1,chapter);
+    assert.ok(heading.includes(`data-src="/assets/motion/${CHAPTER_VIDEOS[chapter].file}.mp4"`),chapter);
+    assert.equal((heading.match(/<img src="\/assets\/study-media\//g)||[]).length,count-1,chapter);
+    assert.match(heading,new RegExp(`data-media-count="${count}"`));
+  }
 });
-test('activity disclosure has geometric collapse, clipping and reduced-motion guards in the loaded stylesheet',()=>{
- assert.equal(rule('.night-activity-extra')['grid-template-rows'],'0fr');
- assert.equal(rule('.night-activity-extra.is-expanded')['grid-template-rows'],'1fr');
- assert.equal(rule('.night-activity-extra-inner')['min-height'],'0');assert.equal(rule('.night-activity-extra-inner').overflow,'hidden');
- assert.ok(parsed.nodes.some(n=>n.type==='atrule'&&n.params==='(prefers-reduced-motion:reduce)'&&n.toString().includes('.night-activity-extra')&&n.toString().includes('transition:none')));
- assert.match(css,/:root\[data-reduced-motion=true\][^{]*night-activity-extra[^}]*transition:none/);
+
+test('layout overrides are loaded after the selected gallery and flow UI',()=>{
+  assert.ok(shell.indexOf('flow-layout-refinements.css')>shell.indexOf('flow-ui.css'));
+  assert.ok(shell.indexOf('flow-layout-refinements.css')>shell.indexOf('selected-gallery.css'));
 });
-test('activity expansion keeps visibility, ARIA, focus and cleanup synchronized',()=>{
- const listeners=new Map(),attrs=new Map(),classes=new Set(),timers=new Map();let focused=false;
- const toggle={dataset:{total:'6',extra:'3'},textContent:'',addEventListener:(k,f)=>listeners.set(k,f),removeEventListener:k=>listeners.delete(k),setAttribute:(k,v)=>attrs.set(k,v),getAttribute:k=>attrs.get(k),focus:()=>{focused=true;}};
- const extra={dataset:{},inert:false,style:{setProperty(){},removeProperty(){}},classList:{toggle(k,on){if(on)classes.add(k);else classes.delete(k);}},setAttribute(k,v){this[k]=v;},contains:()=>true};
- const section={dataset:{},querySelector:s=>s==='[data-activity-toggle]'?toggle:extra};
- const win={matchMedia:()=>({matches:false}),setTimeout:fn=>{timers.set(1,fn);return 1;},clearTimeout:id=>timers.delete(id)};
- const doc={defaultView:win,documentElement:{dataset:{}},activeElement:{}};
- const cleanup=mountActivityDisclosure({ownerDocument:doc,querySelector:()=>section});
- assert.equal(extra.inert,true);assert.equal(extra['aria-hidden'],'true');assert.equal(attrs.get('aria-expanded'),'false');assert.equal(classes.has('is-expanded'),false);
- listeners.get('click')();assert.equal(extra.inert,false);assert.equal(extra['aria-hidden'],'false');assert.equal(attrs.get('aria-expanded'),'true');assert.ok(classes.has('is-expanded'));assert.equal(section.dataset.activityExpanded,'true');
- listeners.get('click')();assert.equal(extra.inert,true);assert.equal(focused,true);assert.equal(classes.has('is-expanded'),false);
- cleanup();assert.equal(listeners.size,0);assert.equal(timers.size,0);
+
+test('Oculus restores the stable oval and the removed photo rule is scoped to 02 alone',()=>{
+  assert.match(css,/#chapter-projects \.study-primary\s*\{[^}]*aspect-ratio:1\.24!important/s);
+  assert.match(css,/#chapter-projects :is\(\.study-secondary,\.study-tertiary\) \{display:none!important\}/);
+  assert.doesNotMatch(css,/#chapter-(?:approvals|activity)[^{]*\{[^}]*display:none/);
+  assert.doesNotMatch(css,/#chapter-artifacts[^{}]*\.study-(?:secondary|tertiary)[^{]*\{[^}]*display:none/);
 });
-test('filenames remain readable and workflow retains a data-driven six-step rail below media',()=>{
- const filename=rule('.dynamic-chapter :is(.night-review-title strong,.night-file-ledger-row>span:first-child,.artifact-list .file-name)');
- assert.equal(filename['white-space'],'normal');assert.equal(filename.overflow,'visible');assert.equal(filename['overflow-wrap'],'anywhere');
- const workflow=fs.readFileSync(new URL('../../public/css/night-workspace.css',import.meta.url),'utf8');
- assert.match(workflow,/night-workflow-line[^}]*grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
- assert.match(css,/night-workspace \.night-step\.is-current[^}]*border-top:2px solid var\(--accent\)/);
+
+test('artifact filenames and dates remain single-line with bounded overflow',()=>{
+  assert.match(css,/#chapter-artifacts \.night-file-ledger-row > span\s*\{[^}]*white-space:nowrap;overflow:hidden;text-overflow:ellipsis/s);
+  assert.match(css,/grid-template-columns:minmax\(0,\.32fr\) minmax\(0,\.68fr\)/);
+  assert.match(css,/overflow-x:auto;overscroll-behavior-x:contain/);
+  assert.match(css,/@media\(max-width:900px\)/);
+});
+
+test('workflow reserves 44dvh gallery and six columns on tablet widths',()=>{
+  assert.match(css,/#chapter-workflows \.workflow-gallery-canvas\s*\{[^}]*height:44vh;height:44dvh;min-height:0/s);
+  assert.match(css,/@media\(min-width:768px\)/);
+  assert.match(css,/#chapter-workflows \.night-workflow-line\s*\{[^}]*grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/s);
+  for(const n of [1,2,3,4])assert.match(css,new RegExp(`\\.workflow-scene-${n} \\{inset:`));
+});
+
+test('both current and legacy agent title blocks have explicit 3.5rem separation',()=>{
+  assert.match(css,/#chapter-agents \.night-agent-heading \{margin-bottom:3.5rem\}/);
+  assert.match(css,/#chapter-agents \.demo-heading\s*\{[^}]*height:auto;min-height:0;margin-bottom:3.5rem!important/s);
 });

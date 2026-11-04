@@ -4,51 +4,49 @@ import fs from 'node:fs';
 import postcss from 'postcss';
 import {demoHeading} from '../../public/js/demo-story.js';
 import {CHAPTER_VIDEOS} from '../../public/js/chapter-video.js';
-import {assertOriginalVideo} from './fixtures/selected-media.mjs';
+import {assertSelectedGallery,assertOriginalWorkflowGallery,selectedMedia} from './fixtures/selected-media.mjs';
 import {activityDisplayText,renderNightBusiness} from '../../public/js/night-business.js';
 import {renderNightWorkspacePage} from '../../public/js/night-workspace.js';
 import {emptyPersonalWorkspace} from '../../public/js/personal-workspace.js';
 const css=fs.readFileSync(new URL('../../public/css/mobile-responsive.css',import.meta.url),'utf8');
-const editorial=fs.readFileSync(new URL('../../public/css/xdr-light.css',import.meta.url),'utf8');
 const shell=fs.readFileSync(new URL('../../noor-shell.html',import.meta.url),'utf8');
-const tree=postcss.parse(editorial),mobileBlocks=tree.nodes.filter(n=>n.type==='atrule'&&n.name==='media'&&n.params==='(max-width:767px)'),mobile=mobileBlocks[0];
-function values(s){let found;for(const block of mobileBlocks)block.walkRules(r=>{if(r.selector.endsWith(s))found=Object.fromEntries(r.nodes.filter(n=>n.type==='decl').map(d=>[d.prop,d.value]));});assert.ok(found,s);return found;}
-
-test('mobile accessibility layer remains scoped below 768px before the final editorial cascade',()=>{
+test('mobile overrides are entirely scoped below 768px and after the chapter cascade',()=>{
  const root=postcss.parse(css);
  for(const rule of root.nodes.filter(n=>n.type!=='comment')){
   assert.equal(rule.type,'atrule');assert.equal(rule.name,'media');assert.equal(rule.params,'(max-width:767px)');
   rule.walkRules(r=>assert.ok(r.selectors.every(s=>s.startsWith(':root[data-display-mode=dynamic]'))));
  }
+ assert.ok(shell.indexOf('css/mobile-responsive.css')>shell.indexOf('css/demo-story.css'));
  assert.match(shell,/href="css\/mobile-responsive.css" media="\(max-width:767px\)"/);
- assert.ok(shell.indexOf('css/xdr-light.css')>shell.indexOf('css/mobile-responsive.css'));
- assert.ok(shell.indexOf('css/mobile-responsive.css')>shell.indexOf('css/precise-interactions.css'));
- assert.doesNotMatch(css,/requestAnimationFrame|animation:/);
- assert.match(css,/safe-area-inset-top/);assert.match(css,/scroll-margin-top:var\(--mobile-nav-clearance\)/);
+ assert.doesNotMatch(css,/narrative-hero-film|requestAnimationFrame|animation:/);
+ root.walkDecls('font-family',d=>assert.ok(d.parent.selectors.every(s=>/\.agent-entry-time|\.identifier-copy button,\.night-event time/.test(s))));
 });
-test('mobile headings and opening stack without replacing or cropping original chapter media',()=>{
- assert.ok(mobile);assert.equal(values('.editorial-heading .demo-title')['grid-template-columns'],'1fr');
- assert.equal(values('.editorial-opening-footer')['grid-template-columns'],'1fr');
- assert.equal(values('.narrative-statement')['grid-template-columns'],'1fr');
- for(const id of ['projects','approvals','artifacts','workflows','library','activity','settings']){
-  const html=demoHeading(id,1);assertOriginalVideo(html,id);
-  assert.match(html,new RegExp(`width="1280" height="${CHAPTER_VIDEOS[id].height}"`));
-  assert.equal((html.match(/<video\b/g)||[]).length,1);
-  assert.doesNotMatch(html,/workflow-gallery|study-gallery|assets\/study-media/);
+test('compact selected galleries keep all three images; remaining video ratios and original workflow gallery stay responsive',()=>{
+ for(const id of ['library','settings']){
+  assert.ok(demoHeading(id,1).includes(`--demo-media-ratio:1280 / ${CHAPTER_VIDEOS[id].height}`));
  }
- const agents=demoHeading('agents',6);assert.match(agents,/width="3456" height="1948"/);assert.doesNotMatch(agents,/<video/);
- assert.match(editorial,/editorial-film>img[^}]*height:auto[^}]*object-fit:contain/);
- assert.match(editorial,/editorial-film :is\(\.chapter-video-stage,video\)[^}]*height:auto!important[^}]*object-fit:contain!important/);
-});
-test('narrow working lists keep usable columns, visible focus and a full-width review panel',()=>{
- assert.equal(values('.library-directory-layout')['grid-template-columns'],'1fr');
- assert.match(values('#chapter-agents .night-agent-entry')['grid-template-columns'],/100px minmax\(0,1fr\)/);
- assert.match(css,/\.night-workflow-line\{grid-template-columns:minmax\(0,1fr\)/);
- assert.match(css,/\.night-step\{display:grid;grid-template-columns:28px minmax\(0,1fr\)/);
- assert.match(editorial,/:focus-visible\{outline:2px solid var\(--xdr-lit\);outline-offset:4px/);
- assert.equal(values('#detail-dialog.noor-inspector').width,'100vw');
- assert.match(values('#detail-dialog.noor-inspector').padding,/safe-area-inset-bottom/);
- assert.match(editorial,/\[data-activity-toggle\][^}]*min-height:44px/);
+ for(const id of Object.keys(selectedMedia))assertSelectedGallery(demoHeading(id,1),id);
+ const workflow=demoHeading('workflows',4);
+ assertOriginalWorkflowGallery(workflow);
+ assert.match(workflow,/workflow-gallery-canvas/);
+ assert.doesNotMatch(workflow,/--demo-media-ratio/);
+ assert.match(workflow,/data-video-id="workflows"/);
+ const galleryCss=fs.readFileSync(new URL('../../public/css/demo-story.css',import.meta.url),'utf8');
+ assert.match(galleryCss,/@media\(max-width:767px\)\s*\{[^}]*workflow-gallery/s);
+ assert.match(galleryCss,/workflow-gallery-canvas\s*\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+ assert.match(galleryCss,/@media\(prefers-reduced-motion:reduce\)/);
+ assert.match(galleryCss,/:root\[data-reduced-motion=true\] \.workflow-scene-frame img\{transition:none\}/);
+ assert.match(galleryCss,/\.workflow-scene-frame\s*\{[^}]*aspect-ratio:2\.18/);
+ const selectedCss=fs.readFileSync(new URL('../../public/css/selected-gallery.css',import.meta.url),'utf8');
+ assert.ok(shell.indexOf('css/selected-gallery.css')>shell.indexOf('css/mobile-responsive.css'));
+ assert.match(selectedCss,/@media\(max-width:900px\)/);
+ assert.match(selectedCss,/\.study-target \.study-gallery\{display:grid!important/);
+ assert.match(selectedCss,/:is\(\.study-secondary,\.study-tertiary\)\{display:block!important/);
+ assert.match(selectedCss,/\.study-target \.study-film img\{height:100%;object-fit:cover/);
+ assert.match(demoHeading('agents',6),/--demo-media-ratio:3456 \/ 1948/);
+ assert.equal(demoHeading('overview',0),'');
+ assert.match(css,/object-fit:contain!important/);
+ assert.match(css,/\.demo-chapter \.demo-parallax-media\{[^}]*inset:0;[^}]*transform:none!important/);
 });
 test('workflow timeline derives its six nodes and expandable selection from project data',()=>{
  const d=emptyPersonalWorkspace();
@@ -69,6 +67,24 @@ test('workflow timeline derives its six nodes and expandable selection from proj
  assert.match(expanded,/尚无对应材料与审批/);
  assert.doesNotMatch(expanded,/已确认|自动执行成功/);
 });
+test('workflow and agent grid fixes replace the legacy narrow columns',()=>{
+ assert.match(css,/\.night-workflow-line\{grid-template-columns:minmax\(0,1fr\)/);
+ assert.match(css,/\.night-step\{display:grid;grid-template-columns:28px minmax\(0,1fr\) minmax\(84px,\.85fr\)/);
+ assert.match(css,/\.night-agent-entry\{position:relative;grid-template-columns:32px minmax\(0,1fr\)/);
+ assert.match(css,/\.demo-heading\{[^}]*inset:auto;width:100%/);
+ assert.match(css,/safe-area-inset-top/);assert.match(css,/scroll-margin-top:var\(--mobile-nav-clearance\)/);
+});
+test('mobile editorial refinements keep accessible links and uncropped original agent portraits',()=>{
+ assert.match(css,/\.night-step-point\{display:none\}/);
+ assert.match(css,/\.night-step-state\{[^}]*grid-column:3;[^}]*text-align:right/);
+ assert.match(css,/\.night-agent-number\{position:static;grid-column:1;grid-row:1/);
+ assert.match(css,/\.night-agent-image\{grid-column:1\/-1;grid-row:3/);
+ assert.match(css,/\.night-agent-image>img\{height:auto;object-fit:contain/);
+ assert.match(css,/:focus-visible\{outline:2px solid #eee1d2;outline-offset:4px\}/);
+ assert.match(css,/body::before\{[^}]*background:var\(--mobile-nav-surface\)/);
+ assert.match(css,/\.quick-actions-toggle\{[^}]*min-height:44px;[^}]*border-radius:0;[^}]*backdrop-filter:none/);
+ assert.match(css,/\.agent-entry-status\{background:transparent;[^}]*box-shadow:none/);
+});
 test('repeated Chinese separators are display-only; raw activity, URLs and ellipsis stay verbatim',()=>{
  const detail='记录。。 。。 查看 https://example.test/v1.0?a=1；； 继续…… ..';
  assert.equal(activityDisplayText(detail),'记录。 查看 https://example.test/v1.0?a=1； 继续…… ..');
@@ -79,13 +95,4 @@ test('repeated Chinese separators are display-only; raw activity, URLs and ellip
  assert.ok(html.includes('记录。 查看 https://example.test/v1.0?a=1； 继续…… ..'));
  assert.ok(html.includes('记录。。 。。 查看 https://example.test/v1.0?a=1；； 继续…… ..'));
  assert.equal(JSON.stringify(item),before);
-});
-
-test('legacy mobile art cannot force the new chapter bodies into a horizontal flex row',()=>{
- const legacy=postcss.parse(css);
- legacy.walkRules(r=>{if(r.selector.includes('.demo-chapter'))for(const d of r.nodes.filter(n=>n.type==='decl'))assert.ok(!(d.prop==='display'&&d.value==='flex'&&d.important),r.selector);});
- const chapter=tree.nodes.find(n=>n.type==='rule'&&n.selector===':root[data-display-mode=dynamic] #route-view .dynamic-chapter');
- assert.equal(chapter.nodes.find(n=>n.prop==='display')?.value,'block');
- assert.equal(values('#chapter-library .editorial-heading')['grid-template-columns'],'minmax(0,1fr) 92px');
- assert.doesNotMatch(css,/\.demo-english\{[^}]*font-size:[^}]*!important/);
 });

@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import {streamMarkup,updateStreamMarkup} from '../../public/js/dynamic-stream.js';
 import {emptyPersonalWorkspace} from '../../public/js/personal-workspace.js';
 import {overview,renderPage} from '../../public/js/workflow-views.js';
-import {assertOriginalVideo,originalVideoFiles} from './fixtures/selected-media.mjs';
+import {demoHeading} from '../../public/js/demo-story.js';
+import {assertSelectedGallery,assertOriginalWorkflowGallery,assertOriginalVideo,selectedMedia,originalVideoFiles} from './fixtures/selected-media.mjs';
 let fixtureId=0;
 async function mediaFixture(){
  const {mountChapterVideos}=await import(`../../public/js/chapter-video.js?lifecycle=${++fixtureId}`);
@@ -30,22 +31,21 @@ async function mediaFixture(){
  const paint=async()=>{const work=[...frames.values()];frames.clear();work.forEach(fn=>fn());await Promise.resolve();};
  return {root,entries,win,doc,warmed,paint,cleanup(){stop();for(const[k,d]of prior){if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k];}}};
 }
-test('loading markup keeps eight original films and the agents still without fabricated records or collage media',()=>{
+test('loading markup keeps eight original video stages, six supporting selected frames and workflow gallery without invented records',()=>{
  const html=streamMarkup(emptyPersonalWorkspace(),['overview'],new URLSearchParams(),renderPage,overview,{loading:true});
  assert.equal((html.match(/data-stream-loading/g)||[]).length,9);
  assert.equal((html.match(/data-chapter-video-media/g)||[]).length,8);
- const ids=[...html.matchAll(/data-video-id="([^"]+)"/g)].map(m=>m[1]);
- assert.deepEqual([...ids].sort(),Object.keys(originalVideoFiles).sort());
- assert.equal(new Set(ids).size,8);
+ for(const id of Object.keys(selectedMedia)){
+  assert.match(html,new RegExp(`data-demo-heading="${id}"`));
+  assertSelectedGallery(demoHeading(id,1),id);
+  for(const [file] of selectedMedia[id])assert.ok(html.includes(`src="/assets/study-media/${file}"`));
+ }
  for(const id of Object.keys(originalVideoFiles))assertOriginalVideo(html,id);
- assert.equal((html.match(/class="demo-heading editorial-heading"/g)||[]).length,8);
- assert.equal((html.match(/agents-source-original-still-20261029\.png/g)||[]).length,1);
- assert.doesNotMatch(html,/assets\/study-media|workflow-gallery|workflow-scene|project-aperture/);
+ assertOriginalWorkflowGallery(demoHeading('workflows',4));
  assert.match(html,/<strong>—<\/strong>/);
  assert.doesNotMatch(html,/暂无符合条件|data-action="agent-register"/);
  const failed=streamMarkup(emptyPersonalWorkspace(),['overview'],new URLSearchParams(),renderPage,overview,{loading:true,readFailed:true});
  assert.match(failed,/记录暂不可读取/);assert.doesNotMatch(failed,/正在读取已保存记录/);
- assert.equal((failed.match(/data-chapter-video-media/g)||[]).length,8);
 });
 test('visible loading starts once; full buffer warms only one next chapter, never the current clip',async()=>{
  const f=await mediaFixture();try{

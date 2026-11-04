@@ -1,5 +1,4 @@
 import {LANDO_EXPO,flashPress} from './interaction-motion.js';
-import {detailPresentation} from './detail-navigation.js';
 // Presentation only: existing data and permissions remain authoritative.
 
 export const SPRING_SMOOTH='cubic-bezier(0.22, 1, 0.36, 1)';
@@ -9,7 +8,7 @@ export function internalRoute(href){
  return {path:path.split('/'),q:new URLSearchParams(query),hash:href};
 }
 export function isInspectorRoute(route){
- return detailPresentation(route)==='inspector';
+ return !!route&&((route.path[0]==='agents'&&!!route.q.get('agent'))||(route.path[0]==='projects'&&!!route.path[1])||(['approvals','artifacts'].includes(route.path[0])&&!!route.q.get('selected'))||(route.path[0]==='library'&&(!!route.q.get('selected')||route.q.get('view')==='files'||!!route.q.get('type'))));
 }
 export function motionQuiet(doc=document){return doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches||doc.documentElement.dataset.reducedMotion==='true';}
 export const pressFeedback=flashPress;
