@@ -1,0 +1,49 @@
+/* Existing boards only: no new container, no row-level nested reflection. */
+:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-collage > .panel,
+:root[data-display-mode=dynamic] #route-view :is(#chapter-projects,#chapter-approvals,#chapter-artifacts,#chapter-activity) .night-business,
+:root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-entry,
+:root[data-display-mode=dynamic] #route-view #chapter-settings .dynamic-setting-card {
+ position:relative;isolation:isolate;border-radius:14px;
+ border-color:rgba(255,255,255,.1);
+ background:linear-gradient(180deg,rgb(var(--polish-panel-rgb,24 24 28) / .88),color-mix(in srgb,var(--xdr-ground,#101216) 65%,rgb(5 5 7 / .95)))!important;
+ box-shadow:0 20px 50px rgb(0 0 0 / .55),inset 0 1px 0 rgb(255 255 255 / .28);
+}
+/* Image frames retain their material, geometry and open surrounding layout. */
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .workflow-scene-frame,
+:root[data-display-mode=dynamic] #route-view #chapter-agents .night-agent-image {
+ position:relative;isolation:isolate;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-collage > .panel::before,
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .workflow-scene-frame::before,
+:root[data-display-mode=dynamic] #route-view :is(#chapter-projects,#chapter-approvals,#chapter-artifacts,#chapter-activity) .night-business::before,
+:root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-entry::before,
+:root[data-display-mode=dynamic] #route-view #chapter-settings .dynamic-setting-card::before,
+:root[data-display-mode=dynamic] #route-view #chapter-agents .night-agent-image::before {
+ content:'';position:absolute;inset:0;z-index:3;pointer-events:none;
+ border:0;border-radius:inherit;
+ background:radial-gradient(480px circle at var(--xdr-light-x,50%) var(--xdr-light-y,0%),rgba(255,255,255,.11),transparent 45%);
+ opacity:var(--xdr-light-opacity,0);transition:opacity var(--xdr-light-fade,.35s) ease;
+}
+:root[data-display-mode=dynamic] #route-view [data-xdr-light-active=true]::before {--xdr-light-opacity:1}
+/* The static material remains. Touch, reduced motion and secondary pages
+   never display the moving reflection, even before JS handles the preference. */
+@media(hover:none),(pointer:coarse),(prefers-reduced-motion:reduce) {
+ :root[data-display-mode=dynamic] #route-view :is(.panel,.night-business,.library-atlas-entry,.dynamic-setting-card,.night-agent-image,.workflow-scene-frame)::before {--xdr-light-opacity:0;--xdr-light-fade:0s}
+}
+:root[data-display-mode=dynamic][data-reduced-motion=true] #route-view :is(.panel,.night-business,.library-atlas-entry,.dynamic-setting-card,.night-agent-image,.workflow-scene-frame)::before,
+:root[data-display-mode=dynamic][data-detail-page] #route-view :is(.panel,.night-business,.library-atlas-entry,.dynamic-setting-card,.night-agent-image,.workflow-scene-frame)::before,
+:root[data-display-mode=dynamic][data-inspector-open=true] #route-view :is(.panel,.night-business,.library-atlas-entry,.dynamic-setting-card,.night-agent-image,.workflow-scene-frame)::before {--xdr-light-opacity:0;--xdr-light-fade:0s}
+
+/* Entire rendered lines share one light value. The existing motion clock owns
+   --line-light; fonts, wrapping, positioning and the words themselves stay put. */
+:root[data-display-mode=dynamic] #route-view .dynamic-chapter :is(.demo-english > span,[data-statement-line],.narrative-chapter-word.chapter-hero-title),
+:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-backtype > .chapter-hero-title {
+ background:none!important;-webkit-text-fill-color:currentColor;
+ color:color-mix(in srgb,var(--xdr-lit) calc(var(--line-light,.12)*100%),var(--xdr-dim))!important;
+ text-shadow:0 0 28px rgb(var(--xdr-rgb) / calc(var(--line-light,.12)*.23)),0 0 8px rgb(var(--xdr-rgb) / calc(var(--line-light,.12)*.12));
+}
+:root[data-display-mode=dynamic] #route-view .dynamic-chapter [data-statement-line] em {color:inherit!important;text-shadow:inherit}
+@media(prefers-reduced-motion:reduce) {
+ :root[data-display-mode=dynamic] #route-view .dynamic-chapter :is(.demo-english > span,[data-statement-line],.narrative-chapter-word.chapter-hero-title,.narrative-backtype > .chapter-hero-title) {--line-light:1!important;text-shadow:none!important}
+}
+:root[data-display-mode=dynamic][data-reduced-motion=true] #route-view .dynamic-chapter :is(.demo-english > span,[data-statement-line],.narrative-chapter-word.chapter-hero-title,.narrative-backtype > .chapter-hero-title) {--line-light:1!important;text-shadow:none!important}

@@ -9,12 +9,14 @@ export function mountNarrativeMotion(root,onChapter,clock){
  const chapters=[...root.querySelectorAll('.dynamic-chapter')];
  const opening=root.querySelector('[data-narrative-opening]');
  const statement=root.querySelector('[data-narrative-statement]');
- const lines=[...root.querySelectorAll('[data-statement-line],.demo-english > span')];
+ const lines=[...root.querySelectorAll('[data-statement-line],.demo-english > span,.narrative-backtype > .chapter-hero-title,.narrative-chapter-word.chapter-hero-title')];
  const collage=root.querySelector('[data-narrative-collage]');
  const water=root.querySelector('[data-water-journey]');
  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
  const coarse=window.matchMedia('(pointer: coarse)');
  let frame=0,disposed=false,held=false,lastTop=null,lastTime=0,velocity=0;const makeBatch=createMotionStyleBatch();
+ const lineStarts=new Map(),lineGroups=new Map();
+ for(const line of lines){const group=line.parentElement||line;if(!lineGroups.has(group))lineGroups.set(group,[]);lineGroups.get(group).push(line);}
  const geometry=createScrollGeometry([...chapters,...lines,opening,statement,collage,water],{request:schedule});
  const quiet=()=>reduced.matches||coarse.matches||document.documentElement.dataset.reducedMotion==='true';
  function update(){
@@ -52,11 +54,27 @@ export function mountNarrativeMotion(root,onChapter,clock){
   }
   // Existing complete line nodes are the animation unit: no split text,
   // masks, per-character spans or font-dependent character measurements.
-  for(const line of lines){
-   const rect=geometry.rect(line,scrollY);
-   const amount=reduceOnly?1:ease(clamp((height*.92-rect.top)/(height*.38)));
-   batch.set(line,'--line-light',amount.toFixed(3));
+  const lineTime=performance.now(),lineDelays=new Map();let entering=false;
+  // Group the existing spans by their title, then by actual layout row. An
+  // inline pair on mobile remains one phase; distinct rows arrive 160ms apart.
+  for(const group of lineGroups.values()){
+   const rows=group.map(line=>({line,top:geometry.rect(line,scrollY).top})).sort((a,b)=>a.top-b.top);
+   let previousTop=null,row=0;
+   for(const {line,top} of rows){if(previousTop!==null&&Math.abs(top-previousTop)>2)row++;lineDelays.set(line,row*160);previousTop=top;}
   }
+  for(const line of lines){
+   const rect=geometry.rect(line,scrollY),visible=rect.bottom>0&&rect.top<height*.92;
+   if(reduceOnly||!visible)lineStarts.delete(line);
+   if(!reduceOnly&&visible&&!lineStarts.has(line))lineStarts.set(line,lineTime+lineDelays.get(line));
+   // A deep link lands at a fully scrolled position. Give that complete line
+   // the same gentle arrival as a line reached by scrolling; adjacent spans
+   // on one visual row start together. No timer or independent ticker lives on.
+   const arrival=reduceOnly?1:visible?ease(clamp((lineTime-lineStarts.get(line))/900)):1;
+   const amount=reduceOnly?1:ease(clamp((height*.92-rect.top)/(height*.38)))*(.12+.88*arrival);
+   batch.set(line,'--line-light',amount.toFixed(3));
+   if(!reduceOnly&&visible&&arrival<1)entering=true;
+  }
+  if(entering)schedule();
   if(collage){
    const rect=geometry.rect(collage,scrollY);
    const amount=noMotion?1:clamp((height*.5-rect.top)/Math.max(height,rect.height*.45));
@@ -86,5 +104,5 @@ export function mountNarrativeMotion(root,onChapter,clock){
  if(!clock)window.addEventListener('scroll',schedule,{passive:true});window.addEventListener('resize',schedule,{passive:true});
  document.addEventListener('visibilitychange',schedule);reduced.addEventListener('change',schedule);coarse.addEventListener('change',schedule);
  const unsubscribe=clock?.subscribe(update);update();
- return()=>{unsubscribe?.();disposed=true;cancelAnimationFrame(frame);preference.disconnect();geometry.dispose();root.removeEventListener('pointerdown',hold,true);root.removeEventListener('focusin',hold,true);window.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule);document.removeEventListener('visibilitychange',schedule);reduced.removeEventListener('change',schedule);coarse.removeEventListener('change',schedule);};
+ return()=>{unsubscribe?.();disposed=true;cancelAnimationFrame(frame);preference.disconnect();geometry.dispose();lineStarts.clear();lineGroups.clear();root.removeEventListener('pointerdown',hold,true);root.removeEventListener('focusin',hold,true);window.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule);document.removeEventListener('visibilitychange',schedule);reduced.removeEventListener('change',schedule);coarse.removeEventListener('change',schedule);};
 }

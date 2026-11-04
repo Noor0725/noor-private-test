@@ -499,7 +499,7 @@
    The stills remain independent images. All task data stays in the page. */
 
 :root[data-study="selected"] #route-view .study-target[data-study-variant="c"] {
-  --study-c-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --study-c-mono: var(--font-ui);
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
   grid-template-rows: auto auto auto;

@@ -1,0 +1,56 @@
+/* 07: open agent entries on the existing red stage. Keep the original
+   staggered grid, scene, portraits, type and live-record markup intact. */
+:root[data-display-mode=dynamic] #route-view #chapter-agents .night-agent-entry,
+:root[data-display-mode=dynamic] #route-view #chapter-agents .night-agent-entry:is(:hover,:focus-within) {
+ border:0;border-radius:0;background:transparent;box-shadow:none;
+ backdrop-filter:none;-webkit-backdrop-filter:none;overflow:visible;
+ transition:none;
+}
+
+/* The record's own text and one action rule carry the hierarchy. The status
+   keeps its literal meaning; the short rule is decorative, never a live dot. */
+:root[data-display-mode=dynamic] #route-view #chapter-agents .night-agent-entry .agent-entry-summary {
+ gap:8px;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-agents .night-agent-entry .agent-entry-status {
+ display:inline-flex;align-items:baseline;gap:8px;width:fit-content;max-width:100%;
+ padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;
+ color:var(--muted);line-height:1.8;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-agents .night-agent-entry .agent-entry-status::before {
+ content:'';align-self:center;flex:0 0 12px;width:12px;height:1px;
+ background:currentColor;opacity:.6;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-agents .night-agent-entry .agent-entry-action {
+ box-sizing:border-box;min-height:44px;margin-top:16px;padding:10px 0;
+ border:0;border-top:1px solid rgb(var(--xdr-rgb) / .22);border-radius:0;
+ background:transparent;box-shadow:none;color:var(--text);
+ transition:color .18s ease,border-color .18s ease;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-agents .night-agent-entry .agent-entry-action:is(:hover,:focus-visible) {
+ border-top-color:rgb(var(--xdr-rgb) / .46);color:var(--accent);
+}
+:root[data-display-mode=dynamic] #route-view #chapter-agents .night-agent-entry :is(a,button):focus-visible {
+ outline:2px solid var(--accent);outline-offset:5px;
+}
+
+/* Mobile already puts the number/name above each full-width portrait.
+   Retain that sequence and let the action rule finish each open section. */
+@media(max-width:767px) {
+ :root[data-display-mode=dynamic] #route-view #chapter-agents .night-agent-entry .agent-entry-summary {
+  gap:10px;
+ }
+ :root[data-display-mode=dynamic] #route-view #chapter-agents .night-agent-entry .agent-entry-action {
+  margin-top:4px;
+ }
+}
+
+/* Keep both system and in-app reduced-motion preferences effective. */
+@media(prefers-reduced-motion:reduce) {
+ :root[data-display-mode=dynamic] #route-view #chapter-agents :is(.night-agent-image>img,.agent-entry-action) {
+  transition:none;
+ }
+}
+:root[data-display-mode=dynamic][data-reduced-motion=true] #route-view #chapter-agents :is(.night-agent-image>img,.agent-entry-action) {
+ transition:none;
+}

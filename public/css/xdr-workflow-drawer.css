@@ -1,0 +1,34 @@
+/* Workflow nodes share the native inspector, while the chapter ends at its track. */
+#detail-dialog.noor-inspector[data-inspector-page=workflows]{
+ inset:16px 16px 16px auto;margin:0;width:min(740px,calc(100vw - 32px));max-width:calc(100vw - 32px);height:calc(100dvh - 32px);max-height:calc(100dvh - 32px);padding:30px 34px;
+ border:1px solid #ffffff1c;border-radius:26px;background:linear-gradient(165deg,#25201cf2,#121417f5);box-shadow:0 24px 80px #0007,inset 0 1px #ffffff24;
+ backdrop-filter:blur(28px) saturate(120%);-webkit-backdrop-filter:blur(28px) saturate(120%);color:#eae6df;
+ --text:#eae6df;--muted:#b8b2aa;--accent:#dec5a2;--border:#eae6df2b;--line:#eae6df24;--panel-rgb:32 30 27;--inner-rgb:36 34 30;
+}
+#detail-dialog.noor-inspector[data-inspector-page=workflows]::backdrop{background:#05080b55;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#detail-dialog[data-inspector-page=workflows] .night-workflow-detail{padding:0;border:0;background:none;color:var(--text);--text:#eae6df;--muted:#b8b2aa;--accent:#dec5a2;--line:#eae6df24;--border:#eae6df2b}
+#detail-dialog[data-inspector-page=workflows] .night-workflow-detail>.night-eyebrow{margin:6px 0 24px;font-size:11px;line-height:1.7;color:var(--muted)}
+#detail-dialog[data-inspector-page=workflows] .night-node-heading{display:flex;flex-wrap:wrap;align-items:center;gap:16px;justify-content:space-between;margin-bottom:24px}
+#detail-dialog[data-inspector-page=workflows] .night-node-heading h3{margin:0;font-size:28px;line-height:1.5;font-weight:400}
+#detail-dialog[data-inspector-page=workflows] .night-node-description{margin:24px 0;line-height:1.9;color:var(--muted)}
+#detail-dialog[data-inspector-page=workflows] .night-workflow-detail>.button-row{margin:24px 0 32px}
+#detail-dialog[data-inspector-page=workflows] .night-disclosure{border:0;border-top:1px solid var(--line);border-radius:0;background:none;margin:0;padding:0;box-shadow:none}
+#detail-dialog[data-inspector-page=workflows] .night-disclosure>summary{display:flex;justify-content:space-between;gap:16px;padding:22px 0;line-height:1.7;background:none;cursor:pointer}
+#detail-dialog[data-inspector-page=workflows] .night-disclosure-body{padding:0 0 24px}
+#detail-dialog[data-inspector-page=workflows] :is(.night-workflow-context,.night-template-content){display:block;max-width:100%;padding:0;line-height:1.8}
+#detail-dialog[data-inspector-page=workflows] .night-project-selector{display:block;padding:0;margin:0 0 24px;border:0;background:none}
+#detail-dialog[data-inspector-page=workflows] .night-project-selector label{display:flex;flex-direction:column;gap:10px}
+#detail-dialog[data-inspector-page=workflows] .night-template-options{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 24px}
+#detail-dialog[data-inspector-page=workflows] .night-template-options a{display:block;padding:9px 12px;border:1px solid var(--line);border-radius:10px;color:var(--muted);text-decoration:none}
+#detail-dialog[data-inspector-page=workflows] .night-template-options a[aria-current=true]{color:var(--text);border-color:var(--accent);background:#ffffff08}
+#detail-dialog[data-inspector-page=workflows] :is(.night-binding,.input-reference-list li){padding:18px 0;border-bottom:1px solid var(--line);background:none;overflow-wrap:anywhere}
+#detail-dialog[data-inspector-page=workflows] .night-binding{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px}
+#detail-dialog[data-inspector-page=workflows] .night-binding>div{flex:1;min-width:180px}
+#detail-dialog[data-inspector-page=workflows] .night-binding small{display:block;margin-top:8px;color:var(--muted)}
+#detail-dialog[data-inspector-page=workflows] :is(input,select,textarea){max-width:100%;box-sizing:border-box}
+#detail-dialog[data-inspector-page=workflows] :is(a,button,summary,select):focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+:root[data-display-mode=dynamic] #chapter-workflows .night-step[data-workflow-step]{cursor:pointer}
+@media(max-width:600px){
+ #detail-dialog.noor-inspector[data-inspector-page=workflows]{inset:0;margin:0;width:100%;max-width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0;padding:24px 22px max(24px,env(safe-area-inset-bottom))}
+ #detail-dialog[data-inspector-page=workflows] .night-node-heading h3{font-size:24px}
+}

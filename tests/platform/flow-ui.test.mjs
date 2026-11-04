@@ -8,6 +8,7 @@ import {DRAWER_TIMING,LANDO_EXPO} from '../../public/js/interaction-motion.js';
 
 const e=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const url=(path,params={})=>'#/'+path+'?'+new URLSearchParams(params);
+const fileRowCount=html=>[...html.matchAll(/\bclass="([^"]*)"/g)].filter(([,value])=>value.split(/\s+/).includes('night-file-row')).length;
 const ui={e,url,a:(path,label,params={},cls='')=>`<button type="button" class="${cls}" data-noor-route="${e(url(path,params))}">${e(label)}</button>`,select:()=>'',search:()=>''};
 function fixture(count){return {isDemo:true,projects:[],workspace:{references:[],materials:Array.from({length:count},(_,i)=>({id:'m'+i,name:'Synthetic material '+i,type:'text',source:'Synthetic source',currentVersionId:'v1',versions:[{id:'v1',label:'v1.0',summary:'Synthetic input'}]}))}};}
 
@@ -16,7 +17,7 @@ test('single-page library renders no previous/next or 1/1 pager in either real l
   const d=fixture(count),q=new URLSearchParams('view=files&type=text');
   for(const html of [renderLibraryInspector(d,q),renderNightWorkspacePage(d,['library'],q,ui)]){
    assert.doesNotMatch(html,/aria-label="资料分页"|上一页|下一页|第 1 \/ 1 页/);
-   assert.equal((html.match(/class="night-file-row"/g)||[]).length,count);
+   assert.equal(fileRowCount(html),count);
   }
   assert.match(renderLibraryInspector(d,q),new RegExp(`已显示全部 ${count} 份资料`));
  }
@@ -27,7 +28,7 @@ test('multi-page library retains real previous/next navigation and filter state'
  for(const html of [renderLibraryInspector(d,q),renderNightWorkspacePage(d,['library'],q,ui)]){
   assert.match(html,/aria-label="资料分页"/);assert.match(html,/第 2 \/ 2 页/);
   assert.match(html,/page=1/);assert.match(html,/type=text/);assert.match(html,/q=Synthetic/);
-  assert.equal((html.match(/class="night-file-row"/g)||[]).length,1);
+  assert.equal(fileRowCount(html),1);
  }
 });
 

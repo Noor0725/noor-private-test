@@ -1,19 +1,18 @@
-// Only application routes become actions. Downloads and external URLs keep
-// native link behavior; route values remain escaped by the existing renderers.
+// Route links keep native browser semantics (copy URL, modifiers, new tab).
+// data-noor-route lets the dynamic chapter navigator enhance ordinary clicks.
 export function internalActionMarkup(html){
  return html.replace(/<a\b([^>]*?)>([\s\S]*?)<\/a>/gi,(whole,attrs,body)=>{
   const href=/\bhref=(['"])(#\/[^'"]*)\1/i.exec(attrs);
-  if(!href||/\bdownload(?:\s|=|$)/i.test(attrs))return whole;
-  attrs=attrs.replace(href[0],`data-noor-route=${href[1]}${href[2]}${href[1]}`).replace(/\s+role=['"]listitem['"]/i,'');
-  return `<button type="button"${attrs}>${body}</button>`;
+  if(!href||/\bdownload(?:\s|=|$)|\bdata-noor-route=/i.test(attrs))return whole;
+  return `<a${attrs} data-noor-route=${href[1]}${href[2]}${href[1]}>${body}</a>`;
+ }).replace(/<button\b([^>]*?)>([\s\S]*?)<\/button>/gi,(whole,attrs,body)=>{
+  const route=/\bdata-noor-route=(['"])(#\/[^'"]*)\1/i.exec(attrs);
+  if(!route||/\bdisabled(?:\s|=|$)/i.test(attrs))return whole;
+  return `<a${attrs.replace(/\s+type=(['"])[^'"]*\1/i,'')} href=${route[1]}${route[2]}${route[1]}>${body}</a>`;
  });
 }
 export function convertInternalAnchors(root){
  for(const a of root.querySelectorAll('a[href^="#/"]:not([download])')){
-  const b=root.ownerDocument?.createElement('button')||root.createElement('button');
-  for(const attr of a.attributes)if(attr.name!=='href')b.setAttribute(attr.name,attr.value);
-  b.type='button';b.dataset.noorRoute=a.getAttribute('href');
-  if(b.getAttribute('role')==='listitem')b.removeAttribute('role');
-  b.append(...a.childNodes);a.replaceWith(b);
+  a.dataset.noorRoute=a.getAttribute('href');
  }
 }

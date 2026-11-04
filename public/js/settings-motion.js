@@ -71,7 +71,8 @@ export function mountSettingsMotion(root) {
   if (input) addGroup(host, input.dataset.settingChoice, () => host.querySelector('input:checked')?.closest('label'));
  }
  const refresh = () => { syncTabs(); groups.forEach(group => group.update()); };
- // Cursor and video controls are synchronized by their own mount callbacks.
+ // Initial layout may settle over two frames. Preference restoration has a
+ // separate notification because its mount can happen after both frames.
  frame(() => frame(refresh));
  if (prior?.route && prior.route !== currentRoute && !quiet()) {
   const before = prior.panel;
@@ -110,6 +111,7 @@ export function mountSettingsMotion(root) {
  const resize = typeof win.ResizeObserver === 'function' ? new win.ResizeObserver(refresh) : null;
  groups.forEach(group => resize?.observe(group.host));
  section.addEventListener('change', change, true); nav.addEventListener('keydown', keydown);
+ root.addEventListener('noor:settings-synced', refresh);
  win.addEventListener('resize', refresh); media.addEventListener?.('change', reduce);
  const preference = new win.MutationObserver(reduce);
  preference.observe(doc.documentElement, {attributes:true, attributeFilter:['data-reduced-motion']});
@@ -124,6 +126,7 @@ export function mountSettingsMotion(root) {
   disposed = true; frames.forEach(id => win.cancelAnimationFrame(id)); animations.forEach(animation => animation.cancel());
   ghost?.remove(); resize?.disconnect(); preference.disconnect();
   section.removeEventListener('change', change, true); nav.removeEventListener('keydown', keydown);
+  root.removeEventListener('noor:settings-synced', refresh);
   win.removeEventListener('resize', refresh); media.removeEventListener?.('change', reduce);
   groups.forEach(group => group.pill.remove());
  };

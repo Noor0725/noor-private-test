@@ -1,21 +1,21 @@
 /* Prototype design language, applied to the existing workspace and original
    films. Each semantic heading line receives one colour value, never a mask. */
-:root[data-display-mode=dynamic] body{background:#050608;color:#eeeef2}
+:root[data-display-mode=dynamic] body{background:#14120e;color:#eeeef2}
 :root[data-display-mode=dynamic] #route-view .dynamic-chapter{
  --xdr-rgb:232 188 115;--xdr-lit:#f5dcb3;--xdr-dim:#928579;--xdr-ground:#08090c;
  --text:#eeedf2;--muted:#b4b3c0;--micro:#a5a3b2;--accent:var(--xdr-lit);--border:#ffffff24;--line:#ffffff20;
- --night-bg:var(--xdr-ground);--study-ground:var(--xdr-ground);--page-bg:var(--xdr-ground);--flow-pill:#173c31;--flow-surface:#ffffff08;
+ --night-bg:var(--xdr-ground);--study-ground:var(--xdr-ground);--page-bg:var(--xdr-ground);--flow-pill:var(--polish-inner);--flow-surface:var(--polish-surface);
  color:var(--text);color-scheme:dark;background:radial-gradient(ellipse at 72% 16%,rgb(var(--xdr-rgb) / .09),transparent 58%),var(--xdr-ground);
 }
-:root[data-display-mode=dynamic] #route-view #chapter-overview{--xdr-rgb:234 187 111;--xdr-lit:#ffe2b1;--xdr-dim:#95846f;--xdr-ground:#060709}
-:root[data-display-mode=dynamic] #route-view #chapter-projects{--xdr-rgb:224 177 104;--xdr-lit:#f1d0a2;--xdr-dim:#8e8170;--xdr-ground:#080a0b;--flow-pill:#43331d}
-:root[data-display-mode=dynamic] #route-view #chapter-approvals{--xdr-rgb:103 181 236;--xdr-lit:#c5e9ff;--xdr-dim:#718fa7;--xdr-ground:#070d17;--flow-pill:#18364b}
-:root[data-display-mode=dynamic] #route-view #chapter-artifacts{--xdr-rgb:185 147 232;--xdr-lit:#e5ccff;--xdr-dim:#91809e;--xdr-ground:#110b19;--flow-pill:#372445}
-:root[data-display-mode=dynamic] #route-view #chapter-workflows{--xdr-rgb:239 170 101;--xdr-lit:#ffd1a6;--xdr-dim:#9f826a;--xdr-ground:#130e09;--flow-pill:#49301d}
-:root[data-display-mode=dynamic] #route-view #chapter-library{--xdr-rgb:144 174 232;--xdr-lit:#d2e0ff;--xdr-dim:#8390a8;--xdr-ground:#0b101c;--flow-pill:#243652}
-:root[data-display-mode=dynamic] #route-view #chapter-agents{--xdr-rgb:233 121 152;--xdr-lit:#ffc8d8;--xdr-dim:#a17d8b;--xdr-ground:#180b11;--flow-pill:#502638}
-:root[data-display-mode=dynamic] #route-view #chapter-activity{--xdr-rgb:125 196 201;--xdr-lit:#c7f0ed;--xdr-dim:#799c9e;--xdr-ground:#081215;--flow-pill:#1c4144}
-:root[data-display-mode=dynamic] #route-view #chapter-settings{--xdr-rgb:134 203 164;--xdr-lit:#d0f4dc;--xdr-dim:#7f9c8b;--xdr-ground:#0a140f;--flow-pill:#254637}
+:root[data-display-mode=dynamic] #route-view #chapter-overview{--xdr-rgb:234 187 111;--xdr-lit:#ffe2b1;--xdr-dim:#95846f;--xdr-ground:#14120e}
+:root[data-display-mode=dynamic] #route-view #chapter-projects{--xdr-rgb:224 177 104;--xdr-lit:#f1d0a2;--xdr-dim:#8e8170;--xdr-ground:#171714;--flow-pill:#43331d}
+:root[data-display-mode=dynamic] #route-view #chapter-approvals{--xdr-rgb:103 181 236;--xdr-lit:#c5e9ff;--xdr-dim:#718fa7;--xdr-ground:#0d1b28;--flow-pill:#18364b}
+:root[data-display-mode=dynamic] #route-view #chapter-artifacts{--xdr-rgb:185 147 232;--xdr-lit:#e5ccff;--xdr-dim:#91809e;--xdr-ground:#211829;--flow-pill:#372445}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows{--xdr-rgb:239 170 101;--xdr-lit:#ffd1a6;--xdr-dim:#9f826a;--xdr-ground:#24180f;--flow-pill:#49301d}
+:root[data-display-mode=dynamic] #route-view #chapter-library{--xdr-rgb:144 174 232;--xdr-lit:#d2e0ff;--xdr-dim:#8390a8;--xdr-ground:#111e2c;--flow-pill:#243652}
+:root[data-display-mode=dynamic] #route-view #chapter-agents{--xdr-rgb:233 121 152;--xdr-lit:#ffc8d8;--xdr-dim:#a17d8b;--xdr-ground:#240e17;--flow-pill:#502638}
+:root[data-display-mode=dynamic] #route-view #chapter-activity{--xdr-rgb:125 196 201;--xdr-lit:#c7f0ed;--xdr-dim:#799c9e;--xdr-ground:#0c2025;--flow-pill:#1c4144}
+:root[data-display-mode=dynamic] #route-view #chapter-settings{--xdr-rgb:134 203 164;--xdr-lit:#d0f4dc;--xdr-dim:#7f9c8b;--xdr-ground:#13241b;--flow-pill:#254637}
 /* Whole-line illumination. Nested emphasis inherits the exact same light. */
 :root[data-display-mode=dynamic] #route-view .dynamic-chapter :is(.demo-english>span,[data-statement-line]){
  opacity:1!important;background:none!important;-webkit-text-fill-color:currentColor;
@@ -29,7 +29,7 @@
 :root[data-display-mode=dynamic] #route-view .dynamic-chapter .demo-description{color:#c2c1cc}
 /* Opening: original footage contracts into a quiet glass frame. Native video
    controls remain in their existing DOM and retain their own hit area. */
-:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-opening{background:#030405;color:#eeeaf0}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-opening{background:var(--xdr-ground);color:#eeeaf0}
 :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-opening-sticky::before{
  background:radial-gradient(ellipse at 50% 45%,rgb(var(--xdr-rgb) / .22),rgb(150 71 35 / .08) 48%,transparent 72%);opacity:calc(.18 + var(--opening-progress,0)*.82);
 }
@@ -55,8 +55,8 @@
 /* A useful, compact overview: approvals beside roles, the real project table
    below, then files and history. Data and actions are unchanged. */
 :root[data-display-mode=dynamic] #route-view #chapter-overview .night-overview-content{
- --text:#eeedf2;--muted:#b4b3c0;--micro:#a5a3b2;--accent:var(--xdr-lit);--border:#ffffff24;--line:#ffffff20;--button-text:#0c1110;--panel-rgb:19 20 25;--inner-rgb:25 27 32;--flow-pill:#173c31;
- background:#060709;color:var(--text);color-scheme:dark;
+ --text:#eeedf2;--muted:#b4b3c0;--micro:#a5a3b2;--accent:var(--xdr-lit);--border:#ffffff24;--line:#ffffff20;--button-text:#0c1110;--panel-rgb:19 20 25;--inner-rgb:25 27 32;--flow-pill:var(--polish-inner);
+ background:var(--xdr-ground);color:var(--text);color-scheme:dark;
 }
 :root[data-display-mode=dynamic] #route-view #chapter-overview :is(.narrative-statement,.narrative-collage){background:transparent;color:var(--text)}
 :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-statement{
@@ -76,18 +76,18 @@
 :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-collage>.stream-projects{grid-column:1/-1!important;grid-row:2}
 :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-collage h3{font-size:clamp(20px,2vw,28px);margin-bottom:20px;color:var(--text)}
 :root[data-display-mode=dynamic] #route-view #chapter-overview .night-overview-content :is(.panel,.approval-card,.stream-agent-list>*,.artifact-list>li,.timeline>li,.local-table-scroll){
- color:var(--text);background:linear-gradient(160deg,#1b1c22d9,#0e1014ed);border:1px solid #ffffff20;border-radius:14px;
- box-shadow:inset 0 1px 0 #ffffff17,0 12px 32px #0003;
+ color:var(--text);background:var(--polish-surface);border:1px solid var(--polish-edge);border-radius:10px;
+ box-shadow:0 8px 24px #0002;
 }
 :root[data-display-mode=dynamic] #route-view #chapter-overview .night-overview-content :is(th,td){border-color:#ffffff19;color:var(--text)}
 :root[data-display-mode=dynamic] #route-view #chapter-overview .night-overview-content th{color:var(--muted);background:#ffffff04}
 :root[data-display-mode=dynamic] #route-view #chapter-overview .night-overview-content :is(.outline-button,.text-link){color:var(--xdr-lit)}
 :root[data-display-mode=dynamic] #route-view #chapter-overview .night-overview-content .primary-button{background:#f4dbb4;border-color:#f4dbb4;color:#18130d}
-:root[data-display-mode=dynamic] #route-view #chapter-overview .stream-agent-list>*{border-radius:20px;background:linear-gradient(120deg,#173c31,#10251f);border-color:#8aceac38;box-shadow:inset 0 1px 0 #def4df24;color:#e5f3e9}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .stream-agent-list>*{border-radius:10px;background:var(--polish-inner);border-color:var(--polish-edge);box-shadow:none;color:var(--text)}
 /* Shallow bevels repeat across operational surfaces, keeping real content in
    front. The border and light never move the hit target or the page geometry. */
 :root[data-display-mode=dynamic] #route-view .dynamic-chapter :is(.night-project-ledger,.night-approval-list,.night-file-register,.night-library-category,.agent-entry-card,.dynamic-setting-card){
- border-color:rgb(var(--xdr-rgb) / .17);border-radius:14px;box-shadow:inset 0 1px 0 #ffffff14;background-color:#ffffff04;
+ border-color:var(--polish-edge);border-radius:10px;box-shadow:none;background-color:var(--polish-surface);
 }
 :root[data-display-mode=dynamic] #route-view .dynamic-chapter .flow-tactile-pill{box-shadow:inset 0 1px 0 #ffffff20,0 4px 16px #0003!important}
 :root[data-display-mode=dynamic] #route-view .dynamic-chapter :is(.night-project-row,.night-approval-row,.night-library-category,.approval-card,.agent-entry-card){transition:border-color .25s ease,background-color .25s ease,box-shadow .25s ease}
@@ -133,11 +133,11 @@
  :root[data-display-mode=dynamic] #route-view #chapter-overview .stream-decisions .approval-title{font-size:16px;min-width:170px}
 }
 :root[data-display-mode=dynamic] #route-view #chapter-overview .night-overview-content .stream-agent-list>*{
- background:linear-gradient(120deg,#173c31,#10251f);border:1px solid #95c4ae52;border-radius:22px;box-shadow:inset 0 0 0 3px #10271f,inset 0 0 0 4px #dcefe833;color:#e5f3e9;padding:18px;
+ background:var(--polish-inner);border:1px solid var(--polish-edge);border-radius:10px;box-shadow:none;color:var(--text);padding:18px;
 }
-:root[data-display-mode=dynamic] #route-view #chapter-overview .night-overview-content .stream-agent-list>* :is(strong,b,.agent-name){color:#e5f3e9!important;font-size:22px}
-:root[data-display-mode=dynamic] #route-view #chapter-overview .night-overview-content .stream-agent-list>* :is(small,p,span){color:#bdd5c8}
-:root[data-display-mode=dynamic] #route-view #chapter-overview .night-overview-content .stream-agent-list>*:hover{background:#204637;color:#f0fff5;border-color:#c4ecd291}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .night-overview-content .stream-agent-list>* :is(strong,b,.agent-name){color:var(--text)!important;font-size:22px}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .night-overview-content .stream-agent-list>* :is(small,p,span){color:var(--muted)}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .night-overview-content .stream-agent-list>*:hover{background:var(--polish-hover);color:var(--text);border-color:rgb(var(--xdr-rgb) / .32)}
 /* Keep the settings phrase on its authored visual line in the narrow desktop
    column; no letter or word splitting is involved. */
 :root[data-display-mode=dynamic] #route-view #chapter-settings .demo-english{font-size:clamp(46px,5vw,80px)!important;line-height:1}
@@ -149,29 +149,6 @@
 }
 :root[data-display-mode=dynamic] #route-view .demo-english{word-spacing:.12em}
 
-/* The owner requested the original face across all nine primary pages,
-   including lists, controls and numbers. Cosmic contains Latin glyphs only;
-   existing Chinese reading/display families remain the fallback. Detail
-   surfaces retain their original typography, including before JS hydration. */
-:root[data-display-mode=dynamic] #route-view .dynamic-chapter :is(.demo-title,.narrative-statement,.narrative-opening-note,h1,h2,h3,h4,h5,h6){--main-cjk:var(--headingCJK)}
-:root[data-display-mode=dynamic] #route-view .dynamic-chapter :not(:where(
- #detail-dialog,#detail-dialog *,
- .night-detail-view,.night-detail-view *,
- .night-review-detail,.night-review-detail *,
- .night-file-detail,.night-file-detail *,
- .night-material-view,.night-material-view *,
- .agent-work,.agent-work *,
- .stream-layout-agents>.stream-chapter-body:has(.agent-detail-heading),
- .stream-layout-agents>.stream-chapter-body:has(.agent-detail-heading) *,
- .night-library-list,.night-library-list *,
- .night-event-body,.night-event-body *,
- .night-disclosure-body,.night-disclosure-body *,
- .settings-split>.page-panel,.settings-split>.page-panel *,
- .settings-panel-outgoing,.settings-panel-outgoing *,
- svg,svg *,[aria-hidden=true]:not(.chapter-display-title):not(.chapter-display-title *)
-)){
- font-family:"Cosmic Solace",var(--main-cjk,var(--bodyCJK))!important;
-}
 /* Full file names and suffixes may wrap; they are never clipped by the change
    of face. Identifiers remain intact in the underlying text and actions. */
 :root[data-display-mode=dynamic] #route-view .dynamic-chapter :is(.night-review-title strong,.night-file-ledger-row>span:first-child,.artifact-list .file-name){

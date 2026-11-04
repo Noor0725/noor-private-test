@@ -1,0 +1,22 @@
+import {internalActionMarkup} from './internal-actions.js';
+const labels={projects:'项目详情',artifacts:'文件与版本',library:'资料库',agents:'智能体工作'};
+const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+export function detailPageMarkup({doc=document,route,html,returnHref,loading=false,unavailable=false}){
+ const template=doc.createElement('template');template.innerHTML=html;
+ const page=route.path[0];
+ let detail=template.content.querySelector('.night-detail-view,.night-file-detail,.night-material-view,.night-library-list');
+ const missing=!detail&&page!=='agents';
+ if(missing)detail=template.content.querySelector('.night-business');
+ if(page==='agents'&&!unavailable){
+  template.content.querySelector('.page-heading')?.remove();
+  detail=doc.createElement('section');detail.append(...template.content.childNodes);
+ }
+ if(detail)for(const back of detail.querySelectorAll('.night-detail-back,.night-material-breadcrumb,.agent-detail-heading a'))back.remove();
+ const heading=detail?.querySelector('.detail-intro h3,.night-material-heading h3,.agent-detail-heading h3,.night-library-top h3,h3');
+ const title=heading?.textContent||labels[page];
+ if(heading){heading.id='detail-page-title';heading.tabIndex=-1;}
+ const notice='<p role="status">当前结果中未找到这条记录。请返回列表重新选择。</p>';
+ const body=loading?'<p role="status">正在读取已保存记录…</p>':(detail?(missing?notice:'')+detail.outerHTML:notice);
+ return internalActionMarkup(`<nav class="noor-detail-nav" aria-label="详情导航"><a class="text-link" href="${escape(returnHref)}" data-detail-return>← 返回${route.path[0]==='library'&&!route.q.get('selected')?'资料分类':'上一页'}</a><span class="noor-detail-kind">${escape(labels[page])}</span></nav><div class="noor-detail-body">${heading?'':`<h2 id="detail-page-title" tabindex="-1">${escape(title)}</h2>`}${body}</div>`);
+}

@@ -1,0 +1,78 @@
+/* Isolated polish of the 952 reference. Geometry stays with that edition;
+   surfaces inherit the nearby film's palette instead of importing another hue. */
+:root[data-display-mode=dynamic] #route-view :is(#chapter-overview,#chapter-projects,#chapter-approvals,#chapter-artifacts,#chapter-workflows,#chapter-library,#chapter-agents,#chapter-activity,#chapter-settings){
+ --polish-surface:color-mix(in srgb,var(--xdr-ground) 90%,var(--xdr-lit));
+ --polish-inner:color-mix(in srgb,var(--xdr-ground) 95%,var(--xdr-lit));
+ --polish-hover:color-mix(in srgb,var(--xdr-ground) 85%,var(--xdr-lit));
+ --polish-edge:rgb(var(--xdr-rgb) / .19);
+ --polish-muted:color-mix(in srgb,var(--xdr-lit) 48%,#a9a5a0);
+ --flow-surface:var(--polish-surface);--flow-hover:var(--polish-hover);--flow-pill:var(--polish-inner);--flow-rim:var(--polish-edge);--flow-ink:#f0ede7;
+ --study-ground:var(--xdr-ground);--night-bg:var(--xdr-ground);--page-bg:var(--xdr-ground);
+ --text:#f0ede7;--muted:var(--polish-muted);--micro:var(--polish-muted);--accent:var(--xdr-lit);--border:var(--polish-edge);--line:rgb(var(--xdr-rgb) / .15);
+}
+:root[data-display-mode=dynamic] #route-view #chapter-overview{--polish-panel-rgb:32 28 22;--polish-inner-rgb:25 22 17}
+:root[data-display-mode=dynamic] #route-view #chapter-projects{--polish-panel-rgb:34 32 25;--polish-inner-rgb:26 25 20;background:var(--xdr-ground)!important}
+:root[data-display-mode=dynamic] #route-view #chapter-approvals{--polish-panel-rgb:23 40 55;--polish-inner-rgb:16 31 44}
+:root[data-display-mode=dynamic] #route-view #chapter-artifacts{--polish-panel-rgb:45 32 54;--polish-inner-rgb:36 25 43}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows{--polish-panel-rgb:48 33 21;--polish-inner-rgb:39 26 17}
+:root[data-display-mode=dynamic] #route-view #chapter-library{--polish-panel-rgb:27 43 60;--polish-inner-rgb:21 34 48}
+:root[data-display-mode=dynamic] #route-view #chapter-agents{--polish-panel-rgb:48 24 34;--polish-inner-rgb:39 17 27}
+:root[data-display-mode=dynamic] #route-view #chapter-activity{--polish-panel-rgb:23 43 48;--polish-inner-rgb:16 34 39}
+:root[data-display-mode=dynamic] #route-view #chapter-settings{--polish-panel-rgb:29 48 36;--polish-inner-rgb:22 38 28}
+/* Direct business roots used to reintroduce their older gold/grey tokens. */
+:root[data-display-mode=dynamic] #route-view .dynamic-chapter :is(.night-business,.night-workspace,.night-overview-content,.settings-split,.dynamic-setting-card){
+ --text:#f0ede7;--muted:var(--polish-muted);--micro:var(--polish-muted);--accent:var(--xdr-lit);
+ --panel-rgb:var(--polish-panel-rgb);--inner-rgb:var(--polish-inner-rgb);
+ --border:var(--polish-edge);--line:rgb(var(--xdr-rgb) / .15);--flow-surface:var(--polish-surface);--flow-pill:var(--polish-inner);--flow-ink:var(--text);
+ color:var(--text);
+}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .night-overview-content{background:var(--xdr-ground)}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .night-overview-content :is(.approval-card,.stream-agent-list>*,.local-table-scroll,.artifact-list>li,.timeline>li){background:var(--polish-inner);border-color:var(--polish-edge);box-shadow:none}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .night-overview-content .stream-agent-list>*{border-radius:10px}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .night-overview-content .stream-agent-list>* :is(strong,b,.agent-name){color:var(--text)!important}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .night-overview-content .stream-agent-list>* :is(small,p,span){color:var(--muted)}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .night-overview-content :is(.primary-button,.outline-button,.text-link){box-shadow:none}
+/* Panels and individual records carry the chapter surface. The list/table
+   wrappers only arrange those records; a second fill creates square patches
+   behind their rounded edges. Keep their dividers and all layout intact. */
+:root[data-display-mode=dynamic] #route-view .dynamic-chapter :is(.night-business,.night-library-category,.agent-entry-card,.dynamic-setting-card){border-color:var(--polish-edge);background-color:var(--polish-surface);box-shadow:none}
+:root[data-display-mode=dynamic] #route-view .dynamic-chapter :is(.night-review-layout>.night-review-list,.night-projects>.night-project-ledger,.night-artifacts>.night-file-ledger){background:transparent;box-shadow:none}
+:root[data-display-mode=dynamic] #route-view .dynamic-chapter :is(.night-project-row,.night-review-row,.night-file-ledger-row,.night-event-trigger){border-color:var(--polish-edge);box-shadow:none}
+:root[data-display-mode=dynamic] #route-view .dynamic-chapter :is(.night-project-row,.night-review-row,.night-file-ledger-row,.night-event-trigger):is(:hover,:focus-visible,:focus-within){background:var(--polish-hover)!important;border-color:rgb(var(--xdr-rgb) / .3);box-shadow:none!important}
+:root[data-display-mode=dynamic] #route-view .dynamic-chapter :is(.outline-button,.night-library-action-toggle,.night-action-arrow,.night-file-arrow){border-color:var(--polish-edge);background:var(--polish-inner);color:var(--text);box-shadow:none}
+/* Status text remains authoritative. One soft edge replaces the nested rings;
+   neutral labels remain neutral, while pending/action labels use chapter ink. */
+:root[data-display-mode=dynamic] #route-view .flow-tactile-pill,
+#detail-dialog .flow-tactile-pill{
+ padding:4px 9px!important;border:1px solid var(--polish-edge,var(--border))!important;border-radius:6px!important;
+ background:var(--polish-inner,var(--flow-pill))!important;color:var(--polish-label,var(--accent))!important;box-shadow:none!important;
+}
+:root[data-display-mode=dynamic] #route-view .flow-tactile-pill>.flow-pill-inner,
+#detail-dialog .flow-tactile-pill>.flow-pill-inner{padding:0;border:0;border-radius:0;background:none;color:inherit!important}
+:root[data-display-mode=dynamic] #route-view .flow-tactile-pill.neutral{--polish-label:var(--muted)}
+:root[data-display-mode=dynamic] #route-view .dynamic-chapter .flow-tactile-pill small{color:inherit!important}
+:root[data-display-mode=dynamic] #route-view .dynamic-chapter :is(.primary-button,.outline-button){border-radius:6px}
+/* The project keeps its previous title/film relationship, with a quiet rectangle
+   in place of the rejected aperture. Source proportions remain untouched. */
+:root[data-display-mode=dynamic] #route-view #chapter-projects{display:block;min-height:100dvh;padding-top:clamp(100px,10vh,150px)!important}
+:root[data-display-mode=dynamic] #route-view #chapter-projects .editorial-heading{display:grid!important;grid-template-columns:minmax(0,.4fr) minmax(0,.6fr);align-items:center;gap:clamp(28px,4vw,64px);height:auto!important;min-height:0!important;margin:0 0 52px!important}
+:root[data-display-mode=dynamic] #route-view #chapter-projects .editorial-heading .demo-title{position:relative!important;display:block;grid-column:1;grid-row:1;width:100%;max-width:100%;padding:0;margin:0;min-width:0}
+:root[data-display-mode=dynamic] #route-view #chapter-projects .demo-eyebrow{display:flex;gap:18px;flex-wrap:wrap;font-size:11px;letter-spacing:.08em}
+:root[data-display-mode=dynamic] #route-view #chapter-projects .demo-english{font-size:clamp(54px,5.8vw,106px)!important;line-height:1;letter-spacing:-.035em;white-space:nowrap}
+:root[data-display-mode=dynamic] #route-view #chapter-projects .editorial-heading h2{position:static;width:auto;height:auto;clip-path:none;overflow:visible;margin:22px 0 14px;font-size:28px;font-weight:400}
+:root[data-display-mode=dynamic] #route-view #chapter-projects .demo-description{font-size:17px;line-height:1.8}
+:root[data-display-mode=dynamic] #route-view #chapter-projects .editorial-film{display:block;position:relative;grid-column:2;grid-row:1;inset:auto;width:100%;height:auto;margin:0;aspect-ratio:auto;border:1px solid var(--polish-edge);border-radius:4px;overflow:hidden;clip-path:none;box-shadow:0 16px 40px #0003;filter:none}
+:root[data-display-mode=dynamic] #route-view #chapter-projects .editorial-film .chapter-video{position:relative;inset:auto;width:100%;height:auto;max-width:none;margin:0;background:none}
+:root[data-display-mode=dynamic] #route-view #chapter-projects .editorial-film :is(.chapter-video-stage,video){position:relative;inset:auto;width:100%!important;height:auto!important;aspect-ratio:auto!important;object-fit:contain!important;object-position:center;clip-path:none!important;border:0;border-radius:0;filter:none!important;transform:none!important;box-shadow:none}
+:root[data-display-mode=dynamic] #route-view #chapter-projects>.stream-chapter-body{width:100%;margin:0!important;padding:0!important}
+@media(max-width:767px){
+ :root[data-display-mode=dynamic] #route-view #chapter-projects{display:block!important;padding-top:90px!important}
+ :root[data-display-mode=dynamic] #route-view #chapter-projects .editorial-heading{grid-template-columns:1fr;gap:28px}
+ :root[data-display-mode=dynamic] #route-view #chapter-projects .editorial-heading .demo-title{grid-column:1;grid-row:1}
+ :root[data-display-mode=dynamic] #route-view #chapter-projects .demo-english{font-size:clamp(46px,12vw,80px)!important}
+ :root[data-display-mode=dynamic] #route-view #chapter-projects .editorial-film{grid-column:1;grid-row:2}
+ :root[data-display-mode=dynamic] #route-view #chapter-projects .demo-description{font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){
+ :root[data-display-mode=dynamic] #route-view #chapter-projects .editorial-film{transform:none}
+}

@@ -1,7 +1,6 @@
-import {studyHeading,STUDY_CHAPTERS} from './study-layout.js';
+import {studyHeading,STUDY_CHAPTERS,editorialHeading} from './study-layout.js';
 import {gsap} from './vendor/gsap-3.12.5/index.js';
 import {ScrollTrigger} from './vendor/gsap-3.12.5/ScrollTrigger.js';
-import {animateProjectOculus,mountProjectAperture} from './project-oculus.js';
 import {mountWorkflowGallery} from './workflow-gallery-motion.js';
 import {chapterVideoMarkup,CHAPTER_VIDEOS} from './chapter-video.js';
 if(typeof window!=='undefined')gsap.registerPlugin(ScrollTrigger);
@@ -20,16 +19,17 @@ function workflowGalleryMarkup(){
  const grid='<div class="workflow-reveal-grid" aria-hidden="true">'+Array.from({length:16},()=>'<i></i>').join('')+'</div>';
  const depths=[.18,.08,.12,.05];
  const scenes=[1,2,3,4].map((n,i)=>`<div class="workflow-scene workflow-scene-${n}" data-depth="${depths[i]}" style="--float-duration:${4+i*.65}s"><div class="workflow-motion-shell"><div class="workflow-scene-frame ${n===4?'workflow-original-film':''}"><div class="workflow-scene-content">${n===4?chapterVideoMarkup('workflows'):`<img src="/assets/motion/workflow-scene-0${n}.jpeg" alt="" loading="lazy" decoding="async">`}</div>${grid}</div></div></div>`).join('');
- return `<header class="demo-heading workflow-gallery" data-demo-heading="workflows"><div class="workflow-gallery-canvas">${scenes}</div><div class="demo-title workflow-gallery-title"><p class="demo-eyebrow">05 / 09 — STEP BY STEP</p><p class="demo-english chapter-display-title" aria-hidden="true"><span>STEP BY STEP</span></p><h2 id="stream-title-workflows" tabindex="-1">工作流</h2><p class="demo-description">从想法，到被看见的每一步，都有清晰的路径。</p></div></header>`;
+ return `<header class="demo-heading workflow-gallery" data-demo-heading="workflows"><div class="workflow-gallery-canvas">${scenes}</div><div class="demo-title workflow-gallery-title"><p class="demo-eyebrow">05 / 09 — STEP BY STEP</p><p class="demo-english chapter-display-title chapter-hero-title" aria-hidden="true"><span>STEP BY STEP</span></p><h2 id="stream-title-workflows" tabindex="-1">工作流</h2><p class="demo-description">从想法，到被看见的每一步，都有清晰的路径。</p></div></header>`;
 }
 export function demoHeading(id,index){
  const c=copy[id];if(!c)return '';
+ if(id==='projects'||id==='library')return editorialHeading(id,index,c);
  if(STUDY_CHAPTERS.includes(id))return studyHeading(id,index,c);
  if(id==='workflows')return workflowGalleryMarkup();
  const media=id==='agents'?'<img src="/assets/motion/agents-source-original-still-20261029.png" width="3456" height="1948" alt="" loading="lazy" decoding="async">':chapterVideoMarkup(id);
 
  const background=`<div class="demo-media" data-stream-scene="${id}" style="--demo-media-ratio:${id==='agents'?'3456 / 1948':`1280 / ${CHAPTER_VIDEOS[id].height}`}"><div class="demo-parallax-media">${media}</div></div>`;
- return `<header class="demo-heading" data-demo-heading="${id}">${background}<div class="demo-shade" aria-hidden="true"></div><div class="demo-title"><p class="demo-eyebrow">${String(index+1).padStart(2,'0')} / 09${id==='projects'?'':' — '+c[2]}</p><p class="demo-english chapter-display-title" aria-hidden="true">${c[0].map(line=>`<span>${line}</span>`).join('')}</p><h2 id="stream-title-${id}" tabindex="-1">${c[1]}</h2><p class="demo-description">${c[3]}</p></div>${id==='settings'?'<div class="demo-setting-note"><p><strong>此刻</strong><span>让工具贴合你的习惯。</span></p><p><strong>下一次</strong><span>保留这份偏好，继续出发。</span></p></div>':''}</header>`;
+ return `<header class="demo-heading" data-demo-heading="${id}">${background}<div class="demo-shade" aria-hidden="true"></div><div class="demo-title"><p class="demo-eyebrow">${String(index+1).padStart(2,'0')} / 09${id==='projects'?'':' — '+c[2]}</p><p class="demo-english chapter-display-title chapter-hero-title" aria-hidden="true">${c[0].map(line=>`<span>${line}</span>`).join('')}</p><h2 id="stream-title-${id}" tabindex="-1">${c[1]}</h2><p class="demo-description">${c[3]}</p></div>${id==='settings'?'<div class="demo-setting-note"><p><strong>此刻</strong><span>让工具贴合你的习惯。</span></p><p><strong>下一次</strong><span>保留这份偏好，继续出发。</span></p></div>':''}</header>`;
 }
 // Exact scroll ranges from the supplied demo; no pinning and no video seeking.
 // Decorative effects share the existing ticker; the browser owns wheel/touch scrolling.
@@ -37,7 +37,6 @@ export function mountDemoMotion(root,clock){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)'),coarse=matchMedia('(pointer: coarse)');
  let context,dead=false,refreshFrame=0,nearby;
  const stopGallery=mountWorkflowGallery(root,clock,{gsap,ScrollTrigger});
- const stopAperture=mountProjectAperture(root.querySelector('.stream-layout-projects'));
  function configure(){
   nearby?.disconnect();context?.revert();
   for(const media of root.querySelectorAll('.demo-parallax-media'))media.style.willChange='auto';
@@ -46,7 +45,6 @@ export function mountDemoMotion(root,clock){
    if(quiet)return;
    for(const section of root.querySelectorAll('.demo-chapter')){
     const title=section.querySelector('.demo-title'),media=section.querySelector('.demo-parallax-media');
-    if(section.matches('.stream-layout-projects')){animateProjectOculus(section,{gsap,coarse:coarse.matches});continue;}
     if(media)gsap.fromTo(media,{yPercent:-3,scale:1.08},{yPercent:3,scale:1,ease:'none',scrollTrigger:{trigger:section,start:'top bottom',end:'bottom top',scrub:true}});
     // Heading lines illuminate in the shared narrative clock without moving text.
    }
@@ -61,5 +59,5 @@ export function mountDemoMotion(root,clock){
  root.addEventListener('load',requestRefresh,true);root.addEventListener('loadedmetadata',requestRefresh,true);
  const unsubscribe=clock.subscribe(()=>ScrollTrigger.update());configure();
  document.fonts?.ready.then(()=>{if(!dead)requestRefresh();});
- return()=>{stopAperture();stopGallery();dead=true;cancelAnimationFrame(refreshFrame);unsubscribe();nearby?.disconnect();context?.revert();resize.disconnect();preferences.disconnect();reduced.removeEventListener('change',configure);coarse.removeEventListener('change',configure);root.removeEventListener('load',requestRefresh,true);root.removeEventListener('loadedmetadata',requestRefresh,true);};
+ return()=>{stopGallery();dead=true;cancelAnimationFrame(refreshFrame);unsubscribe();nearby?.disconnect();context?.revert();resize.disconnect();preferences.disconnect();reduced.removeEventListener('change',configure);coarse.removeEventListener('change',configure);root.removeEventListener('load',requestRefresh,true);root.removeEventListener('loadedmetadata',requestRefresh,true);};
 }

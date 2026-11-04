@@ -1,7 +1,7 @@
 /* Keep expressive chapter typography; all operational text uses a legible face. */
-:root{--operational-mono:ui-monospace,'SFMono-Regular',Menlo,Monaco,Consolas,monospace}
+:root{--operational-mono:var(--font-ui)}
 :is(.night-business,.night-workspace,.night-agent-copy p,.night-agent-copy small,.night-agent-number,.night-library-list,.night-material-view,.night-portal-copy>span,.night-library-footer,.night-agent-state,.agent-work,#settings-content,.night-workflows .night-step,.night-current-state,.night-workflow-top,.setting-row,.settings-nav,.stats,.stat-card,.narrative-now,.toast,.stream-panel-label,.dialog-eyebrow,.badge,.status,.meta-grid,.version-list,.history-list,.night-list-heading) ,
 :is(.night-business,.night-workspace,.night-agent-copy p,.night-agent-copy small,.night-agent-number,.night-library-list,.night-material-view,.night-portal-copy>span,.night-library-footer,.night-agent-state,.agent-work,#settings-content,.night-workflows .night-step,.night-current-state,.night-workflow-top,.setting-row,.settings-nav,.stats,.stat-card,.narrative-now,.toast,.stream-panel-label,.dialog-eyebrow,.badge,.status,.meta-grid,.version-list,.history-list,.night-list-heading) *,
 #detail-dialog #detail-content,#detail-dialog #detail-content *,#detail-dialog .dialog-top *,#detail-dialog[data-inspector-page=library] #detail-title,#detail-dialog[data-inspector-page=library] #detail-title *,
-:is(code,pre,kbd,samp,input,textarea,select,option){font-family:ui-monospace,'SFMono-Regular',Menlo,Monaco,Consolas,monospace!important;font-variant-numeric:tabular-nums}
+:is(code,pre,kbd,samp,input,textarea,select,option){font-family:var(--font-ui)!important;font-variant-numeric:tabular-nums}
 /* Form labels / non-operational Chinese display headings retain their existing sizes. */

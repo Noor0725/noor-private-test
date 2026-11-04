@@ -6,9 +6,9 @@
 :root[data-display-mode=dynamic] #route-view .night-overview-content :is(.narrative-statement,.narrative-collage){background:#f6f3ec;color:#1c1b1f}
 :root[data-display-mode=dynamic] #route-view .night-overview-content .narrative-collage::before{background:#f6f3ec}
 :root[data-display-mode=dynamic] #route-view .night-overview-content .narrative-statement-type{
- font-family:Georgia,'Times New Roman','Songti SC','Noto Serif CJK SC',serif;font-weight:400;letter-spacing:-.045em;color:#1c1b1f;
+ font-family:var(--font-ui);font-weight:400;letter-spacing:-.045em;color:#1c1b1f;
 }
-:root[data-display-mode=dynamic] #route-view .night-overview-content .narrative-statement-type em{font:italic 400 1em/1.2 Georgia,'Times New Roman','Songti SC','Noto Serif CJK SC',serif;color:#1c1b1f}
+:root[data-display-mode=dynamic] #route-view .night-overview-content .narrative-statement-type em{font:italic 400 1em/1.2 var(--font-ui);color:#1c1b1f}
 :root[data-display-mode=dynamic] #route-view .night-overview-content :is(.panel,.approval-card,.stream-agent-list>*,.artifact-list>li,.timeline>li){background:#fff;border:1px solid rgba(28,27,31,.08);border-radius:12px;box-shadow:none;color:#1c1b1f}
 :root[data-display-mode=dynamic] #route-view .night-overview-content .narrative-collage>.panel{padding:24px}
 :root[data-display-mode=dynamic] #route-view .night-overview-content :is(.stream-agent-list>*,.artifact-list>li,.timeline>li){padding:14px;margin-block:8px}
@@ -30,7 +30,7 @@
 :root[data-display-mode=dynamic] #route-view .flow-tactile-pill,
 #detail-dialog .flow-tactile-pill{
  display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:fit-content;max-width:100%;min-height:0;padding:3px!important;box-sizing:border-box;border:1px solid transparent!important;border-radius:9999px!important;background:var(--flow-pill,#26252b)!important;color:#f7f4eb!important;box-shadow:none!important;
- font-family:var(--font-ui,Arial,sans-serif);font-size:12px;font-weight:400;line-height:1.4;letter-spacing:0;text-decoration:none;white-space:normal;
+ font-family:var(--font-ui,var(--font-ui));font-size:12px;font-weight:400;line-height:1.4;letter-spacing:0;text-decoration:none;white-space:normal;
 }
 :root[data-display-mode=dynamic] #route-view .flow-tactile-pill>.flow-pill-inner,
 #detail-dialog .flow-tactile-pill>.flow-pill-inner{

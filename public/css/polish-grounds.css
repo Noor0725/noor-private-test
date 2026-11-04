@@ -1,0 +1,72 @@
+/* Non-full-bleed chapter grounds only. The original films, gallery plates,
+   controls and palette tokens remain untouched. Light sits beneath content.
+   Overview, library, the existing red image stage and water stage are excluded. */
+:root[data-display-mode=dynamic] #route-view :is(#chapter-projects,#chapter-approvals,#chapter-artifacts,#chapter-workflows,#chapter-activity) {
+ --ground-x:70%;--ground-y:280px;--ground-width:55vw;--ground-height:440px;
+ --ground-light:200 190 167;--ground-light-strength:.18;
+ --ground-reflection:102 114 109;--ground-reflection-strength:.07;
+ --ground-angle:112deg;--ground-sheen:.028;
+ /* A continuous, low-contrast face reflection follows the supplied Flow
+    surface's 165deg falloff. No repeated texture crosses the reading field.
+    The broad light follows the real media, not the changing data-list height. */
+ background:
+  linear-gradient(165deg,rgb(255 255 255 / var(--ground-sheen)),rgb(255 255 255 / .006) 65%,transparent),
+  radial-gradient(ellipse var(--ground-width) var(--ground-height) at var(--ground-x) var(--ground-y),rgb(var(--ground-light) / var(--ground-light-strength)),rgb(var(--ground-light) / .045) 46%,transparent 78%),
+  radial-gradient(ellipse 78vw 450px at 15% 510px,rgb(var(--ground-reflection) / var(--ground-reflection-strength)),transparent 75%),
+  linear-gradient(var(--ground-angle),rgb(0 0 0 / .24),transparent 47%,rgb(0 0 0 / .12)),
+  linear-gradient(180deg,transparent 0 360px,rgb(0 0 0 / .07) 660px,rgb(0 0 0 / .22) 100%),
+  var(--xdr-ground)!important;
+ background-attachment:scroll!important;
+}
+
+/* The ivory theatre light opens into a warmer graphite surround. */
+:root[data-display-mode=dynamic] #route-view #chapter-projects {
+ --ground-x:74%;--ground-y:300px;--ground-width:53vw;--ground-height:470px;
+ --ground-light:210 200 170;--ground-light-strength:.19;
+ --ground-reflection:102 127 116;--ground-reflection-strength:.075;
+ --ground-angle:104deg;
+}
+
+/* The approved decision gallery is on the left. Its cool portal illuminates
+   that side, leaving the title and the queue in a quieter blue-black field. */
+:root[data-display-mode=dynamic] #route-view #chapter-approvals {
+ --ground-x:29%;--ground-y:285px;--ground-width:56vw;--ground-height:420px;
+ --ground-light:139 187 207;--ground-light-strength:.19;
+ --ground-reflection:55 94 112;--ground-reflection-strength:.1;
+ --ground-angle:250deg;--ground-sheen:.022;
+}
+
+/* AFTERLAND's pale violet and desaturated green remain a two-tone shadow,
+   not a repeated image or another frame around the file register. */
+:root[data-display-mode=dynamic] #route-view #chapter-artifacts {
+ --ground-x:17%;--ground-y:330px;--ground-width:43vw;--ground-height:510px;
+ --ground-light:177 136 177;--ground-light-strength:.17;
+ --ground-reflection:76 107 103;--ground-reflection-strength:.09;
+ --ground-angle:250deg;--ground-sheen:.024;
+}
+
+/* Amber light follows the four existing frames; the node rail stays dark
+   enough to read without reintroducing filled capsules. */
+:root[data-display-mode=dynamic] #route-view #chapter-workflows {
+ --ground-x:72%;--ground-y:240px;--ground-width:58vw;--ground-height:370px;
+ --ground-light:218 151 94;--ground-light-strength:.19;
+ --ground-reflection:132 102 99;--ground-reflection-strength:.055;
+ --ground-angle:110deg;
+}
+
+/* A broad, cold reflection extends the snow scene into the slate surround. */
+:root[data-display-mode=dynamic] #route-view #chapter-activity {
+ --ground-x:69%;--ground-y:230px;--ground-width:62vw;--ground-height:380px;
+ --ground-light:145 185 194;--ground-light-strength:.18;
+ --ground-reflection:85 118 124;--ground-reflection-strength:.09;
+ --ground-angle:102deg;--ground-sheen:.022;
+}
+
+/* On narrow screens the original media stacks below the heading. The same
+   static light follows that location; no fixed layers or new motion are used. */
+@media(max-width:767px) {
+ :root[data-display-mode=dynamic] #route-view :is(#chapter-projects,#chapter-approvals,#chapter-artifacts,#chapter-workflows,#chapter-activity) {
+  --ground-x:54%;--ground-y:370px;--ground-width:100vw;--ground-height:360px;
+  --ground-light-strength:.14;--ground-sheen:.02;
+ }
+}

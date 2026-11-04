@@ -23,8 +23,8 @@
 .reading-sequence .stream-projects th:nth-child(5){width:13%}
 .reading-sequence td{overflow-wrap:anywhere}
 .decision-mark{display:flex;flex-direction:column;text-align:left;padding:25px 8%;border-block:1px solid var(--border);color:var(--accent)}
-.decision-mark>span{font:clamp(32px,6vw,90px)/1 Georgia,serif;letter-spacing:-.05em}
-.decision-mark>em{font:italic clamp(38px,7vw,110px)/1.1 Georgia,serif;letter-spacing:-.06em}
+.decision-mark>span{font:clamp(32px,6vw,90px)/1 var(--font-ui);letter-spacing:-.05em}
+.decision-mark>em{font:italic clamp(38px,7vw,110px)/1.1 var(--font-ui);letter-spacing:-.06em}
 .decision-mark>i{font:10px/1.5 var(--bodyCJK);letter-spacing:.16em;margin-top:20px}
 /* Water montage keeps normal playback. Scroll opens the space around it. */
 :root[data-display-mode=dynamic] .stream-layout-settings{--page-bg:#d6e4e6;--text:#273f4a;--muted:#526975;--accent:#365b6d;--border:#91a9af;--line:#b0c1c5;--panel-rgb:227 237 238;--inner-rgb:215 229 231;padding-top:0}
@@ -35,7 +35,7 @@
 .water-depth i{position:absolute;top:-15%;bottom:-15%;width:48%;filter:blur(22px);opacity:.5;background:linear-gradient(100deg,#315c70,#80adb9 35%,#b4d2d0 72%,transparent);transform:translateX(calc(var(--water-open)*-65%));transform-origin:left center}
 .water-depth i:first-child{left:-5%;clip-path:polygon(0 0,90% 0,62% 45%,100% 100%,0 100%)}
 .water-depth i:nth-child(2){right:-5%;transform:translateX(calc(var(--water-open)*65%));background:linear-gradient(260deg,#315c70,#80adb9 35%,#b4d2d0 72%,transparent);clip-path:polygon(10% 0,100% 0,100% 100%,0 100%,35% 45%)}
-.water-depth>span{position:absolute;bottom:12%;left:50%;transform:translateX(-50%);font:clamp(110px,19vw,330px)/.85 Georgia,serif;letter-spacing:-.08em;color:#417283;opacity:calc(.06 + var(--water-exit)*.11);white-space:nowrap}
+.water-depth>span{position:absolute;bottom:12%;left:50%;transform:translateX(-50%);font:clamp(110px,19vw,330px)/.85 var(--font-ui);letter-spacing:-.08em;color:#417283;opacity:calc(.06 + var(--water-exit)*.11);white-space:nowrap}
 .water-heading-copy{position:absolute;left:6vw;right:6vw;top:90px;display:grid;grid-template-columns:1fr 1fr;gap:8px 24px;color:#263f4b;z-index:2}
 .water-heading-copy .stream-kicker{grid-column:1/-1;margin:0;font-size:10px}
 .water-heading-copy h2{font:500 clamp(46px,6vw,88px)/1.1 var(--headingCJK);letter-spacing:-.05em;margin:0}

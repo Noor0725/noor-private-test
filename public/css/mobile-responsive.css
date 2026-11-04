@@ -73,7 +73,7 @@
  :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-agents .night-agent-entry .agent-entry-status{background:transparent;border:1px solid var(--line);border-radius:0;box-shadow:none;padding:4px 9px}
  :root[data-display-mode=dynamic] .demo-chapter :is(.night-agent-entry :is(a,button[data-noor-route]),.night-step,.night-agent-entry):focus-visible{outline:2px solid #eee1d2;outline-offset:4px}
  :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter .night-agent-entry .agent-entry-time,
- :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter :is(.identifier-copy button,.night-event time){font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-variant-numeric:tabular-nums;letter-spacing:0}
+ :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter :is(.identifier-copy button,.night-event time){font-family:var(--font-ui);font-variant-numeric:tabular-nums;letter-spacing:0}
  :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-agents .night-agent-entry :is(.agent-entry-time,.agent-entry-provenance,.agent-entry-description,.agent-entry-status,.agent-entry-action){font-size:12px;line-height:1.8;color:#d6c9c6}
  :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-agents .night-agent-entry .agent-entry-task{font-size:15px;line-height:1.7}
  :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-agents .night-agent-source-note{font-size:12px;line-height:1.8}

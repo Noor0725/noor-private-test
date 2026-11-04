@@ -1,3 +1,4 @@
+import {mountXdrSurfaceLight} from './xdr-surface-light.js';
 // Presentation only: keep each original control as the outer element so its
 // identity, ARIA, event handlers and delegated routing remain intact.
 const PILL_SELECTOR = '.badge,.night-project-status,.night-review-state,.night-file-ledger-row>[data-label="状态"],.night-step>strong,.night-step-state:not(.night-step-state-visually-hidden),.library-type-pill,.workflow-token,.workflow-word,.filter-pill';
@@ -30,7 +31,7 @@ export function mountFlowSurfaces(root=document){
   }
  }
  enhance(root);
- const stopActivity=mountActivityDisclosure(root);
+ const stopActivity=mountActivityDisclosure(root),stopSurfaceLight=mountXdrSurfaceLight(root);
  const mutations=win.MutationObserver?new win.MutationObserver(records=>{
   for(const record of records)for(const node of record.addedNodes)enhance(node);
   // Retain only live controls after a section or dialog rerender.
@@ -38,7 +39,7 @@ export function mountFlowSurfaces(root=document){
  }):null;
  mutations?.observe(root,{subtree:true,childList:true});
  return ()=>{
-  stopActivity();mutations?.disconnect();observer?.disconnect();
+  stopActivity();stopSurfaceLight();mutations?.disconnect();observer?.disconnect();
   for(const [pill,inner] of owned){
    if(inner.parentNode===pill)inner.replaceWith(...inner.childNodes);
    pill.classList.remove('flow-tactile-pill');delete pill.dataset.flowReveal;

@@ -1,0 +1,134 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {renderPage} from '../../public/js/workflow-views.js';
+import {migrateWorkspace,recordHandoff,runForProject,STEPS,TEMPLATES} from '../../public/js/workspace-model.js';
+import {decide,validateWorkflow} from '../../public/js/workflow-model.js';
+
+const readSeed=name=>JSON.parse(fs.readFileSync(new URL(`../../public/data/${name}.json`,import.meta.url),'utf8'));
+const fixture=()=>validateWorkflow(migrateWorkspace(readSeed('workflow-v3'),readSeed('workspace-v1')));
+const decode=value=>value.replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>');
+const attrs=tag=>Object.fromEntries([...tag.matchAll(/([\w-]+)="([^"]*)"/g)].map(([,key,value])=>[key,decode(value)]));
+const links=html=>[...html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].map(([,tag,body])=>({...attrs(tag),body}));
+const route=link=>{
+ const [path,query='']=link.href.slice(2).split('?');
+ return {path,q:new URLSearchParams(query)};
+};
+const routesTo=(html,path)=>links(html).map(route).filter(link=>link.path===path);
+function render(d,query='project=ppt'){
+ const html=renderPage(d,['workflows'],new URLSearchParams(query));
+ const templates=[...html.matchAll(/<template data-workflow-drawer>([\s\S]*?)<\/template>/g)];
+ assert.equal(templates.length,1,'one inert payload is available for the node drawer');
+ return {html,main:html.replace(templates[0][0],''),drawer:templates[0][1]};
+}
+const form=(html,attribute)=>{
+ const match=html.match(new RegExp(`<form\\b[^>]*${attribute}[^>]*>([\\s\\S]*?)<\\/form>`));
+ assert.ok(match,`missing form ${attribute}`);return match[1];
+};
+const hiddenFields=html=>Object.fromEntries([...html.matchAll(/<input\b[^>]*>/g)].map(([tag])=>attrs(tag)).filter(input=>input.type==='hidden').map(input=>[input.name,input.value]));
+
+test('real workflow renders six canonical dialog links and no visible support forms',()=>{
+ const d=fixture(),before=JSON.stringify(d),{main,drawer}=render(d,'project=ppt&step=draft-review');
+ const nodes=links(main).filter(link=>link['data-workflow-step']);
+ assert.equal(nodes.length,6);
+ assert.deepEqual(nodes.map(link=>link['data-workflow-step']),STEPS.map(step=>step.id));
+ for(const link of nodes){
+  const {path,q}=route(link);
+  assert.equal(path,'workflows');assert.equal(q.get('project'),'ppt');assert.equal(q.get('step'),link['data-workflow-step']);
+  assert.equal(link['aria-haspopup'],'dialog');assert.equal(link['aria-controls'],'detail-dialog');
+  assert.equal(link['aria-expanded'],String(link['data-workflow-step']==='draft-review'));
+  assert.ok(link.id,'the opener remains addressable after a rerender');
+ }
+ assert.equal(nodes.filter(link=>link['aria-current']==='step').length,1);
+ assert.match(drawer,new RegExp(`data-workflow-opener="${nodes.find(link=>link['data-workflow-step']==='draft-review').id}"`));
+ assert.match(drawer,/data-workflow-title="节点详情 · 初稿验收"/);
+ assert.doesNotMatch(main,/night-node-heading|night-workflow-settings|night-handoff-history|<form\b|data-action="handoff"/);
+ for(const pattern of [/night-workflow-settings/,/id="template-form"/,/night-handoff-history/])assert.match(drawer,pattern);
+ assert.equal(JSON.stringify(d),before,'rendering does not change saved state');
+});
+
+test('template links and project selector retain the selected node throughout navigation',()=>{
+ const d=fixture(),{drawer}=render(d,'project=ppt&step=draft-review&view=templates&template=document');
+ const templateLinks=routesTo(drawer,'workflows').filter(link=>link.q.get('view')==='templates');
+ assert.deepEqual(templateLinks.map(link=>link.q.get('template')),TEMPLATES.map(template=>template.id));
+ for(const link of templateLinks){
+  assert.equal(link.q.get('project'),'ppt');assert.equal(link.q.get('step'),'draft-review');
+  const next=render(d,link.q).drawer;
+  assert.match(next,/night-workflow-settings night-disclosure" open/);
+  assert.match(next,/night-template-settings" open/);
+  assert.equal(hiddenFields(form(next,'id="template-form"')).template,link.q.get('template'));
+  assert.match(next,/data-workflow-title="节点详情 · 初稿验收"/);
+ }
+ const selector=form(drawer,'data-filter="workflows"'),fields=hiddenFields(selector);
+ assert.deepEqual(fields,{view:'templates',step:'draft-review'});
+ assert.match(selector,/<select name="project">/);
+ for(const project of d.projects)assert.ok(selector.includes(`value="${project.id}"`));
+ assert.match(selector,/<option value="ppt" selected/);
+ const switched=render(d,new URLSearchParams({...fields,project:'noor'}));
+ assert.match(switched.main,/<h3>NOOR 控制中心<\/h3>/);
+ assert.match(switched.drawer,/data-workflow-title="节点详情 · 初稿验收"/);
+ assert.match(switched.drawer,/data-workflow-opener="workflow-node-noor-draft-review"/);
+ assert.equal(routesTo(switched.drawer,'approvals')[0].q.get('selected'),'draft');
+});
+
+test('inputs and output nodes preserve the exact referenced versions instead of newer sources',()=>{
+ const d=fixture(),{drawer}=render(d,'project=ppt&step=inputs');
+ const refs=routesTo(drawer,'library').filter(link=>link.q.has('selected'));
+ assert.deepEqual(refs.map(({q})=>({materialId:q.get('selected'),versionId:q.get('version')})),[
+  {materialId:'course-input',versionId:'course-input-v1'},
+  {materialId:'shared-guide',versionId:'shared-guide-v1'}
+ ]);
+ assert.equal(d.workspace.materials.find(material=>material.id==='course-input').currentVersionId,'course-input-v2');
+ assert.match(drawer,/有更新版本/);
+ for(const [step,fileId,versionId] of [['content','brief','brief-v1'],['draft','lesson','lesson-v1']]){
+  const output=routesTo(render(d,`project=ppt&step=${step}`).drawer,'artifacts');
+  assert.deepEqual(output.map(({q})=>[q.get('selected'),q.get('version')]),[[fileId,versionId]]);
+ }
+});
+
+test('review nodes link to their actual approval IDs and reflect the saved decision status',()=>{
+ const d=fixture();
+ for(const [step,approvalId] of [['content-review','content'],['draft-review','structure']]){
+  const approval=routesTo(render(d,`project=ppt&step=${step}`).drawer,'approvals');
+  assert.equal(approval.length,1);assert.equal(approval[0].q.get('project'),'ppt');
+  assert.equal(approval[0].q.get('selected'),approvalId);assert.equal(approval[0].q.get('status'),'pending');
+ }
+ decide(d,'content','confirmed','测试确认','2026-11-04T12:00:00Z','drawer-review-event');
+ const done=routesTo(render(d,'project=ppt&step=content-review').drawer,'approvals');
+ assert.equal(done[0].q.get('selected'),'content');assert.equal(done[0].q.get('status'),'done');
+});
+
+test('handoff action and recorded version snapshots remain reachable inside the drawer',()=>{
+ const d=fixture();
+ assert.match(render(d,'project=ppt&step=handoff').drawer,/data-action="handoff" data-project="ppt" disabled/);
+ for(const approvalId of ['content','structure'])decide(d,approvalId,'confirmed','测试确认','2026-11-04T12:00:00Z',`drawer-${approvalId}-event`);
+ assert.equal(runForProject(d,'ppt').canHandoff,true);
+ const ready=render(d,'project=ppt&step=handoff').drawer;
+ const button=ready.match(/<button\b[^>]*data-action="handoff"[^>]*>/)?.[0];
+ assert.ok(button);assert.doesNotMatch(button,/\bdisabled\b/);
+ recordHandoff(d,'ppt','本人','仅测试版本快照','2026-11-04T12:05:00Z','drawer-handoff');
+ const {drawer,main}=render(d,'project=ppt&step=handoff');
+ const receipt=d.workspace.handoffs.find(item=>item.id==='drawer-handoff');
+ assert.match(drawer,/night-handoff-history" open/);
+ assert.match(drawer,/本人 · 当前版本快照/);assert.match(drawer,/仅测试版本快照/);assert.match(drawer,/本人记录 · 未发送/);
+ assert.match(drawer,/data-action="handoff" data-project="ppt" disabled/);
+ assert.deepEqual(routesTo(drawer,'artifacts').map(({q})=>({fileId:q.get('selected'),versionId:q.get('version')})),receipt.outputs);
+ assert.deepEqual(routesTo(drawer,'library').map(({q})=>({materialId:q.get('selected'),versionId:q.get('version')})),receipt.inputs);
+ assert.equal(routesTo(drawer,'activity')[0].q.get('project'),'ppt');
+ assert.doesNotMatch(main,/仅测试版本快照|id="template-form"|night-handoff-history/);
+ assert.match(render(d,'project=ppt&step=inputs').drawer,/仅测试版本快照/,'history is available from other node drawers too');
+});
+
+test('invalid project or node gives a notice without silently displaying another selection',()=>{
+ const d=fixture(),missingProject=render(d,'project=missing&step=inputs');
+ assert.match(missingProject.drawer,/<p class="notice" role="status">未找到指定项目/);
+ assert.doesNotMatch(missingProject.html,/data-workflow-step=|night-node-heading|id="template-form"|精品课 PPT/);
+ assert.equal(routesTo(missingProject.drawer,'projects').length,1);
+ const missingStep=render(d,'project=ppt&step=missing');
+ assert.match(missingStep.drawer,/data-workflow-title="未找到节点"/);
+ assert.match(missingStep.drawer,/<p class="notice" role="status">未找到指定节点/);
+ assert.doesNotMatch(missingStep.drawer,/night-node-heading|input-reference-list|data-action="handoff"/);
+ assert.equal(routesTo(missingStep.drawer,'approvals').length,0);
+ assert.equal(links(missingStep.main).filter(link=>link['aria-expanded']==='true').length,0);
+ assert.equal(links(missingStep.main).filter(link=>link['data-workflow-step']).length,6,'valid nodes remain available to recover');
+});

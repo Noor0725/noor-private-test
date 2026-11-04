@@ -1,0 +1,52 @@
+/* One shared grid aligns the three collection entries and their record rows. */
+:root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas{
+ grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:stretch;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-entry{
+ display:grid;grid-column:auto;grid-template-columns:minmax(0,1fr) 72px;
+ grid-template-rows:52px 98px 164px minmax(64px,1fr);align-items:start;
+ min-height:428px;margin:0;padding:24px;box-sizing:border-box;
+ border:1px solid rgb(255 255 255 / .12);border-radius:14px;
+ background:linear-gradient(145deg,rgb(24 17 23 / .8),rgb(8 9 14 / .84));
+ box-shadow:0 18px 38px rgb(0 0 0 / .26),inset 0 1px 0 rgb(255 255 255 / .22);
+ transition:border-color .22s ease,background .22s ease;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-entry:is(:hover,:focus-visible){border-color:rgb(226 160 174 / .5);background:linear-gradient(145deg,rgb(36 23 30 / .88),rgb(10 10 16 / .9))}
+:root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-entry .library-atlas-index{grid-column:1;grid-row:1;margin:3px 0 0;align-self:start;line-height:18px}
+:root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-entry .library-atlas-title{grid-column:1/-1;grid-row:2;gap:8px;align-self:start}
+:root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-entry .library-atlas-title>strong{font-size:clamp(20px,1.65vw,28px);line-height:1.4;letter-spacing:0}
+:root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-entry .library-atlas-title>small{max-width:100%;font-size:11px;line-height:1.7}
+:root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-entry .library-atlas-count{grid-column:2;grid-row:1;align-self:start;justify-self:end;padding:0;gap:6px}
+:root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-entry .library-atlas-count>strong{font-family:'Cormorant Garamond',Georgia,serif!important;font-size:48px;font-weight:400;line-height:1;color:var(--xdr-lit)}
+:root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-entry :is(.library-atlas-record,.library-atlas-empty){grid-column:1/-1;grid-row:4;align-self:start;min-height:64px;max-width:100%;margin:0;padding:0 20px 0 0;line-height:1.7}
+:root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-entry .library-atlas-record{display:grid;grid-template-rows:minmax(26px,auto) auto;gap:6px}
+:root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-record>strong{font-size:13px;line-height:1.7}
+:root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-record>small{font-size:10px;line-height:1.7}
+:root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-entry .library-atlas-empty{font-size:13px}
+:root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-arrow{right:22px;bottom:26px;font-size:20px}
+/* Reuse the original category artwork without changing its source pixels.
+   The old viewport maps source x=0..707, y=252..1284 (707 x 1032),
+   excluding the phone controls/black bars while retaining the full drawing. */
+:root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-artwork{
+ grid-column:1/-1;grid-row:3;display:flex;justify-content:center;align-items:flex-start;
+ height:164px;min-width:0;margin:0;padding:0 0 16px;box-sizing:border-box;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-artwork-crop{
+ position:relative;display:block;flex:none;height:148px;width:auto;max-width:100%;
+ aspect-ratio:707 / 1032;overflow:hidden;background:transparent;
+ mix-blend-mode:screen;opacity:.82;
+ mask-image:radial-gradient(ellipse 60% 64% at 50% 50%,#000 36%,#000b 64%,transparent 95%);
+}
+:root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-artwork-crop img{
+ position:absolute;display:block;left:0;top:calc(-252 / 1032 * 100%);
+ width:100%;height:calc(1536 / 1032 * 100%);max-width:none;max-height:none;
+ object-fit:fill;object-position:center;border:0;border-radius:0;box-shadow:none;
+ filter:none;opacity:1;transform:none;
+}
+@media(max-width:767px){
+ :root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas{grid-template-columns:minmax(0,1fr);gap:16px}
+ :root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-entry{min-height:416px;padding:22px;grid-template-rows:52px 90px 164px minmax(64px,1fr)}
+ :root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-entry .library-atlas-title>strong{font-size:24px}
+}
+@media(prefers-reduced-motion:reduce){:root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-entry{transition:none}}
+:root[data-display-mode=dynamic][data-reduced-motion=true] #route-view #chapter-library .library-atlas-entry{transition:none}

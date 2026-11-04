@@ -1,2 +1,3 @@
 import {bootPresentation} from './boot.js';
-await bootPresentation('dynamic');
+import {readDisplayMode,navigateDisplayMode} from './display-mode.js';
+if(readDisplayMode()==='static')navigateDisplayMode('static');else await bootPresentation('dynamic');

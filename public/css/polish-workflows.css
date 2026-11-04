@@ -1,0 +1,98 @@
+/* Workflow-only preview: keep the four original scenes and real six-step
+   controls. Progress is expressed by the existing track, dots and state text. */
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .night-workflows {
+ background:transparent;border:0;box-shadow:none;
+}
+
+/* The enhancer retains each control's identity and ARIA. Remove its visual
+   capsule at both levels without changing the wrapper or its event handling. */
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .flow-tactile-pill {
+ padding:0!important;border:0!important;border-radius:0!important;
+ background:transparent!important;color:inherit!important;box-shadow:none!important;
+ justify-content:flex-start;min-height:0;text-align:left;
+ opacity:1;translate:none;transition:none;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .flow-tactile-pill>.flow-pill-inner {
+ display:inline;padding:0;border:0;border-radius:0;background:none;
+ width:auto;min-width:0;color:inherit!important;box-shadow:none;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .night-step {
+ background:transparent!important;border:0!important;box-shadow:none;opacity:1;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .night-step>strong {
+ display:block;width:auto;max-width:100%;margin:0 0 8px;
+ font-size:18px;line-height:1.5;color:var(--text)!important;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .night-step:not(.is-ready):not(.is-current)>strong {
+ color:var(--muted)!important;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .night-step.is-current>strong {
+ color:var(--accent)!important;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .night-step:is(:hover,:focus-visible,.is-selected)>strong {
+ text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.28em;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .night-step:focus-visible {
+ outline:2px solid var(--accent);outline-offset:5px;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .night-step-description {
+ color:var(--muted);line-height:1.8;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .night-step-state:not(.night-step-state-visually-hidden) {
+ display:block;width:auto;margin-top:9px;color:var(--accent)!important;
+ font-size:12px;line-height:1.8;
+}
+
+/* Preserve the established 52px track axis. Smaller points replace the old
+   halo; completed/ready and current states still come from the real model. */
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .night-step-point {
+ width:10px;height:10px;margin:17px 0 22px;
+ border:1px solid var(--muted);border-radius:50%;
+ background:var(--xdr-ground);box-shadow:none;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .night-step.is-ready .night-step-point {
+ background:var(--muted);border-color:var(--muted);box-shadow:none;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .night-step.is-current .night-step-point {
+ background:var(--accent);border-color:var(--accent);box-shadow:none;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .night-step:not(:last-child)::after {
+ left:5px;right:-5px;background:var(--polish-edge);
+}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .night-step.is-ready:not(:last-child)::after {
+ background:rgb(var(--xdr-rgb) / .42);
+}
+@media(min-width:768px) {
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows .night-workflow-line {
+  background:linear-gradient(var(--polish-edge),var(--polish-edge)) left 52px / calc(100% - 10px) 1px no-repeat;
+ }
+}
+
+/* Supporting information keeps native disclosure behavior and its existing
+   fine dividers. No extra panel or rounded frame encloses the same content. */
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .night-disclosure {
+ border-radius:0;background:none;box-shadow:none;border-color:var(--polish-edge);
+}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .night-disclosure>summary {
+ border-radius:0;background:none;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .night-template-options :is(a,button[data-noor-route]) {
+ display:inline-flex;align-items:center;min-height:44px;padding:8px 0;
+ border:0;border-bottom:1px solid transparent;border-radius:0;
+ background:none;color:var(--muted);box-shadow:none;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .night-template-options :is(a,button[data-noor-route]):is([aria-current=true],:hover,:focus-visible) {
+ color:var(--accent);border-bottom-color:currentColor;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .night-template-options {
+ gap:4px 22px;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .night-node-heading>.badge {
+ color:var(--accent)!important;
+}
+
+@media(max-width:767px) {
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows .night-step>strong {
+  font-size:17px;
+ }
+}

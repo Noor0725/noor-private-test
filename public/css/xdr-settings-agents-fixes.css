@@ -1,0 +1,125 @@
+/* 09: content determines the chapter height. The heading leaves enough room
+   for all three appearance controls on common desktop aspect ratios. */
+:root[data-display-mode=dynamic] #route-view #chapter-settings {
+ box-sizing:border-box;height:auto;max-height:none;min-height:100dvh;overflow:auto;
+ padding-top:clamp(76px,8dvh,96px)!important;padding-bottom:4rem!important;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-settings .demo-heading {
+ height:auto;max-height:none;min-height:0!important;flex:none;
+ margin:0 0 clamp(24px,3dvh,36px)!important;align-items:center;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-settings .demo-eyebrow {margin-bottom:12px}
+:root[data-display-mode=dynamic] #route-view #chapter-settings .demo-english {
+ font-size:clamp(44px,4.4vw,68px)!important;line-height:.98;margin-bottom:12px;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-settings .demo-title h2 {
+ font-size:28px;line-height:1.3;margin:12px 0 8px;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-settings .demo-description {font-size:14px;line-height:1.7}
+:root[data-display-mode=dynamic] #route-view #chapter-settings .demo-setting-note p {margin:14px 0;gap:6px}
+:root[data-display-mode=dynamic] #route-view #chapter-settings .settings-split {gap:14px}
+:root[data-display-mode=dynamic] #route-view #chapter-settings .settings-split>.page-panel {
+ height:auto;max-height:none;overflow:visible;padding:18px;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-settings .settings-split>.page-panel>h3 {
+ font-size:20px;line-height:1.4;margin:0 0 14px;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-settings .dynamic-setting-cards {margin:0;gap:14px}
+:root[data-display-mode=dynamic] #route-view #chapter-settings .dynamic-setting-card {
+ height:auto;min-height:240px;max-height:none;padding:20px 18px;overflow:visible;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-settings .dynamic-setting-card h4 {margin-bottom:8px}
+:root[data-display-mode=dynamic] #route-view #chapter-settings .setting-caption {margin-bottom:14px;line-height:1.6}
+:root[data-display-mode=dynamic] #route-view #chapter-settings .dynamic-setting-card .setting-row {
+ padding:0 0 14px;gap:8px;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-settings .chapter-video-settings .button-row {margin-top:4px}
+:root[data-display-mode=dynamic] #route-view #chapter-settings .setting-pills {padding-top:10px}
+:root[data-display-mode=dynamic] #route-view #chapter-settings .setting-pills legend {margin-bottom:6px}
+:root[data-display-mode=dynamic] #route-view #chapter-settings>.stream-chapter-body::before {
+ inset:-24px 0 -24px;
+}
+
+/* 07: reserve the full width of the two-digit index outside the portrait.
+   Only inner tracks change; the original three-entry stagger stays intact. */
+:root[data-display-mode=dynamic] #route-view #chapter-agents .night-agent-number {
+ position:relative;inset:auto;display:block;align-self:start;
+ width:auto;min-width:2ch;max-width:none;white-space:nowrap;
+ font-size:clamp(38px,4.1vw,68px);line-height:1;letter-spacing:-.04em;
+ color:rgb(233 121 152 / .62);text-shadow:none;overflow:visible;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-agents .night-agent-image {
+ box-sizing:border-box;border-radius:14px;border:1px solid rgb(255 255 255 / .16);
+ box-shadow:0 24px 60px rgb(0 0 0 / .85),inset 0 1px 0 rgb(255 255 255 / .3);
+ transition:border-color .22s ease,box-shadow .22s ease;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-agents .night-agent-image>img {border:0}
+:root[data-display-mode=dynamic] #route-view #chapter-agents .night-agent-image::after {
+ content:'';position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;
+ box-shadow:inset 0 1px 0 rgb(255 255 255 / .3);
+ transition:box-shadow .22s ease;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-agents .night-agent-entry:is(:hover,:focus-within) .night-agent-image {
+ border-color:rgb(246 76 110 / .72);
+ box-shadow:0 24px 60px rgb(0 0 0 / .85),0 0 28px rgb(220 35 70 / .2),inset 0 1px 0 rgb(255 255 255 / .3);
+}
+:root[data-display-mode=dynamic] #route-view #chapter-agents .night-agent-entry:is(:hover,:focus-within) .night-agent-image::after {
+ box-shadow:inset 0 1px 0 rgb(255 227 234 / .62),inset 0 0 0 1px rgb(241 61 98 / .2);
+}
+/* Keep the altar visible through the old framing veil, especially its figure. */
+:root[data-display-mode=dynamic] #route-view #chapter-agents .demo-media {
+ opacity:.92;
+ mask-image:linear-gradient(90deg,transparent,#000 18%),linear-gradient(0deg,transparent,#000 24%);mask-composite:intersect;
+ -webkit-mask-image:linear-gradient(90deg,transparent,#000 18%),linear-gradient(0deg,transparent,#000 24%);-webkit-mask-composite:source-in;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-agents .demo-shade {
+ background:linear-gradient(90deg,#1a070a 0%,rgb(26 7 10 / .84) 26%,rgb(26 7 10 / .12) 68%,transparent),linear-gradient(0deg,#1a070a 2%,rgb(26 7 10 / .36) 32%,transparent 76%);
+}
+/* Correct the actual altar source, independently of its dark framing layer. */
+:root[data-display-mode=dynamic] #route-view #chapter-agents .demo-parallax-media>img,
+:root[data-display-mode=dynamic] #route-view #chapter-agents .night-agent-original-still {
+ filter:brightness(1.25) contrast(1.15)!important;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-agents .demo-media::after {
+ content:'';position:absolute;inset:0;z-index:1;pointer-events:none;
+ background:radial-gradient(ellipse at 65% 36%,rgb(225 23 65 / .22),rgb(130 11 42 / .08) 38%,transparent 68%);
+ mix-blend-mode:screen;
+}
+
+@media(min-width:768px) {
+ :root[data-display-mode=dynamic] #route-view #chapter-agents .night-agent-entry {
+  grid-template-columns:max-content minmax(100px,.7fr) minmax(0,1fr);
+ }
+}
+@media(min-width:960px) and (max-height:820px) {
+ :root[data-display-mode=dynamic] #route-view #chapter-settings {padding-top:72px!important}
+ :root[data-display-mode=dynamic] #route-view #chapter-settings .demo-heading {margin-bottom:20px!important}
+ :root[data-display-mode=dynamic] #route-view #chapter-settings .demo-english {font-size:44px!important}
+ :root[data-display-mode=dynamic] #route-view #chapter-settings .demo-title h2 {font-size:24px;margin-top:10px}
+ :root[data-display-mode=dynamic] #route-view #chapter-settings .demo-description {font-size:13px;line-height:1.6}
+ :root[data-display-mode=dynamic] #route-view #chapter-settings .dynamic-setting-card {min-height:228px;padding:16px}
+ :root[data-display-mode=dynamic] #route-view #chapter-settings .settings-split>.page-panel {padding:16px}
+}
+@media(max-width:767px) {
+ :root[data-display-mode=dynamic] #route-view #chapter-settings .demo-heading {gap:20px;margin-bottom:26px!important}
+ :root[data-display-mode=dynamic] #route-view #chapter-settings .demo-english {font-size:clamp(40px,10.5vw,60px)!important}
+ :root[data-display-mode=dynamic] #route-view #chapter-settings .dynamic-setting-cards {grid-template-columns:minmax(0,1fr)}
+ :root[data-display-mode=dynamic] #route-view #chapter-settings .dynamic-setting-card {min-height:0}
+ :root[data-display-mode=dynamic] #route-view #chapter-settings .settings-split>.page-panel {padding:16px 14px}
+ :root[data-display-mode=dynamic] #route-view #chapter-agents .night-agent-entry {
+  grid-template-columns:max-content minmax(0,1fr);
+ }
+ :root[data-display-mode=dynamic] #route-view #chapter-agents .night-agent-number {
+  font-size:32px;align-self:center;
+ }
+}
+@media(prefers-reduced-motion:reduce) {
+ :root[data-display-mode=dynamic] #route-view #chapter-agents .night-agent-image,
+ :root[data-display-mode=dynamic] #route-view #chapter-agents .night-agent-image::after {
+  transition:none!important;
+ }
+}
+:root[data-display-mode=dynamic][data-reduced-motion=true] #route-view #chapter-agents .night-agent-image,
+:root[data-display-mode=dynamic][data-reduced-motion=true] #route-view #chapter-agents .night-agent-image::after {
+ transition:none!important;
+}
