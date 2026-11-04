@@ -9,13 +9,13 @@ export function mountNarrativeMotion(root,onChapter,clock){
  const chapters=[...root.querySelectorAll('.dynamic-chapter')];
  const opening=root.querySelector('[data-narrative-opening]');
  const statement=root.querySelector('[data-narrative-statement]');
- const lines=[...root.querySelectorAll('[data-statement-line]')];
+ const lines=[...root.querySelectorAll('[data-statement-line],.demo-english > span')];
  const collage=root.querySelector('[data-narrative-collage]');
  const water=root.querySelector('[data-water-journey]');
  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
  const coarse=window.matchMedia('(pointer: coarse)');
  let frame=0,disposed=false,held=false,lastTop=null,lastTime=0,velocity=0;const makeBatch=createMotionStyleBatch();
- const geometry=createScrollGeometry([...chapters,opening,statement,collage,water],{request:schedule});
+ const geometry=createScrollGeometry([...chapters,...lines,opening,statement,collage,water],{request:schedule});
  const quiet=()=>reduced.matches||coarse.matches||document.documentElement.dataset.reducedMotion==='true';
  function update(){
   frame=0;if(disposed||document.hidden)return;
@@ -50,12 +50,12 @@ export function mountNarrativeMotion(root,onChapter,clock){
    if(counter&&counter.textContent!==countText)textUpdates.push([counter,countText]);
    if(visible&&!noMotion&&velocity>.2)clock?.request();
   }
-  if(statement){
-   const rect=geometry.rect(statement,scrollY);
-   lines.forEach((line,index)=>{
-    const amount=noMotion?1:clamp((height*.9-rect.top-index*height*.105)/(height*.36));
-    batch.set(line,'--line-reveal',(.48+amount*.52).toFixed(3));
-   });
+  // Existing complete line nodes are the animation unit: no split text,
+  // masks, per-character spans or font-dependent character measurements.
+  for(const line of lines){
+   const rect=geometry.rect(line,scrollY);
+   const amount=reduceOnly?1:ease(clamp((height*.92-rect.top)/(height*.38)));
+   batch.set(line,'--line-light',amount.toFixed(3));
   }
   if(collage){
    const rect=geometry.rect(collage,scrollY);

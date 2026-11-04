@@ -32,7 +32,7 @@ export function demoHeading(id,index){
  return `<header class="demo-heading" data-demo-heading="${id}">${background}<div class="demo-shade" aria-hidden="true"></div><div class="demo-title"><p class="demo-eyebrow">${String(index+1).padStart(2,'0')} / 09${id==='projects'?'':' — '+c[2]}</p><p class="demo-english chapter-display-title" aria-hidden="true">${c[0].map(line=>`<span>${line}</span>`).join('')}</p><h2 id="stream-title-${id}" tabindex="-1">${c[1]}</h2><p class="demo-description">${c[3]}</p></div>${id==='settings'?'<div class="demo-setting-note"><p><strong>此刻</strong><span>让工具贴合你的习惯。</span></p><p><strong>下一次</strong><span>保留这份偏好，继续出发。</span></p></div>':''}</header>`;
 }
 // Exact scroll ranges from the supplied demo; no pinning and no video seeking.
-// The existing Lenis clock is driven by this same GSAP ticker, not another engine.
+// Decorative effects share the existing ticker; the browser owns wheel/touch scrolling.
 export function mountDemoMotion(root,clock){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)'),coarse=matchMedia('(pointer: coarse)');
  let context,dead=false,refreshFrame=0,nearby;
@@ -48,7 +48,7 @@ export function mountDemoMotion(root,clock){
     const title=section.querySelector('.demo-title'),media=section.querySelector('.demo-parallax-media');
     if(section.matches('.stream-layout-projects')){animateProjectOculus(section,{gsap,coarse:coarse.matches});continue;}
     if(media)gsap.fromTo(media,{yPercent:-3,scale:1.08},{yPercent:3,scale:1,ease:'none',scrollTrigger:{trigger:section,start:'top bottom',end:'bottom top',scrub:true}});
-    if(title&&!section.matches('.stream-layout-workflows'))gsap.fromTo(title,{y:50,opacity:.25},{y:-25,opacity:1,ease:'none',scrollTrigger:{trigger:section,start:'top 85%',end:'center center',scrub:true}});
+    // Heading lines illuminate in the shared narrative clock without moving text.
    }
   },root);
   if(!quiet&&typeof IntersectionObserver!=='undefined'){nearby=new IntersectionObserver(items=>{for(const item of items){const media=item.target.querySelector('.demo-parallax-media');if(media)media.style.willChange=item.isIntersecting?'transform':'auto';}},{rootMargin:'50% 0px'});for(const section of root.querySelectorAll('.demo-chapter'))nearby.observe(section);}

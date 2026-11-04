@@ -1,0 +1,181 @@
+/* Prototype design language, applied to the existing workspace and original
+   films. Each semantic heading line receives one colour value, never a mask. */
+:root[data-display-mode=dynamic] body{background:#050608;color:#eeeef2}
+:root[data-display-mode=dynamic] #route-view .dynamic-chapter{
+ --xdr-rgb:232 188 115;--xdr-lit:#f5dcb3;--xdr-dim:#928579;--xdr-ground:#08090c;
+ --text:#eeedf2;--muted:#b4b3c0;--micro:#a5a3b2;--accent:var(--xdr-lit);--border:#ffffff24;--line:#ffffff20;
+ --night-bg:var(--xdr-ground);--study-ground:var(--xdr-ground);--page-bg:var(--xdr-ground);--flow-pill:#173c31;--flow-surface:#ffffff08;
+ color:var(--text);color-scheme:dark;background:radial-gradient(ellipse at 72% 16%,rgb(var(--xdr-rgb) / .09),transparent 58%),var(--xdr-ground);
+}
+:root[data-display-mode=dynamic] #route-view #chapter-overview{--xdr-rgb:234 187 111;--xdr-lit:#ffe2b1;--xdr-dim:#95846f;--xdr-ground:#060709}
+:root[data-display-mode=dynamic] #route-view #chapter-projects{--xdr-rgb:224 177 104;--xdr-lit:#f1d0a2;--xdr-dim:#8e8170;--xdr-ground:#080a0b;--flow-pill:#43331d}
+:root[data-display-mode=dynamic] #route-view #chapter-approvals{--xdr-rgb:103 181 236;--xdr-lit:#c5e9ff;--xdr-dim:#718fa7;--xdr-ground:#070d17;--flow-pill:#18364b}
+:root[data-display-mode=dynamic] #route-view #chapter-artifacts{--xdr-rgb:185 147 232;--xdr-lit:#e5ccff;--xdr-dim:#91809e;--xdr-ground:#110b19;--flow-pill:#372445}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows{--xdr-rgb:239 170 101;--xdr-lit:#ffd1a6;--xdr-dim:#9f826a;--xdr-ground:#130e09;--flow-pill:#49301d}
+:root[data-display-mode=dynamic] #route-view #chapter-library{--xdr-rgb:144 174 232;--xdr-lit:#d2e0ff;--xdr-dim:#8390a8;--xdr-ground:#0b101c;--flow-pill:#243652}
+:root[data-display-mode=dynamic] #route-view #chapter-agents{--xdr-rgb:233 121 152;--xdr-lit:#ffc8d8;--xdr-dim:#a17d8b;--xdr-ground:#180b11;--flow-pill:#502638}
+:root[data-display-mode=dynamic] #route-view #chapter-activity{--xdr-rgb:125 196 201;--xdr-lit:#c7f0ed;--xdr-dim:#799c9e;--xdr-ground:#081215;--flow-pill:#1c4144}
+:root[data-display-mode=dynamic] #route-view #chapter-settings{--xdr-rgb:134 203 164;--xdr-lit:#d0f4dc;--xdr-dim:#7f9c8b;--xdr-ground:#0a140f;--flow-pill:#254637}
+/* Whole-line illumination. Nested emphasis inherits the exact same light. */
+:root[data-display-mode=dynamic] #route-view .dynamic-chapter :is(.demo-english>span,[data-statement-line]){
+ opacity:1!important;background:none!important;-webkit-text-fill-color:currentColor;
+ color:color-mix(in srgb,var(--xdr-lit) calc(var(--line-light,1)*100%),var(--xdr-dim))!important;
+ text-shadow:0 0 24px rgb(var(--xdr-rgb) / calc(var(--line-light,1)*.23)),0 0 7px rgb(var(--xdr-rgb) / calc(var(--line-light,1)*.12));
+}
+:root[data-display-mode=dynamic] #route-view .dynamic-chapter [data-statement-line] em{color:inherit!important;text-shadow:inherit}
+:root[data-display-mode=dynamic] #route-view .demo-title{opacity:1!important;transform:none!important}
+:root[data-display-mode=dynamic] #route-view .dynamic-chapter .demo-english{color:var(--xdr-lit);mix-blend-mode:normal}
+:root[data-display-mode=dynamic] #route-view .dynamic-chapter :is(.demo-eyebrow,.stream-panel-label,.narrative-eyebrow){color:var(--xdr-lit)}
+:root[data-display-mode=dynamic] #route-view .dynamic-chapter .demo-description{color:#c2c1cc}
+/* Opening: original footage contracts into a quiet glass frame. Native video
+   controls remain in their existing DOM and retain their own hit area. */
+:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-opening{background:#030405;color:#eeeaf0}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-opening-sticky::before{
+ background:radial-gradient(ellipse at 50% 45%,rgb(var(--xdr-rgb) / .22),rgb(150 71 35 / .08) 48%,transparent 72%);opacity:calc(.18 + var(--opening-progress,0)*.82);
+}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .opening-film-plane{transform:scale(var(--opening-scale,1));filter:none}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-hero-film .chapter-video-stage{
+ border-radius:calc(4px + var(--opening-progress,0)*16px);border:1px solid #ffffff2b;
+ box-shadow:0 0 0 6px #090a0c,0 0 0 7px #ffffff1c,0 26px 70px #0009,0 0 95px rgb(var(--xdr-rgb) / calc(.06 + var(--opening-progress,0)*.17));
+}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .opening-film-plane::after{
+ content:'';position:absolute;inset:0;z-index:3;pointer-events:none;border-radius:20px;
+ background:linear-gradient(112deg,transparent 32%,#ffffff0d 49%,transparent 64%);opacity:var(--opening-progress,0);
+}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-backtype :is(span,strong){
+ background:linear-gradient(180deg,#f5e8d5,#b5a99a 60%,#69615a);background-clip:text;-webkit-background-clip:text;color:transparent;-webkit-text-stroke:0;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-overview :is(.opening-slices,.opening-edge-pixels,.opening-crosshairs,.opening-scroll-readout,.opening-terrain){display:none}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .opening-gesture{color:var(--xdr-lit);filter:drop-shadow(0 0 9px rgb(var(--xdr-rgb) / .35))}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .opening-gesture path{stroke:var(--xdr-lit)}
+:root[data-display-mode=dynamic] #route-view #chapter-overview :is(.narrative-now,.narrative-opening-note,.narrative-scroll-note,.narrative-opening-title p){color:#f1e8dc}
+:root[data-display-mode=dynamic] #route-view #chapter-overview :is(.narrative-now a,.narrative-now button){color:inherit;border-color:#ffffff29}
+:root[data-display-mode=dynamic] #route-view #chapter-overview :is(.chapter-video-controls,.chapter-video-toggle){background:#101216;color:#e9e5df;border-color:#ffffff26}
+:root[data-display-mode=dynamic] #route-view #chapter-overview :is(.chapter-video-time,.chapter-video-status){color:#c5bfb4}
+/* A useful, compact overview: approvals beside roles, the real project table
+   below, then files and history. Data and actions are unchanged. */
+:root[data-display-mode=dynamic] #route-view #chapter-overview .night-overview-content{
+ --text:#eeedf2;--muted:#b4b3c0;--micro:#a5a3b2;--accent:var(--xdr-lit);--border:#ffffff24;--line:#ffffff20;--button-text:#0c1110;--panel-rgb:19 20 25;--inner-rgb:25 27 32;--flow-pill:#173c31;
+ background:#060709;color:var(--text);color-scheme:dark;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-overview :is(.narrative-statement,.narrative-collage){background:transparent;color:var(--text)}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-statement{
+ min-height:0;padding:96px var(--gutter) 68px;text-align:left;align-items:flex-start;
+ background:radial-gradient(ellipse at 40% 0%,rgb(var(--xdr-rgb) / .09),transparent 66%);
+}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-statement-type{font-size:clamp(38px,5.5vw,80px);line-height:1.24;letter-spacing:-.045em;color:var(--text)}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-statement-type>span{font-size:1em;letter-spacing:inherit}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-eyebrow{margin-bottom:24px}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-statement-footer{margin:28px 0 0;max-width:100%;width:100%;color:var(--muted)}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-statement-footer :is(a,button){color:var(--xdr-lit)}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-collage{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:24px;padding:0 var(--gutter) 96px}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-collage::before{display:none}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-collage>.panel{padding:24px;margin:0!important;grid-row:auto;grid-column:auto!important}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-collage>.stream-priority{grid-column:1!important;grid-row:1}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-collage>.stream-register{grid-column:2!important;grid-row:1}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-collage>.stream-projects{grid-column:1/-1!important;grid-row:2}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-collage h3{font-size:clamp(20px,2vw,28px);margin-bottom:20px;color:var(--text)}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .night-overview-content :is(.panel,.approval-card,.stream-agent-list>*,.artifact-list>li,.timeline>li,.local-table-scroll){
+ color:var(--text);background:linear-gradient(160deg,#1b1c22d9,#0e1014ed);border:1px solid #ffffff20;border-radius:14px;
+ box-shadow:inset 0 1px 0 #ffffff17,0 12px 32px #0003;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .night-overview-content :is(th,td){border-color:#ffffff19;color:var(--text)}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .night-overview-content th{color:var(--muted);background:#ffffff04}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .night-overview-content :is(.outline-button,.text-link){color:var(--xdr-lit)}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .night-overview-content .primary-button{background:#f4dbb4;border-color:#f4dbb4;color:#18130d}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .stream-agent-list>*{border-radius:20px;background:linear-gradient(120deg,#173c31,#10251f);border-color:#8aceac38;box-shadow:inset 0 1px 0 #def4df24;color:#e5f3e9}
+/* Shallow bevels repeat across operational surfaces, keeping real content in
+   front. The border and light never move the hit target or the page geometry. */
+:root[data-display-mode=dynamic] #route-view .dynamic-chapter :is(.night-project-ledger,.night-approval-list,.night-file-register,.night-library-category,.agent-entry-card,.dynamic-setting-card){
+ border-color:rgb(var(--xdr-rgb) / .17);border-radius:14px;box-shadow:inset 0 1px 0 #ffffff14;background-color:#ffffff04;
+}
+:root[data-display-mode=dynamic] #route-view .dynamic-chapter .flow-tactile-pill{box-shadow:inset 0 1px 0 #ffffff20,0 4px 16px #0003!important}
+:root[data-display-mode=dynamic] #route-view .dynamic-chapter :is(.night-project-row,.night-approval-row,.night-library-category,.approval-card,.agent-entry-card){transition:border-color .25s ease,background-color .25s ease,box-shadow .25s ease}
+:root[data-display-mode=dynamic] #route-view .dynamic-chapter :is(button,a,input,textarea,select):focus-visible{outline-color:var(--xdr-lit)}
+:root[data-display-mode=dynamic] #route-view #chapter-projects .study-primary{filter:drop-shadow(0 0 26px rgb(var(--xdr-rgb) / .13))}
+:root[data-display-mode=dynamic] #route-view #chapter-projects .project-aperture-rim{color:var(--xdr-lit)}
+@media(hover:hover) and (pointer:fine){
+ :root[data-display-mode=dynamic] #route-view .dynamic-chapter :is(.night-project-row,.night-approval-row,.night-library-category,.approval-card,.agent-entry-card):hover{border-color:rgb(var(--xdr-rgb) / .36);background-color:rgb(var(--xdr-rgb) / .06);box-shadow:inset 0 1px 0 #ffffff2b,0 0 22px rgb(var(--xdr-rgb) / .055)}
+}
+@media(max-width:767px){
+ :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-statement{padding:64px 22px 40px}
+ :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-statement-type{font-size:clamp(28px,8.2vw,48px);line-height:1.35}
+ :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-statement-footer{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:12px 24px}
+ :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-collage{display:flex;flex-direction:column;gap:18px;padding:0 20px 64px}
+ :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-collage>.panel{padding:20px;width:100%}
+ :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-collage>.stream-register{order:2}
+ :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-collage>.stream-projects{order:3}
+ :root[data-display-mode=dynamic] #route-view #chapter-projects .study-primary{filter:none}
+}
+@media(prefers-reduced-motion:reduce){
+ :root[data-display-mode=dynamic] #route-view .dynamic-chapter :is(.demo-english>span,[data-statement-line]){--line-light:1!important;text-shadow:none}
+ :root[data-display-mode=dynamic] #route-view .dynamic-chapter :is(.opening-film-plane,.study-primary){transform:none;filter:none}
+ :root[data-display-mode=dynamic] #route-view .dynamic-chapter :is(.night-project-row,.night-approval-row,.night-library-category,.approval-card,.agent-entry-card){transition:none}
+}
+:root[data-display-mode=dynamic][data-reduced-motion=true] #route-view .dynamic-chapter :is(.demo-english>span,[data-statement-line]){--line-light:1!important;text-shadow:none}
+:root[data-display-mode=dynamic][data-reduced-motion=true] #route-view .dynamic-chapter :is(.opening-film-plane,.study-primary){transform:none;filter:none}
+:root[data-display-mode=dynamic][data-reduced-motion=true] #route-view .dynamic-chapter :is(.night-project-row,.night-approval-row,.night-library-category,.approval-card,.agent-entry-card){transition:none}
+/* The original overview used an editorial side label. In the compact summary
+   the heading spans the panel, leaving every decision its full reading width. */
+:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-collage>.stream-priority{display:block}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .stream-decisions{gap:12px;padding:0 0 16px}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .stream-decisions .approval-card{padding:18px}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .stream-decisions .approval-title{font-size:18px;line-height:1.45;margin:0}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .stream-decisions .approval-top{gap:10px;flex-wrap:nowrap;align-items:baseline}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .stream-decisions .approval-desc{font-size:13px;line-height:1.7;margin:10px 0 14px}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .stream-decisions .button-row{gap:12px;align-items:center}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .stream-decisions .button-row small{color:var(--muted)}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-now-label{display:block;margin-bottom:4px}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-now :is(a,button[data-noor-route]){display:flex;align-items:baseline;justify-content:space-between;width:100%;gap:16px;padding:8px 0;border:0;border-bottom:1px solid #ffffff26;background:none;text-align:left}
+@media(max-width:767px){
+ :root[data-display-mode=dynamic] #route-view #chapter-overview .stream-decisions .approval-card{padding:14px}
+ :root[data-display-mode=dynamic] #route-view #chapter-overview .stream-decisions .approval-top{flex-wrap:wrap;gap:8px}
+ :root[data-display-mode=dynamic] #route-view #chapter-overview .stream-decisions .approval-title{font-size:16px;min-width:170px}
+}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .night-overview-content .stream-agent-list>*{
+ background:linear-gradient(120deg,#173c31,#10251f);border:1px solid #95c4ae52;border-radius:22px;box-shadow:inset 0 0 0 3px #10271f,inset 0 0 0 4px #dcefe833;color:#e5f3e9;padding:18px;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .night-overview-content .stream-agent-list>* :is(strong,b,.agent-name){color:#e5f3e9!important;font-size:22px}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .night-overview-content .stream-agent-list>* :is(small,p,span){color:#bdd5c8}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .night-overview-content .stream-agent-list>*:hover{background:#204637;color:#f0fff5;border-color:#c4ecd291}
+/* Keep the settings phrase on its authored visual line in the narrow desktop
+   column; no letter or word splitting is involved. */
+:root[data-display-mode=dynamic] #route-view #chapter-settings .demo-english{font-size:clamp(46px,5vw,80px)!important;line-height:1}
+:root[data-display-mode=dynamic] #route-view #chapter-settings .demo-english>span{white-space:nowrap}
+/* Adjacent title fragments that share one visual line keep a word space. */
+:root[data-study=selected] #route-view .study-target[data-study-variant=c] .demo-english>span+span::before{content:'\00a0'}
+@media(max-width:800px){
+ :root[data-study=selected] #route-view .study-target[data-study-variant=b] .demo-english>span+span::before{content:'\00a0'}
+}
+:root[data-display-mode=dynamic] #route-view .demo-english{word-spacing:.12em}
+
+/* The owner requested the original face across all nine primary pages,
+   including lists, controls and numbers. Cosmic contains Latin glyphs only;
+   existing Chinese reading/display families remain the fallback. Detail
+   surfaces retain their original typography, including before JS hydration. */
+:root[data-display-mode=dynamic] #route-view .dynamic-chapter :is(.demo-title,.narrative-statement,.narrative-opening-note,h1,h2,h3,h4,h5,h6){--main-cjk:var(--headingCJK)}
+:root[data-display-mode=dynamic] #route-view .dynamic-chapter :not(:where(
+ #detail-dialog,#detail-dialog *,
+ .night-detail-view,.night-detail-view *,
+ .night-review-detail,.night-review-detail *,
+ .night-file-detail,.night-file-detail *,
+ .night-material-view,.night-material-view *,
+ .agent-work,.agent-work *,
+ .stream-layout-agents>.stream-chapter-body:has(.agent-detail-heading),
+ .stream-layout-agents>.stream-chapter-body:has(.agent-detail-heading) *,
+ .night-library-list,.night-library-list *,
+ .night-event-body,.night-event-body *,
+ .night-disclosure-body,.night-disclosure-body *,
+ .settings-split>.page-panel,.settings-split>.page-panel *,
+ .settings-panel-outgoing,.settings-panel-outgoing *,
+ svg,svg *,[aria-hidden=true]:not(.chapter-display-title):not(.chapter-display-title *)
+)){
+ font-family:"Cosmic Solace",var(--main-cjk,var(--bodyCJK))!important;
+}
+/* Full file names and suffixes may wrap; they are never clipped by the change
+   of face. Identifiers remain intact in the underlying text and actions. */
+:root[data-display-mode=dynamic] #route-view .dynamic-chapter :is(.night-review-title strong,.night-file-ledger-row>span:first-child,.artifact-list .file-name){
+ white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;
+}
+:root[data-display-mode=dynamic] #route-view .dynamic-chapter :is(.night-project-row,.night-review-row,.night-file-ledger-row,.night-event-trigger){word-spacing:.08em}
+:root[data-display-mode=dynamic] #route-view .dynamic-chapter :is(button,.primary-button,.outline-button,.text-link){overflow-wrap:anywhere}
