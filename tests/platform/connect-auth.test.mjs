@@ -301,6 +301,99 @@ test('database and provider failures are unavailable responses without secret-be
  } finally { f.close(); }
 });
 
+async function fixedFailure(response, code) {
+ assert.equal(response.status, 503);
+ const body = await response.json();
+ assert.equal(body.error.code, code);
+ assert.deepEqual(Object.keys(body.error).sort(), ['code', 'message']);
+ assert.doesNotMatch(JSON.stringify(body), /synthetic-sensitive-diagnostic|synthetic-client-secret|synthetic-access-token/);
+}
+
+test('callback database failures identify state consumption or session persistence without provider or database details', async () => {
+ for (const [statement, code, calls] of [
+  ['UPDATE noor_connect_oauth', 'oauth_state_storage_unavailable', 0],
+  ['DELETE FROM noor_connect_sessions', 'session_storage_unavailable', 2],
+  ['INSERT INTO noor_connect_sessions', 'session_storage_unavailable', 2]
+ ]) {
+  const f = fixture();
+  try {
+   const db = f.env.DB;
+   f.env.DB = {prepare(sql) { if (sql.startsWith(statement)) throw Error('synthetic-sensitive-diagnostic'); return db.prepare(sql); }};
+   await fixedFailure(await f.login(), code);
+   assert.equal(f.calls.length, calls);
+   assert.equal(count(f, 'noor_connect_sessions'), 0);
+   if (calls === 0) assert.equal(f.sql.prepare('SELECT consumed_at FROM noor_connect_oauth').get().consumed_at, null);
+  } finally { f.close(); }
+ }
+});
+
+test('token transport, HTTP and malformed responses have fixed distinct codes and never create a session', async () => {
+ for (const [reply, code] of [
+  [() => { throw Error('synthetic-sensitive-diagnostic'); }, 'oauth_token_network_error'],
+  [() => { throw Object.assign(Error('synthetic-sensitive-diagnostic'), {name: 'TimeoutError'}); }, 'oauth_token_timeout'],
+  [() => new Response('synthetic-sensitive-diagnostic', {status: 502}), 'oauth_token_http_error'],
+  [() => new Response('synthetic-sensitive-diagnostic'), 'oauth_token_response_invalid'],
+  [() => new Response('x'.repeat(16385)), 'oauth_token_response_invalid']
+ ]) {
+  const f = fixture();
+  try {
+   let calls = 0;
+   await fixedFailure(await f.login({fetchImpl: async () => { calls++; return reply(); }}), code);
+   assert.equal(calls, 1);
+   assert.equal(count(f, 'noor_connect_sessions'), 0);
+  } finally { f.close(); }
+ }
+});
+
+test('documented GitHub token errors map only to local allowlisted codes, including non-200 JSON errors', async () => {
+ for (const [error, code] of [
+  ['incorrect_client_credentials', 'oauth_client_credentials_refused'],
+  ['redirect_uri_mismatch', 'oauth_redirect_uri_mismatch'],
+  ['bad_verification_code', 'oauth_code_refused'],
+  ['unverified_user_email', 'oauth_email_unverified'],
+  ['synthetic-sensitive-diagnostic', 'oauth_token_refused'],
+  ['toString', 'oauth_token_refused']
+ ]) {
+  const f = fixture();
+  try {
+   let calls = 0;
+   await fixedFailure(await f.login({fetchImpl: async () => { calls++; return Response.json({error, error_description: 'synthetic-sensitive-diagnostic'}, {status: 400}); }}), code);
+   assert.equal(calls, 1);
+   assert.equal(count(f, 'noor_connect_sessions'), 0);
+  } finally { f.close(); }
+ }
+});
+
+test('identity transport, HTTP and malformed responses remain distinguishable without retaining the access token', async () => {
+ for (const [reply, code] of [
+  [() => { throw Error('synthetic-sensitive-diagnostic'); }, 'oauth_identity_network_error'],
+  [() => { throw Object.assign(Error('synthetic-sensitive-diagnostic'), {name: 'AbortError'}); }, 'oauth_identity_timeout'],
+  [() => Response.json({message: 'synthetic-sensitive-diagnostic'}, {status: 403}), 'oauth_identity_http_error'],
+  [() => new Response('synthetic-sensitive-diagnostic'), 'oauth_identity_response_invalid']
+ ]) {
+  const f = fixture();
+  try {
+   let calls = 0;
+   await fixedFailure(await f.login({fetchImpl: async url => {
+    calls++;
+    return url.endsWith('/access_token') ? Response.json({access_token: 'synthetic-access-token-not-real', token_type: 'bearer', scope: ''}) : reply();
+   }}), code);
+   assert.equal(calls, 2);
+   assert.equal(count(f, 'noor_connect_sessions'), 0);
+  } finally { f.close(); }
+ }
+});
+
+test('malformed token types remain an authorization refusal rather than an unclassified exception', async () => {
+ const f = fixture();
+ try {
+  const response = await f.login({fetchImpl: async () => Response.json({access_token: 'synthetic-access-token-not-real', token_type: 42, scope: ''})});
+  assert.equal(response.status, 403);
+  assert.equal((await response.json()).error.code, 'oauth_scope_refused');
+  assert.equal(count(f, 'noor_connect_sessions'), 0);
+ } finally { f.close(); }
+});
+
 test('login storage and active sessions are bounded and expired state is removed', async () => {
  const f = fixture();
  try {
