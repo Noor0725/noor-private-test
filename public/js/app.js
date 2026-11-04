@@ -1,3 +1,4 @@
+import './connect-entry.js';
 import {renderLibraryInspector} from './library-inspector-view.js';
 import {applyDrawerTheme} from './drawer-theme.js';
 import {internalActionMarkup,convertInternalAnchors} from './internal-actions.js';
