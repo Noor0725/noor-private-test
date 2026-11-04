@@ -149,6 +149,72 @@ test('verified owner gets only an opaque expiring session; no provider token or 
  } finally { f.close(); }
 });
 
+test('GitHub issuer callbacks complete the same owner login and preserve the original PKCE verifier', async () => {
+ const f = fixture();
+ try {
+  const started = await f.begin();
+  const stored = f.sql.prepare('SELECT verifier FROM noor_connect_oauth').get();
+  const callback = CALLBACK + '?code=synthetic-code&state=' + started.state + '&iss=' + encodeURIComponent('https://github.com/login/oauth');
+  const response = await f.invoke(req(callback, {headers: started.headers}));
+  assert.equal(response.status, 303);
+  assert.equal(response.headers.get('location'), '/connect/');
+  assert.equal(f.calls.length, 2);
+  assert.equal(f.calls[0].options.body.get('code_verifier'), stored.verifier);
+  assert.equal(f.calls[0].options.body.get('redirect_uri'), CONNECT_ORIGIN + CALLBACK);
+  assert.equal((await ownerSession(req(SESSION, {headers: {cookie: sidPair(response)}}), f.env, {now: NOW}))?.ownerId, CONNECT_OWNER_ID);
+  assert.equal(count(f, 'noor_connect_sessions'), 1);
+ } finally { f.close(); }
+});
+
+test('unknown, empty or repeated issuers and other callback parameters are rejected before consuming state or contacting GitHub', async () => {
+ const f = fixture();
+ try {
+  const started = await f.begin();
+  const callback = CALLBACK + '?code=synthetic-code&state=' + started.state;
+  const issuer = encodeURIComponent('https://github.com/login/oauth');
+  const invalidQueries = [
+   '&iss=',
+   '&iss=' + encodeURIComponent('https://example.invalid/login/oauth'),
+   '&iss=' + encodeURIComponent('https://github.com/login/oauth/'),
+   '&iss=' + encodeURIComponent('https://github.com/login/oauth?aud=noor'),
+   '&iss=' + issuer + '&iss=' + issuer,
+   '&iss=' + issuer + '&redirect_uri=' + encodeURIComponent('https://example.invalid')
+  ];
+  for (const query of invalidQueries) {
+   const response = await f.invoke(req(callback + query, {headers: started.headers}));
+   assert.equal(response.status, 401, query);
+   assert.equal((await response.json()).error.code, 'oauth_state_invalid');
+   assert.equal(f.sql.prepare('SELECT consumed_at FROM noor_connect_oauth').get().consumed_at, null);
+  }
+  assert.equal(f.calls.length, 0);
+  assert.equal(count(f, 'noor_connect_sessions'), 0);
+ } finally { f.close(); }
+});
+
+test('a valid issuer never relaxes callback cookie binding, parameter uniqueness or state expiry', async () => {
+ const f = fixture();
+ try {
+  const started = await f.begin();
+  const callback = CALLBACK + '?code=synthetic-code&state=' + started.state + '&iss=' + encodeURIComponent('https://github.com/login/oauth');
+  const cases = [
+   [callback, {}, 'oauth_state_invalid'],
+   [callback, {headers: {cookie: '__Host-noor-oauth=' + 'Z'.repeat(43)}}, 'oauth_state_invalid'],
+   [callback + '&state=' + started.state, {headers: started.headers}, 'oauth_state_invalid'],
+   [callback + '&code=another-synthetic-code', {headers: started.headers}, 'oauth_state_invalid']
+  ];
+  for (const [path, options, code] of cases) {
+   const response = await f.invoke(req(path, options));
+   assert.equal(response.status, 401);
+   assert.equal((await response.json()).error.code, code);
+  }
+  const expired = await f.invoke(req(callback, {headers: started.headers}), {now: NOW + 300000});
+  assert.equal(expired.status, 401);
+  assert.equal((await expired.json()).error.code, 'oauth_state_expired');
+  assert.equal(f.calls.length, 0);
+  assert.equal(count(f, 'noor_connect_sessions'), 0);
+ } finally { f.close(); }
+});
+
 test('state is bound to its cookie, expires and is consumed atomically before provider exchange', async () => {
  const f = fixture();
  try {
