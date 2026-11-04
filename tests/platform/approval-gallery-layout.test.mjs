@@ -1,52 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {studyHeading} from '../../public/js/study-layout.js';
+import postcss from 'postcss';
+import {demoHeading} from '../../public/js/demo-story.js';
+import {assertOriginalVideo} from './fixtures/selected-media.mjs';
+const css=fs.readFileSync(new URL('../../public/css/xdr-light.css',import.meta.url),'utf8');
+const root=postcss.parse(css),scope=':root[data-display-mode=dynamic] #route-view ';
+function base(s){const r=root.nodes.find(n=>n.type==='rule'&&n.selector===scope+s);assert.ok(r,s);return Object.fromEntries(r.nodes.filter(n=>n.type==='decl').map(d=>[d.prop,d.value]));}
 
-const css=fs.readFileSync(new URL('../../public/css/selected-gallery.css',import.meta.url),'utf8');
-const declaration=selector=>{
-  const marker=`#chapter-approvals ${selector}{`;
-  const start=css.indexOf(marker);
-  assert.notEqual(start,-1,`Missing approval gallery rule: ${selector}`);
-  return css.slice(start+marker.length,css.indexOf('}',start));
-};
-
-test('approval collage reserves content height instead of a fixed viewport row',()=>{
-  assert.match(declaration('.study-heading'),/(?:^|;)height:auto(?:;|$)/);
-  assert.doesNotMatch(declaration('.study-heading'),/(?:^|;)height:[^;]*(?:s?vh|px)/);
-  assert.match(declaration('.study-gallery'),/height:auto;padding-block:2%;box-sizing:border-box/);
-  assert.match(declaration('.study-primary'),/position:relative;left:auto;top:auto/);
-  assert.match(declaration('.study-primary'),/aspect-ratio:3456\/1948/);
+test('approval introduction contains one original film and an accessible visible chapter title',()=>{
+ const html=demoHeading('approvals',2);assertOriginalVideo(html,'approvals');
+ assert.equal((html.match(/<video\b/g)||[]).length,1);assert.equal((html.match(/class="editorial-film"/g)||[]).length,1);
+ assert.match(html,/<h2 id="stream-title-approvals" tabindex="-1">待我审批<\/h2>/);
+ assert.doesNotMatch(html,/study-primary|study-secondary|study-tertiary|study-gallery|assets\/study-media/);
+ assert.equal(base('.editorial-heading h2').position,'static');assert.equal(base('.editorial-heading h2')['clip-path'],'none');
 });
-
-test('approval collage keeps both side frames inside its vertical reserve',()=>{
-  assert.match(declaration('.study-secondary'),/top:2%;width:34%;aspect-ratio:1.38/);
-  assert.match(declaration('.study-tertiary'),/bottom:2%;width:34%;aspect-ratio:1.5/);
-  for(const selector of ['.study-heading','.study-gallery','.study-primary','.study-secondary','.study-tertiary']){
-    const rule=declaration(selector);
-    assert.doesNotMatch(rule,/(?:display:none|visibility:hidden|overflow:(?:hidden|clip))/);
-  }
-  // Analytic CSS geometry guard, not a browser layout assertion. Check the
-  // rotated side-frame bounds against the flow-sized gallery across desktop widths.
-  const theta=2*Math.PI/180;
-  for(const width of [480,540,864,1200,1600]){
-    const galleryHeight=width*.78/(3456/1948)+width*.04;
-    for(const ratio of [1.38,1.5]){
-      const w=width*.34,h=w/ratio;
-      const rotationOverhang=(h*Math.cos(theta)+w*Math.sin(theta)-h)/2;
-      assert.ok(galleryHeight*.02>rotationOverhang,`rotation fits at ${width}px / ${ratio}`);
-    }
-  }
+test('approval header and media reserve their natural height above the business list',()=>{
+ assert.equal(base('.editorial-heading').height,'auto');assert.equal(base('.editorial-heading')['min-height'],'0');
+ assert.equal(base('.editorial-film').position,'relative');assert.equal(base('.editorial-film>.chapter-video').position,'relative');
+ const media=base('.editorial-film :is(.chapter-video-stage,video)');assert.equal(media.height,'auto');assert.equal(media.position,'relative');
+ assert.equal(media['object-fit'],'contain');assert.equal(media.transform,'none');
+ assert.equal(base('.dynamic-chapter>.stream-chapter-body').position,'relative');
 });
-
-test('restored approval video occupies the same plate at every breakpoint',()=>{
-  const markup=studyHeading('approvals',2,[['WAITING','FOR YOU'],'待我审批','WAITING FOR YOU','合成资料']);
-  assert.match(markup,/<figure class="study-film study-primary"><div class="study-video"><figure class="chapter-video/);
-  assert.match(declaration('.study-primary > .study-video'),/position:absolute;inset:0;width:100%;height:100%/);
-  assert.match(declaration('.study-primary .chapter-video'),/position:absolute;inset:0;width:100%;height:100%;max-width:none;margin:0/);
-  assert.match(declaration('.study-primary .chapter-video-stage'),/height:100%;aspect-ratio:auto!important;margin:0/);
-  assert.match(declaration('.study-primary video'),/width:100%!important;height:100%!important;object-fit:cover!important/);
-  const videoRule=css.indexOf('#chapter-approvals .study-primary > .study-video');
-  const mobileRule=css.indexOf('@media(max-width:900px)');
-  assert.ok(videoRule<mobileRule,'video sizing is shared with the mobile collage');
+test('approval media uses the same rectangular containment at desktop and mobile widths',()=>{
+ assert.equal(base('.editorial-film')['border-radius'],'0');
+ assert.equal(base('.editorial-film :is(.chapter-video-stage,video)')['clip-path'],'none');
+ for(const rule of root.nodes.filter(n=>n.type==='atrule'&&n.name==='media'))rule.walkRules(r=>{
+  if(!r.selector.includes('.editorial-film'))return;
+  r.walkDecls(d=>{if(d.prop==='object-fit')assert.equal(d.value,'contain');if(d.prop==='clip-path')assert.equal(d.value,'none');if(d.prop==='position')assert.notEqual(d.value,'absolute');});
+ });
+ const mobile=root.nodes.find(n=>n.type==='atrule'&&n.params==='(max-width:767px)');assert.ok(mobile);
+ assert.match(mobile.toString(),/editorial-heading \.demo-title[^}]*grid-template-columns:1fr/);
 });

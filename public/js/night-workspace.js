@@ -16,20 +16,40 @@ function libraryActions(d){
 }
 
 function renderLibrary(d,q,ui){
- const {e,url,a,select,search}=ui;
+ const {e,url,a,select}=ui;
  const type=q.get('type')||'',project=q.get('project')||'',keyword=q.get('q')||'';
  const paging=libraryPage(d,q),params={view:'files',type,project,q:keyword,page:paging.page};
  const categories=q.get('view')==='categories'||!['type','project','q','page','selected'].some(key=>q.get(key))&&q.get('view')!=='files';
  const categoryParams={view:'categories',project,q:keyword};
  const requested=q.get('selected'),material=requested&&paging.selected?.id===requested?paging.selected:null;
- if(categories){
-  const sketch=(name,alt)=>`<span class="night-portal-art night-portal-art-${name}" aria-hidden="true"><span class="night-sketch-crop"><img src="./assets/night-sketches/${name}.jpeg" alt="${alt}" loading="lazy" decoding="async" width="707" height="1536"></span></span>`;
-  const cards=[['text','door','文字资料','文字与来源版本'],['image','butterfly','图片素材','图片与项目引用'],['documents','vortex','文档与附件','PDF 与受限附件']];
-  return `<div class="night-workspace night-library night-library-home"><div class="night-library-entry-tools">${libraryActions(d)}</div><nav class="night-library-portals" aria-label="按真实资料类型浏览">${cards.map(([type,image,title,description])=>`<button type="button" class="night-library-portal" data-noor-route="${e(url('library',{...params,type,page:1}))}">${sketch(image,title+'素描')}<span class="night-portal-copy"><strong>${title}</strong><span>${description}</span><span class="night-portal-arrow" aria-hidden="true">↗</span></span></button>`).join('')}</nav><div class="night-library-footer">${a('library','查看全部资料 →',{...params,type:'',page:1},'text-link')}<span>来源、版本与项目引用</span></div></div>`;
- }
  if(material)return renderMaterial(d,material,q,params,categoryParams,paging,ui);
- const projectName=id=>paging.index.projectNames.get(id)||'未找到项目';
- return `<div class="night-workspace night-library night-library-list"><div class="night-library-top"><div>${a('library','← 资料分类',categoryParams,'text-link')}<h3>${e(typeNames[type]||'全部资料')}</h3></div>${libraryActions(d)}</div><form class="night-library-filters filters" data-filter="library"><input type="hidden" name="view" value="files">${search(keyword)}${select('type','资料类型',typeOptions,type)}${select('project','关联项目',[['','全部项目'],...d.projects.map(p=>[p.id,p.name])],project)}</form>${requested?'<p class="notice" role="status">这份资料不在当前结果中，请从列表重新选择。</p>':''}<div class="night-list-caption"><span>${paging.total} 份${d.isDemo?' · 本地示例资料':''}</span><span>名称 / 来源 / 当前版本</span></div><ul class="night-file-list">${paging.items.map(m=>{const refs=paging.index.references.get(m.id)||[];return `<li><a class="night-file-row" href="${e(url('library',{...params,selected:m.id}))}"><span class="night-file-copy"><strong>${e(m.name)}</strong><span>${e(m.source)}</span><small>${e(refs.map(r=>projectName(r.projectId)).join(' / ')||'尚未关联项目')}</small></span><span class="night-file-meta"><span>${e(typeNames[m.type])}</span><span>${e(paging.index.versions.get(m.id).get(m.currentVersionId)?.label||'版本缺失')}</span></span><span class="night-file-arrow" aria-hidden="true">↗</span></a></li>`;}).join('')||'<li class="night-empty">暂无符合条件的资料，可调整类型、项目或关键词。</li>'}</ul>${paging.pages>1?`<nav class="night-pagination" aria-label="资料分页">${paging.page>1?a('library','← 上一页',{...params,page:paging.page-1},'text-link'):'<span></span>'}<span>第 ${paging.page} / ${paging.pages} 页</span>${paging.page<paging.pages?a('library','下一页 →',{...params,page:paging.page+1},'text-link'):'<span></span>'}</nav>`:``}<p class="night-library-output-link">${a('artifacts','查看项目产物 ↗',{},'text-link')}</p></div>`;
+ const materials=d.workspace.materials;
+ const counts={all:materials.length,text:materials.filter(m=>m.type==='text').length,image:materials.filter(m=>m.type==='image').length,documents:materials.filter(m=>['pdf','restricted'].includes(m.type)).length};
+ const groups=[['','全部资料',counts.all],['text','文字资料',counts.text],['image','图片素材',counts.image],['documents','文档与附件',counts.documents]];
+ const heading=categories?'资料目录':typeNames[type]||'全部资料';
+ const rows=paging.items.map((m,index)=>{
+  const refs=paging.index.references.get(m.id)||[],version=paging.index.versions.get(m.id)?.get(m.currentVersionId);
+  return `<li><a class="night-file-row library-directory-row" href="${e(url('library',{...params,selected:m.id}))}"><span class="library-row-number" aria-hidden="true">${String((paging.page-1)*50+index+1).padStart(2,'0')}</span><span class="night-file-copy"><strong>${e(m.name)}</strong><span>${e(m.source)}</span><small>${e(refs.map(r=>paging.index.projectNames.get(r.projectId)||'未找到项目').join(' / ')||'尚未关联项目')}</small></span><span class="night-file-meta"><span>${e(typeNames[m.type]||m.type)}</span><span>${e(version?.label||'版本缺失')}</span></span><span class="night-file-arrow" aria-hidden="true">↗</span></a></li>`;
+ }).join('');
+ return `<section class="night-workspace night-library ${categories?'night-library-home':'night-library-list'} library-catalog-page" aria-label="资料目录">
+  <div class="night-library-top library-directory-heading"><div><p class="night-eyebrow">SOURCES / VERSIONS / REFERENCES</p><h3>${e(heading)}</h3></div>${libraryActions(d)}</div>
+  <form class="night-library-filters library-search-bar" data-filter="library" role="search" aria-label="查找资料">
+   <input type="hidden" name="view" value="files"><input type="hidden" name="type" value="${e(type)}">
+   <label class="library-search-field"><span>搜索资料</span><input type="search" name="q" value="${e(keyword)}" placeholder="名称、来源或关键词" aria-label="搜索资料" autocomplete="off"></label>
+   ${select('project','关联项目',[['','全部项目'],...d.projects.map(p=>[p.id,p.name])],project)}
+   <button type="submit" class="outline-button library-search-submit">搜索 <span aria-hidden="true">↗</span></button>
+  </form>
+  <div class="library-directory-layout">
+   <nav class="library-directory-index" aria-label="按资料类型浏览">${groups.map(([key,label,count],index)=>`<a href="${e(url('library',{...params,type:key,page:1}))}" ${type===key||(key==='documents'&&['pdf','restricted'].includes(type))?'aria-current="page"':''}><span class="library-index-number" aria-hidden="true">${String(index+1).padStart(2,'0')}</span><span>${label}</span><span class="library-index-count">${count}</span></a>`).join('')}</nav>
+   <div class="library-directory-results">
+    ${requested?'<p class="notice" role="status">这份资料不在当前结果中，请从列表重新选择。</p>':''}
+    <div class="night-list-caption"><span role="status" aria-live="polite">${paging.total} 份${d.isDemo?' · 本地示例资料':''}</span><span>名称与来源 / 类型与版本</span></div>
+    <ul class="night-file-list">${rows||'<li class="night-empty">暂无符合条件的资料，可调整类型、项目或关键词。</li>'}</ul>
+    ${paging.pages>1?`<nav class="night-pagination" aria-label="资料分页">${paging.page>1?a('library','← 上一页',{...params,page:paging.page-1},'text-link'):'<span></span>'}<span>第 ${paging.page} / ${paging.pages} 页</span>${paging.page<paging.pages?a('library','下一页 →',{...params,page:paging.page+1},'text-link'):'<span></span>'}</nav>`:`<p class="library-directory-complete">已显示全部 ${paging.total} 份资料</p>`}
+   </div>
+  </div>
+  <p class="night-library-output-link">${a('artifacts','查看项目产物 ↗',{},'text-link')}</p>
+ </section>`;
 }
 
 function renderMaterial(d,m,q,params,categoryParams,paging,ui){

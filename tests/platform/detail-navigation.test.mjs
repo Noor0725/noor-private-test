@@ -1,0 +1,102 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {detailPresentation,readRoute,parentRoute,mountDetailNavigation} from '../../public/js/detail-navigation.js';
+import {internalActionMarkup} from '../../public/js/internal-actions.js';
+
+test('long reading routes are pages, only approval review is an inspector',()=>{
+ for(const hash of ['#/projects/p?tab=files','#/artifacts?selected=f&version=v2','#/library?selected=m&version=v1','#/library?view=files&type=text&page=2','#/agents?agent=HERMES','#/agents?selected=job'])assert.equal(detailPresentation(readRoute(hash)),'page');
+ assert.equal(detailPresentation(readRoute('#/approvals?selected=r')),'inspector');
+ for(const hash of ['#/projects?status=active','#/activity?selected=e','#/workflows?project=p&step=inputs','#/library'])assert.equal(detailPresentation(readRoute(hash)),'chapter');
+ assert.equal(readRoute('https://external.test/#/projects/p'),null);
+});
+test('direct links have filtered parent URLs without carrying record or version selections',()=>{
+ assert.equal(parentRoute(readRoute('#/projects/p?tab=files&category=software&q=moon')),'#/projects?category=software&q=moon');
+ assert.equal(parentRoute(readRoute('#/artifacts?project=p&type=text&selected=f&version=v2')),'#/artifacts?project=p&type=text');
+ assert.equal(parentRoute(readRoute('#/library?type=text&page=2&selected=m&version=v1')),'#/library?type=text&page=2&view=files');
+});
+test('rendered navigation preserves copyable links and leaves external/download/actions native',()=>{
+ const html=internalActionMarkup('<a href="#/projects/p?tab=files">Project</a><button type="button" data-noor-route="#/library?type=text">Library</button><a href="#/artifacts?selected=f" download>File</a><a href="https://example.com">External</a><button data-action="edit">Edit</button>');
+ assert.match(html,/<a href="#\/projects\/p\?tab=files" data-noor-route=/);
+ assert.match(html,/<a data-noor-route="#\/library\?type=text" href=/);
+ assert.match(html,/<a href="#\/artifacts\?selected=f" download>File<\/a>/);
+ assert.match(html,/<a href="https:\/\/example.com">External<\/a>/);
+ assert.match(html,/<button data-action="edit">Edit<\/button>/);
+ assert.equal(internalActionMarkup(html),html);
+});
+
+function fixture(hash='#/projects?status=active&q=moon'){
+ const listeners=new Map(),docListeners=new Map(),frames=new Map(),nodes=[];let nextFrame=0,index=0,renders=0;
+ const location={hash,pathname:'/',search:'?display=dynamic'};
+ const entries=[{hash,state:{existing:'keep'}}];
+ const win={location,scrollY:940,scrollX:0,innerWidth:1440,
+  requestAnimationFrame(fn){const id=++nextFrame;frames.set(id,fn);return id;},cancelAnimationFrame(id){frames.delete(id);},
+  addEventListener(type,fn){listeners.set(type,fn);},removeEventListener(type){listeners.delete(type);},
+  scrollTo({top,left=0}){win.scrollY=top;win.scrollX=left;}};
+ const emit=type=>listeners.get(type)?.();
+ const history={scrollRestoration:'auto',get state(){return entries[index].state;},
+  replaceState(state,_,url){location.hash=url.slice(url.indexOf('#'));entries[index]={hash:location.hash,state};},
+  pushState(state,_,url){location.hash=url.slice(url.indexOf('#'));entries.splice(++index);entries.push({hash:location.hash,state});},
+  go(delta){index+=delta;location.hash=entries[index].hash;emit('popstate');emit('hashchange');}};
+ win.history=history;
+ const doc={defaultView:win,body:{},activeElement:null,
+  addEventListener(type,fn){docListeners.set(type,fn);},removeEventListener(type){docListeners.delete(type);},
+  querySelectorAll(){return nodes;},getElementById(id){return nodes.find(n=>n.id===id);},querySelector(selector){return doc.getElementById(selector.slice(1));}};
+ const node=(href,id)=>{const n={id,dataset:href?{noorRoute:href}:{},target:'',getAttribute:key=>key==='href'?href:null,hasAttribute:key=>key==='data-detail-return'&&n.back,closest:()=>n,focus(){doc.activeElement=n;},scrollIntoView(){win.scrollY=n.top||0;}};nodes.push(n);return n;};
+ const heading=node(null,'detail-page-title');
+ const nav=mountDetailNavigation({doc,onNavigate(){renders++;nav.afterRender({fullPage:detailPresentation(readRoute(location.hash))==='page'});}});
+ const paint=()=>{const work=[...frames.values()];frames.clear();work.forEach(fn=>fn());};
+ const click=(anchor,extra={})=>{const event={target:anchor,button:0,preventDefault(){this.prevented=true;},stopImmediatePropagation(){},...extra};docListeners.get('click')(event);return event;};
+ nav.afterRender();paint();
+ return {nav,win,history,doc,node,heading,paint,click,emit,entries,renderCount:()=>renders};
+}
+test('version navigation returns to the exact filtered list, scroll and opener; Back/Forward restore the detail',()=>{
+ const f=fixture(),link=f.node('#/projects/p?tab=overview&status=active&q=moon');link.focus();
+ f.click(link);f.paint();assert.equal(f.win.scrollY,0);assert.equal(f.doc.activeElement,f.heading);
+ assert.equal(f.history.state.existing,'keep');
+ f.nav.navigate('#/projects/p?tab=files&status=active&q=moon');f.paint();
+ assert.equal(f.nav.returnHref(),'#/projects?status=active&q=moon');
+ f.win.scrollY=420;f.emit('scroll');f.paint();
+ const back=f.node(f.nav.returnHref());back.back=true;f.click(back);f.paint();
+ assert.equal(f.win.location.hash,'#/projects?status=active&q=moon');assert.equal(f.win.scrollY,940);assert.equal(f.doc.activeElement,link);
+ f.history.go(2);f.paint();assert.equal(f.win.location.hash,'#/projects/p?tab=files&status=active&q=moon');assert.equal(f.win.scrollY,420);
+ assert.equal(f.renderCount(),4,'popstate and hashchange render each traversal once');f.nav.dispose();
+});
+test('modified clicks, new-tab targets and downloads are left entirely to the browser',()=>{
+ const f=fixture(),link=f.node('#/artifacts?selected=f&version=v2');
+ for(const extra of [{metaKey:true},{ctrlKey:true},{shiftKey:true},{altKey:true},{button:1}])assert.equal(f.click(link,extra).prevented,undefined);
+ link.target='_blank';assert.equal(f.click(link).prevented,undefined);link.target='';
+ link.hasAttribute=key=>key==='download';assert.equal(f.click(link).prevented,undefined);
+ assert.equal(f.renderCount(),0);assert.equal(f.entries.length,1);f.nav.dispose();
+});
+test('direct detail links return to their own list and same-URL inspector states do not rerender the page',()=>{
+ const f=fixture('#/artifacts?selected=f&version=v2&type=text');
+ assert.equal(f.nav.returnHref(),'#/artifacts?type=text');
+ f.history.pushState({...f.history.state,noorInspector:{href:'#/approvals?selected=r'}},'',f.win.location.hash);
+ f.history.go(-1);assert.equal(f.renderCount(),0);
+ const back=f.node(f.nav.returnHref());back.back=true;f.click(back);f.paint();
+ assert.equal(f.win.location.hash,'#/artifacts?type=text');assert.equal(f.renderCount(),1);f.nav.dispose();
+});
+test('settings query changes create distinct history entries and Back/Forward restore each tab once',()=>{
+ const f=fixture('#/settings?section=appearance');
+ f.nav.navigate('#/settings?section=notifications');f.paint();
+ f.nav.navigate('#/settings?section=data');f.paint();
+ assert.equal(f.entries.length,3);assert.equal(f.win.location.hash,'#/settings?section=data');
+ assert.deepEqual(f.entries.map(entry=>entry.hash),['#/settings?section=appearance','#/settings?section=notifications','#/settings?section=data']);
+ f.history.go(-1);f.paint();assert.equal(f.win.location.hash,'#/settings?section=notifications');
+ f.history.go(1);f.paint();assert.equal(f.win.location.hash,'#/settings?section=data');
+ assert.equal(f.renderCount(),4);assert.equal(f.win.location.search,'?display=dynamic');f.nav.dispose();
+});
+test('returning after a desktop-to-mobile resize restores the library entry and chapter, never stale absolute scroll',()=>{
+ const f=fixture('#/library'),chapter=f.node(null,'chapter-library'),chapterTitle=f.node(null,'stream-title-library');
+ chapter.top=7200;
+ const list=f.node('#/library?view=files&type=text&q=moon');list.focus();f.click(list);f.paint();
+ const record=f.node('#/library?view=files&type=text&q=moon&selected=m&version=v1');record.focus();f.win.scrollY=420;f.click(record);f.paint();
+ assert.equal(f.entries[0].state.noorPage.viewportWidth,1440);
+ f.win.innerWidth=390;record.top=780;
+ const toList=f.node(f.nav.returnHref());toList.back=true;f.click(toList);f.paint();
+ assert.equal(f.win.location.hash,'#/library?view=files&type=text&q=moon');
+ assert.equal(f.win.scrollY,780);assert.equal(f.doc.activeElement,record);
+ const toChapter=f.node(f.nav.returnHref());toChapter.back=true;f.click(toChapter);f.paint();
+ assert.equal(f.win.location.hash,'#/library');assert.equal(f.win.scrollY,7200);assert.equal(f.doc.activeElement,chapterTitle);
+ assert.notEqual(f.win.scrollY,940,'the desktop scroll offset is obsolete after responsive reflow');f.nav.dispose();
+});
