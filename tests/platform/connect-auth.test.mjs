@@ -133,8 +133,8 @@ test('verified owner gets only an opaque expiring session; no provider token or 
   const body = f.calls[0].options.body;
   assert.equal(body.get('client_secret'), f.env.GITHUB_CLIENT_SECRET);
   assert.equal(body.get('redirect_uri'), CONNECT_ORIGIN + CALLBACK);
-  assert.equal(f.calls[0].options.redirect, 'error');
-  assert.equal(f.calls[1].options.redirect, 'error');
+  assert.equal(f.calls[0].options.redirect, 'manual');
+  assert.equal(f.calls[1].options.redirect, 'manual');
   assert.equal(f.calls[1].url, 'https://api.github.com/user');
   const row = f.sql.prepare('SELECT * FROM noor_connect_sessions').get();
   assert.equal(row.owner_id, CONNECT_OWNER_ID);
@@ -164,6 +164,46 @@ test('GitHub issuer callbacks complete the same owner login and preserve the ori
   assert.equal((await ownerSession(req(SESSION, {headers: {cookie: sidPair(response)}}), f.env, {now: NOW}))?.ownerId, CONNECT_OWNER_ID);
   assert.equal(count(f, 'noor_connect_sessions'), 1);
  } finally { f.close(); }
+});
+
+test('provider requests use Workers-supported manual redirect mode instead of error mode', async () => {
+ const f = fixture();
+ try {
+  const urls = [];
+  const response = await f.login({fetchImpl: async (url, options) => {
+   if (options.redirect === 'error') throw new TypeError('Unsupported redirect mode');
+   assert.equal(options.redirect, 'manual');
+   urls.push(url);
+   return url.endsWith('/access_token')
+    ? Response.json({access_token: 'synthetic-access-token-not-real', token_type: 'bearer', scope: ''})
+    : Response.json({id: 298165262});
+  }});
+  assert.equal(response.status, 303);
+  assert.deepEqual(urls, ['https://github.com/login/oauth/access_token', 'https://api.github.com/user']);
+  assert.equal(count(f, 'noor_connect_sessions'), 1);
+ } finally { f.close(); }
+});
+
+test('all token or identity 3xx responses are explicitly refused without following another host or creating a session', async () => {
+ for (const stage of ['token', 'identity']) for (const status of [300, 301, 302, 303, 304, 305, 306, 307, 308, 399]) {
+  const f = fixture();
+  try {
+   const urls = [];
+   const response = await f.login({fetchImpl: async (url, options) => {
+    assert.equal(options.redirect, 'manual');
+    urls.push(url);
+    if (stage === 'token' || !url.endsWith('/access_token')) {
+     return new Response(null, {status, headers: {Location: 'https://outside.invalid/never-follow'}});
+    }
+    return Response.json({access_token: 'synthetic-access-token-not-real', token_type: 'bearer', scope: ''});
+   }});
+   await fixedFailure(response, 'oauth_' + stage + '_redirect_refused');
+   assert.deepEqual(urls, stage === 'token'
+    ? ['https://github.com/login/oauth/access_token']
+    : ['https://github.com/login/oauth/access_token', 'https://api.github.com/user']);
+   assert.equal(count(f, 'noor_connect_sessions'), 0);
+  } finally { f.close(); }
+ }
 });
 
 test('unknown, empty or repeated issuers and other callback parameters are rejected before consuming state or contacting GitHub', async () => {
