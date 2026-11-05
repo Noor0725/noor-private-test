@@ -27,18 +27,20 @@
 :root[data-display-mode=dynamic] #route-view .dynamic-chapter .demo-english{color:var(--xdr-lit);mix-blend-mode:normal}
 :root[data-display-mode=dynamic] #route-view .dynamic-chapter :is(.demo-eyebrow,.stream-panel-label,.narrative-eyebrow){color:var(--xdr-lit)}
 :root[data-display-mode=dynamic] #route-view .dynamic-chapter .demo-description{color:#c2c1cc}
-/* Opening: original footage fills the canvas without a decorative frame. Native video
+/* Opening: preserve the original scroll animation without the outline rings. Native video
    controls remain in their existing DOM and retain their own hit area. */
 :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-opening{background:var(--xdr-ground);color:#eeeaf0}
 :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-opening-sticky::before{
  background:radial-gradient(ellipse at 50% 45%,rgb(var(--xdr-rgb) / .22),rgb(150 71 35 / .08) 48%,transparent 72%);opacity:calc(.18 + var(--opening-progress,0)*.82);
 }
-:root[data-display-mode=dynamic] #route-view #chapter-overview .opening-film-plane{transform:none;filter:none}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .opening-film-plane{transform:scale(var(--opening-scale,1));filter:none}
 :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-hero-film .chapter-video-stage{
- border-radius:0;border:0;box-shadow:none;
+ border-radius:calc(4px + var(--opening-progress,0)*16px);border:0;
+ box-shadow:0 26px 70px #0009,0 0 95px rgb(var(--xdr-rgb) / calc(.06 + var(--opening-progress,0)*.17));
 }
 :root[data-display-mode=dynamic] #route-view #chapter-overview .opening-film-plane::after{
- content:none;
+ content:'';position:absolute;inset:0;z-index:3;pointer-events:none;border-radius:20px;
+ background:linear-gradient(112deg,transparent 32%,#ffffff0d 49%,transparent 64%);opacity:var(--opening-progress,0);
 }
 :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-backtype :is(span,strong){
  background:linear-gradient(180deg,#f5e8d5,#b5a99a 60%,#69615a);background-clip:text;-webkit-background-clip:text;color:transparent;-webkit-text-stroke:0;
