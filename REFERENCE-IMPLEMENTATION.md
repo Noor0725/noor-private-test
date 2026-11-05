@@ -22,9 +22,9 @@ The latest signature request preserves the original bitmap and exact reveal path
 ## Tests and build
 
 - Initial baseline: 423 tests, 391 passed, 32 failed.
-- Final full suite: 443 tests, 411 passed, the same 32 failures by test name; no newly failing test.
+- Final full suite after navigation regression fixes: 444 tests, 412 passed, the same 32 failures by test name; no newly failing test.
 - New reference + stream-route + preserved activity regression set: 33/33 passed.
-- Workflow/related behavior set: 38/38 passed; media playback/overlay behavior: 46 passed.
+- Workflow/related behavior set: 39/39 passed; media playback/overlay behavior: 46 passed.
 - Settings standalone browser checks: 12 per viewport, both desktop and touch passed.
 - Scoped ESLint: zero errors and zero warnings.
 - `node scripts/build-showcase.mjs`: passed.
@@ -35,3 +35,11 @@ The latest signature request preserves the original bitmap and exact reveal path
 The agent reference does not show detail-click behavior, so the site's existing detail navigation and business operations remain. Three real agent roles are shown, rather than fabricating seven cards to match the reference's count. The workflow reference does not show the following section's final transition; the implementation releases back into ordinary vertical flow. Touch and reduced-motion variants are usability adaptations, not claimed as frames shown by the desktop references. Long wrapped prose, timestamps and status text do not receive glyph rolling; concise interactive labels do. System screenshot overlays at the end of several reference movies were excluded from the intended motion.
 
 Local visual evidence is in `output/playwright/`; the research recordings were neither modified nor uploaded. This implementation changes presentation and navigation only; the existing authentication and private text-workspace API remain unchanged.
+
+## Production verification and navigation refinements
+
+The initial implementation was deployed as `690025d992acd01c9d038346b97093fa9aa73838`; Cloudflare reported success and ethansilas.com served content hash `04333adbe6738756401a7b54`. All 40 uploaded file blobs matched the reviewed payload, and all 436 pre-existing blob paths outside that payload remained unchanged.
+
+Production checks verified the activity reveal and legacy list, three-agent fan, original agent film with workspace entry below, 14 hover/lighting checks, seven project-reveal checks, desktop horizontal workflow and vertical neighbors, touch scrolling, and centered desktop/mobile signature. Tests used isolated browser profiles and made no business-data writes.
+
+Real navigation testing found two position-restoration cases: native touch workflow scrolling reset after a drawer rerender; browser Back left an old settings return position for the next opening. Both received narrowly scoped fixes. The workflow now restores native horizontal reading position for the same workflow ID on remount; switching workflows does not inherit it. Leaving settings through chapter navigation clears the stale return position. The added workflow regression passes; the complete local browser settings regression passes 15/15, including Back, scrolling to a new location, reopening and Escape. Mobile settings film playback reached readyState 4 with nonzero dimensions. Evidence is under `output/playwright/online-*`.

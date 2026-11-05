@@ -84,7 +84,9 @@ export function mountReferenceWorkflowMotion(root,scrollClock){
   // An inspector/settings render replaces the business body while scrolling is
   // locked. Establish its full layout immediately, then freeze only movement.
   if(locked()&&initialized)return;
-  const restoreReading=locked()&&!initialized&&remembered&&remembered.id===viewport.id;
+  // Native scrollLeft belongs to the replaced business body, so restore it on
+  // unlocked drawer return too. Desktop continues to derive position from Y.
+  const restoreReading=!initialized&&remembered&&remembered.id===viewport.id&&(!pinned||locked());
   x=restoreReading?clamp(remembered.x,0,distance):pinned?clamp(win.scrollY-start,0,distance):clamp(viewport.scrollLeft,0,distance);
   if(restoreReading&&!pinned)viewport.scrollLeft=x;
   initialized=true;

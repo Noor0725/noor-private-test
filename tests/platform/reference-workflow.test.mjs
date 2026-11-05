@@ -102,6 +102,21 @@ test('a locked rerender restores layout and reading position without moving the 
  assert.deepEqual(h.scrolls,[]);
 });
 
+test('native last-node reading survives drawer rerender and unlocked return',t=>{
+ const h=harness(t,{desktop:false});h.viewport.id='workflow-progress-ppt';
+ const remount=()=>mountReferenceWorkflowMotion(h.root,{request(){},subscribe(fn){h.subscribers.add(fn);return()=>h.subscribers.delete(fn);}});
+ h.controls[5].focus();h.tick();assert.equal(h.viewport.scrollLeft,1600);h.dispose();
+ h.html.dataset.inspectorOpen='true';h.viewport.scrollLeft=0;
+ const closeDrawerMount=remount();t.after(closeDrawerMount);
+ assert.equal(h.viewport.scrollLeft,1600,'the drawer background retains the final node');
+ closeDrawerMount();delete h.html.dataset.inspectorOpen;h.viewport.scrollLeft=0;
+ const closeReturnMount=remount();t.after(closeReturnMount);
+ assert.equal(h.viewport.scrollLeft,1600,'Escape returns to the same native reading position after the lock is gone');
+ assert.equal(h.next.disabled,true);assert.deepEqual(h.scrolls,[]);
+ closeReturnMount();h.viewport.id='workflow-progress-another-project';h.viewport.scrollLeft=0;
+ t.after(remount());assert.equal(h.viewport.scrollLeft,0,'another project starts at its own first node');
+});
+
 test('mounting above a library deep link preserves the downstream viewport anchor',t=>{
  const h=harness(t,{scrollY:2300});assert.equal(h.following.getBoundingClientRect().top,-300);
  assert.equal(h.win.scrollY,3900);assert.equal(h.lane.dataset.workflowScroll,'pinned');
