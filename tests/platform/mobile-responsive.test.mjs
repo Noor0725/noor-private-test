@@ -30,12 +30,13 @@ test('mobile headings and opening stack without replacing or cropping original c
  assert.ok(mobile);assert.equal(values('.editorial-heading .demo-title')['grid-template-columns'],'1fr');
  assert.equal(values('.editorial-opening-footer')['grid-template-columns'],'1fr');
  assert.equal(values('.narrative-statement')['grid-template-columns'],'1fr');
- for(const id of ['projects','approvals','artifacts','workflows','library','activity','settings']){
+ for(const id of ['approvals','artifacts','workflows','library','activity','settings']){
   const html=demoHeading(id,1);assertOriginalVideo(html,id);
   assert.match(html,new RegExp(`width="1280" height="${CHAPTER_VIDEOS[id].height}"`));
   assert.equal((html.match(/<video\b/g)||[]).length,1);
   assert.doesNotMatch(html,/workflow-gallery|study-gallery|assets\/study-media/);
  }
+ const projects=demoHeading('projects',1);assert.match(projects,/projects-source-hq-20261028\.jpg/);assert.doesNotMatch(projects,/<video/);
  const agents=demoHeading('agents',6);assert.match(agents,/width="3456" height="1948"/);assert.doesNotMatch(agents,/<video/);
  assert.match(editorial,/editorial-film>img[^}]*height:auto[^}]*object-fit:contain/);
  assert.match(editorial,/editorial-film :is\(\.chapter-video-stage,video\)[^}]*height:auto!important[^}]*object-fit:contain!important/);

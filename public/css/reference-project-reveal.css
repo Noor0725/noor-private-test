@@ -4,6 +4,7 @@ html[data-display-mode="dynamic"] #chapter-projects .reference-wipe-line{positio
 html[data-display-mode="dynamic"] #chapter-projects .reference-wipe-ink{display:block;color:inherit;font:inherit;line-height:inherit;letter-spacing:inherit}
 html[data-display-mode="dynamic"] #chapter-projects .reference-wipe-cover{position:absolute;inset:0 -.015em;background:currentColor;z-index:2;pointer-events:none;transform:scaleX(0);transform-origin:left center}
 html[data-display-mode="dynamic"] #chapter-projects .demo-english .reference-wipe-line{line-height:inherit}
+html[data-display-mode="dynamic"] #chapter-projects .editorial-film>.project-selected-frame{display:block;width:100%;height:auto;max-width:none;object-fit:contain;object-position:center;transform:none;filter:none}
 @media(prefers-reduced-motion:reduce){html[data-display-mode="dynamic"] #chapter-projects .reference-wipe-ink{visibility:visible!important}html[data-display-mode="dynamic"] #chapter-projects .reference-wipe-cover{display:none}}
 html[data-display-mode="dynamic"][data-reduced-motion="true"] #chapter-projects .reference-wipe-ink{visibility:visible!important}
 html[data-display-mode="dynamic"][data-reduced-motion="true"] #chapter-projects .reference-wipe-cover{display:none}

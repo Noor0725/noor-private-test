@@ -1,15 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mountReferenceWorkflowMotion} from '../../public/js/reference-workflow-motion.js';
+import {mountReferenceWorkflowMotion,workflowScrollPath,workflowScrollForX} from '../../public/js/reference-workflow-motion.js';
 
-function harness(t,{desktop=true,reduced=false,scrollY=0,viewportHeight=540,mountScrollShift=0}={}){
+function harness(t,{desktop=true,reduced=false,scrollY=0,viewportHeight=540,mountScrollShift=0,windowHeight}={}){
  const target=()=>({listeners:new Map(),addEventListener(type,fn,options){const list=this.listeners.get(type)||new Map();list.set(fn,options);this.listeners.set(type,list);},removeEventListener(type,fn){this.listeners.get(type)?.delete(fn);},emit(type,event={}){for(const fn of this.listeners.get(type)?.keys()||[])fn(event);}});
  const style=()=>({height:'',values:new Map(),setProperty(key,value){this.values.set(key,value);},removeProperty(key){this.values.delete(key);}});
  const observers=[],scrolls=[],horizontal=[],pending=new Set();
  const media={desktop:{...target(),matches:desktop},reduced:{...target(),matches:reduced}};
  const html={dataset:{}},doc={documentElement:html};
  class Observer{constructor(fn){this.fn=fn;this.dead=false;observers.push(this);}observe(){}disconnect(){this.dead=true;}}
- const win={...target(),scrollY,ResizeObserver:Observer,MutationObserver:Observer,
+ const win={...target(),scrollY,innerHeight:windowHeight,ResizeObserver:Observer,MutationObserver:Observer,
   matchMedia:query=>query.includes('prefers-reduced')?media.reduced:media.desktop,
   getComputedStyle:()=>({top:'80px'}),requestAnimationFrame:fn=>{pending.add(fn);return fn;},cancelAnimationFrame:fn=>pending.delete(fn),
   scrollTo(options){scrolls.push(options);this.scrollY=options.top;},scrollBy(options){scrolls.push(options);this.scrollY+=options.top;}
@@ -53,6 +53,32 @@ test('only the local vertical interval moves the rail, with bounded entrance and
  for(const node of [h.win,h.lane,h.viewport])for(const type of ['wheel','touchmove','touchstart'])assert.equal(node.listeners.has(type),false);
 });
 
+test('the turn starts at full reveal with continuous direction and speed, without a hold',()=>{
+ const r=80,end=r*Math.PI/2,p=80,screenY=s=>p+Math.max(0,r-s)+workflowScrollPath(s,r,1600).lift;
+ assert.equal(workflowScrollPath(-1,r,1600).x,0);
+ assert.equal(screenY(0),160,'the panel is still below its final sticky position when fully revealed');
+ assert.ok(workflowScrollPath(1,r,1600).x>0,'the first pixel after full reveal already advances horizontally');
+ const sample=s=>({x:workflowScrollPath(s,r,1600).x,y:screenY(s)});
+ const velocity=s=>{const a=sample(s-.001),b=sample(s+.001);return{x:(b.x-a.x)/.002,y:(b.y-a.y)/.002};};
+ for(const s of [0,1,30,79.999,80,80.001,end-1,end,end+1]){
+  const v=velocity(s);assert.ok(Math.abs(Math.hypot(v.x,v.y)-1)<.001,`unit travel speed through ${s}`);
+ }
+ assert.ok(Math.abs(velocity(0).x)<.001&&Math.abs(velocity(0).y+1)<.001);
+ assert.ok(Math.abs(velocity(end).x-1)<.001&&Math.abs(velocity(end).y)<.001);
+ for(const x of [0,1,40,80,500,1600])assert.ok(Math.abs(workflowScrollPath(workflowScrollForX(x,r),r,1600).x-x)<1e-8,'keyboard navigation reaches exact node positions through the same turn');
+});
+
+test('panel geometry exposes its bottom before any horizontal movement and releases at the last node',t=>{
+ const h=harness(t,{windowHeight:880}),r=80,start=840,end=start+workflowScrollForX(1600,r);
+ h.win.scrollY=start-1;h.tick();assert.equal(h.track.style.values.get('--workflow-x'),'0.00px');
+ h.win.scrollY=start+40;h.tick();assert.ok(parseFloat(h.track.style.values.get('--workflow-x'))<0);
+ const actualTop=Math.max(80,1000-h.win.scrollY)+parseFloat(h.lane.style.values.get('--workflow-turn-y'));
+ assert.ok(actualTop+720<=880,'the complete panel stays inside the viewport throughout the turn');
+ h.win.scrollY=end;h.tick();assert.equal(h.track.style.values.get('--workflow-x'),'-1600.00px');
+ assert.ok(Math.abs((1000+parseFloat(h.lane.style.height)-720-80)-end)<1e-8,'native sticky releases exactly when the rail reaches its last node');
+ assert.deepEqual(h.scrolls,[],'the curved handoff still uses native scroll with no synthetic repositioning');
+});
+
 test('mobile keeps native horizontal navigation and leaves document scrolling alone',t=>{
  const h=harness(t,{desktop:false});assert.equal(h.lane.dataset.workflowScroll,'native');assert.equal(h.lane.style.height,'');
  h.viewport.scrollLeft=600;h.tick();assert.equal(h.track.style.values.get('--workflow-x'),'0px');
@@ -75,7 +101,7 @@ test('enlarged content falls back to native scrolling instead of clipping contro
 
 test('Tab focus and arrow/Home/End reveal real offscreen nodes without changing their identity',t=>{
  const h=harness(t);let prevented=0;
- h.controls[5].focus();h.tick();assert.equal(h.win.scrollY,2520);assert.equal(h.next.disabled,true);
+ h.win.emit('keydown',{key:'Tab'});h.controls[5].focus();h.tick();assert.equal(h.win.scrollY,2520);assert.equal(h.next.disabled,true);
  h.viewport.emit('keydown',{target:h.controls[5],key:'Home',preventDefault(){prevented++;}});h.tick();
  assert.equal(h.win.scrollY,920);assert.equal(h.controls[0],h.root.ownerDocument.activeElement);
  h.viewport.emit('keydown',{target:h.controls[0],key:'ArrowRight',preventDefault(){prevented++;}});
@@ -102,10 +128,22 @@ test('a locked rerender restores layout and reading position without moving the 
  assert.deepEqual(h.scrolls,[]);
 });
 
+test('a drawer opened during the rounded turn preserves both axes of its backdrop',t=>{
+ const h=harness(t,{windowHeight:880});h.win.scrollY=880;h.tick();
+ const beforeX=h.track.style.values.get('--workflow-x'),beforeLift=h.lane.style.values.get('--workflow-turn-y');
+ assert.ok(parseFloat(beforeLift)>0);h.dispose();h.html.dataset.inspectorOpen='true';h.win.scrollY=950;
+ const stop=mountReferenceWorkflowMotion(h.root,{request(){},subscribe(fn){h.subscribers.add(fn);return()=>h.subscribers.delete(fn);}});t.after(stop);
+ assert.equal(h.track.style.values.get('--workflow-x'),beforeX);assert.equal(h.lane.style.values.get('--workflow-turn-y'),beforeLift);
+ assert.deepEqual(h.scrolls,[],'locking cannot synthesize a second scroll while the turn is in progress');
+ h.win.scrollY=880;delete h.html.dataset.inspectorOpen;h.mutate();h.tick();
+ assert.equal(h.track.style.values.get('--workflow-x'),beforeX);assert.equal(h.lane.style.values.get('--workflow-turn-y'),beforeLift);
+ h.controls[0].focus();h.tick();assert.equal(h.win.scrollY,880,'programmatic opener focus keeps the saved scroll even when its card is slightly clipped');
+});
+
 test('native last-node reading survives drawer rerender and unlocked return',t=>{
  const h=harness(t,{desktop:false});h.viewport.id='workflow-progress-ppt';
  const remount=()=>mountReferenceWorkflowMotion(h.root,{request(){},subscribe(fn){h.subscribers.add(fn);return()=>h.subscribers.delete(fn);}});
- h.controls[5].focus();h.tick();assert.equal(h.viewport.scrollLeft,1600);h.dispose();
+ h.win.emit('keydown',{key:'Tab'});h.controls[5].focus();h.tick();assert.equal(h.viewport.scrollLeft,1600);h.dispose();
  h.html.dataset.inspectorOpen='true';h.viewport.scrollLeft=0;
  const closeDrawerMount=remount();t.after(closeDrawerMount);
  assert.equal(h.viewport.scrollLeft,1600,'the drawer background retains the final node');

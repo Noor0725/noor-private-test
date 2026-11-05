@@ -3,7 +3,8 @@ import {applyDrawerTheme} from './drawer-theme.js';
 import {internalActionMarkup,convertInternalAnchors} from './internal-actions.js';
 import {revealDialog,cancelDialogMotion} from './interaction-motion.js';
 import {mountDetailInspector} from './detail-inspector.js';
-import {readRoute,detailPresentation,mountDetailNavigation,plainRouteClick} from './detail-navigation.js';
+import {readRoute,detailPresentation,readingTransition,mountDetailNavigation,plainRouteClick} from './detail-navigation.js';
+import {mountReferencePageTransition} from './reference-page-transition.js';
 import {detailPageMarkup} from './detail-page.js';
 import {quickActionsMarkup,mountQuickActions} from './quick-actions.js';
 import {presentationReady} from './boot.js';
@@ -45,6 +46,8 @@ try{
 const drafts=createDraftStore();
 const $=s=>document.querySelector(s),dialog=$('#detail-dialog');
 const detailPage=document.createElement('section');detailPage.id='detail-page';detailPage.className='noor-detail-page';detailPage.hidden=true;detailPage.setAttribute('aria-label','详情工作区');$('#route-view').after(detailPage);
+const pageTransition=stream?mountReferencePageTransition(document.body):null;
+let displayedHref=location.hash||'#/overview',viewRendered=false,queuedRender=false,navigationGeneration=0;
 const blank=(scope='demo')=>scope==='personal'?emptyPersonalWorkspace():({isDemo:true,schema:3,projects:[],tasks:[],files:[],approvals:[],activities:[],preferences:{density:'standard',reducedMotion:false},workspace:emptyWorkspace()});
 let initialScope='demo'; // Public showcase uses bundled synthetic data only.
 let state={scope:initialScope,data:blank(initialScope),mode:'normal',error:'',loading:false,hasLoaded:false,lastReadAt:null,opener:null,openerSelector:null,toastTimer:null};
@@ -78,7 +81,7 @@ function restoreFocus(){const target=state.opener?.isConnected?state.opener:stat
  dialog.addEventListener('close',()=>{if(dialog.open)return;cancelDialogMotion(dialog);pendingRestore=null;restoreFocus();});
  dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)close();}});
 const inspector=mountDetailInspector({dialog,render:({path,q})=>renderPage(state.data,path,q,state.mode),show,close,navigate:href=>navigation.navigate(href),returnToParent:()=>navigation.back()});
-const navigation=mountDetailNavigation({onNavigate:()=>{close();render();}});
+const navigation=mountDetailNavigation({onNavigate:change=>{close();navigatePage(change);}});
 if(stream){convertInternalAnchors(document);document.addEventListener('click',event=>{const b=event.target.closest('[data-noor-route]');if(!b||event.defaultPrevented||!plainRouteClick(event,b))return;event.preventDefault();const href=b.dataset.noorRoute;if(inspector.open(href,b))return;navigation.navigate(href);});}
 function mutate(){throw new WorkflowError('展示版仅供浏览，项目、审批和资料上传尚未接通。');}
 
@@ -95,7 +98,24 @@ async function load(){
  }catch(error){if(error.status===401){drafts.clear();discardPending();state.hasLoaded=false;}if(!state.hasLoaded)state.data=blank(state.scope);state.error=error.message||'云端读取未完成；已保存记录保持不变。';}
  finally{state.loading=false;render();}
 }
+function navigatePage(change={}){
+ const generation=++navigationGeneration;
+ const from=readRoute(document.documentElement.dataset.detailPage?displayedHref:change.from||displayedHref),to=route();
+ let direction=readingTransition(from,to,change);
+ if(pageTransition?.busy&&!direction)direction=readingTransition(null,to)?'enter':'return';
+ if(!pageTransition||!viewRendered||!state.hasLoaded||!direction){pageTransition?.cancel();queuedRender=false;void renderView();return;}
+ void pageTransition.run({key:generation,direction,source:detailPage,resolveTarget:()=>detailPage,
+  commit:()=>{if(generation!==navigationGeneration)return false;queuedRender=false;return renderView();},
+  onError:error=>console.error('Reading page transition failed',error)
+ }).then(()=>{if(generation===navigationGeneration&&queuedRender&&!pageTransition.busy){queuedRender=false;void renderView();}});
+}
 function render(){
+ // Reads/preferences may finish while the curtain is covering the old page.
+ // Commit the freshest state once covered; do not expose a mid-transition render.
+ if(pageTransition?.busy){queuedRender=true;return Promise.resolve(false);}
+ return renderView();
+}
+function renderView(){
  const wasDetail=!!document.documentElement.dataset.detailPage;
  if(!wasDetail)captureStream();
  cleanupAgentStatus();cleanupAgentStatus=()=>{};cleanupDetailVideos();cleanupDetailVideos=()=>{};
@@ -141,9 +161,11 @@ function render(){
  const reviewId=document.querySelector('[data-review]')?.dataset.review;if(reviewId&&$('#review-comment'))$('#review-comment').value=drafts.read('review-comment',{aid:reviewId})?.comment||'';
  mountDisplayMode(render);
  if(!fullPage)mountStream(render,state.hasLoaded);else if(section==='agents')cleanupDetailVideos=stream.mountAgentDetailVideo(detailPage);
- navigation.afterRender({ready:state.hasLoaded||!!state.error,fullPage});
+ const restored=navigation.afterRender({ready:state.hasLoaded||!!state.error,fullPage});
  if(state.hasLoaded)inspector.sync();
  verifyPreviews(++renderGeneration);
+ displayedHref=location.hash||'#/overview';viewRendered=true;
+ return restored;
 }
 async function verifyPreviews(generation){
  for(const node of document.querySelectorAll('[data-preview-resource]')){

@@ -1,7 +1,15 @@
 // The source film opens a vertical card stack into a fan in about 650 ms.
 // Keep role identities and all existing record/route hooks on the real cards.
 export function agentFanLayout(count,width,height=420){
- const compact=width<640,cardWidth=Math.min(compact?224:314,width*(compact?.46:.31));
+ const compact=width<640;
+ // Four central seats become two readable pairs on a phone; side seats remain
+ // in normal flow outside the fan, with their own visible tap targets.
+ if(compact&&count===4){
+  const cardWidth=Math.min(224,(width-52)/2),step=cardWidth+24;
+  const rotation=Math.min(2,Math.atan2(Math.max(0,(width-2*cardWidth-24)/2-2),height*.85)*180/Math.PI);
+  return {cardWidth,positions:Array.from({length:count},(_,index)=>({x:(index%2-.5)*step,y:Math.floor(index/2)*(height+30),rotation:index%2?rotation:-rotation,stack:index*8,z:count-index}))};
+ }
+ const cardWidth=Math.min(compact?224:314,width*(compact?.46:count===4?.225:.31));
  const center=(count-1)/2,maxDistance=Math.max(1,center);
  // Fit any actual role count; no repeated decorative agents are invented.
  const rotation=compact?4.5:11;

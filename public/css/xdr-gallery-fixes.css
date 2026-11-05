@@ -45,7 +45,7 @@
    share the remaining width after gaps, keeping the header and rows aligned. */
 @media(min-width:1251px) {
  :root[data-display-mode=dynamic] #route-view #chapter-artifacts :is(.night-file-ledger-head,.night-file-ledger-row) {
-  grid-template-columns:minmax(0,46%) minmax(0,14fr) minmax(0,6fr) minmax(0,9fr) minmax(0,18fr) minmax(0,7fr);
+  grid-template-columns:minmax(0,46%) minmax(0,14fr) minmax(0,6fr) minmax(0,9fr) minmax(0,25fr);
   column-gap:10px;padding-inline:10px;
  }
 }
@@ -72,8 +72,14 @@
  opacity:.75;transition:none;animation:none;
 }
 
-/* Keep the file action wholly inside its final ledger column. */
-:root[data-display-mode=dynamic] #route-view #chapter-artifacts .night-file-ledger-row>span:last-child{min-width:0;justify-self:end;align-self:center}
-:root[data-display-mode=dynamic] #route-view #chapter-artifacts .night-file-ledger-row .night-file-open{display:inline-grid;place-items:center;width:36px;height:36px;min-width:36px;margin:0;padding:0;line-height:1;text-decoration:none}
-:root[data-display-mode=dynamic] #route-view #chapter-artifacts .night-file-open .night-action-arrow{display:grid;place-items:center;justify-content:center;line-height:1;transform:none}
-:root[data-display-mode=dynamic] #route-view #chapter-artifacts .night-file-open:focus-visible{outline:2px solid var(--xdr-lit);outline-offset:3px}
+/* The filename is the native link. Its transparent hit area covers this row,
+   preserving table cells, one keyboard stop, and the existing surface light. */
+:root[data-display-mode=dynamic] #route-view #chapter-artifacts .night-file-ledger-row{position:relative}
+:root[data-display-mode=dynamic] #route-view #chapter-artifacts .night-file-ledger-row>span:first-child{position:static}
+:root[data-display-mode=dynamic] #route-view #chapter-artifacts .night-file-content-link{position:static;color:inherit;font:inherit;text-decoration:none}
+:root[data-display-mode=dynamic] #route-view #chapter-artifacts .night-file-content-link::after{content:'';position:absolute;inset:0;z-index:2;cursor:pointer}
+:root[data-display-mode=dynamic] #route-view #chapter-artifacts .night-file-content-link:focus-visible{outline:none}
+:root[data-display-mode=dynamic] #route-view #chapter-artifacts .night-file-content-link:focus-visible::after{outline:2px solid var(--xdr-lit,var(--text));outline-offset:-2px}
+@media(min-width:901px) and (max-width:1250px){
+ :root[data-display-mode=dynamic] #route-view #chapter-artifacts .night-file-ledger-row{grid-template-columns:minmax(95px,1fr) 40px 64px 144px;min-width:401px}
+}

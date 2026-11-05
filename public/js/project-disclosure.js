@@ -4,7 +4,7 @@ export function mountProjectDisclosure(root,follow=()=>{}){
  const section=root.querySelector('#chapter-projects'),toggle=section?.querySelector('[data-projects-toggle]'),extra=section?.querySelector('.night-project-extra');
  if(!toggle||!extra)return()=>{};
  const doc=root.ownerDocument,win=doc.defaultView,animations=[];let timer;
- function settle(open){extra.classList.toggle('is-expanded',open);extra.inert=!open;extra.setAttribute('aria-hidden',String(!open));toggle.setAttribute('aria-expanded',String(open));toggle.textContent=open?'收起其余项目 ↑':`展开全部${toggle.dataset.total}个项目（还有${toggle.dataset.extra}项） ↓`;section.dataset.projectsExpanded=String(open);}
+ function settle(open){extra.classList.toggle('is-expanded',open);extra.inert=!open;extra.setAttribute('aria-hidden',String(!open));toggle.setAttribute('aria-expanded',String(open));toggle.textContent=open?'收起其余项目':`展开全部${toggle.dataset.total}个项目（还有${toggle.dataset.extra}项）`;section.dataset.projectsExpanded=String(open);}
  settle(section.dataset.projectsExpanded==='true');
  function click(){
   const open=toggle.getAttribute('aria-expanded')!=='true';

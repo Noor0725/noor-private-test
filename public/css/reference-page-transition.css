@@ -1,0 +1,7 @@
+/* A transient visual layer only; the existing reading page keeps its layout. */
+.reference-page-transition{position:fixed;inset:0;z-index:1800;isolation:isolate;width:100%;height:100dvh;overflow:hidden;touch-action:none;pointer-events:auto}
+.reference-page-transition[hidden]{display:none!important}
+.reference-page-transition>svg{position:absolute;pointer-events:none}
+.reference-page-transition-sheet{position:absolute;inset:0;background:#0c0d0e;will-change:clip-path;pointer-events:none}
+.reference-page-transition[data-page-transition=content-in] .reference-page-transition-sheet{will-change:auto}
+@media(prefers-reduced-motion:reduce){.reference-page-transition-sheet{will-change:auto}}

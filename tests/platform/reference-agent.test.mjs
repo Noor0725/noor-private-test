@@ -2,16 +2,43 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {renderAgentEntry} from '../../public/js/dynamic-agent-entry.js';
 import {agentFanLayout,mountReferenceAgentMotion} from '../../public/js/reference-agent-motion.js';
+import {renderAgentCards} from '../../public/js/agent-status.js';
+import {emptyPersonalWorkspace} from '../../public/js/personal-workspace.js';
 
 const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 test('fan preserves the actual role identities, records, deep links and source status hook',()=>{
  const record={agent:'CODEX',title:'A < B',status:'人工登记'};
  const html=renderAgentEntry({}, {e:escape,url:(path,q)=>'#/'+path+'?'+new URLSearchParams(q),agentEntryRecords:()=>[record],latestEntryRecord:(records,id)=>records.find(r=>r.agent===id),renderEntrySummary:r=>r?escape(r.title):'暂无记录'});
- assert.equal((html.match(/data-agent-entry=/g)||[]).length,3);
- for(const agent of ['HERMES','CODEX','GENSPARK'])assert.ok(html.includes(`href="#/agents?agent=${agent}"`));
+ assert.equal((html.match(/data-agent-entry=/g)||[]).length,6);
+ for(const agent of ['HERMES','CODEX','GENSPARK','GEMINI','KIMI','DEEPSEEK'])assert.ok(html.includes(`href="#/agents?agent=${agent}"`));
  assert.ok(html.includes(`data-base-record="${escape(JSON.stringify(record))}"`));
  assert.match(html,/data-role-only="true"/);assert.match(html,/data-entry-status role="status"/);
- assert.match(html,/不提供连接或自动调度/);assert.doesNotMatch(html,/data-noor-connect/);
+ assert.match(html,/不提供连接或自动调度/);
+ assert.equal((html.match(/data-noor-connect/g)||[]).length,1);
+ assert.match(html,/data-noor-connect>打开个人文字任务/);
+ assert.doesNotMatch(html,/[→↗]/);
+ assert.match(html,/data-agent-entry="KIMI"[^>]+data-agent-side="left"/);
+ assert.match(html,/data-agent-entry="DEEPSEEK"[^>]+data-agent-side="right"/);
+ assert.equal(new Set([...html.matchAll(/img src="([^"]+)"/g)].map(match=>match[1])).size,6);
+});
+
+test('reserved agent deep links remain readable without execution or source controls',()=>{
+ for(const isDemo of [false,true])for(const agent of ['GEMINI','KIMI','DEEPSEEK']){
+  const d=emptyPersonalWorkspace();d.isDemo=isDemo;
+  const html=renderAgentCards(d,new URLSearchParams({agent}));
+  assert.match(html,/预留席位 · 尚未接入/);
+  assert.match(html,/返回智能体/);
+  assert.doesNotMatch(html,/data-source-status|data-source-refresh|data-action=|agent-work-actions/);
+ }
+});
+
+test('four phone cards open into readable pairs with no overlapping rows',()=>{
+ for(const width of [280,342,390,600]){
+  const height=480,{cardWidth,positions}=agentFanLayout(4,width,height);
+  assert.ok(cardWidth>=110);
+  assert.ok(positions[2].y>=height+24);
+  for(const p of positions){const rad=Math.abs(p.rotation)*Math.PI/180;assert.ok(Math.abs(p.x)+cardWidth/2*Math.cos(rad)+height*.85*Math.sin(rad)<=width/2+.1);}
+ }
 });
 
 test('fan keeps the centre highest and portrait bounds inside narrow and desktop stages',()=>{

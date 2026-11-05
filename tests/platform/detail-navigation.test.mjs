@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {detailPresentation,readRoute,parentRoute,mountDetailNavigation} from '../../public/js/detail-navigation.js';
+import {detailPresentation,readingTransition,readRoute,parentRoute,mountDetailNavigation} from '../../public/js/detail-navigation.js';
 import {internalActionMarkup} from '../../public/js/internal-actions.js';
 
 test('long reading routes are pages, approval reviews and workflow nodes are inspectors',()=>{
@@ -26,7 +26,7 @@ test('rendered navigation preserves copyable links and leaves external/download/
  assert.equal(internalActionMarkup(html),html);
 });
 
-function fixture(hash='#/projects?status=active&q=moon'){
+function fixture(hash='#/projects?status=active&q=moon',{defer=false}={}){
  const listeners=new Map(),docListeners=new Map(),frames=new Map(),nodes=[];let nextFrame=0,index=0,renders=0;
  const location={hash,pathname:'/',search:'?display=dynamic'};
  const entries=[{hash,state:{existing:'keep'}}];
@@ -45,11 +45,12 @@ function fixture(hash='#/projects?status=active&q=moon'){
   querySelectorAll(){return nodes;},getElementById(id){return nodes.find(n=>n.id===id);},querySelector(selector){return doc.getElementById(selector.slice(1));}};
  const node=(href,id)=>{const n={id,dataset:href?{noorRoute:href}:{},target:'',getAttribute:key=>key==='href'?href:null,hasAttribute:key=>key==='data-detail-return'&&n.back,closest:()=>n,focus(){doc.activeElement=n;},scrollIntoView(){win.scrollY=n.top||0;}};nodes.push(n);return n;};
  const heading=node(null,'detail-page-title');
- const nav=mountDetailNavigation({doc,onNavigate(){renders++;nav.afterRender({fullPage:detailPresentation(readRoute(location.hash))==='page'});}});
+ const changes=[];
+ const nav=mountDetailNavigation({doc,onNavigate(change){renders++;changes.push(change);if(!defer)nav.afterRender({fullPage:detailPresentation(readRoute(location.hash))==='page'});}});
  const paint=()=>{const work=[...frames.values()];frames.clear();work.forEach(fn=>fn());};
  const click=(anchor,extra={})=>{const event={target:anchor,button:0,preventDefault(){this.prevented=true;},stopImmediatePropagation(){},...extra};docListeners.get('click')(event);return event;};
  nav.afterRender();paint();
- return {nav,win,history,doc,node,heading,paint,click,emit,entries,renderCount:()=>renders};
+ return {nav,win,history,doc,node,heading,paint,click,emit,entries,changes,renderCount:()=>renders};
 }
 test('version navigation returns to the exact filtered list, scroll and opener; Back/Forward restore the detail',()=>{
  const f=fixture(),link=f.node('#/projects/p?tab=overview&status=active&q=moon');link.focus();
@@ -101,4 +102,42 @@ test('returning after a desktop-to-mobile resize restores the library entry and 
  const toChapter=f.node(f.nav.returnHref());toChapter.back=true;f.click(toChapter);f.paint();
  assert.equal(f.win.location.hash,'#/library');assert.equal(f.win.scrollY,7200);assert.equal(f.doc.activeElement,chapterTitle);
  assert.notEqual(f.win.scrollY,940,'the desktop scroll offset is obsolete after responsive reflow');f.nav.dispose();
+});
+
+test('reading curtain covers the three page families and their return, leaving local tabs and inspectors alone',()=>{
+ for(const [from,to] of [['#/projects','#/projects/p'],['#/artifacts','#/artifacts?selected=f'],['#/library','#/library?view=files&type=text'],['#/library?view=files&type=text','#/library?selected=m']]){
+  assert.equal(readingTransition(readRoute(from),readRoute(to)),'enter');
+  assert.equal(readingTransition(readRoute(to),readRoute(from),{direction:'back'}),'return');
+ }
+ for(const [from,to] of [['#/projects/p?tab=overview','#/projects/p?tab=files'],['#/artifacts?selected=f&version=1','#/artifacts?selected=f&version=2'],['#/library?view=files&type=text','#/library?view=files&type=image'],['#/agents','#/agents?agent=HERMES'],['#/approvals','#/approvals?selected=a']])assert.equal(readingTransition(readRoute(from),readRoute(to)),null);
+});
+
+test('a deferred commit settles only after restoring the final scroll and focus',async()=>{
+ const f=fixture(undefined,{defer:true});
+ f.nav.navigate('#/projects/p');
+ const settled=f.nav.afterRender({fullPage:true});
+ assert.equal(f.win.scrollY,940);assert.notEqual(f.doc.activeElement,f.heading);
+ f.paint();assert.equal(await settled,true);assert.equal(f.win.scrollY,0);assert.equal(f.doc.activeElement,f.heading);
+ f.nav.dispose();
+});
+
+test('rapid route replacement cancels stale restoration and never saves the source position as an unrendered detail',async()=>{
+ const f=fixture(undefined,{defer:true});
+ f.nav.navigate('#/projects/a');
+ const cancelled=f.nav.afterRender({fullPage:true});
+ f.nav.navigate('#/projects/b');
+ assert.equal(await cancelled,false);
+ assert.equal(f.entries[1].state.noorPage.scroll,undefined);
+ assert.equal(f.entries[1].state.noorPage.focus,undefined);
+ const settled=f.nav.afterRender({fullPage:true});f.paint();assert.equal(await settled,true);
+ assert.equal(f.win.location.hash,'#/projects/b');assert.equal(f.win.scrollY,0);assert.equal(f.doc.activeElement,f.heading);
+ f.nav.dispose();
+});
+
+test('traversal reports its direction once and disposal settles an outstanding restoration',async()=>{
+ const f=fixture(undefined,{defer:true});
+ f.nav.navigate('#/projects/a');const first=f.nav.afterRender({fullPage:true});f.paint();assert.equal(await first,true);
+ f.history.go(-1);assert.equal(f.changes.at(-1).direction,'back');assert.equal(f.changes.length,2);
+ const abandoned=f.nav.afterRender({fullPage:false});f.nav.dispose();assert.equal(await abandoned,false);
+ f.paint();assert.equal(f.win.scrollY,0,'disposed callback must not restore an obsolete page');
 });

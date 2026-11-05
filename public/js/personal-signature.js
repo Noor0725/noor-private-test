@@ -5,9 +5,9 @@ export function personalSignatureMarkup(){
  <defs>
   <filter id="personal-signature-ink" filterUnits="userSpaceOnUse" x="892" y="460" width="224" height="198" color-interpolation-filters="sRGB">
    <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .34 1.144 .116 0 -.05" result="ink"/>
-   <feMorphology in="ink" operator="dilate" radius=".55 .45" result="filled-ink"/>
+   <feMorphology in="ink" operator="dilate" radius=".25 .20" result="filled-ink"/>
    <feGaussianBlur in="filled-ink" stdDeviation=".18" result="soft-ink"/>
-   <feComponentTransfer in="soft-ink" result="marker-ink"><feFuncA type="linear" slope="1.6" intercept="-.035"/></feComponentTransfer>
+   <feComponentTransfer in="soft-ink" result="marker-ink"><feFuncA type="linear" slope="1.45" intercept="-.035"/></feComponentTransfer>
    <feFlood flood-color="currentColor" result="colour"/>
    <feComposite in="colour" in2="marker-ink" operator="in"/>
   </filter>

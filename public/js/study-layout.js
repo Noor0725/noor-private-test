@@ -28,6 +28,8 @@ export function studyHeading(id,index,copy){
 
 // The two individually reviewed exceptions keep rectangular source media.
 export function editorialHeading(id,index,copy){
- const media=id==='agents'?'<img src="/assets/motion/agents-source-original-still-20261029.png" width="3456" height="1948" alt="" loading="lazy" decoding="async">':chapterVideoMarkup(id);
+ // The selected project frame is the existing original-film poster. Keep it
+ // outside the video controller so scrolling or global play cannot replace it.
+ const media=id==='projects'?'<img class="project-selected-frame" src="/assets/motion/projects-source-hq-20261028.jpg" width="3456" height="1948" alt="剧场中的白衣人群与中央光束" loading="eager" decoding="async">':id==='agents'?'<img src="/assets/motion/agents-source-original-still-20261029.png" width="3456" height="1948" alt="" loading="lazy" decoding="async">':chapterVideoMarkup(id);
  return `<header class="demo-heading editorial-heading" data-demo-heading="${id}"><div class="demo-title"><p class="demo-eyebrow"><span>${String(index+1).padStart(2,'0')} / 09</span><span>${copy[2]}</span></p><p class="demo-english chapter-display-title chapter-hero-title" aria-hidden="true">${copy[0].map(line=>`<span>${line}</span>`).join('')}</p><h2 id="stream-title-${id}" tabindex="-1">${copy[1]}</h2><p class="demo-description">${copy[3]}</p></div><figure class="editorial-film" data-stream-scene="${id}">${media}</figure></header>`;
 }

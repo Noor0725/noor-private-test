@@ -18,6 +18,14 @@ export function detailIdentity(route){
  const {path,q}=route;
  return path[0]+'/'+(path[1]||q.get('selected')||q.get('agent')||'files');
 }
+// Only the long-reading destinations requested for the shared page curtain.
+// Versions, tabs and filters within one reading surface remain local updates.
+export function readingTransition(from,to,{direction='forward'}={}){
+ const reading=route=>['projects','artifacts','library'].includes(route?.path[0])&&detailPresentation(route)==='page';
+ if(!reading(from)&&!reading(to))return null;
+ if(reading(from)&&reading(to)&&detailIdentity(from)===detailIdentity(to))return null;
+ return direction==='back'||direction==='return'||!reading(to)?'return':'enter';
+}
 export function parentRoute(route){
  const q=new URLSearchParams(route.q),page=route.path[0];
  for(const key of ['selected','version','tab'])q.delete(key);
@@ -38,6 +46,7 @@ export function plainRouteClick(event,anchor){
 export function mountDetailNavigation({doc=document,onNavigate}){
  const win=doc.defaultView,history=win.history;
  let frame=0,scrollFrame=0,lastHash=win.location.hash,pending={href:lastHash,restore:!!history.state?.noorPage};
+ let generation=0,settlement=null,settledHref=win.location.hash||'#/overview',lastIndex=history.state?.noorPage?.index??0;
  const originalRestoration=history.scrollRestoration;
  const positions=new Map();
  history.scrollRestoration='manual';
@@ -53,26 +62,31 @@ export function mountDetailNavigation({doc=document,onNavigate}){
   return null;
  }
  function remember(){
+  // During a deferred route commit the visible DOM still belongs to the source.
+  // Never record that source's scroll/focus against the newly pushed destination.
+  if(settledHref!==href()&&(pending||settlement))return current()||{href:href(),index:lastIndex};
   const prior=current(),entry={...prior,href:href(),index:prior?.index??0,scroll:{top:win.scrollY,left:win.scrollX},viewportWidth:win.innerWidth,focus:focusToken(doc.activeElement)};
   positions.set(positionKey(entry),entry);
   history.replaceState({...history.state,noorPage:entry},'',address(href()));return entry;
  }
- function navigate(next,{replace=false,keepPosition=false}={}){
+ function cancelRestoration(){win.cancelAnimationFrame(frame);frame=0;if(settlement){settlement.resolve(false);settlement=null;}}
+ function scheduleRestore(next,restore){generation++;cancelRestoration();pending={href:next,restore,generation};}
+ function navigate(next,{replace=false,keepPosition=false,direction='forward'}={}){
   if(!readRoute(next))return false;
-  if(next===href()){onNavigate();return true;}
+  if(next===href()){onNavigate({from:href(),to:next,direction:'refresh'});return true;}
   const previous=remember(),same=detailIdentity(readRoute(next))&&detailIdentity(readRoute(next))===detailIdentity(readRoute(previous.href));
   const parent=detailIdentity(readRoute(next))?(same?previous.parent:{href:previous.href,index:previous.index}):null;
   const entry={href:next,index:previous.index+(replace?0:1),parent,...(keepPosition?{scroll:previous.scroll,viewportWidth:previous.viewportWidth,focus:previous.focus}:{})};
   positions.delete(positionKey(entry));
   const state={...history.state,noorPage:entry};delete state.noorInspector;
   history[replace?'replaceState':'pushState'](state,'',address(next));lastHash=win.location.hash;
-  pending={href:next,restore:keepPosition};onNavigate();return true;
+  lastIndex=entry.index;scheduleRestore(next,keepPosition);onNavigate({from:previous.href,to:next,direction});return true;
  }
  function returnHref(){return current()?.parent?.href||parentRoute(readRoute(href()));}
  function back(){
   const entry=current(),parent=entry?.parent;
   if(parent&&entry.index>parent.index){history.go(parent.index-entry.index);return;}
-  navigate(returnHref());
+  navigate(returnHref(),{direction:'return'});
  }
  const click=event=>{
   const anchor=event.target.closest?.('[data-noor-route],a[href]');
@@ -87,23 +101,28 @@ export function mountDetailNavigation({doc=document,onNavigate}){
  const traversal=()=>{
   // Inspector pushes at the same URL; its own popstate listener owns those.
   if(win.location.hash===lastHash)return;
-  lastHash=win.location.hash;pending={href:href(),restore:true};onNavigate();
+  const from=lastHash,index=current()?.index??lastIndex,direction=index<lastIndex?'back':'forward';
+  lastHash=win.location.hash;lastIndex=index;scheduleRestore(href(),true);onNavigate({from,to:href(),direction});
  };
  const syncContext=()=>{lastHash=win.location.hash;};
  const savePosition=()=>{
-  if(scrollFrame||history.state?.noorInspector||pending)return;
+  if(scrollFrame||history.state?.noorInspector||pending||settlement)return;
   const at=href();scrollFrame=win.requestAnimationFrame(()=>{
    scrollFrame=0;const entry=current();
    // In-memory snapshots avoid calling history.replaceState on every scroll
    // frame (WebKit rate-limits it). Navigation/pagehide persist the last view.
-   if(entry&&href()===at&&!pending&&!history.state?.noorInspector)positions.set(positionKey(entry),{...entry,scroll:{top:win.scrollY,left:win.scrollX},viewportWidth:win.innerWidth,focus:focusToken(doc.activeElement)});
+   if(entry&&href()===at&&!pending&&!settlement&&!history.state?.noorInspector)positions.set(positionKey(entry),{...entry,scroll:{top:win.scrollY,left:win.scrollX},viewportWidth:win.innerWidth,focus:focusToken(doc.activeElement)});
   });
  };
  function afterRender({ready=true,fullPage=false}={}){
-  if(!ready||!pending)return;
-  const change=pending;pending=null;win.cancelAnimationFrame(frame);
+  if(!ready)return Promise.resolve(false);
+  if(!pending)return settlement?.promise||Promise.resolve(true);
+  const change=pending;pending=null;cancelRestoration();
+  const revision=generation;let resolve;
+  const promise=new Promise(done=>{resolve=done;});settlement={promise,resolve};
   frame=win.requestAnimationFrame(()=>{
-   if(href()!==change.href&&!(change.href===''&&href()==='#/overview'))return;
+   frame=0;
+   if(revision!==generation||href()!==change.href&&!(change.href===''&&href()==='#/overview')){if(settlement?.promise===promise)settlement=null;resolve(false);return;}
    const entry=change.restore?current():null,saved=entry?(positions.get(positionKey(entry))||entry):null;
    const resized=saved?.viewportWidth!==undefined&&saved.viewportWidth!==win.innerWidth;
    const token=saved?.focus;
@@ -118,9 +137,11 @@ export function mountDetailNavigation({doc=document,onNavigate}){
    else if(saved?.scroll)win.scrollTo({...saved.scroll,behavior:'instant'});
    else if(fullPage)win.scrollTo({top:0,left:0,behavior:'instant'});
    if(!doc.querySelector('dialog[open]'))target?.focus({preventScroll:true});
+   settledHref=href();if(settlement?.promise===promise)settlement=null;resolve(true);
   });
+  return promise;
  }
  if(!current())remember();lastHash=win.location.hash;pending.href=href();
  doc.addEventListener('click',click,true);win.addEventListener('popstate',traversal);win.addEventListener('hashchange',traversal);win.addEventListener('noor:route-context',syncContext);win.addEventListener('scroll',savePosition,{passive:true});win.addEventListener('pagehide',remember);
- return {navigate,back,returnHref,afterRender,remember,dispose(){win.cancelAnimationFrame(frame);win.cancelAnimationFrame(scrollFrame);history.scrollRestoration=originalRestoration;doc.removeEventListener('click',click,true);win.removeEventListener('popstate',traversal);win.removeEventListener('hashchange',traversal);win.removeEventListener('noor:route-context',syncContext);win.removeEventListener('scroll',savePosition);win.removeEventListener('pagehide',remember);}};
+ return {navigate,back,returnHref,afterRender,remember,dispose(){generation++;cancelRestoration();win.cancelAnimationFrame(scrollFrame);history.scrollRestoration=originalRestoration;doc.removeEventListener('click',click,true);win.removeEventListener('popstate',traversal);win.removeEventListener('hashchange',traversal);win.removeEventListener('noor:route-context',syncContext);win.removeEventListener('scroll',savePosition);win.removeEventListener('pagehide',remember);}};
 }

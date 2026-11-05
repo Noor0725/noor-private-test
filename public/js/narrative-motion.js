@@ -41,9 +41,11 @@ export function mountNarrativeMotion(root,onChapter,clock){
    const delta=lastTop===null?0:Math.abs(rect.top-lastTop),dt=Math.max(8,now-lastTime);
    velocity=visible&&!noMotion?(velocity*.7+Math.min(9999,delta*1000/dt)*.3):0;
    lastTop=rect.top;lastTime=now;
-   if(!held||noMotion){
-    const values=openingKineticValues(progress);
-    for(const [key,value] of Object.entries(values))batch.set(opening,key,value);
+   const values=openingKineticValues(progress);
+   // Holding the film geometry must not hold the type behind it. These two
+   // text offsets keep following scroll while playback controls have focus.
+   for(const [key,value] of Object.entries(values)){
+    if(!held||noMotion||key==='--opening-control-x'||key==='--opening-archive-x')batch.set(opening,key,value);
    }
    const speed=opening.querySelector('[data-opening-velocity]'),counter=opening.querySelector('[data-opening-frame]');
    const speedText=`SCROLL // ${velocity.toFixed(1).padStart(5,'0')} PX/S`;

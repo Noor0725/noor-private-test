@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import {renderPage} from '../../public/js/workflow-views.js';
 import {migrateWorkspace,recordHandoff,runForProject,STEPS,TEMPLATES} from '../../public/js/workspace-model.js';
 import {decide,validateWorkflow} from '../../public/js/workflow-model.js';
+import {detailPresentation} from '../../public/js/detail-navigation.js';
 
 const readSeed=name=>JSON.parse(fs.readFileSync(new URL(`../../public/data/${name}.json`,import.meta.url),'utf8'));
 const fixture=()=>validateWorkflow(migrateWorkspace(readSeed('workflow-v3'),readSeed('workspace-v1')));
@@ -45,6 +46,25 @@ test('real workflow renders six canonical dialog links and no visible support fo
  assert.doesNotMatch(main,/night-node-heading|night-workflow-settings|night-handoff-history|<form\b|data-action="handoff"/);
  for(const pattern of [/night-workflow-settings/,/id="template-form"/,/night-handoff-history/])assert.match(drawer,pattern);
  assert.equal(JSON.stringify(d),before,'rendering does not change saved state');
+});
+
+test('project choices come from real projects and change the workspace without opening a drawer',()=>{
+ const d=fixture(),before=JSON.stringify(d),{main}=render(d,'project=noor&step=draft-review&view=templates');
+ const projects=links(main).filter(link=>link['data-workflow-project']);
+ assert.deepEqual(projects.map(link=>link['data-workflow-project']),d.projects.map(p=>p.id));
+ for(const link of projects){
+  const parsed=route(link),project=d.projects.find(p=>p.id===link['data-workflow-project']);
+  assert.deepEqual([...parsed.q],[['project',project.id]]);
+  assert.equal(detailPresentation({path:[parsed.path],q:parsed.q}),'chapter');
+  assert.ok(link.body.includes(project.name));assert.equal(link['aria-haspopup'],undefined);
+ }
+ assert.deepEqual(projects.filter(link=>link['aria-current']==='true').map(link=>link['data-workflow-project']),['noor']);
+ for(const link of links(main).filter(link=>link['data-workflow-step']))assert.equal(route(link).q.get('project'),'noor');
+ assert.doesNotMatch(main,/reference-workflow-open|↗/,'nodes are full-card links without corner entry arrows');
+ const archived=projects.find(link=>link['data-workflow-project']==='copy');assert.match(archived.body,/已归档/);
+ const archivedNodes=links(render(d,'project=copy').main).filter(link=>link['data-workflow-step']);
+ assert.deepEqual(archivedNodes.map(link=>link.class.includes('is-ready')),runForProject(d,'copy').steps.map(step=>step.ready),'project lifecycle never fabricates completed workflow stages');
+ assert.equal(JSON.stringify(d),before);
 });
 
 test('template links and project selector retain the selected node throughout navigation',()=>{

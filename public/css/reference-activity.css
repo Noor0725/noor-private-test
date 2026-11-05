@@ -1,31 +1,83 @@
-html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-activity-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(18px,2vw,32px);align-items:start;padding:28px 0 clamp(180px,18vw,300px)}
-html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record{display:block;margin:0;padding:0;border:1px solid color-mix(in srgb,currentColor 20%,transparent);border-radius:20px;overflow:hidden;background:transparent;min-width:0;transition:border-color .35s}
-html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record:nth-child(4n+2),html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record:nth-child(4n+4){translate:0 clamp(160px,17vw,245px)}
-html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-trigger{display:block;color:inherit;text-decoration:none;border:0;padding:0;outline-offset:6px}
-html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-visual{position:relative;aspect-ratio:4/5;overflow:hidden;background:color-mix(in srgb,currentColor 5%,transparent);border-radius:19px 19px 0 0}
-html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-index{position:absolute;top:20px;left:20px;font:inherit;font-size:12px;letter-spacing:.14em;opacity:.65}
-html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-quiet{position:absolute;inset:auto 22px 22px;overflow-wrap:anywhere}
-html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-quiet>span{font-size:12px;opacity:.6}
-html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-quiet>p{font-size:clamp(18px,1.7vw,28px);line-height:1.5;margin:12px 0 0}
-html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-reveal{position:absolute;inset:0;clip-path:ellipse(85% 0% at 50% 0%);transition:clip-path .9s cubic-bezier(.23,1,.32,1);pointer-events:none}
-html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-reveal img{width:100%;height:100%;display:block;object-fit:cover;transform:none!important;filter:none}
-html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record:is(:hover,:focus-within,.is-open){border-color:currentColor}
-html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record:is(:hover,:focus-within,.is-open) .reference-record-reveal{clip-path:ellipse(85% 145% at 50% 0%)}
-html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-caption{display:grid;gap:12px;padding:20px;min-height:152px}
-html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-caption>time{font-size:11px;opacity:.55;letter-spacing:.03em}
-html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-caption>strong{font-size:clamp(16px,1.45vw,23px);line-height:1.5;overflow-wrap:anywhere}
-html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;opacity:.7}
-html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-icon{font-size:22px;transform:none!important;translate:none!important}
-html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-detail{padding:20px;overflow-wrap:anywhere;border-top:1px solid color-mix(in srgb,currentColor 20%,transparent)}
+/* Compact four-column cards follow the source film's half-card stagger.
+   Offsets derive from the closed face, never from an expanded record's height. */
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-activity-grid{
+ --record-gap:clamp(14px,1.6vw,22px);--record-stagger:clamp(112px,10.8vw,140px);
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--record-gap);align-items:start;
+ width:min(100%,1100px);margin:0 auto;padding:24px 0 calc(var(--record-stagger) + 28px);
+}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record{
+ display:block;margin:0;padding:0;min-width:0;border:1px solid color-mix(in srgb,currentColor 20%,transparent);
+ border-radius:6px;overflow:hidden;background:transparent;transition:border-color 180ms ease;
+}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record:nth-child(2n){translate:0 var(--record-stagger)}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-trigger{
+ display:block;color:inherit;text-decoration:none;border:0;padding:0;outline-offset:-3px;
+}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-trigger:focus-visible{outline:2px solid var(--accent);border-radius:5px}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-visual{
+ position:relative;aspect-ratio:8/5;overflow:hidden;background:color-mix(in srgb,currentColor 3%,transparent);
+ border-radius:5px 5px 0 0;
+}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-index{
+ position:absolute;z-index:1;top:11px;left:12px;font:inherit;font-size:10px;letter-spacing:.12em;opacity:.65;
+}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-resting{
+ position:absolute;inset:15% 13% 28%;display:block;width:74%;height:57%;object-fit:contain;pointer-events:none;
+}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-quiet{position:absolute;inset:auto 12px 10px;overflow-wrap:anywhere}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-quiet>span{font-size:10px;line-height:1.4;opacity:.65}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-quiet>p{font-size:12px;line-height:1.45;margin:4px 0 0}
+/* The photograph stays fixed. A broad, shallow arc descends over it, then
+   retracts upward on leave; its sides trail the centre by only a few percent. */
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-reveal{
+ position:absolute;z-index:2;inset:0;clip-path:ellipse(100% 0% at 50% 0%);
+ transition:clip-path 380ms cubic-bezier(.76,0,.24,1);pointer-events:none;
+}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-reveal img{
+ width:100%;height:100%;display:block;object-fit:cover;transform:none!important;filter:none;
+}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record:is(:hover,:focus-within,.is-open){border-color:var(--accent,currentColor)}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record:is(:hover,:focus-within,.is-open) .reference-record-reveal{
+ clip-path:ellipse(100% 120% at 50% 0%);transition-duration:420ms;
+}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-caption{
+ display:grid;align-content:start;gap:6px;padding:12px;min-height:98px;box-sizing:border-box;
+}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-caption>time{font-size:10px;line-height:1.5;opacity:.6;letter-spacing:0}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-caption>strong{font-size:14px;line-height:1.5;font-weight:400;overflow-wrap:anywhere}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;line-height:1.5;opacity:.7}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-icon{font-size:18px;transform:none!important;translate:none!important}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-detail{padding:14px;overflow-wrap:anywhere;border-top:1px solid color-mix(in srgb,currentColor 20%,transparent)}
 html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-detail[hidden]{display:none!important}
 html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-detail .meta-grid{display:block}
 html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-detail .meta-grid dd{margin:4px 0 14px}
-@media(max-width:900px){html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-activity-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;padding-bottom:190px}html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record:nth-child(2n){translate:0 145px}}
-@media(max-width:520px){html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-caption{padding:14px;min-height:160px;gap:10px}html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-quiet{inset:auto 14px 14px}html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-quiet>p{font-size:17px}html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-detail{padding:12px}html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record.is-open{grid-column:1/-1;translate:0 0}html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record.is-open .reference-record-visual{aspect-ratio:16/9}}
-@media(hover:none){html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-reveal{clip-path:ellipse(85% 145% at 50% 0%)}}
-@media(prefers-reduced-motion:reduce){html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-reveal{transition:none}}
-html[data-display-mode="dynamic"][data-reduced-motion="true"] #route-view #chapter-activity .reference-record-reveal{transition:none}
-
-html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record.is-open{translate:0 0}
-
 html[data-display-mode="dynamic"] #route-view #chapter-activity .night-business.reference-activity{border:0!important;border-radius:0!important;padding:0!important;background:transparent!important;box-shadow:none!important}
+@media(max-width:900px){
+ /* A full-width detail must clear the previous row, including its stagger. */
+ html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-activity-grid:has(>.is-open) .reference-record{translate:0 0}
+ html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-activity-grid{--record-gap:16px;--record-stagger:124px;width:min(100%,620px);grid-template-columns:repeat(2,minmax(0,1fr))}
+ html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record.is-open{grid-column:1/-1;translate:0 0}
+ html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record.is-open .reference-record-trigger{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
+ html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record.is-open .reference-record-caption{min-height:0}
+}
+@media(max-width:520px){
+ html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-activity-grid{--record-gap:12px;--record-stagger:106px;padding-top:18px}
+ html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-visual{aspect-ratio:7/5}
+ html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-resting{inset:12% 13% 38%;height:50%}
+ html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-caption{padding:10px;min-height:102px;gap:6px}
+ html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-caption>strong{font-size:13px;line-height:1.5}
+ html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-caption>time{font-size:10px;letter-spacing:-.02em}
+ html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-index{left:10px;top:9px}
+ html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-quiet{inset:auto 10px 8px}
+ html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-quiet>p{font-size:11px;line-height:1.5}
+ html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-detail{padding:12px}
+}
+@media(hover:none){
+ html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-reveal{clip-path:ellipse(100% 120% at 50% 0%)}
+}
+@media(prefers-reduced-motion:reduce){
+ html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record,
+ html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-reveal{transition:none}
+}
+html[data-display-mode="dynamic"][data-reduced-motion="true"] #route-view #chapter-activity .reference-record,
+html[data-display-mode="dynamic"][data-reduced-motion="true"] #route-view #chapter-activity .reference-record-reveal{transition:none}

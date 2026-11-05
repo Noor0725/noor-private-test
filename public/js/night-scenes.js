@@ -26,7 +26,7 @@ export function nightSceneHeading(id,index){
  if(id==='agents')return `<header class="night-agent-scene" data-night-scene="agents" data-video-scroll-region>
   <div class="night-agent-film" data-stream-scene="agents"><img class="night-agent-original-still" src="/assets/motion/agents-source-original-still-20261029.png" width="3456" height="1948" alt="" decoding="async" loading="lazy"></div>
   <div class="night-agent-shade" aria-hidden="true"></div>
-  <div class="night-agent-heading"><p class="night-agent-english" aria-hidden="true"><span>WORKING</span><span>TOGETHER</span></p><h2 id="stream-title-agents" tabindex="-1">智能体</h2><p class="night-agent-intro">三种智能 · 一同创造更远的可能</p></div>
+  <div class="night-agent-heading"><p class="night-agent-english" aria-hidden="true"><span>WORKING</span><span>TOGETHER</span></p><h2 id="stream-title-agents" tabindex="-1">智能体</h2><p class="night-agent-intro">不同角色 · 一同创造更远的可能</p></div>
  </header>`;
  const c=copy[id];if(!c)return '';const still=NIGHT_AI_STILLS[id];
  return `<header class="night-scene night-scene-${c.style}" data-night-scene="${id}"${still?' data-night-media-kind="ai-still"':''} data-video-scroll-region>

@@ -7,8 +7,13 @@ import {editorialOpening} from '../../public/js/editorial-opening.js';
 import {originalVideoFiles} from './fixtures/selected-media.mjs';
 const lock=JSON.parse(readFileSync(new URL('../../scripts/visual-assets-lock.json',import.meta.url),'utf8'));
 const verify=path=>{const data=readFileSync(new URL('../../public'+path,import.meta.url));assert.ok(lock[path],path);assert.equal(createHash('sha256').update(data).digest('hex'),lock[path],`${path} original bytes changed`);};
-for(const [id,file] of Object.entries(originalVideoFiles))test(`${id} retains the approved original film and poster without supporting collage media`,()=>{
+for(const [id,file] of Object.entries(originalVideoFiles))test(`${id} retains the approved original ${id==='projects'?'selected frame':'film and poster'} without supporting collage media`,()=>{
  const html=id==='overview'?editorialOpening({c:{pending:0,projects:0}}):demoHeading(id,1);
+ if(id==='projects'){
+  assert.equal((html.match(/<img\b/g)||[]).length,1);assert.doesNotMatch(html,/<video\b|\.mp4|data-chapter-video-media/);
+  assert.ok(html.includes(`src="/assets/motion/${file}.jpg"`));
+  verify(`/assets/motion/${file}.mp4`);verify(`/assets/motion/${file}.jpg`);return;
+ }
  assert.equal((html.match(/<video\b/g)||[]).length,1);assert.match(html,new RegExp(`data-video-id="${id}"`));
  const video=html.match(/<video\b[^>]*>/)[0];
  assert.ok(video.includes(`data-src="/assets/motion/${file}.mp4"`));assert.ok(video.includes(`poster="/assets/motion/${file}.jpg"`));

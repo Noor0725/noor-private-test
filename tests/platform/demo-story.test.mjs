@@ -15,7 +15,10 @@ test('every secondary chapter uses one editorial masthead and its original media
   assert.equal((html.match(/class="editorial-film"/g)||[]).length,1);
   assert.ok(html.indexOf('class="demo-title"')<html.indexOf('class="editorial-film"'));
   assert.doesNotMatch(html,/study-gallery|study-media|workflow-gallery|workflow-scene|project-aperture|unsplash|onclick=/);
-  if(id==='agents'){
+  if(id==='projects'){
+   assert.match(html,/projects-source-hq-20261028\.jpg/);assert.doesNotMatch(html,/<video/);
+   assert.match(html,/width="3456" height="1948"/);
+  }else if(id==='agents'){
    assert.match(html,/agents-source-original-still-20261029\.png/);assert.doesNotMatch(html,/<video/);
    assert.match(html,/width="3456" height="1948"/);
   }else{

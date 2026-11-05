@@ -22,7 +22,7 @@ test('current cards use GENSPARK role without relabeling historical Grok records
  assert.deepEqual(CURRENT_AGENT_ROLES.map(a=>a.id),['HERMES','CODEX','GENSPARK']);
  for(const render of [dynamicEntry,staticEntry]){
   const html=render(d,parts);
-  assert.equal((html.match(/data-agent-entry=/g)||[]).length,3);
+  assert.equal((html.match(/data-agent-entry=/g)||[]).length,render===dynamicEntry?6:3);
   assert.match(html,/data-agent-entry="GENSPARK" data-role-only="true"/);
   assert.match(html,/多模型讨论与审查/);
   assert.match(html,/GROK BOT · 历史记录/);
@@ -43,7 +43,7 @@ test('GENSPARK detail has no connected-source or execution controls; original Gr
 });
 test('role-only cards never fetch status and existing reporting identities remain unchanged',()=>{
  let calls=0;
- const root={querySelectorAll:()=>[{dataset:{agentEntry:'GENSPARK',roleOnly:'true'}}],querySelector:()=>null};
+ const root=Object.assign(new EventTarget(),{querySelectorAll:()=>['GENSPARK','GEMINI','KIMI','DEEPSEEK'].map(agentEntry=>({dataset:{agentEntry,roleOnly:'true'}})),querySelector:()=>null});
  const dispose=mountAgentStatus(root,{fetcher:()=>{calls++;throw Error('unexpected connection');}});
  assert.equal(calls,0);dispose();
  for(const identities of [REPORT_AGENTS,SOURCE_AGENTS]){

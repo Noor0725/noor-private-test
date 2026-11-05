@@ -10,7 +10,7 @@ function fixture(){
  doc.createElement=()=>node();
  const top=node(),title=node(),status=node(['.badge']),body=node(['p']),buttons=node(['.button-row']),actions=node(),content=node();content.children=[status,body,buttons];
  const selectors={'.dialog-top':top,'#detail-title':title,'#detail-content':content,'.dialog-actions':actions};
- const dialog=node();dialog.classList={add(){}};dialog.querySelector=s=>selectors[s];dialog.querySelectorAll=s=>s==='.snap-divider'?actions.children:s==='[data-snap-rule]'?(actions.dataset.snapRule?[actions]:[]):[actions];
+ const dialog=node(),classes=new Set();dialog.classList={add:name=>classes.add(name),remove:name=>classes.delete(name),contains:name=>classes.has(name)};dialog.querySelector=s=>selectors[s];dialog.querySelectorAll=s=>s==='.snap-divider'?actions.children:s==='[data-snap-rule]'?(actions.dataset.snapRule?[actions]:[]):[actions];
  return {doc,dialog,animations,observers,nodes:{top,title,status,body,buttons,actions},systemQuiet:value=>{systemQuiet=value;}};
 }
 test('drawer plate, five layers and lines settle within 550 ms without overshoot',async()=>{
@@ -35,4 +35,11 @@ test('click flash has an 80 ms highlight phase and respects reduced motion',()=>
 test('clicking any project, review or artifact row never flashes it white',()=>{
  const h=fixture();const row=h.nodes.top;row.closest=()=>row;
  flashPress(row);assert.equal(h.animations.length,0);
+});
+test('inspectors retain their side-panel layout while generic forms remain centered',()=>{
+ const h=fixture();h.doc.documentElement.dataset.reducedMotion='true';
+ h.dialog.classList.add('noor-inspector');h.dialog.classList.add('noor-snap-dialog');
+ revealDialog(h.dialog);assert.equal(h.dialog.classList.contains('noor-inspector'),true);assert.equal(h.dialog.classList.contains('noor-snap-dialog'),false);
+ h.dialog.classList.remove('noor-inspector');revealDialog(h.dialog);
+ assert.equal(h.dialog.classList.contains('noor-snap-dialog'),true);
 });

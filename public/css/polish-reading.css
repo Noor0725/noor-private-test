@@ -48,7 +48,7 @@
 :root[data-display-mode=dynamic] :is(#route-view #chapter-library,#detail-page) .library-directory-results .night-list-caption{display:flex;justify-content:space-between;gap:20px;margin:0;padding:0 0 16px;border-bottom:1px solid var(--line);font-size:11px;color:var(--muted)}
 :root[data-display-mode=dynamic] :is(#route-view #chapter-library,#detail-page) .library-directory-results .night-file-list{margin:0;padding:0;border:0;list-style:none}
 :root[data-display-mode=dynamic] :is(#route-view #chapter-library,#detail-page) .library-directory-results .night-file-list>li{padding:0;margin:0;border:0}
-:root[data-display-mode=dynamic] :is(#route-view #chapter-library,#detail-page) .night-file-row.library-directory-row{display:grid;grid-template-columns:28px minmax(0,1fr) 110px 22px;gap:24px;align-items:start;min-height:108px;padding:24px 0;margin:0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;box-shadow:none;color:var(--text);text-decoration:none}
+:root[data-display-mode=dynamic] :is(#route-view #chapter-library,#detail-page) .night-file-row.library-directory-row{display:grid;grid-template-columns:28px minmax(0,1fr) 110px;gap:24px;align-items:start;min-height:108px;padding:24px 0;margin:0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;box-shadow:none;color:var(--text);text-decoration:none}
 :root[data-display-mode=dynamic] :is(#route-view #chapter-library,#detail-page) .night-file-row.library-directory-row:hover{background:#ffffff03}
 :root[data-display-mode=dynamic] :is(#route-view #chapter-library,#detail-page) .library-row-number{font-size:12px;color:var(--muted);line-height:1.9}
 :root[data-display-mode=dynamic] :is(#route-view #chapter-library,#detail-page) .library-directory-row .night-file-copy{min-width:0}
@@ -106,6 +106,8 @@
 :root[data-display-mode=dynamic] :is(#route-view #chapter-library,#detail-page) .library-directory-row:hover .night-file-copy strong{color:var(--accent)}
 :root[data-display-mode=dynamic] :is(#route-view #chapter-library,#detail-page) .night-library-action-list{background:var(--reading-ground);border-color:var(--line);color:var(--text)}
 :root[data-display-mode=dynamic] :is(#route-view #chapter-library,#detail-page) .library-catalog-page :is(a,button,summary,input,select):focus-visible{outline:2px solid var(--accent);outline-offset:5px}
+/* Content controls retain their full hit area after the entry arrow is removed. */
+:root[data-display-mode=dynamic] .night-workspace.library-inspector-list .night-file-row{grid-template-columns:minmax(0,1fr) minmax(90px,150px)}
 /* Routed details keep the shared reading typography. Do not replace the
    existing document, code, form or operational font families here. */
 :root[data-display-mode=dynamic] #detail-page{box-sizing:border-box;--flow-ink:var(--text);--flow-surface:#121415;--flow-pill:#1a1c1d;--flow-hover:#212426}
@@ -113,6 +115,7 @@
 #detail-dialog:is(.noor-inspector,.noor-snap-dialog){box-sizing:border-box;--flow-ink:var(--text,#eae8e2)}
 
 @media(max-width:767px){
+ :root[data-display-mode=dynamic] .night-workspace.library-inspector-list .night-file-row{grid-template-columns:minmax(0,1fr)}
  :root[data-display-mode=dynamic] #route-view #chapter-library .editorial-heading{grid-template-columns:minmax(0,1fr) 92px;gap:20px;margin-bottom:30px}
  :root[data-display-mode=dynamic] #route-view #chapter-library .demo-eyebrow{font-size:9px;gap:14px}
  :root[data-display-mode=dynamic] #route-view #chapter-library .demo-eyebrow>span:last-child{display:none}
@@ -128,7 +131,7 @@
  :root[data-display-mode=dynamic] :is(#route-view #chapter-library,#detail-page) .library-directory-index a{grid-template-columns:minmax(0,1fr) auto;font-size:13px;padding:14px 0;gap:10px}
  :root[data-display-mode=dynamic] :is(#route-view #chapter-library,#detail-page) .library-index-number{display:none}
  :root[data-display-mode=dynamic] :is(#route-view #chapter-library,#detail-page) .library-directory-results .night-list-caption>span:last-child{display:none}
- :root[data-display-mode=dynamic] :is(#route-view #chapter-library,#detail-page) .night-file-row.library-directory-row{grid-template-columns:minmax(0,1fr) 24px;gap:12px;padding:22px 0}
+ :root[data-display-mode=dynamic] :is(#route-view #chapter-library,#detail-page) .night-file-row.library-directory-row{grid-template-columns:minmax(0,1fr);gap:12px;padding:22px 0}
  :root[data-display-mode=dynamic] :is(#route-view #chapter-library,#detail-page) .library-row-number{display:none}
  :root[data-display-mode=dynamic] :is(#route-view #chapter-library,#detail-page) .library-directory-row .night-file-copy{grid-column:1;grid-row:1}
  :root[data-display-mode=dynamic] :is(#route-view #chapter-library,#detail-page) .library-directory-row .night-file-copy strong{font-size:17px}

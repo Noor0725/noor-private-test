@@ -2,9 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {renderNightBusiness} from '../../public/js/night-business.js';
 import {streamMarkup} from '../../public/js/dynamic-stream.js';
+import {demoHeading} from '../../public/js/demo-story.js';
 const list=Array.from({length:8},(_,i)=>({id:'event-'+i,title:'事件 '+i,detail:'完整说明 <raw>',at:'2026-11-05',projectId:'p',actor:'本人',result:'已记录',source:'personal'}));
 const d={projects:[{id:'p',name:'项目'}]};
 const render=q=>renderNightBusiness({page:'activity',d,q:new URLSearchParams(q),list,parts:{time:x=>x,rows:()=>'',filters:'<form data-filter="activity"></form>'}});
+test('projects retain the selected original frame while neighboring chapters keep video',()=>{
+ const html=demoHeading('projects',1);
+ assert.match(html,/<img class="project-selected-frame" src="\/assets\/motion\/projects-source-hq-20261028\.jpg" width="3456" height="1948"/);
+ assert.doesNotMatch(html,/<video\b|data-chapter-video-media|\.mp4|role="button"/);
+ assert.match(html,/id="stream-title-projects"/);assert.match(html,/从故事到世界/);
+ for(const id of ['library','approvals','settings'])assert.match(demoHeading(id,2),/<video\b/);
+});
 test('activity cards retain every record, filter context, safe details and close links',()=>{
  const html=render('project=p&source=personal&selected=event-7');
  assert.equal((html.match(/data-event-id=/g)||[]).length,8);

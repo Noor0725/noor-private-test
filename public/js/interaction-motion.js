@@ -27,7 +27,11 @@ export function dialogLayers(dialog){
 }
 export function cancelDialogMotion(dialog){running.get(dialog)?.();running.delete(dialog);}
 export function revealDialog(dialog){
- cancelDialogMotion(dialog);dialog.classList.add('noor-snap-dialog');
+ cancelDialogMotion(dialog);
+ // Reading inspectors own their side-panel layout. The generic form class
+ // otherwise overrides it with the later, equally specific centered CSS rule.
+ if(dialog.classList.contains('noor-inspector'))dialog.classList.remove('noor-snap-dialog');
+ else dialog.classList.add('noor-snap-dialog');
  for(const rule of dialog.querySelectorAll('.snap-divider'))rule.remove();
  for(const node of dialog.querySelectorAll('[data-snap-rule]'))node.removeAttribute('data-snap-rule');
  if(quiet(dialog.ownerDocument))return;
