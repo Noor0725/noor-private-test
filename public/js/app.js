@@ -51,7 +51,7 @@ let state={scope:initialScope,data:blank(initialScope),mode:'normal',error:'',lo
 const storageKey=()=>state.scope==='personal'?PERSONAL_STORAGE_KEY:STORAGE_KEY;
 const themePreviewBar=document.createElement('aside');themePreviewBar.className='theme-preview-bar';themePreviewBar.setAttribute('aria-label','页面风格预览');themePreviewBar.hidden=true;document.body.append(themePreviewBar);
 let pendingRestore=null,cloudRevision=0,cloudSaving=false,cloudUploading=false;
-let cleanupAgentStatus=()=>{};
+let cleanupAgentStatus=()=>{},cleanupDetailVideos=()=>{};
 let cleanupQuickActions=()=>{};
 let renderGeneration=0,lastPath='',decisionBusyUntil=0,workspaceSeed=null,storageSnapshot=null;
 async function readWorkspaceSeed(){if(!workspaceSeed){const res=await fetch('./data/workspace-v1.json',{cache:'no-store'});if(!res.ok)throw new Error('资料库示例读取失败');workspaceSeed=await res.json();}return workspaceSeed;}
@@ -98,7 +98,7 @@ async function load(){
 function render(){
  const wasDetail=!!document.documentElement.dataset.detailPage;
  if(!wasDetail)captureStream();
- cleanupAgentStatus();cleanupAgentStatus=()=>{};
+ cleanupAgentStatus();cleanupAgentStatus=()=>{};cleanupDetailVideos();cleanupDetailVideos=()=>{};
  const quickActionsFocused=$('#workspace-scope-bar').contains(document.activeElement);cleanupQuickActions();
  const {path,q}=route(),section=path[0],isOverview=section==='overview',streaming=readDisplayMode()==='dynamic';
  const fullPage=streaming&&detailPresentation({path,q})==='page';
@@ -140,7 +140,7 @@ function render(){
  // Agent status and private APIs are not connected in this showcase.
  const reviewId=document.querySelector('[data-review]')?.dataset.review;if(reviewId&&$('#review-comment'))$('#review-comment').value=drafts.read('review-comment',{aid:reviewId})?.comment||'';
  mountDisplayMode(render);
- if(!fullPage)mountStream(render,state.hasLoaded);
+ if(!fullPage)mountStream(render,state.hasLoaded);else if(section==='agents')cleanupDetailVideos=stream.mountAgentDetailVideo(detailPage);
  navigation.afterRender({ready:state.hasLoaded||!!state.error,fullPage});
  if(state.hasLoaded)inspector.sync();
  verifyPreviews(++renderGeneration);

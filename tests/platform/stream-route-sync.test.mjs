@@ -4,13 +4,13 @@ import assert from 'node:assert/strict';
 let fixtureId=0;
 // Run the actual stream, navigation and motion mounts against a tiny in-memory
 // document/history/animation clock. No browser or application writes are used.
-async function fixture({hash='#/settings',saved={}}={}){
+async function fixture({hash='#/activity',saved={}}={}){
  const stream=await import(`../../public/js/dynamic-stream.js?route-fixture=${++fixtureId}`);
  const globals=['window','document','location','history','localStorage','MutationObserver','ResizeObserver','requestAnimationFrame','cancelAnimationFrame','matchMedia','innerHeight','addEventListener','removeEventListener'];
  const previous=new Map(globals.map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]));
  const target=()=>{
-  const listeners=new Map(),attrs=new Map();
-  const node={listeners,attrs,dataset:{},style:{setProperty(){}},textContent:'',
+  const listeners=new Map(),attrs=new Map(),classes=new Set();
+  const node={listeners,attrs,nodeType:1,classList:{contains:n=>classes.has(n),add:n=>classes.add(n),remove:n=>classes.delete(n)},dataset:{},style:{setProperty(){}},textContent:'',
    addEventListener(type,fn){if(!listeners.has(type))listeners.set(type,new Set());listeners.get(type).add(fn);},
    removeEventListener(type,fn){listeners.get(type)?.delete(fn);},
    emit(type,extra={}){for(const fn of [...(listeners.get(type)||[])])fn({target:node,preventDefault(){},...extra});},
@@ -86,14 +86,14 @@ test('initial deep link survives synchronous motion setup and is restored before
 });
 
 test('loading chapters start presentation and restore their deep link before data is ready',async()=>{
- const hash='#/settings';
+ const hash='#/agents';
  const f=await fixture({hash});try{
   f.mount(false);
   assert.ok(f.pendingFrames().length>0);f.paint();
-  assert.equal(f.scrollY(),8000);assert.equal(f.nav.dataset.navChapter,'settings');
+  assert.equal(f.scrollY(),6000);assert.equal(f.nav.dataset.navChapter,'agents');
   assert.equal(f.loc.hash,hash);assert.deepEqual(f.replacements,[]);
   f.stream.captureStream();f.renderRoute();f.mount(true);f.paint();
-  assert.equal(f.scrollY(),8000);assert.equal(f.nav.dataset.navChapter,'settings');
+  assert.equal(f.scrollY(),6000);assert.equal(f.nav.dataset.navChapter,'agents');
   assert.equal(f.loc.hash,hash);assert.deepEqual(f.replacements,[]);assert.equal(f.renderCount(),0);
  }finally{f.cleanup();}
 });
@@ -116,13 +116,13 @@ test('passive scrolling preserves complete chapter contexts, draft nodes, histor
 test('pending record navigation is never overwritten and the rendered record keeps its own context',async()=>{
  const f=await fixture({hash:'#/library?type=text&selected=a&version=a1'});try{
   f.mount();f.paint();
-  const next='#/library?type=text&selected=b&version=b2';f.navigate(next);f.move('settings');
+  const next='#/library?type=text&selected=b&version=b2';f.navigate(next);f.move('activity');
   assert.equal(f.loc.hash,next);assert.deepEqual(f.replacements,[]);
   f.stream.captureStream();f.renderRoute();f.mount();f.paint();
   assert.equal(f.scrollY(),5200);assert.equal(f.loc.hash,next);
-  f.move('settings');f.move('library');assert.equal(f.loc.hash,next);
+  f.move('activity');f.move('library');assert.equal(f.loc.hash,next);
   const back='#/library?type=text';f.navigate(back);f.stream.captureStream();f.renderRoute();f.mount();f.paint();
-  assert.equal(f.loc.hash,back);f.move('settings');f.move('library');assert.equal(f.loc.hash,back);
+  assert.equal(f.loc.hash,back);f.move('activity');f.move('library');assert.equal(f.loc.hash,back);
  }finally{f.cleanup();}
 });
 
@@ -133,15 +133,15 @@ test('new navigation and disposal each cancel a stale restoration frame before s
   f.stream.captureStream();f.renderRoute();f.mount();
   const stale=f.pendingFrames();f.stream.captureStream();stale.forEach(fn=>fn());
   assert.deepEqual(f.scrolls,[]);assert.deepEqual(f.replacements,[]);
-  f.move('settings');assert.equal(f.loc.hash,'#/artifacts?selected=new-file');
+  f.move('activity');assert.equal(f.loc.hash,'#/artifacts?selected=new-file');
  }finally{f.cleanup();}
 });
 
 test('a repeated visible chapter can resync after focus changes context without rerendering',async()=>{
  const f=await fixture({saved:{library:{q:{type:'text',selected:'source-a'}}}});try{
   f.mount();f.paint();f.move('library');
-  const settings=f.sections.find(s=>s.dataset.chapter==='settings');f.root.emit('focusin',{target:settings.field});
-  assert.equal(f.loc.hash,'#/settings');
+  const settings=f.sections.find(s=>s.dataset.chapter==='approvals');f.root.emit('focusin',{target:settings.field});
+  assert.equal(f.loc.hash,'#/approvals');
   f.win.emit('scroll');f.paint();assert.equal(f.loc.hash,'#/library?type=text&selected=source-a');
   assert.equal(f.renderCount(),0);
  }finally{f.cleanup();}
@@ -154,7 +154,7 @@ test('an internal chapter interaction before restoration skips the old scroll bu
   projects.scrollIntoView();projects.heading.focus();
   assert.equal(f.loc.hash,'#/projects');f.paint();
   assert.deepEqual(f.scrolls,[1000]);assert.equal(f.loc.hash,'#/projects');
-  f.move('settings');assert.equal(f.loc.hash,'#/settings');assert.equal(f.renderCount(),0);
+  f.move('activity');assert.equal(f.loc.hash,'#/activity');assert.equal(f.renderCount(),0);
  }finally{f.cleanup();}
 });
 
@@ -168,7 +168,7 @@ test('intentional directory navigation pushes once, closes menu and keeps the en
   f.root.emit('focusin',{target:f.sections.find(s=>s.dataset.chapter==='projects').field});
   assert.equal(f.loc.hash,'#/activity','intermediate focus must not replace the pending target');
   f.paint();f.paint();assert.equal(f.scrollY(),7000);assert.equal(f.renderCount(),0);
-  f.move('agents');f.move('activity');f.move('settings');f.move('projects');
+  f.move('agents');f.move('activity');f.move('activity');f.move('projects');
   assert.equal(f.historyLength(),before+1);assert.equal(f.renderCount(),0);
   assert.ok(f.replacements.every(url=>url.startsWith('/?display=dynamic&keep=1#/')));
   // Simulate the application's existing hashchange render after Back/Forward.

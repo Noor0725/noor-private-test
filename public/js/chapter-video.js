@@ -185,6 +185,11 @@ export function mountChapterVideos(root,{warmAsset=warmVisualAsset}={}) {
   target.addEventListener(type, handler, options);
   removeListeners.push(() => target.removeEventListener(type, handler, options));
  };
+ // Modal backgrounds can still have onscreen geometry. Their films become
+ // ineligible while hidden/inert, without unloading their native buffers.
+ const eligible = entry => entry.figure.isConnected !== false
+  && !entry.figure.closest?.('[hidden],[inert]')
+  && !entry.stage.closest?.('[hidden],[inert]');
  const recordTime = entry => {
   if (entry.ready && Number.isFinite(entry.video.currentTime)) entry.state.time = entry.video.currentTime;
  };
@@ -254,7 +259,7 @@ export function mountChapterVideos(root,{warmAsset=warmVisualAsset}={}) {
   entry.video.load();
  };
  const play = (entry, manual = false) => {
-  if (disposed || document.hidden || preferences.paused || active !== entry || !manual && restricted()) return;
+  if (disposed || document.hidden || preferences.paused || active !== entry || !eligible(entry) || !manual && restricted()) return;
   load(entry);
   entry.video.defaultMuted = true;
   entry.video.muted = true;
@@ -270,7 +275,7 @@ export function mountChapterVideos(root,{warmAsset=warmVisualAsset}={}) {
   catch { promise = Promise.reject(new Error('Playback unavailable')); }
   Promise.resolve(promise).then(() => {
    if (serial !== entry.serial) return;
-   if (disposed || document.hidden || preferences.paused || active !== entry || !manual && restricted()) {
+   if (disposed || document.hidden || preferences.paused || active !== entry || !eligible(entry) || !manual && restricted()) {
     pause(entry);
     return;
    }
@@ -290,7 +295,8 @@ export function mountChapterVideos(root,{warmAsset=warmVisualAsset}={}) {
   frame = 0;
   if (disposed) return;
   const viewport = window.innerHeight || document.documentElement.clientHeight;
-  const bounds = entries.map(entry => entry.stage.getBoundingClientRect());
+  const bounds = entries.map(entry => eligible(entry)
+   ? entry.stage.getBoundingClientRect() : {top:0, bottom:0, height:0});
   const focused = entries.indexOf(manualFocus);
   if (focused < 0 || bounds[focused].top >= viewport || bounds[focused].bottom <= 0) manualFocus = null;
   const intro = !restricted() ? entries.find((entry, index) => entry.config.behavior === 'once'
@@ -312,11 +318,11 @@ export function mountChapterVideos(root,{warmAsset=warmVisualAsset}={}) {
  // all chapters. Changing chapter/hiding the tab cancels pending preparation.
  const prepareNext = () => {
   if(warmedFrom&&warmedFrom!==active){warmController?.abort();warmController=null;warmedFrom=null;}
-  if(!active||document.hidden||preferences.paused||restricted()||warmedFrom===active)return;
+  if(!active||!eligible(active)||document.hidden||preferences.paused||restricted()||warmedFrom===active)return;
   const video=active.video,ranges=mediaRanges(video.buffered),duration=video.duration;
   if(!Number.isFinite(duration)||duration<=0||!ranges.some(([start,end])=>start<=.05&&end>=duration-.1))return;
   const next=entries[entries.indexOf(active)+1];
-  if(!next||next.loaded)return;
+  if(!next||next.loaded||!eligible(next))return;
   warmedFrom=active;warmController=new AbortController();
   void Promise.resolve(warmAsset(`/assets/motion/${next.config.file}.mp4`,{signal:warmController.signal})).catch(()=>{});
  };
@@ -362,6 +368,7 @@ export function mountChapterVideos(root,{warmAsset=warmVisualAsset}={}) {
   for (const attribute of ['muted', 'playsinline', 'webkit-playsinline']) video.setAttribute(attribute, '');
   video.controls = false;
   const toggle = () => {
+   if (!eligible(entry)) return;
    if (preferences.paused && !savePaused(false)) {
     entry.error = '无法恢复影像，请在设置中重试。';
     render(entry);
@@ -400,7 +407,7 @@ export function mountChapterVideos(root,{warmAsset=warmVisualAsset}={}) {
   listen(video, 'progress', prepareNext);
   listen(video, 'pause', updateTime);
   listen(video, 'playing', () => {
-   if (disposed || active !== entry || document.hidden || preferences.paused || state.userPaused
+   if (disposed || active !== entry || !eligible(entry) || document.hidden || preferences.paused || state.userPaused
     || restricted() && !entry.manualIntent) video.pause();
    else {
     entry.error = '';
@@ -430,6 +437,8 @@ export function mountChapterVideos(root,{warmAsset=warmVisualAsset}={}) {
   if (event.target.closest?.('[data-chapter-videos-pause]')) savePaused(!preferences.paused);
  });
  listen(root,'noor:content-update',()=>{renderSettings();schedule();});
+ // These events bracket inert/hidden changes without reconstructing media.
+ for(const type of ['noor:settings-opening','noor:settings-opened','noor:settings-closed'])listen(root,type,schedule);
  listen(window, 'storage', event => {
   if (event.key === CHAPTER_VIDEO_PREFERENCE_KEY || event.key === null) applyPreferences(readChapterVideoPreferences());
  });

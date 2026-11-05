@@ -1,0 +1,82 @@
+/* Only these inner labels move. The existing surface light and button paint
+   remain on their original elements and pseudo-elements. */
+.reference-text-motion-host { --reference-text-offset: 0%; }
+.reference-text-motion-host[data-reference-text-active="true"] { --reference-text-offset: -100%; }
+.reference-text-motion-label {
+  display: inline-block;
+  position: relative;
+  vertical-align: baseline;
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  white-space: inherit;
+  pointer-events: none;
+}
+.reference-text-motion-source {
+  display: inline;
+  opacity: 0;
+  pointer-events: none;
+}
+.reference-text-motion-visual {
+  display: block;
+  position: absolute;
+  inset: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  pointer-events: none;
+}
+.reference-text-motion-glyph {
+  display: block;
+  position: absolute;
+  top: 0;
+  height: 100%;
+  overflow: hidden;
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  white-space: pre;
+  pointer-events: none;
+}
+.reference-text-motion-glyph::before,
+.reference-text-motion-glyph::after {
+  content: attr(data-reference-glyph);
+  display: block;
+  position: absolute;
+  inset: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  transform: translateY(var(--reference-text-offset, 0%));
+  transition: transform 480ms cubic-bezier(.22, 1, .36, 1);
+  transition-delay: var(--reference-text-delay, 0ms);
+  pointer-events: none;
+}
+.reference-text-motion-glyph::after { top: 100%; bottom: -100%; }
+.reference-text-motion-glyph.reference-text-motion-symbol::before { transform: none; transition: none; }
+.reference-text-motion-glyph.reference-text-motion-symbol::after { content: none; }
+
+/* Replace previous text nudges, without changing row glow or button surfaces. */
+.reference-text-motion-root :is(.night-project-name,.night-review-title),
+.reference-text-motion-root .night-file-ledger-row>span:first-child {
+  transform: none !important;
+}
+.reference-text-motion-root :is(.night-action-arrow,.night-portal-arrow),
+.reference-text-motion-root .narrative-now :is(a,button) i {
+  transform: none !important;
+  translate: none !important;
+  rotate: none !important;
+  scale: none !important;
+  transition-property: color, opacity !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reference-text-motion-source { opacity: 1; }
+  .reference-text-motion-visual { visibility: hidden; }
+  .reference-text-motion-glyph::before,
+  .reference-text-motion-glyph::after { transition: none; }
+}
+[data-reduced-motion="true"] .reference-text-motion-source { opacity: 1; }
+[data-reduced-motion="true"] .reference-text-motion-visual { visibility: hidden; }
+[data-reduced-motion="true"] .reference-text-motion-glyph::before,
+[data-reduced-motion="true"] .reference-text-motion-glyph::after { transition: none; }

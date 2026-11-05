@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {renderNightBusiness} from '../../public/js/night-business.js';
+import {renderNightBusiness} from '../../public/js/legacy/night-business-list.js';
 import {mountActivityDisclosure,mountFlowSurfaces} from '../../public/js/flow-surfaces.js';
 const list=Array.from({length:14},(_,i)=>({id:'event'+i,title:'Event '+i,detail:'Detail '+i,at:'2026-10-28',actor:'test',source:'personal',projectId:'p',result:'ok'}));
 const d={projects:[{id:'p',name:'Project'}]};

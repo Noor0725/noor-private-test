@@ -35,5 +35,5 @@ test('settings uses the shared complete-URL navigator and both motion lifecycles
  assert.match(read('public/js/app.js'),/function go\(path,params=\{\}\)\{navigation\.navigate\(url\(path,params\)\);\}/);
  const stream=read('public/js/dynamic-stream.js');
  assert.match(stream,/mountSettingsMotion\(root\)/);assert.match(stream,/mountFlowSurfaces\(document\)/);
- assert.match(stream,/dispose=\(\)=>\{stopFlowSurfaces\(\);stopSettingsMotion\(\)/);
+ assert.match(stream,/dispose=\(\)=>\{settings\.dispose\(\);stopFlowSurfaces\(\);stopSettingsMotion\(\)/);
 });

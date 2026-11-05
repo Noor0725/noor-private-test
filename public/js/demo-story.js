@@ -36,7 +36,7 @@ export function demoHeading(id,index){
 export function mountDemoMotion(root,clock){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)'),coarse=matchMedia('(pointer: coarse)');
  let context,dead=false,refreshFrame=0,nearby;
- const stopGallery=mountWorkflowGallery(root,clock,{gsap,ScrollTrigger});
+ const stopGallery=root.querySelector('[data-reference-workflow]')?()=>{}:mountWorkflowGallery(root,clock,{gsap,ScrollTrigger});
  function configure(){
   nearby?.disconnect();context?.revert();
   for(const media of root.querySelectorAll('.demo-parallax-media'))media.style.willChange='auto';

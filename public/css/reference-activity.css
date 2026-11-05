@@ -1,0 +1,31 @@
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-activity-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(18px,2vw,32px);align-items:start;padding:28px 0 clamp(180px,18vw,300px)}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record{display:block;margin:0;padding:0;border:1px solid color-mix(in srgb,currentColor 20%,transparent);border-radius:20px;overflow:hidden;background:transparent;min-width:0;transition:border-color .35s}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record:nth-child(4n+2),html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record:nth-child(4n+4){translate:0 clamp(160px,17vw,245px)}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-trigger{display:block;color:inherit;text-decoration:none;border:0;padding:0;outline-offset:6px}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-visual{position:relative;aspect-ratio:4/5;overflow:hidden;background:color-mix(in srgb,currentColor 5%,transparent);border-radius:19px 19px 0 0}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-index{position:absolute;top:20px;left:20px;font:inherit;font-size:12px;letter-spacing:.14em;opacity:.65}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-quiet{position:absolute;inset:auto 22px 22px;overflow-wrap:anywhere}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-quiet>span{font-size:12px;opacity:.6}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-quiet>p{font-size:clamp(18px,1.7vw,28px);line-height:1.5;margin:12px 0 0}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-reveal{position:absolute;inset:0;clip-path:ellipse(85% 0% at 50% 0%);transition:clip-path .9s cubic-bezier(.23,1,.32,1);pointer-events:none}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-reveal img{width:100%;height:100%;display:block;object-fit:cover;transform:none!important;filter:none}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record:is(:hover,:focus-within,.is-open){border-color:currentColor}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record:is(:hover,:focus-within,.is-open) .reference-record-reveal{clip-path:ellipse(85% 145% at 50% 0%)}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-caption{display:grid;gap:12px;padding:20px;min-height:152px}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-caption>time{font-size:11px;opacity:.55;letter-spacing:.03em}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-caption>strong{font-size:clamp(16px,1.45vw,23px);line-height:1.5;overflow-wrap:anywhere}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;opacity:.7}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-icon{font-size:22px;transform:none!important;translate:none!important}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-detail{padding:20px;overflow-wrap:anywhere;border-top:1px solid color-mix(in srgb,currentColor 20%,transparent)}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-detail[hidden]{display:none!important}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-detail .meta-grid{display:block}
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-detail .meta-grid dd{margin:4px 0 14px}
+@media(max-width:900px){html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-activity-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;padding-bottom:190px}html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record:nth-child(2n){translate:0 145px}}
+@media(max-width:520px){html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-caption{padding:14px;min-height:160px;gap:10px}html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-quiet{inset:auto 14px 14px}html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-quiet>p{font-size:17px}html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-detail{padding:12px}html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record.is-open{grid-column:1/-1;translate:0 0}html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record.is-open .reference-record-visual{aspect-ratio:16/9}}
+@media(hover:none){html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-reveal{clip-path:ellipse(85% 145% at 50% 0%)}}
+@media(prefers-reduced-motion:reduce){html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record-reveal{transition:none}}
+html[data-display-mode="dynamic"][data-reduced-motion="true"] #route-view #chapter-activity .reference-record-reveal{transition:none}
+
+html[data-display-mode="dynamic"] #route-view #chapter-activity .reference-record.is-open{translate:0 0}
+
+html[data-display-mode="dynamic"] #route-view #chapter-activity .night-business.reference-activity{border:0!important;border-radius:0!important;padding:0!important;background:transparent!important;box-shadow:none!important}

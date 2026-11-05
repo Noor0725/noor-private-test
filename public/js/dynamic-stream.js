@@ -1,3 +1,8 @@
+import {settingsOverlayMarkup,mountReferenceSettings} from './reference-settings.js';
+import {mountReferenceTextMotion} from './reference-text-motion.js';
+import {mountReferenceWorkflowMotion} from './reference-workflow-motion.js';
+import {mountReferenceAgentMotion} from './reference-agent-motion.js';
+import {mountReferenceProjectReveal} from './reference-project-reveal.js';
 import {editorialOpening} from './editorial-opening.js';
 import {mountSettingsMotion} from './settings-motion.js';
 import {mountFlowSurfaces} from './flow-surfaces.js';
@@ -28,9 +33,10 @@ const scenes={
  settings:{palette:'rose',theme:'rose',caption:'NOOR · TO BE CONTINUED',type:'closing'}
 };
 export function chapterURL(hash){return location.pathname+location.search+hash;}
-const contexts=new Map();let dispose=()=>{},lastRoute='',drafts=[],viewportAnchor=null;
+const contexts=new Map();let dispose=()=>{},lastRoute='',drafts=[],viewportAnchor=null,settingsReturnHash='#/overview',settingsReturnPosition=null;
 let videoRoot=null,stopVideos=()=>{};
 export function matchesStreamField(saved,chapter,field){return saved.key!=='review-comment'&&chapter.dataset.context===saved.context&&(field.id||field.name)===saved.key&&(field.form?.id||field.form?.dataset.filter)===saved.form;}
+export const mountAgentDetailVideo=root=>mountChapterVideos(root);
 export function suspendStream(){stopVideos();stopVideos=()=>{};videoRoot=null;}
 export function captureStream(){
  const visible=[...document.querySelectorAll('.dynamic-chapter')].map(n=>({id:n.id,top:n.getBoundingClientRect().top,bottom:n.getBoundingClientRect().bottom})).find(n=>n.top<=100&&n.bottom>100);
@@ -46,38 +52,7 @@ function artwork(id){
  const media=scene.crop?`<svg viewBox="${scene.crop[1]}" preserveAspectRatio="xMidYMid slice" focusable="false"><image href="./assets/styles/${scene.crop[0]}" width="1800" height="1180" /></svg>`:`<img src="./assets/${scene.image}" alt="" loading="lazy" decoding="async">`;
  return `<div class="stream-art-frame">${media}</div><span class="stream-art-caption">${scene.caption}</span>`;
 }
-function overviewMarkup(d,v){
- return `<details class="night-overview-disclosure" open>
- <summary aria-label="工作区摘要" title="展开或收起工作区摘要"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true" focusable="false"><path d="M4 5h16M4 12h10M4 19h10M16 19h6"/><path class="night-overview-plus" d="M19 16v6"/></svg></summary>
- <div class="night-overview-content">
- <section class="narrative-statement" aria-label="工作空间的用途" data-narrative-statement>
-  <p class="narrative-eyebrow">NOOR / AGENTS / PROJECTS</p>
-  <p class="narrative-statement-type"><span data-statement-line>项目、材料、<em>版本。</em></span><span data-statement-line>一起<em>工作，</em></span><span data-statement-line>由我确认。</span></p>
-  <div class="narrative-statement-footer"><span>MY WORK, IN ONE PLACE.</span><p>从当前进展，到下一次提交。</p><a href="#/projects">查看当前项目 ↗</a></div>
- </section>
- <div class="stream-overview-grid narrative-collage reading-sequence" data-narrative-collage>
-
- <section class="panel page-panel stream-priority" data-stream-surface="focus"><div class="stream-panel-label"><span>01 / 需要你决定</span><span>${v.c.pending} 项待审批</span></div><h3>先处理待审批</h3><div class="stream-decisions">${v.approvals}</div><a class="text-link" href="#/approvals">查看全部审批 ↗</a></section>
- <section class="panel page-panel stream-projects" data-stream-surface="projects"><div class="stream-panel-label"><span>02 / 然后推进项目</span><span>${v.c.projects} 个项目 · ${v.c.blocked} 个受阻</span></div><h3>下一步，做什么</h3><div class="local-table-scroll"><table><thead><tr><th scope="col">项目</th><th scope="col">状态</th><th scope="col">下一步</th><th scope="col">截止</th><th scope="col">操作</th></tr></thead><tbody>${v.projects}</tbody></table></div></section>
- <section class="panel page-panel stream-register" data-stream-surface="register"><div class="stream-panel-label"><span>03 / 协作角色</span><span>AGENTS</span></div><h3>协作中的角色</h3><div class="stream-agent-list">${v.agents}</div></section>
-
- <section class="panel page-panel stream-files" data-stream-surface="files"><div class="stream-panel-label"><span>04 / 已有产物</span><span>${v.c.files} 份文件</span></div><h3>已有的成果</h3><ul class="artifact-list">${v.files}</ul><a class="text-link" href="#/artifacts">查看全部产物 ↗</a></section>
- <section class="panel page-panel stream-recent" data-stream-surface="record"><div class="stream-panel-label"><span>05 / 最近记录</span><span>RECORD</span></div><h3>工作留下的轨迹</h3><ol class="timeline">${v.activity}</ol><a class="text-link" href="#/activity">查看完整记录 ↗</a></section>
-
- </div></div></details>`;
-}
 function openingMarkup(v){return editorialOpening(v);}
-function waterHeading(){
- return `<header class="water-journey" data-water-journey>
-  <div class="water-journey-sticky">
-   <div class="water-depth" aria-hidden="true"><i></i><i></i><span>CONTINUE</span></div>
-   <div class="water-heading-copy"><p class="stream-kicker"><span>09 / 09</span><span>MAKE IT YOURS</span></p><h2 id="stream-title-settings" tabindex="-1">设置</h2><p>为下一次开始，留出空间。</p></div>
-   <div class="water-gates" aria-hidden="true"><span>此刻</span><span>下一次</span></div>
-   <div class="stream-chapter-art water-stage" data-stream-scene="settings">${artwork('settings')}</div>
-   <div class="water-footnote"><button type="button" class="text-link" data-settings-content>调整显示与偏好 ↓</button></div>
-  </div>
- </header>`;
-}
 function chapterHeading(id,label,i){
  const night=demoHeading(id,i);if(night)return night;
  const [en,headline,description]=chapterCopy[id];
@@ -87,12 +62,12 @@ export function streamMarkup(d,path,q,renderPage,overview,{loading=false,readFai
  const active=path[0];contexts.set(active,{path,q:new URLSearchParams(q)});
  const v=overview(d);
  if(loading)v.c={...v.c,pending:'—',projects:'—',blocked:'—',files:'—'};
- return internalActionMarkup(`<nav class="stream-nav" aria-label="动态章节导航" data-nav-chapter="overview"><button type="button" class="stream-nav-toggle" data-stream-menu aria-expanded="false" aria-controls="stream-menu" aria-label="打开章节目录，当前总览"><span class="stream-nav-current-wrap"><span data-stream-current>总览</span></span><span class="stream-nav-glyph" aria-hidden="true"><i></i><i></i></span></button><div id="stream-menu" data-menu-open="false" aria-hidden="true" inert hidden><div class="stream-menu-clip"><div class="stream-menu-scroll">${chapters.map(([id,label],i)=>`<button type="button" data-stream-jump="${id}" style="--menu-order:${i};--menu-reverse:${chapters.length-i}"><strong>${label}</strong></button>`).join('')}<p class="stream-nav-error" role="status" hidden></p></div></div></div></nav>`+chapters.map(([id,label],i)=>{
- const c=contexts.get(id)||{path:[id],q:new URLSearchParams()},scene=scenes[id],[en,headline,description]=chapterCopy[id];
+ return internalActionMarkup(`<nav class="stream-nav" aria-label="动态章节导航" data-nav-chapter="overview"><button type="button" class="stream-nav-toggle" data-stream-menu aria-expanded="false" aria-controls="stream-menu" aria-label="打开章节目录，当前总览"><span class="stream-nav-current-wrap"><span data-stream-current>总览</span></span><span class="stream-nav-glyph" aria-hidden="true"><i></i><i></i></span></button><div id="stream-menu" data-menu-open="false" aria-hidden="true" inert hidden><div class="stream-menu-clip"><div class="stream-menu-scroll">${chapters.map(([id,label],i)=>`<button type="button" data-stream-jump="${id}" style="--menu-order:${i};--menu-reverse:${chapters.length-i}"><strong>${label}</strong></button>`).join('')}<p class="stream-nav-error" role="status" hidden></p></div></div></div></nav>`+chapters.filter(([id])=>id!=='settings').map(([id,label],i)=>{
+ const c=contexts.get(id)||{path:[id],q:new URLSearchParams()},scene=scenes[id];
   return `<section class="dynamic-chapter ${['projects','approvals','artifacts','activity'].includes(id)?'study-target':''} stream-layout-${id} ${id!=='overview'?'demo-chapter':''}" id="chapter-${id}" data-chapter="${id}" data-study-variant="${studyVariantFor(id)}" data-context="${encodeURIComponent(c.path.join('/')+'?'+c.q.toString())}" ${nightSceneHeading(id,i)?'data-night-layout="true"':''} data-chapter-theme="${scene.theme}" data-stream-palette="${scene.palette}" aria-labelledby="stream-title-${id}">
   ${id==='overview'?openingMarkup(v):chapterHeading(id,label,i)}
-  <div class="stream-chapter-body"${id==='settings'?' id="settings-content"':''}>${loading?`<p class="subtle" role="status" data-stream-loading>${readFailed?'记录暂不可读取，请重新加载；影像仍可浏览。':'正在读取已保存记录…'}</p>`:id==='overview'?overviewMarkup(d,v):renderPage(d,c.path,c.q).replaceAll('id="page-title"',`id="chapter-title-${id}"`)}</div></section>`;
- }).join(''));
+  <div class="stream-chapter-body"${id==='settings'?' id="settings-content"':''}>${id==='overview'?'':loading?`<p class="subtle" role="status" data-stream-loading>${readFailed?'记录暂不可读取，请重新加载；影像仍可浏览。':'正在读取已保存记录…'}</p>`:renderPage(d,c.path,c.q).replaceAll('id="page-title"',`id="chapter-title-${id}"`)}</div></section>`;
+ }).join('')+settingsOverlayMarkup(renderPage(d,['settings'],contexts.get('settings')?.q||new URLSearchParams()).replaceAll('id="page-title"','id="chapter-title-settings"'),chapterHeading('settings','设置',8)));
 }
 // Only business bodies and live overview counts change on a read/filter/write.
 // The media headings never leave the DOM: decoded frames and native buffers
@@ -107,6 +82,7 @@ export function updateStreamMarkup(root,markup){
   old.dataset.context=next.dataset.context;
   const body=old.querySelector('.stream-chapter-body'),fresh=next.querySelector('.stream-chapter-body');
   body.replaceChildren(...fresh.childNodes);
+  if(old.id==='chapter-agents'){old.querySelector('.reference-agent-workspace')?.remove();const workspace=next.querySelector('.reference-agent-workspace');if(workspace)body.before(workspace);}
   const counts=old.querySelector('.narrative-now'),newCounts=next.querySelector('.narrative-now');
   if(counts&&newCounts)counts.replaceChildren(...newCounts.childNodes);
  }
@@ -118,21 +94,22 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
  const root=document.querySelector('#route-view'),nav=root?.querySelector('.stream-nav'),toggle=nav?.querySelector('[data-stream-menu]');if(!toggle)return;
  const stopSettingsMotion=mountSettingsMotion(root),stopFlowSurfaces=mountFlowSurfaces(document);
  for(const s of drafts){const chapter=root.querySelector(`[data-chapter="${s.chapter}"]`);for(const n of chapter?.querySelectorAll('input:not([type=file]),textarea,select')||[])if(matchesStreamField(s,chapter,n)){n.value=s.value;if(n.type==='checkbox')n.checked=s.checked;}}
- let navigation,scrollClock,interactionChapter=null,stopRefinements=()=>{},stopProjects=()=>{};
- const jump=(id,focus=false,smooth=false)=>{interactionChapter=null;scrollClock?.cancelMomentum();navigation?.close();const section=document.getElementById('chapter-'+id);if(focus)section?.querySelector(`#stream-title-${id}`)?.focus({preventScroll:true});const top=id==='overview'?0:Math.max(0,window.scrollY+(section?.getBoundingClientRect().top||0));if(smooth&&scrollClock)scrollClock.scrollTo(top,{duration:.9,onComplete:()=>highlightArrival(section)});else if(id==='overview')window.scrollTo({top:0,behavior:'instant'});else section?.scrollIntoView({behavior:'instant',block:'start'});navigation?.close();};
- navigation=mountChapterNavigation(nav,{jump:id=>{const next='#/'+id;if(location.hash!==next){history.pushState(history.state,'',chapterURL(next));lastRoute=location.hash;window.dispatchEvent?.(new Event('noor:route-context'));}jump(id,true,true);},toStatic:()=>navigateDisplayMode('static')});
+ let settings,navigation,scrollClock,interactionChapter=null,stopRefinements=()=>{},stopProjects=()=>{};
+ settings=mountReferenceSettings(root,{manageScroll:false,onClose:()=>{interactionChapter=null;if(settingsReturnPosition){window.scrollTo({...settingsReturnPosition,behavior:'instant'});settingsReturnPosition=null;}if(location.hash.startsWith('#/settings')){history.replaceState(history.state,'',chapterURL(settingsReturnHash));lastRoute=location.hash;const id=location.hash.replace(/^#\//,'').split(/[/?]/)[0];navigation?.setCurrent(id,chapters.find(([key])=>key===id)?.[1]||'');if(typeof document.title==='string')document.title='NOOR · '+(chapters.find(([key])=>key===id)?.[1]||'总览')+(document.title.includes(' — 本地演示')?' — 本地演示':'');window.dispatchEvent(new Event('noor:route-context'));}}});
+ const jump=(id,focus=false,smooth=false)=>{if(id==='settings'){if(!settings.isOpen&&!settingsReturnPosition)settingsReturnPosition={top:window.scrollY,left:window.scrollX||0};navigation?.close();interactionChapter='settings';navigation?.setCurrent('settings','设置');settings.open({trigger:toggle});return;}if(settings.isOpen)settings.close({notify:false,restoreFocus:false,immediate:true});interactionChapter=null;scrollClock?.cancelMomentum();navigation?.close();const section=document.getElementById('chapter-'+id);if(focus)section?.querySelector(`#stream-title-${id}`)?.focus({preventScroll:true});const top=id==='overview'?0:Math.max(0,window.scrollY+(section?.getBoundingClientRect().top||0));if(smooth&&scrollClock)scrollClock.scrollTo(top,{duration:.9,onComplete:()=>highlightArrival(section)});else if(id==='overview')window.scrollTo({top:0,behavior:'instant'});else section?.scrollIntoView({behavior:'instant',block:'start'});navigation?.close();};
+ navigation=mountChapterNavigation(nav,{jump:id=>{if(id==='settings'&&!location.hash.startsWith('#/settings'))settingsReturnHash=location.hash||'#/overview';const next='#/'+id;if(location.hash!==next){history.pushState(history.state,'',chapterURL(next));lastRoute=location.hash;window.dispatchEvent?.(new Event('noor:route-context'));}jump(id,true,true);},toStatic:()=>navigateDisplayMode('static')});
  const click=e=>{
   if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
   const a=e.target.closest('[data-noor-route]'),route=internalRoute(a?.dataset.noorRoute);
-  if(route&&!isInspectorRoute(route)&&!route.q.size&&route.path.length===1&&chapters.some(([id])=>id===route.path[0])){
-   e.preventDefault();e.stopPropagation();pressFeedback(a);history.pushState(history.state,'',chapterURL(route.hash));lastRoute=location.hash;window.dispatchEvent?.(new Event('noor:route-context'));jump(route.path[0],true,true);return;
+  if(route&&!a.matches('.reference-record-trigger')&&!isInspectorRoute(route)&&!route.q.size&&route.path.length===1&&chapters.some(([id])=>id===route.path[0])){
+   e.preventDefault();e.stopPropagation();pressFeedback(a);if(route.path[0]==='settings'&&!location.hash.startsWith('#/settings'))settingsReturnHash=location.hash||'#/overview';history.pushState(history.state,'',chapterURL(route.hash));lastRoute=location.hash;window.dispatchEvent?.(new Event('noor:route-context'));jump(route.path[0],true,true);return;
   }
   const b=e.target.closest('button');if(!b)return;
   if(b.hasAttribute('data-settings-content')){const section=root.querySelector('#settings-content');section?.scrollIntoView({behavior:'instant',block:'start'});section?.querySelector('h2')?.focus({preventScroll:true});}
  };
  const syncContext=id=>{
   // A changed hash belongs to navigation that has not rendered yet.
-  if(interactionChapter||document.documentElement.dataset.chapterJump==='true'||document.documentElement.dataset.disclosureAnimating==='true'||document.querySelector('dialog[open]')||!ready||location.hash!==lastRoute||!chapters.some(([chapter])=>chapter===id))return;
+  if(settings.isOpen||interactionChapter||document.documentElement.dataset.chapterJump==='true'||document.documentElement.dataset.disclosureAnimating==='true'||document.querySelector('dialog[open]')||!ready||location.hash!==lastRoute||!chapters.some(([chapter])=>chapter===id))return;
   const saved=contexts.get(id),query=saved?.q?.toString();
   const next='#/'+(saved?.path||[id]).join('/')+(query?'?'+query:'');
   if(location.hash!==next)history.replaceState(history.state,'',chapterURL(next));
@@ -146,16 +123,17 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
  const startMotion=()=>{if(disposed)return;
   // Restore a deep link before choosing its first visible movie: no hidden
   // overview download when the user opens another chapter directly.
+  scrollClock=mountDynamicScroll(root,{ticker});
+  const stopWorkflow=mountReferenceWorkflowMotion(root,scrollClock);
   if(videoRoot!==root){stopVideos();videoRoot=root;stopVideos=mountChapterVideos(root);}
   else root.dispatchEvent?.(new Event('noor:content-update'));
-  scrollClock=mountDynamicScroll(root,{ticker});
   stopProjects=mountProjectDisclosure(root,(section,extra,open)=>{const top=window.scrollY+section.getBoundingClientRect().top;if(open){const next=extra.getBoundingClientRect().top;if(next>window.innerHeight-100)scrollClock.scrollTo(window.scrollY+Math.min(80,next-window.innerHeight+160),{duration:.45});}else if(window.scrollY>top+200)scrollClock.scrollTo(top+100,{duration:.5});});
   stopRefinements=mountRefinements(root,{setContext:hash=>{const route=internalRoute(hash);interactionChapter=route.path[0];navigation.setCurrent(interactionChapter,chapters.find(([id])=>id===interactionChapter)?.[1]||'');contexts.set(route.path[0],{path:route.path,q:route.q});}});
   nightCleanup=mountNightScenes(root,scrollClock);const stopNarrative=mountNarrativeMotion(root,id=>{
-  if(interactionChapter||document.documentElement.dataset.chapterJump==='true'||document.documentElement.dataset.disclosureAnimating==='true'||document.querySelector('dialog[open]'))return;
+  if(settings.isOpen||interactionChapter||document.documentElement.dataset.chapterJump==='true'||document.documentElement.dataset.disclosureAnimating==='true'||document.querySelector('dialog[open]'))return;
   if(id!==current){current=id;const index=chapters.findIndex(x=>x[0]===id);if(index>=0)navigation.setCurrent(id,chapters[index][1]);}
   syncContext(id);
- },scrollClock);const stopDemo=mountStory(root,scrollClock);motionCleanup=()=>{stopNarrative();stopDemo();};};
+ },scrollClock);const stopDemo=mountStory(root,scrollClock);const stopText=mountReferenceTextMotion(root),stopAgents=mountReferenceAgentMotion(root),stopProjectReveal=mountReferenceProjectReveal(root);motionCleanup=()=>{stopProjectReveal();stopAgents();stopText();stopNarrative();stopDemo();stopWorkflow();};};
  const route=location.hash;let restoreFrame=0;
  // The motion observer reports synchronously on mount: restore the requested
  // route/viewport first, so that report cannot replace an initial deep link.
@@ -165,6 +143,6 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
   if(location.hash===route)action();
   startMotion();
  });
- if(route!==lastRoute){const id=route.replace(/^#\//,'').split(/[/?]/)[0],prior=lastRoute.replace(/^#\//,'').split(/[/?]/)[0];restoreFrame=restore(()=>{if(id===prior&&id!=='overview'){const section=document.getElementById('chapter-'+id);const detail=section?.querySelector('.night-review-detail,.night-file-detail,.night-detail-view,.night-material-view,.night-event.is-open');(detail||section?.querySelector('.stream-chapter-body'))?.scrollIntoView({behavior:'instant',block:'start'});}else jump(id||'overview');});lastRoute=route;}else if(viewportAnchor){const anchor=viewportAnchor;restoreFrame=restore(()=>{const section=document.getElementById(anchor.id);if(section)window.scrollBy(0,section.getBoundingClientRect().top-anchor.top);});}else startMotion();
- dispose=()=>{stopFlowSurfaces();stopSettingsMotion();disposed=true;cancelAnimationFrame(restoreFrame);motionCleanup();nightCleanup();stopRefinements();stopProjects();scrollClock?.dispose();navigation.dispose();window.removeEventListener('wheel',releaseContext);window.removeEventListener('touchmove',releaseContext);window.removeEventListener('keydown',releaseContext);root.removeEventListener('pointerdown',context,true);root.removeEventListener('focusin',context,true);root.removeEventListener('click',click);};
+ if(route!==lastRoute){const id=route.replace(/^#\//,'').split(/[/?]/)[0],prior=lastRoute.replace(/^#\//,'').split(/[/?]/)[0];restoreFrame=restore(()=>{if(id===prior&&id!=='overview'&&id!=='settings'){const section=document.getElementById('chapter-'+id);const detail=section?.querySelector('.night-review-detail,.night-file-detail,.night-detail-view,.night-material-view,.night-event.is-open');(detail||section?.querySelector('.stream-chapter-body'))?.scrollIntoView({behavior:'instant',block:'start'});}else jump(id||'overview');});lastRoute=route;}else if(viewportAnchor){const anchor=viewportAnchor;restoreFrame=restore(()=>{const section=document.getElementById(anchor.id);if(section)window.scrollBy(0,section.getBoundingClientRect().top-anchor.top);});}else startMotion();
+ dispose=()=>{settings.dispose();stopFlowSurfaces();stopSettingsMotion();disposed=true;cancelAnimationFrame(restoreFrame);motionCleanup();nightCleanup();stopRefinements();stopProjects();scrollClock?.dispose();navigation.dispose();window.removeEventListener('wheel',releaseContext);window.removeEventListener('touchmove',releaseContext);window.removeEventListener('keydown',releaseContext);root.removeEventListener('pointerdown',context,true);root.removeEventListener('focusin',context,true);root.removeEventListener('click',click);};
 }

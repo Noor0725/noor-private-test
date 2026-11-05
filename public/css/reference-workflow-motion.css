@@ -1,0 +1,139 @@
+/* The workflow alone owns a horizontal reading interval. Its neighbouring
+   chapters keep native vertical flow; the existing palette and media survive. */
+:root[data-display-mode=dynamic] #route-view #chapter-workflows:has([data-reference-workflow]) {
+ --workflow-pin-top:80px;--workflow-gap:clamp(32px,5vw,88px);
+ display:block;min-height:0;height:auto;padding:64px var(--gutter) 48px!important;
+ overflow:clip;overflow-anchor:none;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows[data-reference-workflow-mounted] > .workflow-gallery {
+ display:block!important;position:relative!important;height:auto!important;min-height:0!important;
+ margin:0 0 48px!important;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows[data-reference-workflow-mounted] > .workflow-gallery > .workflow-gallery-canvas {display:none}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows[data-reference-workflow-mounted] .workflow-gallery-title {
+ position:relative!important;inset:auto!important;width:100%!important;max-width:none!important;
+ padding:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 32px;
+ transform:none!important;opacity:1!important;text-shadow:none;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows[data-reference-workflow-mounted] .workflow-gallery-title .demo-eyebrow {grid-column:1/-1;margin:0}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows[data-reference-workflow-mounted] .workflow-gallery-title .demo-english {
+ font-size:clamp(64px,9vw,150px)!important;line-height:.95;margin:0;mix-blend-mode:normal;opacity:1;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows[data-reference-workflow-mounted] .workflow-gallery-title h2 {align-self:end;margin:0 0 8px}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows[data-reference-workflow-mounted] .workflow-gallery-title .demo-description {grid-column:1/-1;max-width:none}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows:has([data-reference-workflow]) > .stream-chapter-body {
+ display:block;min-height:0;padding:0!important;overflow:visible;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] {
+ --workflow-media-height:clamp(150px,27svh,290px);position:relative;min-width:0;width:100%;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-sticky {position:relative;display:flex;flex-direction:column;min-width:0}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-workflow-scroll=pinned] .reference-workflow-sticky {
+ position:sticky;top:var(--workflow-pin-top);height:calc(100dvh - var(--workflow-pin-top));
+ box-sizing:border-box;padding:20px 0 28px;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] .night-workflow-top {
+ display:flex;align-items:center;justify-content:space-between;gap:24px;flex:none;
+ padding:0 0 18px!important;border-bottom:1px solid var(--line);
+}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] .night-running-project {display:block;max-width:65%}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] .night-running-project .night-eyebrow {margin:0 0 3px;font-size:11px}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] .night-running-project h3 {font-size:clamp(20px,1.8vw,28px);line-height:1.5}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] .night-current-state {max-width:35%;margin:0;font-size:12px}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-toolbar {display:flex;align-items:center;justify-content:space-between;gap:16px;flex:none;padding:12px 0;color:var(--muted);font-size:12px}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-toolbar p {margin:0}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-navigation {display:flex;align-items:center;gap:8px}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-workflow-reading-position] {min-width:64px;margin-right:8px;text-align:right;font-variant-numeric:tabular-nums}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-workflow-browse] {
+ display:grid;place-items:center;width:44px;height:44px;min-width:44px;padding:0;
+ border:1px solid var(--line);border-radius:0;background:transparent;color:var(--text);
+ font-size:20px;line-height:1;cursor:pointer;transition:color 140ms ease,border-color 140ms ease;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-workflow-browse]:hover {color:var(--accent);border-color:var(--accent)}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-workflow-browse]:disabled {opacity:.35;cursor:default}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-viewport {
+ min-width:0;width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;
+ overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:thin;
+ scrollbar-color:var(--accent) transparent;scroll-padding-inline:8px;touch-action:pan-x pan-y;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-workflow-scroll=pinned] .reference-workflow-viewport {
+ flex:1;min-height:0;display:flex;align-items:center;overflow:clip;scroll-snap-type:none;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] .reference-workflow-track {
+ position:relative;display:flex;align-items:start;flex:none;grid-template-columns:none;
+ width:max-content;max-width:none;gap:var(--workflow-gap);margin:0;padding:12px 8px 20px!important;
+ background:none;transform:translate3d(var(--workflow-x,0px),0,0);
+}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-stop {
+ position:relative;display:grid;grid-template-rows:var(--workflow-media-height) auto;gap:26px;
+ flex:0 0 clamp(280px,30vw,460px);width:clamp(280px,30vw,460px);min-width:0;scroll-snap-align:start;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-media {display:flex;align-items:end;justify-content:flex-start;min-width:0;height:100%;position:relative}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-landmark {
+ align-self:center;font:400 clamp(120px,14vw,220px)/1 var(--displayLatin);letter-spacing:-.05em;
+ color:var(--accent);opacity:.18;user-select:none;
+}
+/* Move the four existing nodes, including the one video decoder, rather than
+   cloning them. Cancel the former collage's tilt, hover zoom and reveal grid. */
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] .workflow-scene {
+ position:relative!important;inset:auto!important;flex:none;margin:0;width:100%;height:100%;max-height:none;
+ rotate:none!important;transform:none!important;opacity:1!important;filter:none!important;transition:none;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] .workflow-scene-1 {width:72%;height:100%}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] .workflow-scene-2 {width:94%;height:70%;align-self:start}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] .workflow-scene-3 {width:80%;height:68%;align-self:start}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] .workflow-scene-4 {width:100%;height:92%}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] :is(.workflow-motion-shell,.workflow-scene-frame,.workflow-scene-content) {
+ height:100%;width:100%;min-height:0;aspect-ratio:auto!important;transform:none!important;scale:none!important;
+ rotate:none!important;translate:none!important;animation:none!important;transition:none!important;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] .workflow-scene-frame {border:1px solid var(--line);box-shadow:none}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] .workflow-scene-content {position:relative;inset:auto}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] .workflow-scene-content > img {width:100%;height:100%;inset:0;object-fit:cover;transform:none!important}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] .workflow-reveal-grid,
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] .workflow-scene-content::after,
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] .workflow-scene-frame::before,
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] .workflow-scene-frame::after {display:none!important}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] :is(.chapter-video,.chapter-video-stage) {height:100%;width:100%;max-width:none;margin:0;aspect-ratio:auto!important}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] video {width:100%!important;height:100%!important;object-fit:contain!important;transform:none!important}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] .night-step {
+ display:block;position:relative;min-width:0;min-height:0;margin:0;padding:0 0 8px!important;
+ color:var(--text);text-align:left;text-decoration:none;background:none!important;border:0!important;border-radius:0;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] .night-step::after {display:none!important}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] .night-step::before {
+ content:'';position:absolute;left:0;top:47px;height:1px;width:calc(100% + var(--workflow-gap));background:var(--line);
+}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-stop:last-child .night-step::before {width:100%}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] .night-step-number {display:flex;height:30px;gap:18px;text-align:left;font:400 26px/30px var(--headingCJK);margin:0 0 35px}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-actor {font:12px/1.6 var(--bodyCJK);color:var(--muted)}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] .night-step-point {position:absolute;left:0;top:42px;width:10px;height:10px;margin:0;border-color:var(--muted);box-shadow:none}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] .night-step > strong {font-size:clamp(23px,2.2vw,34px);line-height:1.4;margin:0 0 10px}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] .night-step-description {display:block;max-width:29em;font-size:14px;line-height:1.8;overflow:visible;-webkit-line-clamp:unset;color:var(--muted)}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] .night-step-state {display:block;position:static;width:auto;height:auto;min-height:0;padding:0;margin:10px 0 0;font-size:12px;line-height:1.7;color:var(--accent);clip-path:none;white-space:normal}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-open {display:flex;justify-content:space-between;align-items:center;margin-top:15px;font-size:12px;color:var(--muted)}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] .night-step:is(:hover,:focus-visible) .reference-workflow-open {color:var(--accent)}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-reading-rule {height:1px;flex:none;background:var(--line);margin-top:18px;overflow:hidden}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-reading-rule > span {display:block;width:100%;height:100%;background:var(--accent);transform:scaleX(var(--workflow-read,0));transform-origin:left}
+@media(max-width:999px),(max-height:699px),(pointer:coarse) {
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows:has([data-reference-workflow]) {padding-top:48px!important;padding-bottom:40px!important}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] {--workflow-media-height:clamp(160px,28vw,250px)}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-stop {flex-basis:clamp(270px,72vw,420px);width:clamp(270px,72vw,420px)}
+}
+@media(max-width:600px) {
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows[data-reference-workflow-mounted] .workflow-gallery-title {display:block}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows[data-reference-workflow-mounted] .workflow-gallery-title .demo-english {font-size:clamp(46px,13vw,78px)!important;margin:18px 0}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows[data-reference-workflow-mounted] .workflow-gallery-title h2 {margin:0 0 12px}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] .night-workflow-top {align-items:start;gap:16px}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] .night-running-project {max-width:58%}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] .night-current-state {display:block;max-width:42%;font-size:11px}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] .night-current-state > * {display:block}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] .night-current-state strong {font-size:14px}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-toolbar {gap:8px;font-size:11px}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-workflow-reading-position] {min-width:48px;margin-right:0}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-stop {flex-basis:80vw;width:80vw}
+}
+@media(prefers-reduced-motion:reduce) {
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-workflow-browse] {transition:none}
+}
+:root[data-display-mode=dynamic][data-reduced-motion=true] #route-view #chapter-workflows [data-workflow-browse] {transition:none}

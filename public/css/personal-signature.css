@@ -1,5 +1,12 @@
-/* Replace the original film overlay inside its unchanged positioning box.
-   Preserve the source ink's proportions and the shared scroll clock. */
+/* Anchor to the film plane, so the ink remains centered throughout its existing
+   scroll scale. A gently wider, flatter crop keeps the original handwriting. */
+:root[data-display-mode=dynamic] #route-view #chapter-overview .opening-gesture{
+ display:block;position:absolute;left:50%;top:50%;right:auto;bottom:auto;
+ width:44%;max-width:620px;height:auto;aspect-ratio:8/5;
+ transform:translate(-50%,-50%);transform-origin:center;
+ overflow:visible;pointer-events:none;filter:none;
+ opacity:clamp(0,calc(var(--opening-gesture-opacity,0) * 1.4),.92);
+}
 :root[data-display-mode=dynamic] #route-view #chapter-overview .opening-gesture .personal-signature{
  display:block;width:100%;height:100%;overflow:hidden;pointer-events:none;
 }
@@ -9,3 +16,14 @@
  stroke:white;stroke-width:10;stroke-linecap:round;stroke-linejoin:round;
  stroke-dasharray:1 1;stroke-dashoffset:clamp(0,calc(1 - var(--opening-progress,0) / .78),1);
 }
+@media(max-width:600px){
+ :root[data-display-mode=dynamic] #route-view #chapter-overview .opening-gesture{width:52%}
+}
+/* Touch and reduced-motion layouts have no opening scroll clock. Keep their
+   complete signature visible without adding a separate animation or timer. */
+@media(pointer:coarse),(prefers-reduced-motion:reduce){
+ :root[data-display-mode=dynamic] #route-view #chapter-overview .opening-gesture{display:block!important;opacity:.84}
+ :root[data-display-mode=dynamic] #route-view #chapter-overview .opening-gesture .personal-signature-trace{stroke-dashoffset:0}
+}
+:root[data-display-mode=dynamic][data-reduced-motion=true] #route-view #chapter-overview .opening-gesture{display:block!important;opacity:.84}
+:root[data-display-mode=dynamic][data-reduced-motion=true] #route-view #chapter-overview .opening-gesture .personal-signature-trace{stroke-dashoffset:0}

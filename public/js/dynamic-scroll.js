@@ -33,7 +33,7 @@ export function mountDynamicScroll(root,{ticker=null}={}){
   request();
  }
  function syncLock(){
-  const next=Boolean(doc.querySelector('dialog[open],.stream-nav [data-stream-menu][aria-expanded=true]'));
+  const next=Boolean(doc.querySelector('dialog[open],.stream-nav [data-stream-menu][aria-expanded=true],[data-reference-settings][data-settings-open="true"]'));
   if(next===locked)return;
   cancelMomentum();locked=next;
   if(next){previousOverflow=html.style.overflow;html.style.overflow='hidden';html.dataset.scrollLocked='true';}
@@ -41,7 +41,7 @@ export function mountDynamicScroll(root,{ticker=null}={}){
   request();
  }
  const prefs=new MutationObserver(configure);prefs.observe(html,{attributes:true,attributeFilter:['data-reduced-motion']});
- const locks=new MutationObserver(syncLock);locks.observe(root,{attributes:true,subtree:true,attributeFilter:['aria-expanded']});
+ const locks=new MutationObserver(syncLock);locks.observe(root,{attributes:true,subtree:true,attributeFilter:['aria-expanded','data-settings-open']});
  const dialog=doc.querySelector('#detail-dialog');if(dialog)locks.observe(dialog,{attributes:true,attributeFilter:['open']});
  const size=new ResizeObserver(request);size.observe(root);
  listen(win,'wheel',()=>{if(journey)cancelMomentum();request();},{passive:true});listen(win,'touchstart',cancelMomentum,{passive:true});listen(win,'scroll',request,{passive:true});listen(win,'resize',request,{passive:true});

@@ -12,7 +12,7 @@ test('only a short approval review opens the inspector',()=>{
 });
 test('collapsed event keeps the complete record available without displaying it',()=>{
  const html=renderNightBusiness({page:'activity',d:{projects:[{id:'p',name:'P'}]},q:new URLSearchParams(),list:[{id:'e1',at:'2026-11-02',projectId:'p',actor:'test',source:'sample',title:'Record',result:'Pending',detail:'FULL DETAILS <unsafe>'}],parts:{time:x=>x,rows:()=>'',filters:''}});
- assert.match(html,/aria-expanded="false"/);assert.match(html,/id="night-event-e1" hidden/);assert.match(html,/class="night-event-summary">Pending<\/span>/);assert.match(html,/FULL DETAILS &lt;unsafe&gt;/);assert.doesNotMatch(html,/<unsafe>/);
+ assert.match(html,/aria-expanded="false"/);assert.match(html,/id="night-event-e1" hidden/);assert.match(html,/class="reference-record-quiet">[\s\S]*?<p>Pending<\/p>/);assert.match(html,/FULL DETAILS &lt;unsafe&gt;/);assert.doesNotMatch(html,/<unsafe>/);
 });
 test('settings retain the original change contracts with keyboard-capable radios',()=>{
  const html=dynamicAppearance({preferences:{density:'compact',reducedMotion:true}});
