@@ -1,3 +1,4 @@
+import {mountPersonalSignature} from './personal-signature.js';
 import {editorialOpening} from './editorial-opening.js';
 import {mountSettingsMotion} from './settings-motion.js';
 import {mountFlowSurfaces} from './flow-surfaces.js';
@@ -155,7 +156,7 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
   if(interactionChapter||document.documentElement.dataset.chapterJump==='true'||document.documentElement.dataset.disclosureAnimating==='true'||document.querySelector('dialog[open]'))return;
   if(id!==current){current=id;const index=chapters.findIndex(x=>x[0]===id);if(index>=0)navigation.setCurrent(id,chapters[index][1]);}
   syncContext(id);
- },scrollClock);const stopDemo=mountStory(root,scrollClock);motionCleanup=()=>{stopNarrative();stopDemo();};};
+ },scrollClock);const stopDemo=mountStory(root,scrollClock);const stopSignature=mountPersonalSignature(root);motionCleanup=()=>{stopSignature();stopNarrative();stopDemo();};};
  const route=location.hash;let restoreFrame=0;
  // The motion observer reports synchronously on mount: restore the requested
  // route/viewport first, so that report cannot replace an initial deep link.

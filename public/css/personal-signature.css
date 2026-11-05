@@ -1,0 +1,14 @@
+/* An original-ink personal mark, kept beside the existing NOOR note. */
+:root[data-display-mode=dynamic] #route-view #chapter-overview .personal-signature{
+ display:block;width:122px;height:auto;aspect-ratio:224/198;margin:0 0 12px auto;
+ overflow:hidden;color:#eee0ca;pointer-events:none;
+ filter:drop-shadow(0 1px 1.5px rgb(0 0 0 / .72));
+}
+.personal-signature-trace{stroke-dasharray:1 1;stroke-dashoffset:1}
+.personal-signature.is-written .personal-signature-trace{animation:personal-signature-write 940ms linear both}
+@keyframes personal-signature-write{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@media(max-width:767px){
+ :root[data-display-mode=dynamic] #route-view #chapter-overview .personal-signature{width:100px;margin-bottom:10px}
+}
+@media(prefers-reduced-motion:reduce){.personal-signature .personal-signature-trace{animation:none!important;stroke-dashoffset:0}}
+:root[data-reduced-motion=true] .personal-signature .personal-signature-trace{animation:none!important;stroke-dashoffset:0}
