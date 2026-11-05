@@ -1,13 +1,9 @@
-/* The rising activity chapter clips the stationary tail of the agents scene.
-   Native scrolling, the original palette and original media stay intact. */
-:root[data-display-mode=dynamic] #route-view #chapter-agents[data-chapter-cover-source]{overflow:clip}
-:root[data-display-mode=dynamic] #route-view #chapter-agents[data-chapter-cover-source] > :is(header,.stream-chapter-body){translate:0 var(--chapter-cover-y,0px)}
-:root[data-display-mode=dynamic] #route-view #chapter-agents[data-chapter-cover=true] > :is(header,.stream-chapter-body){will-change:translate}
-/* A keyboard target must never remain underneath the incoming chapter's edge.
-   Ordinary pointer focus does not interrupt the scroll composition. */
-:root[data-display-mode=dynamic] #route-view #chapter-agents[data-chapter-cover-keyboard=true] > :is(header,.stream-chapter-body){translate:none;will-change:auto}
+/* Native sticky compositing holds the whole outgoing scene. No JS transform
+   chases asynchronous trackpad scrolling, so the cover edge cannot jitter. */
+:root[data-display-mode=dynamic] #route-view #chapter-agents[data-chapter-cover-source]{position:sticky;top:var(--chapter-cover-top,0px);overflow:clip;z-index:1}
 :root[data-display-mode=dynamic] #route-view #chapter-activity[data-chapter-cover-target]{position:relative;z-index:2}
+:root[data-display-mode=dynamic] #route-view #chapter-agents[data-chapter-cover-keyboard=true]{position:relative;top:auto}
 @media(prefers-reduced-motion:reduce){
- :root[data-display-mode=dynamic] #route-view #chapter-agents[data-chapter-cover-source] > :is(header,.stream-chapter-body){translate:none;will-change:auto}
+ :root[data-display-mode=dynamic] #route-view #chapter-agents[data-chapter-cover-source]{position:relative;top:auto}
 }
-:root[data-display-mode=dynamic][data-reduced-motion=true] #route-view #chapter-agents[data-chapter-cover-source] > :is(header,.stream-chapter-body){translate:none;will-change:auto}
+:root[data-display-mode=dynamic][data-reduced-motion=true] #route-view #chapter-agents[data-chapter-cover-source]{position:relative;top:auto}

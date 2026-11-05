@@ -12,7 +12,12 @@ export function createScrollGeometry(elements,{win=window,request=()=>{},Observe
   const bounds=nodes.map(node=>{
    // Layout offsets exclude animated ancestor/element transforms, including
    // the inspector's workspace recession during its closing transition.
-   if(Number.isFinite(node.offsetHeight)){let top=0;for(let parent=node;parent;parent=parent.offsetParent)top+=parent.offsetTop;return [node,{top,height:node.offsetHeight}];}
+   if(Number.isFinite(node.offsetHeight)){let top=0;
+    const next=node.dataset?.chapterCoverSource?node.nextElementSibling:null;
+    const anchor=next?.dataset?.chapterCoverTarget?next:node;
+    for(let parent=anchor;parent;parent=parent.offsetParent)top+=parent.offsetTop;
+    if(anchor!==node)top-=node.offsetHeight+Number(node.dataset.chapterCoverGap||0);
+    return [node,{top,height:node.offsetHeight}];}
    const r=node.getBoundingClientRect();return [node,{top:r.top+scrollY,height:r.height}];
   });
   for(const [node,r]of bounds)cache.set(node,r);

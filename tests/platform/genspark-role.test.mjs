@@ -25,16 +25,17 @@ test('current cards use GENSPARK role without relabeling historical Grok records
   assert.equal((html.match(/data-agent-entry=/g)||[]).length,render===dynamicEntry?6:3);
   assert.match(html,/data-agent-entry="GENSPARK" data-role-only="true"/);
   assert.match(html,/多模型讨论与审查/);
-  assert.match(html,/GROK BOT · 历史记录/);
+  if(render===staticEntry)assert.match(html,/GROK BOT · 历史记录/);else assert.doesNotMatch(html,/GROK BOT · 历史记录/);
   assert.doesNotMatch(html,/original-grok-task|data-agent-entry="GROK BOT"/);
  }
  assert.match(dynamicEntry(d,parts),/assets\/motion\/agent-grok-source-hq-20261028\.jpg/);
  assert.equal(agentEntryRecords(d)[0].agent,'GROK BOT');
  assert.equal(JSON.stringify(d),before);
 });
-test('GENSPARK detail has no connected-source or execution controls; original Grok detail remains readable',()=>{
+test('retired GENSPARK detail returns to the role directory while Grok history remains readable',()=>{
  const d=historical(),role=renderAgentCards(d,new URLSearchParams({agent:'GENSPARK'}));
  assert.match(role,/GENSPARK[\s\S]*多模型讨论与审查[\s\S]*HERMES \/ CODEX/);
+ assert.match(role,/data-agent-entry=/);assert.doesNotMatch(role,/agent-detail-heading|reference-agent-detail-media/);assert.doesNotMatch(role,/href="#[^"]*agent=GENSPARK/);
  assert.doesNotMatch(role,/data-source-status|data-source-refresh|data-action=|original-grok-task/);
  const history=renderAgentCards(d,new URLSearchParams({agent:'GROK BOT'}));
  assert.match(history,/GROK BOT · 历史记录/);

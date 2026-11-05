@@ -8,7 +8,7 @@ test('long reading routes are pages, approval reviews and workflow nodes are ins
  assert.equal(detailPresentation(readRoute('#/approvals?selected=r')),'inspector');
  for(const hash of ['#/workflows?project=p&step=inputs','#/workflows?project=p&view=templates'])assert.equal(detailPresentation(readRoute(hash)),'inspector');
  for(const hash of ['#/projects?status=active','#/activity?selected=e','#/workflows?project=p','#/library'])assert.equal(detailPresentation(readRoute(hash)),'chapter');
- assert.equal(readRoute('https://external.test/#/projects/p'),null);
+ assert.equal(readRoute('https://external.test/#/projects/p'),null);assert.equal(detailPresentation(readRoute('#/agents?agent=GENSPARK')),'chapter');
 });
 test('direct links have filtered parent URLs without carrying record or version selections',()=>{
  assert.equal(parentRoute(readRoute('#/projects/p?tab=files&category=software&q=moon')),'#/projects?category=software&q=moon');

@@ -180,7 +180,7 @@ function fixture(t,{fine=true,reduced=false,rootKind='document'}={}){
   if(!event.stopped)for(const n of path){event.currentTarget=n;n.notify(type,event);if(event.stopped||!event.bubbles)break;}
   return event;
  }
- function paint(){const batch=[...frames.values()];frames.clear();time+=1000/60;for(const fn of batch)fn(time);}
+ function paint(dt=1000/60){const batch=[...frames.values()];frames.clear();time+=dt;for(const fn of batch)fn(time);}
  function settle(limit=160){let count=0;while(frames.size&&count<limit){assert.equal(frames.size,1,'At most one light RAF may be scheduled');paint();count++;}assert.equal(frames.size,0,'Light must converge and stop requesting frames');return count;}
  function setMedia(values){Object.assign(preference,values);for(const m of media.values()){const matches=evaluate(m.media);if(matches!==m.matches){m.matches=matches;m.emit('change',{matches,media:m.media});}}}
  const active=()=>nodes.filter(node=>node.dataset.xdrLightActive==='true');
@@ -289,4 +289,11 @@ test('cleanup is idempotent and removes listeners, observers, active state and a
  for(const target of [h.doc,h.win,...h.nodes,...h.media.values()])assert.equal(target.listenerCount,0,'Effect listener leaked');
  assert.ok(h.observers.every(observer=>observer.disconnected),'Observer leaked');
  h.dispatch(h.surfaces.projects,'pointermove');h.setMedia({reduced:true});h.mutations();h.paint();assertInactive(h);
+});
+
+test('surface reflection has the same travel time at 60Hz and 120Hz',t=>{
+ const a=fixture(t);a.dispatch(a.surfaces.projects,'pointermove',{clientX:100});a.dispatch(a.surfaces.projects,'pointermove',{clientX:260});a.paint();a.paint(1000/60);const sixty=a.point(a.surfaces.projects);
+ const b=fixture(t);b.dispatch(b.surfaces.projects,'pointermove',{clientX:100});b.dispatch(b.surfaces.projects,'pointermove',{clientX:260});b.paint();b.paint(1000/120);b.paint(1000/120);const oneTwenty=b.point(b.surfaces.projects);
+ assert.ok(Math.abs(sixty[0]-oneTwenty[0])<.02);assert.ok(Math.abs(sixty[1]-oneTwenty[1])<.02);
+ a.settle();b.settle();
 });

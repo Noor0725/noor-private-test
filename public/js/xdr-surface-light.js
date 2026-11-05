@@ -22,9 +22,9 @@ export function mountXdrSurfaceLight(root=document){
  const reduced=win.matchMedia('(prefers-reduced-motion: reduce)');
  const precise=win.matchMedia('(hover: hover) and (pointer: fine)');
  const owned=new Map();
- let active=null,frame=0,dead=false,x=0,y=0,targetX=0,targetY=0;
+ let active=null,frame=0,dead=false,x=0,y=0,targetX=0,targetY=0,lastTime=0;
  const allowed=()=>!dead&&!doc.hidden&&html.dataset.displayMode==='dynamic'&&precise.matches&&!reduced.matches&&html.dataset.reducedMotion!=='true'&&!html.hasAttribute('data-detail-page')&&html.dataset.inspectorOpen!=='true'&&!doc.querySelector('dialog[open]');
- function cancel(){if(frame)win.cancelAnimationFrame(frame);frame=0;}
+ function cancel(){if(frame)win.cancelAnimationFrame(frame);frame=0;lastTime=0;}
  function clear(){cancel();active?.removeAttribute(ACTIVE);active=null;}
  function remember(surface){
   if(owned.has(surface))return;
@@ -34,10 +34,12 @@ export function mountXdrSurfaceLight(root=document){
   active.style.setProperty(X,`${x.toFixed(2)}px`);
   active.style.setProperty(Y,`${y.toFixed(2)}px`);
  }
- function settle(){
+ function settle(time){
   frame=0;
   if(!active||!allowed()||!root.contains(active)||active.closest('[hidden],[inert]')){clear();return;}
-  x+=(targetX-x)*.22;y+=(targetY-y)*.22;
+  const dt=lastTime&&Number.isFinite(time)?clamp(time-lastTime,0,64):1000/60;lastTime=Number.isFinite(time)?time:0;
+  const amount=1-Math.pow(.78,dt/(1000/60));
+  x+=(targetX-x)*amount;y+=(targetY-y)*amount;
   if(Math.abs(targetX-x)<.25&&Math.abs(targetY-y)<.25){x=targetX;y=targetY;paint();return;}
   paint();frame=win.requestAnimationFrame(settle);
  }

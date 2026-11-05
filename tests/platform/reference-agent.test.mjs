@@ -6,17 +6,17 @@ import {renderAgentCards} from '../../public/js/agent-status.js';
 import {emptyPersonalWorkspace} from '../../public/js/personal-workspace.js';
 
 const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-test('fan preserves the actual role identities, records, deep links and source status hook',()=>{
+test('fan preserves the actual role identities, records and deep links without the removed footer copy',()=>{
  const record={agent:'CODEX',title:'A < B',status:'人工登记'};
  const html=renderAgentEntry({}, {e:escape,url:(path,q)=>'#/'+path+'?'+new URLSearchParams(q),agentEntryRecords:()=>[record],latestEntryRecord:(records,id)=>records.find(r=>r.agent===id),renderEntrySummary:r=>r?escape(r.title):'暂无记录'});
  assert.equal((html.match(/data-agent-entry=/g)||[]).length,6);
- for(const agent of ['HERMES','CODEX','GENSPARK','GEMINI','KIMI','DEEPSEEK'])assert.ok(html.includes(`href="#/agents?agent=${agent}"`));
+ for(const agent of ['HERMES','CODEX','GEMINI','KIMI','DEEPSEEK'])assert.ok(html.includes(`href="#/agents?agent=${agent}"`));
  assert.ok(html.includes(`data-base-record="${escape(JSON.stringify(record))}"`));
- assert.match(html,/data-role-only="true"/);assert.match(html,/data-entry-status role="status"/);
+ assert.match(html,/data-role-only="true"/);assert.doesNotMatch(html,/night-agent-source-note|GROK BOT · 历史记录|data-entry-status/);
  assert.match(html,/不提供连接或自动调度/);
  assert.equal((html.match(/data-noor-connect/g)||[]).length,1);
  assert.match(html,/data-noor-connect>打开个人文字任务/);
- assert.doesNotMatch(html,/[→↗]/);
+ assert.doesNotMatch(html,/[→↗]/);assert.doesNotMatch(html,/href="#[^"]*agent=GENSPARK/);assert.match(html,/data-agent-entry="CODEX"/);
  assert.match(html,/data-agent-entry="KIMI"[^>]+data-agent-side="left"/);
  assert.match(html,/data-agent-entry="DEEPSEEK"[^>]+data-agent-side="right"/);
  assert.equal(new Set([...html.matchAll(/img src="([^"]+)"/g)].map(match=>match[1])).size,6);
@@ -44,7 +44,7 @@ test('four phone cards open into readable pairs with no overlapping rows',()=>{
 test('fan keeps the centre highest and portrait bounds inside narrow and desktop stages',()=>{
  for(const width of [280,342,768,1120])for(const count of [1,3,5,7]){
   const height=480,{cardWidth,positions}=agentFanLayout(count,width,height),center=positions[Math.floor(count/2)];
-  assert.equal(positions.length,count);assert.equal(center.y,0);assert.equal(center.rotation,0);
+  assert.equal(positions.length,count);if(width<640&&count>=4){assert.ok(positions[2].y>=height+24);continue;}assert.equal(center.y,count%2?0:positions[0].y);assert.equal(center.rotation,count%2?0:center.rotation);
   for(const p of positions){
    assert.ok(p.z<=center.z);
    const rad=Math.abs(p.rotation)*Math.PI/180;
@@ -59,7 +59,7 @@ function harness({reduced=false}={}){
  const cards=Array.from({length:3},()=>Object.assign(element(),{offsetHeight:440}));
  const fan=Object.assign(element(),{clientWidth:342,querySelectorAll:()=>cards});
  const media=Object.assign(new EventTarget(),{matches:reduced});
- const observer=collection=>class{constructor(callback){this.callback=callback;this.connected=false;collection.push(this);}observe(){this.connected=true;}disconnect(){this.connected=false;}};
+ const observer=collection=>class{constructor(callback,options){this.callback=callback;this.options=options;this.connected=false;collection.push(this);}observe(){this.connected=true;}disconnect(){this.connected=false;}};
  const view=Object.assign(new EventTarget(),{
   matchMedia:()=>media,requestAnimationFrame:fn=>{frames.set(++next,fn);return next;},cancelAnimationFrame:id=>frames.delete(id),
   IntersectionObserver:observer(intersections),ResizeObserver:observer(resizes),MutationObserver:observer(mutations)
@@ -70,9 +70,9 @@ function harness({reduced=false}={}){
 }
 
 test('a status resize cannot cancel the pending entrance; focus opens the fan and cleanup releases resources',()=>{
- const h=harness(),dispose=mountReferenceAgentMotion(h.root);
+ const h=harness();h.fan.clientWidth=1120;const dispose=mountReferenceAgentMotion(h.root);
  h.resizes[0].callback();h.tick();h.tick();
- assert.equal(h.intersections[0].connected,true);
+ assert.equal(h.intersections[0].connected,true);assert.equal(h.intersections[0].options.threshold,1);
  assert.equal(h.fan.dataset.fanOpen,undefined);
  h.fan.dispatchEvent(new Event('focusin'));assert.equal(h.fan.dataset.fanOpen,'true');
  h.cards[1].offsetHeight=630;h.resizes[0].callback();h.tick();
@@ -86,9 +86,29 @@ test('a status resize cannot cancel the pending entrance; focus opens the fan an
 test('reduced motion is immediately expanded and can be enabled while waiting for entrance',()=>{
  const immediate=harness({reduced:true}),stop=mountReferenceAgentMotion(immediate.root);
  assert.equal(immediate.fan.dataset.fanOpen,'true');assert.equal(immediate.intersections.length,0);stop();
- const changed=harness(),dispose=mountReferenceAgentMotion(changed.root);
+ const changed=harness();changed.fan.clientWidth=1120;const dispose=mountReferenceAgentMotion(changed.root);
  changed.document.documentElement.dataset.reducedMotion='true';changed.mutations[0].callback();
  assert.equal(changed.fan.dataset.fanOpen,'true');changed.tick();changed.tick();
  assert.equal(changed.intersections[0].connected,false);dispose();changed.tick();
  assert.equal(changed.fan.dataset.fanOpen,undefined);
+});
+
+test('Codex is the first foreground card, with Kimi left and DeepSeek right',()=>{
+ const {positions}=agentFanLayout(6,1120,438);assert.equal(positions[0].x,0);assert.equal(positions[0].rotation,0);assert.equal(positions[0].y,0);assert.ok(positions[1].x<0&&positions[5].x>0);for(const card of positions.slice(1))assert.ok(card.z<positions[0].z);
+});
+
+test('deck selection survives the lift, switches cards, ignores touch hover and cleans up',()=>{
+ const h=harness();h.fan.clientWidth=1120;
+ h.cards.forEach(card=>{card.closest=()=>card;});
+ const dispose=mountReferenceAgentMotion(h.root);
+ const send=(type,target,pointerType='mouse')=>{
+  const event=new Event(type);Object.defineProperties(event,{target:{value:target},pointerType:{value:pointerType}});h.fan.dispatchEvent(event);
+ };
+ send('pointerover',h.cards[1]);assert.equal(h.cards[1].dataset.fanActive,'true');
+ send('pointerout',h.cards[1]);assert.equal(h.cards[1].dataset.fanActive,'true');
+ send('pointerover',h.cards[2]);assert.equal(h.cards[1].dataset.fanActive,undefined);assert.equal(h.cards[2].dataset.fanActive,'true');
+ send('pointerover',h.cards[0],'touch');assert.equal(h.cards[2].dataset.fanActive,'true');
+ send('pointerleave',h.fan);assert.ok(h.cards.every(card=>!card.dataset.fanActive));
+ send('focusin',h.cards[0]);assert.equal(h.cards[0].dataset.fanActive,'true');assert.equal(h.fan.dataset.fanOpen,'true');
+ dispose();send('pointerover',h.cards[1]);assert.ok(h.cards.every(card=>!card.dataset.fanActive));
 });

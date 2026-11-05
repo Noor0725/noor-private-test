@@ -59,9 +59,9 @@ test('workflow timeline exposes six dialog links and keeps support inside an ine
  const initial=render('project=p');
  const [main,drawer]=initial.split('<template data-workflow-drawer>');
  assert.match(initial,/合成项目一/);
- assert.equal((main.match(/<a\b[^>]*class="night-step /g)||[]).length,6);
+ assert.equal((main.match(/<a\b[^>]*class="reference-workflow-status /g)||[]).length,6);
  assert.equal((main.match(/aria-haspopup="dialog" aria-controls="detail-dialog"/g)||[]).length,6);
- assert.match(main,/aria-current="step"[^>]*><span class="night-step-number">01/);
+ assert.match(main,/data-workflow-step="inputs"[^>]*aria-current="step"/);
  assert.doesNotMatch(main,/night-node-heading|night-workflow-settings|night-handoff-history|<form\b/);
  assert.ok(drawer,'node content is available to the drawer');
  assert.match(drawer,/night-node-heading/);
@@ -71,9 +71,9 @@ test('workflow timeline exposes six dialog links and keeps support inside an ine
  d.workspace.materials.push({id:'m',name:'合成输入',source:'本地测试',currentVersionId:'v1',versions:[{id:'v1',label:'v1',summary:'测试',content:'内容'}]});
  d.workspace.references.push({projectId:'p',materialId:'m',versionId:'v1'});
  const expanded=render('project=p&step=content-review');
- assert.match(expanded,/aria-current="step"[^>]*><span class="night-step-number">02/);
- assert.match(expanded,/aria-expanded="true"[^>]*><span class="night-step-number">03/);
- assert.match(expanded,/href="#\/workflows\?project=p&step=content-review" aria-haspopup="dialog"[^>]*aria-expanded="true"/);
+ assert.match(expanded,/data-workflow-step="content"[^>]*aria-current="step"/);
+ assert.match(expanded,/data-workflow-step="content-review"[^>]*aria-expanded="true"/);
+ assert.match(expanded,/href="#\/workflows\?project=p&step=content-review"[^>]*aria-haspopup="dialog"[^>]*aria-expanded="true"/);
  assert.match(expanded,/<template data-workflow-drawer><section[^>]*data-workflow-opener="workflow-node-p-content-review"[^>]*data-workflow-title="节点详情 · 内容审核"/);
  assert.match(expanded,/尚无对应材料与审批/);
  assert.doesNotMatch(expanded,/已确认|自动执行成功/);

@@ -5,7 +5,7 @@ import {AGENTS as REPORT_IDENTITIES} from '../../lib/status/contract.mjs';
 const report={sourceId:'synthetic-hermes',agent:'HERMES',taskId:'synthetic-task',eventId:'one',sequence:1,status:'running',evidenceCode:'synthetic-ready',observedAt:'2026-10-25T10:00:00.000Z',receivedAt:'2026-10-25T10:00:02.000Z',sourceBound:true,verifiedAgent:false,synthetic:true,stale:false};
 test('six display seats preserve original roles and reporting identities, and only personal source details expose status',()=>{
  const workspace=emptyPersonalWorkspace(),entry=renderAgentCards(workspace);
- assert.match(entry,/data-entry-status/);assert.equal((entry.match(/data-agent-entry=/g)||[]).length,6);
+ assert.doesNotMatch(entry,/night-agent-source-note|data-entry-status/);assert.equal((entry.match(/data-agent-entry=/g)||[]).length,6);
  assert.deepEqual(CURRENT_AGENT_ROLES.map(role=>role.id),['HERMES','CODEX','GENSPARK']);
  assert.deepEqual(REPORT_IDENTITIES,['HERMES','CODEX','GROK BOT','DEEPSEEK HARNESS']);
  assert.match(renderAgentCards(workspace,new URLSearchParams({agent:'HERMES'})),/data-source-status/);

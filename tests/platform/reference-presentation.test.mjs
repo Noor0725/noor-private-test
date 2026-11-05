@@ -36,3 +36,7 @@ test('stream goes directly from opening to projects and settings is a separate h
  assert.ok(html.indexOf('id="chapter-projects"')>html.indexOf('id="chapter-overview"'));
  assert.match(html,/content-settings/);assert.match(html,/personal-signature/);
 });
+
+test('activity starts with its original movie, then the title, without the old still collage',()=>{
+ const html=demoHeading('activity',7);assert.equal((html.match(/<video\b/g)||[]).length,1);assert.doesNotMatch(html,/assets\/study-media\/activity-|study-gallery|study-secondary|study-tertiary/);assert.ok(html.indexOf('reference-activity-film')<html.indexOf('reference-activity-title'));assert.match(html,/id="stream-title-activity"/);
+});

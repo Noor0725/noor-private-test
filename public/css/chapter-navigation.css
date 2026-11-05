@@ -60,3 +60,10 @@
 :root[data-reduced-motion=true] .stream-nav *,
 :root[data-reduced-motion=true] #stream-menu{transition:none!important;animation:none!important}
 @media(prefers-reduced-motion:reduce){.stream-nav *,#stream-menu{transition:none!important;animation:none!important}}
+
+/* The menu shares the icon's quiet smoked glass, with readable pale labels. */
+:root[data-display-mode=dynamic] #stream-menu{background:rgb(14 20 23 / .64);border:1px solid #ffffff24;backdrop-filter:blur(22px) saturate(1.15);-webkit-backdrop-filter:blur(22px) saturate(1.15);box-shadow:0 18px 54px #0005,inset 0 1px #ffffff10;color:#f3f1ed}
+:root[data-display-mode=dynamic] #stream-menu button{color:#f3f1ed}
+:root[data-display-mode=dynamic] #stream-menu button:is(:hover,:focus-visible,[aria-current=location]){background:#ffffff12;color:#fff!important;border-color:transparent!important}
+@supports not (backdrop-filter:blur(1px)){:root[data-display-mode=dynamic] #stream-menu{background:rgb(14 20 23 / .94)}}
+:root[data-display-mode=dynamic] .stream-nav>.stream-nav-toggle:is(:hover,:focus-visible,[aria-expanded=true]){background:rgb(14 20 23 / .5);color:#f3f1ed!important;border-color:#ffffff24!important;box-shadow:inset 0 1px #ffffff10;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}

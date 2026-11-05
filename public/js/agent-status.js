@@ -24,6 +24,7 @@ export function agentEntryRecords(d){
 export function latestEntryRecord(records,agent){return records.filter(r=>r.agent===agent).sort((a,b)=>(validTime(b.observedAt)?Date.parse(b.observedAt):0)-(validTime(a.observedAt)?Date.parse(a.observedAt):0)||(validTime(b.updatedAt)?Date.parse(b.updatedAt):0)-(validTime(a.updatedAt)?Date.parse(a.updatedAt):0))[0];}
 export function renderEntrySummary(r){return r?`<span class="agent-entry-status">${e(r.status)}</span><strong class="agent-entry-task">${r.identifier&&readDisplayMode()==='dynamic'?identifierMarkup(r.identifier):e(r.title)}</strong>${r.summary?`<span class="agent-entry-description">${e(r.summary.slice(0,140))}</span>`:''}<span class="agent-entry-time">更新时间 ${e(validTime(r.updatedAt)?time(r.updatedAt):validTime(r.observedAt)?time(r.observedAt):'未记录')}</span><span class="agent-entry-provenance">${e(r.source)}${r.stale?' · 历史记录，已过时':''}</span>`:'<span class="agent-entry-status">暂无上报</span><span class="agent-entry-task">暂无任务记录</span><span class="agent-entry-time">更新时间 —</span>';}
 export function renderAgentCards(d,q=new URLSearchParams(),{editorial=false}={}){
+ if(q.get('agent')==='GENSPARK'){q=new URLSearchParams(q);q.delete('agent');}
  const reserved=RESERVED_AGENT_ROLES.find(role=>role.id===q.get('agent'));
  if(reserved)return `<div class="section-heading agent-detail-heading"><h3>${e(reserved.name)}</h3>${link('agents','← 返回智能体')}</div><section class="panel page-panel" aria-label="${e(reserved.name)} 预留席位"><h4>${e(reserved.role)}</h4><p class="notice">预留席位 · 尚未接入</p><p>此处只保留角色与展示位置，不提供实时状态、任务上报或自动执行。</p></section>`;
  if(d.isDemo){
@@ -36,7 +37,6 @@ export function renderAgentCards(d,q=new URLSearchParams(),{editorial=false}={})
  }
  const all=jobs(d),requested=q.get('agent')||all.find(j=>j.id===q.get('selected'))?.agent||'',filter=[...CURRENT_AGENT_ROLES.map(a=>a.id),'GROK BOT'].includes(requested)?requested:'',project=q.get('project')||'',status=q.get('status')||'';
  if(!filter)return agentEntry.renderAgentEntry(d,{e,url,agentEntryRecords,latestEntryRecord,renderEntrySummary});
- if(filter==='GENSPARK')return `<div class="section-heading agent-detail-heading"><h3>GENSPARK</h3>${link('agents','← 返回智能体')}</div><section class="panel page-panel" aria-label="GENSPARK 角色"><h4>多模型讨论与审查</h4><p>由 HERMES / CODEX 监督。</p><p class="notice">此处仅展示角色分工，不提供连接测试、状态上报或自动调度。</p></section>`;
 
  const list=all.filter(j=>(!filter||j.agent===filter)&&(!project||j.projectId===project)&&(!status||agentJobState(d,j).key===status));
  const j=list.find(j=>j.id===q.get('selected'))||list.at(-1);

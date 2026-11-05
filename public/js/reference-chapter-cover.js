@@ -11,7 +11,7 @@ export function mountReferenceChapterCover(root,clock){
  if(!outgoing||!incoming)return ()=>{};
  const view=root.ownerDocument.defaultView,html=root.ownerDocument.documentElement;
  const preference=view.matchMedia('(prefers-reduced-motion: reduce)');
- let disposed=false,frame=0,focusFrame=0,lastOffset=0,keyboardHeld=false;
+ let disposed=false,frame=0,focusFrame=0,keyboardHeld=false,lastTop='';
  const request=()=>{if(disposed)return;if(clock)clock.request();else if(!frame)frame=view.requestAnimationFrame(update);};
  // Upstream disclosures and status hydration can move the boundary without
  // resizing the activity section itself. Observe their common layout as well.
@@ -26,17 +26,19 @@ export function mountReferenceChapterCover(root,clock){
   // Off-screen chapter headings focused by navigation do not disable motion.
   let obscured=false;
   if(top>0&&target?.matches(':focus-visible')&&outgoing.querySelector('.stream-chapter-body')?.contains(target)){
-   const rect=target.getBoundingClientRect(),prior=keyboardHeld?0:lastOffset;
-   const bottom=rect.bottom-prior+offset,targetTop=rect.top-prior+offset;
+   const rect=target.getBoundingClientRect(),correction=keyboardHeld?offset:0;
+   const bottom=rect.bottom+correction,targetTop=rect.top+correction;
    obscured=bottom>top&&targetTop<height&&bottom>0;
   }
-  keyboardHeld=obscured;lastOffset=offset;
-  outgoing.dataset.chapterCoverKeyboard=String(obscured);
-  outgoing.style.setProperty('--chapter-cover-y',`${offset.toFixed(2)}px`);
-  outgoing.dataset.chapterCover=String(!reduced&&top<height&&top>0);
+  keyboardHeld=obscured;
+  if(outgoing.dataset.chapterCoverKeyboard!==String(obscured))outgoing.dataset.chapterCoverKeyboard=String(obscured);
+  const pinTop=`${height-geometry.rect(outgoing,view.scrollY).height}px`;
+  if(pinTop!==lastTop){outgoing.style.setProperty('--chapter-cover-top',pinTop);lastTop=pinTop;}
+  const covering=String(!reduced&&top<height&&top>0);if(outgoing.dataset.chapterCover!==covering)outgoing.dataset.chapterCover=covering;
  }
  const preferences=new view.MutationObserver(request);
  preferences.observe(html,{attributes:true,attributeFilter:['data-reduced-motion']});
+ outgoing.dataset.chapterCoverGap=String(incoming.getBoundingClientRect().top-outgoing.getBoundingClientRect().bottom);
  outgoing.dataset.chapterCoverSource='true';incoming.dataset.chapterCoverTarget='true';
  preference.addEventListener('change',request);
   // Focus visibility and the browser's automatic focus scroll can settle after
@@ -45,5 +47,5 @@ export function mountReferenceChapterCover(root,clock){
   for(const type of ['focusin','focusout','pointerdown','keyup'])root.addEventListener(type,focusChanged,true);
  if(!clock)view.addEventListener('scroll',request,{passive:true});
  const unsubscribe=clock?.subscribe(update);update();
- return ()=>{disposed=true;unsubscribe?.();view.cancelAnimationFrame(frame);view.cancelAnimationFrame(focusFrame);geometry.dispose();preferences.disconnect();preference.removeEventListener('change',request);for(const type of ['focusin','focusout','pointerdown','keyup'])root.removeEventListener(type,focusChanged,true);if(!clock)view.removeEventListener('scroll',request);outgoing.style.removeProperty('--chapter-cover-y');delete outgoing.dataset.chapterCover;delete outgoing.dataset.chapterCoverKeyboard;delete outgoing.dataset.chapterCoverSource;delete incoming.dataset.chapterCoverTarget;};
+ return ()=>{disposed=true;unsubscribe?.();view.cancelAnimationFrame(frame);view.cancelAnimationFrame(focusFrame);geometry.dispose();preferences.disconnect();preference.removeEventListener('change',request);for(const type of ['focusin','focusout','pointerdown','keyup'])root.removeEventListener(type,focusChanged,true);if(!clock)view.removeEventListener('scroll',request);outgoing.style.removeProperty('--chapter-cover-top');delete outgoing.dataset.chapterCover;delete outgoing.dataset.chapterCoverKeyboard;delete outgoing.dataset.chapterCoverSource;delete outgoing.dataset.chapterCoverGap;delete incoming.dataset.chapterCoverTarget;};
 }

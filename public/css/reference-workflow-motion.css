@@ -131,3 +131,52 @@
 }
 :root[data-display-mode=dynamic][data-reduced-motion=true] #route-view #chapter-workflows [data-workflow-browse],
 :root[data-display-mode=dynamic][data-reduced-motion=true] #route-view #chapter-workflows [data-workflow-project] {transition:none}
+
+/* The project introduction is read vertically before the compact status matrix. */
+:root[data-display-mode=dynamic] #route-view #chapter-workflows:has([data-reference-workflow]){--workflow-turn-room:clamp(128px,18dvh,190px)}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-intro{display:grid;grid-template-columns:clamp(190px,20vw,260px) minmax(0,1fr);gap:clamp(32px,6vw,100px);padding:12px 0 100px;min-height:640px;box-sizing:border-box}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-intro .reference-workflow-projects{border:0;padding:0}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-intro .reference-workflow-project-list{overflow:visible}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-intro-media{position:relative;min-height:520px}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-intro-scene{position:absolute}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-intro-scene-1{width:20%;height:64%;left:2%;top:0}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-intro-scene-2{width:29%;height:28%;left:30%;top:5%}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-intro-scene-3{width:25%;height:28%;left:18%;bottom:0}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-intro-scene-4{width:49%;height:51%;right:0;bottom:5%}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-intro :is(.workflow-scene,.workflow-motion-shell,.workflow-scene-frame,.workflow-scene-content){position:relative!important;inset:auto!important;width:100%!important;height:100%!important;max-height:none;min-height:0;aspect-ratio:auto!important;rotate:none!important;transform:none!important;animation:none!important}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-intro .workflow-scene-content>img{display:block;width:100%;height:100%;object-fit:cover}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-intro :is(.chapter-video,.chapter-video-stage){height:100%;max-width:none;margin:0;aspect-ratio:auto!important}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-intro video{width:100%!important;height:100%!important;object-fit:contain!important;transform:none!important}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-intro :is(.workflow-reveal-grid,.workflow-scene-content::after){display:none!important}
+/* One data-driven row per project; longer matrices return to natural document flow. */
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-sticky{grid-template-columns:clamp(150px,17vw,220px) minmax(0,1fr);gap:24px;align-items:center}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-row-labels{min-width:0;align-self:center}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-column-heading{display:flex;align-items:center;gap:12px;height:48px;box-sizing:border-box;margin:0;padding:0 12px;border-bottom:1px solid var(--line);font:400 13px/1.4 var(--bodyCJK);color:var(--text)}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-column-heading>span{font-size:10px;color:var(--muted)}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-row-label{display:flex;flex-direction:column;justify-content:center;height:64px;padding:6px 12px;box-sizing:border-box;border-bottom:1px solid var(--line);gap:4px}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-row-label strong{font:400 12px/1.4 var(--bodyCJK);overflow-wrap:anywhere}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-row-label small{font-size:10px;line-height:1.3;color:var(--muted)}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-process{position:relative;height:100%}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-viewport{height:100%;max-height:none;min-height:0}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] .reference-workflow-track{gap:0;padding:0!important;align-items:start}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-stop{display:block;flex:0 0 clamp(208px,22vw,280px);width:clamp(208px,22vw,280px)}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-status{display:flex;flex-direction:column;justify-content:center;gap:5px;box-sizing:border-box;height:64px;padding:8px 12px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--muted);background:transparent;transition:box-shadow .25s ease}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-status strong{font:400 12px/1.4 var(--bodyCJK)}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-status small{font-size:10px;line-height:1.3;opacity:.7}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-status.is-current{color:var(--accent)}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-status:is(:hover,:focus-visible){box-shadow:inset 0 1px var(--line),inset 0 -1px var(--line);outline:1px solid var(--line);outline-offset:-1px}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-reading-rule{position:absolute;inset:auto 0 0;margin:0}
+/* The next chapter is placed at the rail's far end in the same virtual plane.
+   Its offset reaches zero once and stays there; no centering/reset is replayed. */
+:root[data-display-mode=dynamic] #route-view:has([data-workflow-scroll=pinned]){overflow-x:clip}
+:root[data-display-mode=dynamic] #route-view [data-workflow-continuation=true]{transform:translate3d(var(--workflow-continuation-x,0px),0,0)}
+@media(max-width:999px),(max-height:699px),(pointer:coarse){
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-intro{grid-template-columns:1fr;gap:36px;padding-bottom:72px;min-height:0}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-intro .reference-workflow-project-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;overflow:visible}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-intro [data-workflow-project]{min-width:0;flex:none}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-intro-media{min-height:420px}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-sticky{display:grid;grid-template-columns:125px minmax(0,1fr);gap:8px}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-stop{flex-basis:185px;width:185px}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-row-label{padding-left:0}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-process{height:auto}
+}

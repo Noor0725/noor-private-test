@@ -29,7 +29,7 @@ function harness(t,{desktop=true,reduced=false,scrollY=0,viewportHeight=540,moun
  const slots=scenes.map(scene=>({dataset:{workflowMediaSlot:String(scene.id)},append(node){node.parentNode=this;}}));
  doc.createComment=()=>({parentNode:null});
  const following={getBoundingClientRect:()=>({top:2000+(parseFloat(lane.style.height)||720)-720-win.scrollY})};
- const chapter={dataset:{},nextElementSibling:following,getBoundingClientRect:()=>({top:800-win.scrollY,bottom:2000-win.scrollY}),querySelector(selector){if(selector==='[data-reference-workflow]')return lane;const id=Number(selector.split('-').at(-1));return scenes.find(scene=>scene.id===id&&homes.includes(scene.parentNode));}};
+ const chapter={...target(),dataset:{},querySelectorAll:()=>lane.querySelectorAll('[data-workflow-media-slot]'),nextElementSibling:following,getBoundingClientRect:()=>({top:800-win.scrollY,bottom:2000-win.scrollY}),querySelector(selector){if(selector==='[data-reference-workflow]')return lane;const id=Number(selector.split('-').at(-1));return scenes.find(scene=>scene.id===id&&homes.includes(scene.parentNode));}};
  root.querySelector=selector=>selector==='#chapter-workflows'?chapter:null;
  lane.querySelector=selector=>({'.reference-workflow-sticky':sticky,'.reference-workflow-viewport':viewport,'.reference-workflow-track':track,'[data-workflow-browse="previous"]':previous,'[data-workflow-browse="next"]':next,'[data-workflow-reading-position]':position})[selector];
  lane.querySelectorAll=selector=>selector==='[data-reference-workflow-stop]'?stops:selector==='[data-workflow-media-slot]'?slots:[];
@@ -65,24 +65,24 @@ test('the turn starts at full reveal with continuous direction and speed, withou
  }
  assert.ok(Math.abs(velocity(0).x)<.001&&Math.abs(velocity(0).y+1)<.001);
  assert.ok(Math.abs(velocity(end).x-1)<.001&&Math.abs(velocity(end).y)<.001);
- for(const x of [0,1,40,80,500,1600])assert.ok(Math.abs(workflowScrollPath(workflowScrollForX(x,r),r,1600).x-x)<1e-8,'keyboard navigation reaches exact node positions through the same turn');
+ for(const x of [0,1,40,80,500,1600])assert.ok(Math.abs(workflowScrollPath(workflowScrollForX(x,r,1600),r,1600).x-x)<1e-8,'keyboard navigation reaches exact node positions through the same turn');
 });
 
 test('panel geometry exposes its bottom before any horizontal movement and releases at the last node',t=>{
- const h=harness(t,{windowHeight:880}),r=80,start=840,end=start+workflowScrollForX(1600,r);
+ const h=harness(t,{windowHeight:880}),r=80,start=840,end=start+workflowScrollForX(1600,r,1600);
  h.win.scrollY=start-1;h.tick();assert.equal(h.track.style.values.get('--workflow-x'),'0.00px');
  h.win.scrollY=start+40;h.tick();assert.ok(parseFloat(h.track.style.values.get('--workflow-x'))<0);
  const actualTop=Math.max(80,1000-h.win.scrollY)+parseFloat(h.lane.style.values.get('--workflow-turn-y'));
  assert.ok(actualTop+720<=880,'the complete panel stays inside the viewport throughout the turn');
  h.win.scrollY=end;h.tick();assert.equal(h.track.style.values.get('--workflow-x'),'-1600.00px');
- assert.ok(Math.abs((1000+parseFloat(h.lane.style.height)-720-80)-end)<1e-8,'native sticky releases exactly when the rail reaches its last node');
+ assert.ok(Math.abs((1000+parseFloat(h.lane.style.height)-720-80)-(end-r))<1e-8,'sticky release overlaps the final bend so native vertical travel continues at unit speed');
  assert.deepEqual(h.scrolls,[],'the curved handoff still uses native scroll with no synthetic repositioning');
 });
 
 test('mobile keeps native horizontal navigation and leaves document scrolling alone',t=>{
  const h=harness(t,{desktop:false});assert.equal(h.lane.dataset.workflowScroll,'native');assert.equal(h.lane.style.height,'');
  h.viewport.scrollLeft=600;h.tick();assert.equal(h.track.style.values.get('--workflow-x'),'0px');
- h.lane.emit('click',{target:h.next});assert.equal(h.horizontal.at(-1).left,1320);assert.equal(h.horizontal.at(-1).behavior,'smooth');
+ h.chapter.emit('click',{target:h.next});assert.equal(h.horizontal.at(-1).left,1320);assert.equal(h.horizontal.at(-1).behavior,'smooth');
  assert.deepEqual(h.scrolls,[]);assert.equal(h.journeys.length,0);
 });
 
@@ -91,7 +91,7 @@ test('reduced motion removes the long pin while retaining the current reading po
  h.media.reduced.matches=true;h.media.reduced.emit('change');h.tick();
  assert.equal(h.lane.dataset.workflowScroll,'native');assert.equal(h.lane.style.height,'');assert.equal(h.viewport.scrollLeft,580);
  assert.equal(h.win.scrollY,920,'the now-shorter rail stays visible instead of jumping past the library');
- h.lane.emit('click',{target:h.next});assert.equal(h.horizontal.at(-1).behavior,'instant');
+ h.chapter.emit('click',{target:h.next});assert.equal(h.horizontal.at(-1).behavior,'instant');
 });
 
 test('enlarged content falls back to native scrolling instead of clipping controls',t=>{
@@ -174,4 +174,15 @@ test('disposal restores the exact media nodes before rerender and releases all r
  assert.equal(h.chapter.dataset.referenceWorkflowMounted,undefined);assert.equal(h.track.style.values.has('--workflow-x'),false);
  assert.equal(h.subscribers.size,0);assert.equal(h.pending.size,0);assert.ok(h.observers.every(observer=>observer.dead));
  for(const node of [h.root,h.win,h.lane,h.viewport,h.media.desktop,h.media.reduced])for(const list of node.listeners.values())assert.equal(list.size,0);
+});
+
+test('the far-right exit turns continuously downward without resetting horizontal position',()=>{
+ const r=160,d=1600,end=d+r*(Math.PI-2),begin=end-r*Math.PI/2;
+ const sample=s=>{const p=workflowScrollPath(s,r,d);return{x:p.x,y:-Math.max(0,s-(end-r))+p.lift};};
+ const velocity=s=>{const a=sample(s-.001),b=sample(s+.001);return{x:(b.x-a.x)/.002,y:(b.y-a.y)/.002};};
+ for(const s of [begin-1,begin,begin+1,end-r,end-1,end,end+1]){const v=velocity(s);assert.ok(Math.abs(Math.hypot(v.x,v.y)-1)<.001,`no pause or speed jump at ${s}`);}
+ assert.ok(Math.abs(velocity(begin).x-1)<.001&&Math.abs(velocity(begin).y)<.001);
+ assert.ok(Math.abs(velocity(end).x)<.001&&Math.abs(velocity(end).y+1)<.001);
+ for(const s of [end,end+1,end+1000])assert.equal(workflowScrollPath(s,r,d).x,d);
+ for(const x of [d-r,d-r/2,d-1,d])assert.ok(Math.abs(workflowScrollPath(workflowScrollForX(x,r,d),r,d).x-x)<1e-8);
 });

@@ -28,9 +28,11 @@ const form=(html,attribute)=>{
 };
 const hiddenFields=html=>Object.fromEntries([...html.matchAll(/<input\b[^>]*>/g)].map(([tag])=>attrs(tag)).filter(input=>input.type==='hidden').map(input=>[input.name,input.value]));
 
-test('real workflow renders six canonical dialog links and no visible support forms',()=>{
+test('real workflow renders six canonical dialog links per project and no visible support forms',()=>{
  const d=fixture(),before=JSON.stringify(d),{main,drawer}=render(d,'project=ppt&step=draft-review');
- const nodes=links(main).filter(link=>link['data-workflow-step']);
+ const allNodes=links(main).filter(link=>link['data-workflow-step']);
+ assert.equal(allNodes.length,d.projects.length*6);
+ const nodes=allNodes.filter(link=>link['data-workflow-project-id']==='ppt');
  assert.equal(nodes.length,6);
  assert.deepEqual(nodes.map(link=>link['data-workflow-step']),STEPS.map(step=>step.id));
  for(const link of nodes){
@@ -40,7 +42,7 @@ test('real workflow renders six canonical dialog links and no visible support fo
   assert.equal(link['aria-expanded'],String(link['data-workflow-step']==='draft-review'));
   assert.ok(link.id,'the opener remains addressable after a rerender');
  }
- assert.equal(nodes.filter(link=>link['aria-current']==='step').length,1);
+ assert.equal(nodes.filter(link=>link['aria-expanded']==='true').length,1);
  assert.match(drawer,new RegExp(`data-workflow-opener="${nodes.find(link=>link['data-workflow-step']==='draft-review').id}"`));
  assert.match(drawer,/data-workflow-title="节点详情 · 初稿验收"/);
  assert.doesNotMatch(main,/night-node-heading|night-workflow-settings|night-handoff-history|<form\b|data-action="handoff"/);
@@ -59,10 +61,10 @@ test('project choices come from real projects and change the workspace without o
   assert.ok(link.body.includes(project.name));assert.equal(link['aria-haspopup'],undefined);
  }
  assert.deepEqual(projects.filter(link=>link['aria-current']==='true').map(link=>link['data-workflow-project']),['noor']);
- for(const link of links(main).filter(link=>link['data-workflow-step']))assert.equal(route(link).q.get('project'),'noor');
+ for(const link of links(main).filter(link=>link['data-workflow-step']))assert.equal(route(link).q.get('project'),link['data-workflow-project-id']);
  assert.doesNotMatch(main,/reference-workflow-open|↗/,'nodes are full-card links without corner entry arrows');
  const archived=projects.find(link=>link['data-workflow-project']==='copy');assert.match(archived.body,/已归档/);
- const archivedNodes=links(render(d,'project=copy').main).filter(link=>link['data-workflow-step']);
+ const archivedNodes=links(render(d,'project=copy').main).filter(link=>link['data-workflow-step']&&link['data-workflow-project-id']==='copy');
  assert.deepEqual(archivedNodes.map(link=>link.class.includes('is-ready')),runForProject(d,'copy').steps.map(step=>step.ready),'project lifecycle never fabricates completed workflow stages');
  assert.equal(JSON.stringify(d),before);
 });
@@ -85,7 +87,7 @@ test('template links and project selector retain the selected node throughout na
  for(const project of d.projects)assert.ok(selector.includes(`value="${project.id}"`));
  assert.match(selector,/<option value="ppt" selected/);
  const switched=render(d,new URLSearchParams({...fields,project:'noor'}));
- assert.match(switched.main,/<h3>NOOR 控制中心<\/h3>/);
+ assert.match(switched.main,/<strong>NOOR 控制中心<\/strong>/);
  assert.match(switched.drawer,/data-workflow-title="节点详情 · 初稿验收"/);
  assert.match(switched.drawer,/data-workflow-opener="workflow-node-noor-draft-review"/);
  assert.equal(routesTo(switched.drawer,'approvals')[0].q.get('selected'),'draft');
@@ -150,5 +152,13 @@ test('invalid project or node gives a notice without silently displaying another
  assert.doesNotMatch(missingStep.drawer,/night-node-heading|input-reference-list|data-action="handoff"/);
  assert.equal(routesTo(missingStep.drawer,'approvals').length,0);
  assert.equal(links(missingStep.main).filter(link=>link['aria-expanded']==='true').length,0);
- assert.equal(links(missingStep.main).filter(link=>link['data-workflow-step']).length,6,'valid nodes remain available to recover');
+ assert.equal(links(missingStep.main).filter(link=>link['data-workflow-step']).length,d.projects.length*6,'all project rows remain available to recover');
+});
+
+test('parallel workflow rows grow with real project data without a fixed row limit',()=>{
+ for(const count of [1,6,17]){const d=fixture();d.projects=Array.from({length:count},(_,i)=>({...d.projects[i%d.projects.length],id:'parallel-'+i,name:'并行项目 '+i}));const before=JSON.stringify(d),{main}=render(d,'project=parallel-0');
+  const cells=links(main).filter(link=>link['data-workflow-step']);assert.equal(cells.length,count*STEPS.length);
+  for(const project of d.projects){const row=cells.filter(link=>link['data-workflow-project-id']===project.id);assert.deepEqual(row.map(link=>link['data-workflow-step']),STEPS.map(s=>s.id));for(const link of row)assert.equal(route(link).q.get('project'),project.id);}
+  assert.equal(new Set(cells.map(c=>c.id)).size,cells.length);assert.doesNotMatch(main,/从输入，到人工交接|night-current-state|data-workflow-browse|data-workflow-reading-position/);assert.equal(JSON.stringify(d),before);
+ }
 });

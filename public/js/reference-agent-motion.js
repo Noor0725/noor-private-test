@@ -2,22 +2,16 @@
 // Keep role identities and all existing record/route hooks on the real cards.
 export function agentFanLayout(count,width,height=420){
  const compact=width<640;
- // Four central seats become two readable pairs on a phone; side seats remain
- // in normal flow outside the fan, with their own visible tap targets.
- if(compact&&count===4){
-  const cardWidth=Math.min(224,(width-52)/2),step=cardWidth+24;
-  const rotation=Math.min(2,Math.atan2(Math.max(0,(width-2*cardWidth-24)/2-2),height*.85)*180/Math.PI);
-  return {cardWidth,positions:Array.from({length:count},(_,index)=>({x:(index%2-.5)*step,y:Math.floor(index/2)*(height+30),rotation:index%2?rotation:-rotation,stack:index*8,z:count-index}))};
+ if(compact&&count>=4){
+  const cardWidth=Math.min(224,(width-44)/2),step=cardWidth+24;
+  return {cardWidth,positions:Array.from({length:count},(_,index)=>({x:(index%2-.5)*step,y:Math.floor(index/2)*(height+28),rotation:0,stack:index*4,z:count-index}))};
  }
- const cardWidth=Math.min(compact?224:314,width*(compact?.46:count===4?.225:.31));
- const center=(count-1)/2,maxDistance=Math.max(1,center);
- // Fit any actual role count; no repeated decorative agents are invented.
- const rotation=compact?4.5:11;
- const rotationRoom=Math.sin(rotation*Math.PI/180)*height*.85;
- const step=count>1?Math.max(0,Math.min(cardWidth*(compact?.64:.94),(width-cardWidth-rotationRoom*2-16)/(count-1))):0;
+ const cardWidth=Math.min(280,width*.25),center=(count-1)/2,maxDistance=Math.max(1,center);
+ const rotation=Math.min(24,Math.asin(Math.min(1,Math.max(0,(width-cardWidth-16)/(height*2))))*180/Math.PI),rotationRoom=Math.sin(rotation*Math.PI/180)*height;
+ const step=count>1?Math.max(0,Math.min(cardWidth*.48,(width-cardWidth-rotationRoom*2-16)/(count-1))):0;
  return {cardWidth,positions:Array.from({length:count},(_,index)=>{
-  const offset=index-center,distance=Math.abs(offset)/maxDistance;
-  return {x:offset*step,y:distance*(compact?31:58),rotation:offset/maxDistance*rotation,stack:Math.abs(offset)*8,z:count-Math.ceil(Math.abs(offset))};
+  const offset=count===6?[0,-2.5,-1.5,.9,1.7,2.5][index]:index-center,distance=Math.abs(offset)/maxDistance;
+  return {x:offset*step,y:distance*distance*74,rotation:offset/maxDistance*rotation,stack:Math.abs(offset)*4,z:count-Math.ceil(Math.abs(offset))};
  })};
 }
 
@@ -49,17 +43,30 @@ export function mountReferenceAgentMotion(root){
    fan.style.setProperty('--fan-height',`${Math.ceil(height+54)}px`);
   };
   const scheduleMeasure=()=>{view.cancelAnimationFrame(frame);frame=view.requestAnimationFrame(measure);};
-  const focus=()=>{open();};
+  // Keep selection until the pointer leaves the whole deck. Clearing it on
+  // card-leave would make a lifted card oscillate under a stationary pointer.
+  const activate=target=>{
+   const card=target?.closest?.('[data-agent-entry]');
+   if(!cards.includes(card))return;
+   cards.forEach(item=>{if(item===card)item.dataset.fanActive='true';else delete item.dataset.fanActive;});
+  };
+  const pointer=event=>{if(event.pointerType!=='touch')activate(event.target);};
+  const leave=()=>{
+   cards.forEach(card=>{delete card.dataset.fanActive;});
+   activate(document.activeElement);
+  };
+  const focus=event=>{open();activate(event.target);};
+  const blur=event=>{if(!fan.contains?.(event.relatedTarget))leave();};
   const onPreference=()=>{if(reduced())open();};
   fan.dataset.fanReady='true';measure();
-  if(reduced()||!view.IntersectionObserver)open();
+  if(fan.clientWidth<640||reduced()||!view.IntersectionObserver)open();
   else{
    observer=new view.IntersectionObserver(entries=>{
     if(entries.some(entry=>entry.isIntersecting))open();
-   },{threshold:.22,rootMargin:'0px 0px -5% 0px'});
+   },{threshold:1,rootMargin:'0px 0px -5% 0px'});
    // Two frames make the source's compact stack visible before the fan opens,
    // even when a deep link starts directly at the agents chapter.
-   entryFrame=view.requestAnimationFrame(()=>{entryFrame=view.requestAnimationFrame(()=>{if(!disposed)observer.observe(fan);});});
+   entryFrame=view.requestAnimationFrame(()=>{entryFrame=view.requestAnimationFrame(()=>{if(!disposed)observer.observe(cards[0]);});});
   }
   const resize=view.ResizeObserver?new view.ResizeObserver(scheduleMeasure):null;
   resize?.observe(fan);cards.forEach(card=>resize?.observe(card));
@@ -68,12 +75,16 @@ export function mountReferenceAgentMotion(root){
   preference.addEventListener?.('change',onPreference);
   view.addEventListener('resize',scheduleMeasure,{passive:true});
   fan.addEventListener('focusin',focus);
+  fan.addEventListener('focusout',blur);
+  fan.addEventListener('pointerover',pointer);
+  fan.addEventListener('pointerleave',leave);
   return ()=>{
    view.cancelAnimationFrame(frame);view.cancelAnimationFrame(entryFrame);observer?.disconnect();resize?.disconnect();preferenceObserver?.disconnect();
    preference.removeEventListener?.('change',onPreference);view.removeEventListener('resize',scheduleMeasure);fan.removeEventListener('focusin',focus);
+   fan.removeEventListener('focusout',blur);fan.removeEventListener('pointerover',pointer);fan.removeEventListener('pointerleave',leave);
    delete fan.dataset.fanReady;delete fan.dataset.fanOpen;
    fan.style.removeProperty('--fan-card-width');fan.style.removeProperty('--fan-height');
-   cards.forEach(card=>['x','y','rotation','stack','z'].forEach(key=>card.style.removeProperty(`--fan-${key}`)));
+   cards.forEach(card=>{delete card.dataset.fanActive;['x','y','rotation','stack','z'].forEach(key=>card.style.removeProperty(`--fan-${key}`));});
   };
  });
  return ()=>{disposed=true;cleanups.forEach(cleanup=>cleanup());};
