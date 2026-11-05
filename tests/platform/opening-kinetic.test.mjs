@@ -11,3 +11,12 @@ test('opening reverses typography and completes its drawing without changing pla
  assert.equal(start['--opening-slice-opacity'],'0.0000');assert.equal(end['--opening-slice-opacity'],'0.0000');
  assert.deepEqual(values(-3),start);assert.deepEqual(values(8),end);assert.deepEqual(values(NaN),start);
 });
+
+test('opening typography stays visible through the signature exit and keeps moving',()=>{
+ const tail=[.78,.85,.92,1].map(values);
+ assert.equal(tail.at(-1)['--opening-gesture-opacity'],'0.0000');
+ for(let i=0;i<tail.length;i++){
+  assert.ok(Number(tail[i]['--opening-type-opacity'])>=.76,'the backdrop must remain painted until it scrolls out');
+  if(i){assert.ok(Number(tail[i]['--opening-type-opacity'])>=Number(tail[i-1]['--opening-type-opacity']));assert.notEqual(tail[i]['--opening-control-x'],tail[i-1]['--opening-control-x']);}
+ }
+});
