@@ -1,7 +1,7 @@
 // Display the original bitmap ink. This path is only a moving reveal mask;
 // it never replaces or redraws the user's handwriting.
 export function personalSignatureMarkup(){
- return `<svg class="personal-signature" viewBox="892 460 224 198" role="img" aria-label="个人手写签名" focusable="false">
+ return `<div class="opening-gesture"><svg class="personal-signature" viewBox="892 460 224 198" role="img" aria-label="个人手写签名" focusable="false">
  <defs>
   <filter id="personal-signature-ink" filterUnits="userSpaceOnUse" x="892" y="460" width="224" height="198" color-interpolation-filters="sRGB">
    <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .34 1.144 .116 0 -.05" result="ink"/>
@@ -13,28 +13,5 @@ export function personalSignatureMarkup(){
   </mask>
  </defs>
  <g mask="url(#personal-signature-reveal)"><image href="./assets/personal-signature-source-v1.jpeg" x="0" y="0" width="2048" height="1535" filter="url(#personal-signature-ink)"/></g>
- </svg>`;
-}
-
-export function mountPersonalSignature(root=document){
- const svg=root.querySelector('.personal-signature');
- if(!svg)return()=>{};
- const doc=svg.ownerDocument||document,win=doc.defaultView;
- if(!win)return()=>{};
- const media=win.matchMedia?.('(prefers-reduced-motion: reduce)');
- let observer=null,preferences=null,disposed=false;
- const reveal=()=>{
-  if(disposed)return;
-  svg.classList.add('is-written');svg.dataset.signaturePlayed='true';observer?.disconnect();
- };
- const reduced=()=>media?.matches||doc.documentElement.dataset.reducedMotion==='true';
- const sync=()=>{if(reduced())reveal();};
- if(svg.dataset.signaturePlayed==='true'||reduced())reveal();
- else if(win.IntersectionObserver){
-  observer=new win.IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting&&e.intersectionRatio>=.6))reveal();},{threshold:[.6]});
-  observer.observe(svg);
- }else reveal();
- media?.addEventListener?.('change',sync);
- if(win.MutationObserver){preferences=new win.MutationObserver(sync);preferences.observe(doc.documentElement,{attributes:true,attributeFilter:['data-reduced-motion']});}
- return()=>{disposed=true;observer?.disconnect();preferences?.disconnect();media?.removeEventListener?.('change',sync);};
+ </svg></div>`;
 }
