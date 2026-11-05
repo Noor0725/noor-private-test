@@ -4,8 +4,8 @@
 }
 :root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-entry{
  display:grid;grid-column:auto;grid-template-columns:minmax(0,1fr) 72px;
- grid-template-rows:52px 98px 164px minmax(64px,1fr);align-items:start;
- min-height:428px;margin:0;padding:24px;box-sizing:border-box;
+ grid-template-rows:22px 60px var(--atlas-art-height) minmax(56px,1fr);align-items:start;
+ --atlas-art-height:clamp(72px,10dvh,120px);min-height:0;margin:0;padding:16px;box-sizing:border-box;
  border:1px solid rgb(255 255 255 / .12);border-radius:14px;
  background:linear-gradient(145deg,rgb(24 17 23 / .8),rgb(8 9 14 / .84));
  box-shadow:0 18px 38px rgb(0 0 0 / .26),inset 0 1px 0 rgb(255 255 255 / .22);
@@ -18,7 +18,7 @@
 :root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-entry .library-atlas-title>small{max-width:100%;font-size:11px;line-height:1.7}
 :root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-entry .library-atlas-count{grid-column:2;grid-row:1;align-self:start;justify-self:end;padding:0;gap:6px}
 :root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-entry .library-atlas-count>strong{font-family:'Cormorant Garamond',Georgia,serif!important;font-size:48px;font-weight:400;line-height:1;color:var(--xdr-lit)}
-:root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-entry :is(.library-atlas-record,.library-atlas-empty){grid-column:1/-1;grid-row:4;align-self:start;min-height:64px;max-width:100%;margin:0;padding:0 20px 0 0;line-height:1.7}
+:root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-entry :is(.library-atlas-record,.library-atlas-empty){grid-column:1/-1;grid-row:4;align-self:start;min-height:56px;max-width:100%;margin:0;padding:0 20px 0 0;line-height:1.7}
 :root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-entry .library-atlas-record{display:grid;grid-template-rows:minmax(26px,auto) auto;gap:6px}
 :root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-record>strong{font-size:13px;line-height:1.7}
 :root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-record>small{font-size:10px;line-height:1.7}
@@ -29,10 +29,10 @@
    excluding the phone controls/black bars while retaining the full drawing. */
 :root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-artwork{
  grid-column:1/-1;grid-row:3;display:flex;justify-content:center;align-items:flex-start;
- height:164px;min-width:0;margin:0;padding:0 0 16px;box-sizing:border-box;
+ height:var(--atlas-art-height);min-width:0;margin:0;padding:0 0 8px;box-sizing:border-box;
 }
 :root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-artwork-crop{
- position:relative;display:block;flex:none;height:148px;width:auto;max-width:100%;
+ position:relative;display:block;flex:none;height:calc(var(--atlas-art-height) - 8px);width:auto;max-width:100%;
  aspect-ratio:707 / 1032;overflow:hidden;background:transparent;
  mix-blend-mode:screen;opacity:.82;
  mask-image:radial-gradient(ellipse 60% 64% at 50% 50%,#000 36%,#000b 64%,transparent 95%);
@@ -45,8 +45,16 @@
 }
 @media(max-width:767px){
  :root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas{grid-template-columns:minmax(0,1fr);gap:16px}
- :root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-entry{min-height:416px;padding:22px;grid-template-rows:52px 90px 164px minmax(64px,1fr)}
+ :root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-entry{--atlas-art-height:104px;min-height:0;padding:20px;grid-template-rows:28px 72px var(--atlas-art-height) minmax(64px,1fr)}
  :root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-entry .library-atlas-title>strong{font-size:24px}
 }
 @media(prefers-reduced-motion:reduce){:root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-entry{transition:none}}
 :root[data-display-mode=dynamic][data-reduced-motion=true] #route-view #chapter-library .library-atlas-entry{transition:none}
+
+/* Reserve enough of a desktop 16:10 viewport for the complete category row. */
+@media(min-width:768px){
+ :root[data-display-mode=dynamic] #route-view #chapter-library{min-height:100dvh}
+ :root[data-display-mode=dynamic] #route-view #chapter-library .editorial-heading{height:clamp(260px,50dvh,620px)!important;padding-block:48px 24px}
+ :root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-tools{margin-bottom:12px}
+ :root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas{padding-bottom:20px}
+}

@@ -71,3 +71,9 @@
 :root[data-display-mode=dynamic][data-reduced-motion=true] #route-view #chapter-workflows .workflow-gallery-canvas::before {
  opacity:.75;transition:none;animation:none;
 }
+
+/* Keep the file action wholly inside its final ledger column. */
+:root[data-display-mode=dynamic] #route-view #chapter-artifacts .night-file-ledger-row>span:last-child{min-width:0;justify-self:end;align-self:center}
+:root[data-display-mode=dynamic] #route-view #chapter-artifacts .night-file-ledger-row .night-file-open{display:inline-grid;place-items:center;width:36px;height:36px;min-width:36px;margin:0;padding:0;line-height:1;text-decoration:none}
+:root[data-display-mode=dynamic] #route-view #chapter-artifacts .night-file-open .night-action-arrow{display:grid;place-items:center;justify-content:center;line-height:1;transform:none}
+:root[data-display-mode=dynamic] #route-view #chapter-artifacts .night-file-open:focus-visible{outline:2px solid var(--xdr-lit);outline-offset:3px}

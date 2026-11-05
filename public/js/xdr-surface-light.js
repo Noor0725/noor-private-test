@@ -1,12 +1,13 @@
 // One reflection on an existing main-page surface. Delegated pointer events
 // survive business rerenders; frames run only while a new position settles.
 const TARGETS=[
- '#route-view #chapter-overview .narrative-collage > .panel',
+ '#route-view #chapter-overview .approval-card',
+ '#route-view #chapter-overview .stream-agent-list > *',
  '#route-view #chapter-workflows .workflow-scene-frame',
- '#route-view #chapter-projects .night-business',
- '#route-view #chapter-approvals .night-business',
- '#route-view #chapter-artifacts .night-business',
- '#route-view #chapter-activity .night-business',
+ '#route-view #chapter-projects .night-project-row',
+ '#route-view #chapter-approvals .night-review-row',
+ '#route-view #chapter-artifacts .night-file-ledger-row',
+ '#route-view #chapter-activity .night-event-trigger',
  '#route-view #chapter-library .library-atlas-entry',
  '#route-view #chapter-settings .dynamic-setting-card',
  '#route-view #chapter-agents .night-agent-image'
@@ -43,9 +44,7 @@ export function mountXdrSurfaceLight(root=document){
  function targetFor(node){
   let surface=node?.closest?.(TARGETS);
   if(!surface||!root.contains(surface)||surface.closest('#detail-page,#detail-dialog,[hidden],[inert]'))return null;
-  // Only the outer eligible board lights up; inner lists never gain a layer.
-  let parent=surface.parentElement?.closest(TARGETS);
-  while(parent&&root.contains(parent)){surface=parent;parent=surface.parentElement?.closest(TARGETS);}
+  // The nearest card owns the light; a surrounding board never inherits it.
   return surface;
  }
  function move(event){

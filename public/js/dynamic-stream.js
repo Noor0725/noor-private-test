@@ -91,7 +91,7 @@ export function streamMarkup(d,path,q,renderPage,overview,{loading=false,readFai
  const c=contexts.get(id)||{path:[id],q:new URLSearchParams()},scene=scenes[id],[en,headline,description]=chapterCopy[id];
   return `<section class="dynamic-chapter ${['projects','approvals','artifacts','activity'].includes(id)?'study-target':''} stream-layout-${id} ${id!=='overview'?'demo-chapter':''}" id="chapter-${id}" data-chapter="${id}" data-study-variant="${studyVariantFor(id)}" data-context="${encodeURIComponent(c.path.join('/')+'?'+c.q.toString())}" ${nightSceneHeading(id,i)?'data-night-layout="true"':''} data-chapter-theme="${scene.theme}" data-stream-palette="${scene.palette}" aria-labelledby="stream-title-${id}">
   ${id==='overview'?openingMarkup(v):chapterHeading(id,label,i)}
-  <div class="stream-chapter-body"${id==='settings'?' id="settings-content"':''}>${loading?`<p class="subtle" role="status" data-stream-loading>${readFailed?'记录暂不可读取，请重新加载；影像仍可浏览。':'正在读取已保存记录…'}</p>`:id==='overview'?overviewMarkup(d,v):renderPage(d,c.path,c.q).replaceAll('id="page-title"',`id="chapter-title-${id}"`)}</div><div class="stream-chapter-end" aria-hidden="true"><span>${en}</span><span>${String(i+1).padStart(2,'0')} / 09</span></div></section>`;
+  <div class="stream-chapter-body"${id==='settings'?' id="settings-content"':''}>${loading?`<p class="subtle" role="status" data-stream-loading>${readFailed?'记录暂不可读取，请重新加载；影像仍可浏览。':'正在读取已保存记录…'}</p>`:id==='overview'?overviewMarkup(d,v):renderPage(d,c.path,c.q).replaceAll('id="page-title"',`id="chapter-title-${id}"`)}</div></section>`;
  }).join(''));
 }
 // Only business bodies and live overview counts change on a read/filter/write.

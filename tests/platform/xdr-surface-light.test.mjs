@@ -122,8 +122,8 @@ function fixture(t,{fine=true,reduced=false,rootKind='document'}={}){
   sections[id]=new Element('section',{id:'chapter-'+id,class:'dynamic-chapter stream-layout-'+id});route.append(sections[id]);
  }
  function add(parent,cls,tag='div'){const node=new Element(tag,{class:cls});parent.append(node);return node;}
- const surfaces={};for(const id of ['projects','approvals','artifacts','activity'])surfaces[id]=add(sections[id],'night-business');
- const collage=add(sections.overview,'narrative-collage');surfaces.overview=add(collage,'panel');
+ const surfaces={};for(const [id,cls] of [['projects','night-project-row'],['approvals','night-review-row'],['artifacts','night-file-ledger-row'],['activity','night-event-trigger']])surfaces[id]=add(add(sections[id],'night-business'),cls);
+ const collage=add(sections.overview,'narrative-collage');surfaces.overview=add(add(collage,'panel'),'approval-card');
  const gallery=add(sections.workflows,'workflow-gallery-canvas');surfaces.workflows=add(gallery,'workflow-scene-frame');
  surfaces.library=add(sections.library,'library-atlas-entry','a');surfaces.settings=add(sections.settings,'dynamic-setting-card');
  const agentEntry=add(sections.agents,'night-agent-entry','a');surfaces.agents=add(agentEntry,'night-agent-image');
@@ -133,7 +133,7 @@ function fixture(t,{fine=true,reduced=false,rootKind='document'}={}){
   add(sections.projects,'library-atlas-entry'),add(sections.agents,'dynamic-setting-card'),
   add(sections.workflows,'night-step','a'),add(sections.workflows,'night-step-point'),
   add(sections.overview,'panel'),add(add(collage,'unrelated-wrapper'),'panel'),
-  add(sections.projects,'workflow-scene-frame')];
+  add(sections.projects,'workflow-scene-frame'),surfaces.projects.parentElement,surfaces.overview.parentElement];
  const preference={fine,reduced};
  function evaluate(query){
   let result=true;
@@ -224,15 +224,15 @@ test('similarly named elements outside the allowed chapter scopes never activate
  const h=fixture(t);for(const target of h.excluded){h.dispatch(target,'pointermove');h.settle();assertInactive(h);}
 });
 
-test('nested eligible containers light only their outermost surface and switching clears the previous one',t=>{
- const h=fixture(t),outer=h.surfaces.projects,nested=h.add(outer,'night-business'),button=h.add(nested,'action','button');
- h.dispatch(button,'pointermove');h.settle();assertActive(h,[outer]);
+test('nested eligible cards light only their nearest surface and switching clears the previous one',t=>{
+ const h=fixture(t),outer=h.surfaces.projects,nested=h.add(outer,'night-project-row'),button=h.add(nested,'action','button');
+ h.dispatch(button,'pointermove');h.settle();assertActive(h,[nested]);
  h.dispatch(h.surfaces.approvals,'pointermove');h.settle();assertActive(h,[h.surfaces.approvals]);
 });
 
 test('newly rendered surfaces work through delegation without remounting',t=>{
  const h=fixture(t,{rootKind:'element'});h.surfaces.projects.remove();
- const replacement=h.add(h.sections.projects,'night-business');const child=h.add(replacement,'new-control','button');
+ const replacement=h.add(h.sections.projects,'night-project-row');const child=h.add(replacement,'new-control','button');
  h.dispatch(child,'pointermove',{clientX:150,clientY:140});h.settle();
  assertActive(h,[replacement]);assert.deepEqual(h.point(replacement),[110,80]);
 });
