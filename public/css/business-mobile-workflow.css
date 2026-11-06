@@ -1,0 +1,56 @@
+/* All projects remain the phone default, with a labelled compact-project
+   option. Desktop keeps its matrix and continuous path. Artwork stays on disk. */
+:is(.reference-workflow-mobile-heading,.reference-workflow-mobile-switch) {display:none}
+@media(max-width:767px) {
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows:has([data-reference-workflow]) {
+  padding:var(--mobile-nav-clearance,84px) 20px 40px!important;
+ }
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows .workflow-gallery-canvas,
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-intro-media {display:none!important}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows[data-reference-workflow-mounted]>.workflow-gallery {
+  min-height:0!important;padding:8px 0 28px!important;
+ }
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows[data-reference-workflow-mounted] .workflow-gallery-title {
+  align-items:flex-start;gap:12px;text-align:left;
+ }
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows[data-reference-workflow-mounted] .workflow-gallery-title .demo-english {font-size:clamp(40px,10.5vw,70px)!important;line-height:1.05}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows[data-reference-workflow-mounted] .workflow-gallery-title h2 {font-size:26px!important}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows[data-reference-workflow-mounted] .workflow-gallery-title .demo-description {font-size:13px;line-height:1.7}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-intro {
+  display:block;min-height:0;gap:0;padding:0 0 24px;
+ }
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-intro .reference-workflow-project-list {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px;
+ }
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-intro [data-workflow-project] {min-height:60px;padding:10px 0;gap:8px;box-sizing:border-box}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-project-copy strong {font-size:13px;line-height:1.5}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-project-copy small {font-size:11px;line-height:1.5}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow][data-workflow-mobile-view=project] .reference-workflow-sticky {display:block;transform:none}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow][data-workflow-mobile-view=project] .reference-workflow-row-labels,
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow][data-workflow-mobile-view=project] [data-workflow-selected=false] {display:none}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow][data-workflow-mobile-view=project] .reference-workflow-mobile-heading {display:block;padding:14px 0 18px;border-top:1px solid var(--line)}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow][data-workflow-mobile-view=project] .reference-workflow-mobile-heading>span {font-size:10px;line-height:1.5;color:var(--muted)}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow][data-workflow-mobile-view=project] .reference-workflow-mobile-heading h3 {margin:6px 0;font-size:20px;line-height:1.5;overflow-wrap:anywhere}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow][data-workflow-mobile-view=project] .reference-workflow-mobile-heading p {margin:0;font-size:12px;line-height:1.6;color:var(--accent)}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow][data-workflow-mobile-view=project] .reference-workflow-viewport {overflow:visible;height:auto;max-height:none;touch-action:pan-y}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow][data-workflow-mobile-view=project] .reference-workflow-track {display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:0;transform:none;padding:0!important}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow][data-workflow-mobile-view=project] .reference-workflow-stop {display:grid;grid-template-columns:minmax(0,1fr) minmax(104px,.85fr);grid-template-rows:auto;align-items:center;width:100%;min-width:0;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow][data-workflow-mobile-view=project] .reference-workflow-column-heading {height:auto;min-height:44px;margin:0;padding:8px 0;border:0;gap:10px;font-size:14px;line-height:1.6}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow][data-workflow-mobile-view=project] .reference-workflow-status {height:auto;min-height:56px;padding:7px 4px;border:0;gap:4px;text-align:right;border-radius:6px}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow][data-workflow-mobile-view=project] .reference-workflow-status strong {font-size:12px;line-height:1.5}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow][data-workflow-mobile-view=project] .reference-workflow-status small {font-size:10px;line-height:1.5}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow][data-workflow-mobile-view=project] .reference-workflow-status:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow][data-workflow-mobile-view=project] .reference-workflow-reading-rule {display:none}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-mobile-switch {display:flex;gap:6px;padding:5px;margin:0 0 18px;border:1px solid var(--line);border-radius:10px;background:#0002}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-workflow-mobile-view-choice] {display:flex;align-items:center;justify-content:center;flex:1;min-width:0;min-height:44px;padding:8px 10px;border:0;border-radius:6px;background:transparent;color:var(--muted);font:inherit;font-size:12px;line-height:1.5;cursor:pointer}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-workflow-mobile-view-choice][aria-pressed=true] {background:#e3c99d20;color:var(--accent)}
+ /* The generic light-fill interaction must not darken these translucent tabs. */
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-workflow-mobile-view-choice]:is(:hover,:focus-visible,:active) {background:#e3c99d12;color:var(--muted)!important;border-color:transparent!important;box-shadow:none}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-workflow-mobile-view-choice][aria-pressed=true]:is(:hover,:focus-visible,:active) {background:#e3c99d20;color:var(--accent)!important}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-workflow-mobile-view-choice]:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow][data-workflow-mobile-view=all] .reference-workflow-sticky {grid-template-columns:100px minmax(0,1fr);gap:8px}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow][data-workflow-mobile-view=all] .reference-workflow-stop {width:148px;flex-basis:148px}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow][data-workflow-mobile-view=all] :is(.reference-workflow-status,.reference-workflow-row-label) {height:60px;padding:6px 8px;box-sizing:border-box}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow][data-workflow-mobile-view=all] .reference-workflow-row-label {padding-left:0}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow][data-workflow-mobile-view=all] .reference-workflow-column-heading {padding:0 8px;font-size:12px}
+}

@@ -14,11 +14,14 @@ export function mountNarrativeMotion(root,onChapter,clock){
  const water=root.querySelector('[data-water-journey]');
  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
  const coarse=window.matchMedia('(pointer: coarse)');
+ const compact=window.matchMedia('(max-width: 999px), (max-height: 699px), (pointer: coarse)');
  let frame=0,disposed=false,held=false,lastTop=null,lastTime=0,velocity=0;const makeBatch=createMotionStyleBatch();
  const lineStarts=new Map(),lineGroups=new Map();
  for(const line of lines){const group=line.parentElement||line;if(!lineGroups.has(group))lineGroups.set(group,[]);lineGroups.get(group).push(line);}
  const geometry=createScrollGeometry([...chapters,...lines,opening,statement,collage,water],{request:schedule});
- const quiet=()=>reduced.matches||coarse.matches||document.documentElement.dataset.reducedMotion==='true';
+ // A touch screen is not a request to disable motion. Compact layouts use
+ // the same native scroll clock, with a smaller scale and no inner zoom.
+ const quiet=()=>reduced.matches||document.documentElement.dataset.reducedMotion==='true';
  function update(){
   frame=0;if(disposed||document.hidden)return;
   if(document.documentElement.dataset.inspectorOpen==='true')return;
@@ -34,14 +37,18 @@ export function mountNarrativeMotion(root,onChapter,clock){
   }
   if(opening){
    const rect=geometry.rect(opening,scrollY);
-   const progress=noMotion?0:ease(clamp(-rect.top/Math.max(1,rect.height-height)));
+   // The compact sticky stage uses svh, so browser toolbar resizing must not
+   // change the distance of an already-started opening gesture.
+   const stageHeight=compact.matches?(opening.querySelector('.narrative-opening-sticky')?.offsetHeight||height):height;
+   const scrollDistance=rect.height>stageHeight+1?rect.height-stageHeight:compact.matches?stageHeight*.65:1;
+   const progress=noMotion?0:ease(clamp(-rect.top/Math.max(1,scrollDistance)));
    // One shared clock drives decoration, including a real scroll-speed readout.
    // Focus / pointer interaction holds media geometry while it is being used.
    const now=performance.now(),visible=rect.bottom>0&&rect.top<height;
    const delta=lastTop===null?0:Math.abs(rect.top-lastTop),dt=Math.max(8,now-lastTime);
    velocity=visible&&!noMotion?(velocity*.7+Math.min(9999,delta*1000/dt)*.3):0;
    lastTop=rect.top;lastTime=now;
-   const values=openingKineticValues(progress);
+   const values=openingKineticValues(progress,{compact:compact.matches});
    // Holding the film geometry must not hold the type behind it. These two
    // text offsets keep following scroll while playback controls have focus.
    for(const [key,value] of Object.entries(values)){
@@ -98,7 +105,7 @@ export function mountNarrativeMotion(root,onChapter,clock){
   if(active)onChapter(active.dataset.chapter);
  }
  function schedule(){if(clock){clock.request();return;}if(!disposed&&!frame&&!document.hidden)frame=requestAnimationFrame(update);}
- function hold(event){held=Boolean(event.target.closest('.narrative-opening .chapter-video'));schedule();}
+ function hold(event){held=!compact.matches&&Boolean(event.target.closest('.narrative-opening .chapter-video'));schedule();}
  const preference=new MutationObserver(()=>{geometry.invalidate();schedule();});
  preference.observe(document.documentElement,{attributes:true,attributeFilter:['data-reduced-motion','data-inspector-open']});
 

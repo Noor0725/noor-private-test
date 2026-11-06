@@ -18,9 +18,18 @@ test('primary pages use the original Cosmic face, including controls and identif
  assert.match(read('public/js/editorial-opening.js'),/editorial-wordmark chapter-display-title/);
  assert.match(css,/#detail-page\{[^}]*font-family:var\(--bodyCJK\)/);
 });
-test('chapter CSS contains no legacy full viewport-height measurements',()=>{
+test('chapters avoid legacy viewport heights, with a stable compact opening for browser toolbars',()=>{
  for(const name of fs.readdirSync(new URL('../../public/css/',import.meta.url)).filter(x=>x.endsWith('.css'))){
-  assert.doesNotMatch(read('public/css/'+name),/\b100(?:s|l)?vh\b/,name);
+  const css=read('public/css/'+name);
+  if(name==='business-mobile-opening.css'){
+   // iOS browser chrome must not resize an already-scrolling sticky stage.
+   // The new compact-only layer deliberately uses the small viewport and
+   // falls back to normal flow for short touch windows.
+   assert.doesNotMatch(css,/\b100(?:l)?vh\b/,name);
+   assert.match(css,/@media \(max-width:999px\), \(max-height:699px\), \(pointer:coarse\)/);
+   assert.match(css,/height:100svh/);
+   assert.match(css,/@media \(max-height:620px\) and \(pointer:coarse\)/);
+  }else assert.doesNotMatch(css,/\b100(?:s|l)?vh\b/,name);
  }
 });
 test('overview summary remains open, with complete authored lines and unboxed reading surfaces',()=>{

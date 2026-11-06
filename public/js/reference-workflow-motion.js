@@ -37,6 +37,7 @@ export function mountReferenceWorkflowMotion(root,scrollClock){
  const doc=root.ownerDocument,win=doc.defaultView,html=doc.documentElement;
  const reduced=win.matchMedia('(prefers-reduced-motion: reduce)');
  const desktop=win.matchMedia('(min-width: 1000px) and (min-height: 700px) and (pointer: fine)');
+ const phone=win.matchMedia('(max-width: 767px)');
  const previous=lane.querySelector('[data-workflow-browse="previous"]');
  const next=lane.querySelector('[data-workflow-browse="next"]');
  const position=lane.querySelector('[data-workflow-reading-position]');
@@ -44,6 +45,13 @@ export function mountReferenceWorkflowMotion(root,scrollClock){
  const selectedProject=projectList?.querySelector('[data-workflow-project][aria-current="true"]');
  const cleanups=[],homes=[],savedHeight=lane.style.height;
  const remembered=readingPositions.get(chapter);
+ const viewChoices=[...lane.querySelectorAll('[data-workflow-mobile-view-choice]')];
+ let mobileView=remembered?.mobileView==='project'?'project':'all',matrixX=remembered?.matrixX||0;
+ const paintMobileView=()=>{
+  lane.dataset.workflowMobileView=mobileView;
+  for(const control of viewChoices)control.setAttribute('aria-pressed',String(control.dataset.workflowMobileViewChoice===mobileView));
+ };
+ paintMobileView();
  let dead=false,frame=0,dirty=true,initialized=false,pinned=false,tabFocus=false,nextProject=null,start=0,distance=0,travel=0,radius=0,x=0,lift=0,width=0,pinTop=80;
  let offsets=[],lastTransform='',lastLift='',lastRead='',lastPosition='';
  const quiet=()=>reduced.matches||html.dataset.reducedMotion==='true';
@@ -154,6 +162,7 @@ export function mountReferenceWorkflowMotion(root,scrollClock){
   schedule();
  }
  function reveal(stop){
+  if(mobileView==='project'&&phone.matches){stop.scrollIntoView?.({block:'nearest',behavior:'instant'});return;}
   const index=stops.indexOf(stop);if(index<0)return;
   if(dirty)measure();
   const bounds=offsets[index];
@@ -161,6 +170,15 @@ export function mountReferenceWorkflowMotion(root,scrollClock){
   else if(bounds.right>x+width-6)browseTo(bounds.right-width+8);
  }
  function click(event){
+  const choice=event.target.closest('[data-workflow-mobile-view-choice]');
+  if(choice?.dataset.workflowMobileViewChoice&&lane.contains(choice)){
+   const nextView=choice.dataset.workflowMobileViewChoice;
+   if(!['all','project'].includes(nextView)||nextView===mobileView)return;
+   if(mobileView==='all')matrixX=viewport.scrollLeft;
+   mobileView=nextView;paintMobileView();
+   viewport.scrollLeft=mobileView==='all'?matrixX:0;
+   invalidate();return;
+  }
   const project=event.target.closest('[data-workflow-project]');
   if(project?.dataset.workflowProject&&chapter.contains(project)){
    if(!event.metaKey&&!event.ctrlKey&&!event.altKey&&!event.shiftKey&&(!event.button||event.button===0)&&project!==selectedProject)nextProject=project.dataset.workflowProject;
@@ -181,13 +199,15 @@ export function mountReferenceWorkflowMotion(root,scrollClock){
   const stop=event.target.closest('[data-reference-workflow-stop]');if(stop)reveal(stop);
  }
  function key(event){
-  if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+  const vertical=mobileView==='project'&&phone.matches;
+  const keys=vertical?['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End']:['ArrowLeft','ArrowRight','Home','End'];
+  if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||!keys.includes(event.key))return;
   // Native video controls keep their own key bindings.
   if(event.target!==viewport&&!event.target.matches('[data-workflow-step]'))return;
   if(dirty)measure();
   const focused=event.target.closest('[data-reference-workflow-stop]');
   const current=focused?stops.indexOf(focused):Math.max(0,offsets.findIndex(offset=>offset.right>x+2));
-  const index=event.key==='Home'?0:event.key==='End'?stops.length-1:clamp(current+(event.key==='ArrowRight'?1:-1),0,stops.length-1);
+  const index=event.key==='Home'?0:event.key==='End'?stops.length-1:clamp(current+(['ArrowRight','ArrowDown'].includes(event.key)?1:-1),0,stops.length-1);
   event.preventDefault();
   const project=event.target.dataset?.workflowProjectId;
   const control=project?[...stops[index].querySelectorAll('[data-workflow-step]')].find(node=>node.dataset.workflowProjectId===project):stops[index].querySelector('[data-workflow-step]');
@@ -219,7 +239,7 @@ export function mountReferenceWorkflowMotion(root,scrollClock){
  }
  doc.fonts?.ready.then(()=>{if(!dead)invalidate();});
  return()=>{
-  if(dead)return;readingPositions.set(chapter,{id:viewport.id,x,lift,nextProject});dead=true;unsubscribe?.();win.cancelAnimationFrame(frame);
+  if(dead)return;readingPositions.set(chapter,{id:viewport.id,x,lift,nextProject,mobileView,matrixX:mobileView==='all'?x:matrixX});dead=true;unsubscribe?.();win.cancelAnimationFrame(frame);
   resize?.disconnect();prefs?.disconnect();cleanups.forEach(cleanup=>cleanup());
   lane.style.height=savedHeight;lane.style.removeProperty('--workflow-read');lane.style.removeProperty('--workflow-turn-y');track.style.removeProperty('--workflow-x');
   delete lane.dataset.workflowScroll;delete chapter.dataset.referenceWorkflowMounted;

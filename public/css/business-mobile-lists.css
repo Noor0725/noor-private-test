@@ -1,0 +1,155 @@
+/* Mobile business lists. Load after the existing dynamic presentation layers.
+   Layout only: keep the saved data, native links, status skins and chapter colours. */
+@media (max-width:900px) {
+  /* Give the filename its own reading line. Version, state and the existing
+     detail cue then share a separate rail instead of squeezing the title. */
+  :root[data-display-mode=dynamic] #route-view #chapter-approvals .night-review-row,
+  :root[data-display-mode=dynamic] #route-view #chapter-approvals .has-selection .night-review-row {
+    grid-template-columns:auto auto minmax(0,1fr);
+    gap:8px 12px;
+    min-width:0;
+    min-height:0;
+    padding:12px;
+    align-items:center;
+  }
+  :root[data-display-mode=dynamic] #route-view #chapter-approvals .night-review-title {
+    grid-column:1 / -1;
+    grid-row:1;
+    min-width:0;
+  }
+  :root[data-display-mode=dynamic] #route-view #chapter-approvals .night-review-title strong {
+    font-size:14px;
+    line-height:1.6;
+    white-space:normal;
+    overflow:visible;
+    overflow-wrap:anywhere;
+    word-break:normal;
+  }
+  :root[data-display-mode=dynamic] #route-view #chapter-approvals .night-review-title small {
+    margin-top:4px;
+    font-size:12px;
+    line-height:1.5;
+    white-space:normal;
+    overflow-wrap:anywhere;
+  }
+  :root[data-display-mode=dynamic] #route-view #chapter-approvals .night-review-version {
+    grid-column:1;
+    grid-row:2;
+    min-width:0;
+    font-size:12px;
+    line-height:1.5;
+    overflow-wrap:anywhere;
+  }
+  :root[data-display-mode=dynamic] #route-view #chapter-approvals .night-review-state {
+    grid-column:2;
+    grid-row:2;
+    min-width:0;
+    max-width:100%;
+    font-size:12px;
+  }
+  :root[data-display-mode=dynamic] #route-view #chapter-approvals .night-review-row .night-row-action {
+    grid-column:3;
+    grid-row:2;
+    display:inline-flex;
+    align-items:center;
+    justify-content:flex-end;
+    justify-self:end;
+    min-width:44px;
+    min-height:44px;
+    max-width:100%;
+    padding:8px 0 8px 4px;
+    font-size:12px;
+    line-height:1.5;
+    text-align:right;
+    white-space:normal;
+    overflow-wrap:anywhere;
+  }
+
+  /* Keep every field and its label. Inline labels remove the repeated stacks;
+     the timestamp may wrap at its native date/time separator, never truncate. */
+  :root[data-display-mode=dynamic] #route-view #chapter-artifacts .night-file-ledger {
+    min-width:0;
+    max-width:100%;
+  }
+  :root[data-display-mode=dynamic] #route-view #chapter-artifacts .night-file-ledger-row {
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    gap:8px 12px;
+    min-width:0;
+    min-height:0;
+    padding:12px;
+    align-items:center;
+    font-size:12px;
+    line-height:1.5;
+  }
+  :root[data-display-mode=dynamic] #route-view #chapter-artifacts .night-file-ledger-row > span {
+    min-width:0;
+    max-width:100%;
+    grid-column:auto;
+    grid-row:auto;
+    white-space:normal;
+    overflow:visible;
+    text-overflow:clip;
+    overflow-wrap:anywhere;
+    word-break:normal;
+  }
+  :root[data-display-mode=dynamic] #route-view #chapter-artifacts .night-file-ledger-row > span[data-label]:not(:first-child)::before {
+    content:attr(data-label);
+    display:inline;
+    margin:0 6px 0 0;
+    font-size:11px;
+    line-height:inherit;
+    white-space:nowrap;
+    color:var(--muted);
+  }
+  :root[data-display-mode=dynamic] #route-view #chapter-artifacts .night-file-ledger-row > span:first-child {
+    grid-column:1 / -1;
+    grid-row:1;
+    font-size:14px;
+    line-height:1.6;
+    max-height:none;
+    -webkit-line-clamp:unset;
+  }
+  :root[data-display-mode=dynamic] #route-view #chapter-artifacts .night-file-ledger-row > span:nth-child(2) {
+    grid-column:1;
+    grid-row:2;
+  }
+  :root[data-display-mode=dynamic] #route-view #chapter-artifacts .night-file-ledger-row > span:nth-child(3) {
+    grid-column:2;
+    grid-row:2;
+    justify-self:end;
+    text-align:right;
+  }
+  :root[data-display-mode=dynamic] #route-view #chapter-artifacts .night-file-ledger-row > span:nth-child(4) {
+    grid-column:1;
+    grid-row:3;
+    justify-self:start;
+  }
+  :root[data-display-mode=dynamic] #route-view #chapter-artifacts .night-file-ledger-row > span:nth-child(5) {
+    grid-column:2;
+    grid-row:3;
+    text-align:right;
+  }
+  :root[data-display-mode=dynamic] #route-view #chapter-artifacts .night-file-content-link {
+    white-space:normal;
+    overflow-wrap:anywhere;
+    word-break:normal;
+  }
+
+  /* The reference sheet adds a 44px minimum to a block span with top padding.
+     Centre its line box inside that target, without moving the JS indicator
+     or replacing the native radio input and focus behaviour. */
+  :root[data-display-mode=dynamic] #route-view #chapter-settings .setting-pills label {
+    display:flex;
+    align-items:stretch;
+  }
+  :root[data-display-mode=dynamic] #route-view #chapter-settings .setting-pills label > span {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:100%;
+    min-height:44px;
+    padding:9px 8px;
+    line-height:1.4;
+    text-align:center;
+  }
+}
