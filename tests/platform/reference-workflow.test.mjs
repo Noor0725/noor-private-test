@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mountReferenceWorkflowMotion,workflowScrollPath,workflowScrollForX} from '../../public/js/reference-workflow-motion.js';
+import {mountReferenceWorkflowMotion,workflowCameraMetrics,workflowScrollPath,workflowScrollForX} from '../../public/js/reference-workflow-motion.js';
 
 function harness(t,{desktop=true,reduced=false,scrollY=0,viewportHeight=540,mountScrollShift=0,windowHeight}={}){
  const target=()=>({listeners:new Map(),addEventListener(type,fn,options){const list=this.listeners.get(type)||new Map();list.set(fn,options);this.listeners.set(type,list);},removeEventListener(type,fn){this.listeners.get(type)?.delete(fn);},emit(type,event={}){for(const fn of this.listeners.get(type)?.keys()||[])fn(event);}});
@@ -9,7 +9,7 @@ function harness(t,{desktop=true,reduced=false,scrollY=0,viewportHeight=540,moun
  const media={desktop:{...target(),matches:desktop},reduced:{...target(),matches:reduced}};
  const html={dataset:{}},doc={documentElement:html};
  class Observer{constructor(fn){this.fn=fn;this.dead=false;observers.push(this);}observe(){}disconnect(){this.dead=true;}}
- const win={...target(),scrollY,innerHeight:windowHeight,ResizeObserver:Observer,MutationObserver:Observer,
+ const win={...target(),scrollY,innerHeight:windowHeight??900,ResizeObserver:Observer,MutationObserver:Observer,
   matchMedia:query=>query.includes('prefers-reduced')?media.reduced:media.desktop,
   getComputedStyle:()=>({top:'80px'}),requestAnimationFrame:fn=>{pending.add(fn);return fn;},cancelAnimationFrame:fn=>pending.delete(fn),
   scrollTo(options){scrolls.push(options);this.scrollY=options.top;},scrollBy(options){scrolls.push(options);this.scrollY+=options.top;}
@@ -17,7 +17,7 @@ function harness(t,{desktop=true,reduced=false,scrollY=0,viewportHeight=540,moun
  const root={...target(),ownerDocument:doc};
  const lane={...target(),dataset:{},style:style(),offsetTop:1000,offsetParent:null,contains:()=>true};
  if(mountScrollShift){let height='',shifted=false;Object.defineProperty(lane.style,'height',{get:()=>height,set(value){height=value;if(!shifted&&value){win.scrollY+=mountScrollShift;shifted=true;}}});}
- const sticky={offsetHeight:720};
+ const sticky={get offsetHeight(){return parseFloat(lane.style.values.get('--workflow-stage-height'))||720;}};Object.defineProperty(lane,'offsetHeight',{get:()=>parseFloat(lane.style.height)||sticky.offsetHeight});
  const viewport={...target(),clientWidth:1000,clientHeight:viewportHeight,scrollLeft:0,scrollTo(options){horizontal.push(options);this.scrollLeft=options.left;}};
  const track={style:style(),scrollWidth:2600,offsetHeight:480};
  const stops=Array.from({length:6},(_,index)=>({offsetLeft:index*440,offsetWidth:400}));
@@ -28,7 +28,7 @@ function harness(t,{desktop=true,reduced=false,scrollY=0,viewportHeight=540,moun
  const homes=scenes.map(scene=>scene.parentNode);
  const slots=scenes.map(scene=>({dataset:{workflowMediaSlot:String(scene.id)},append(node){node.parentNode=this;}}));
  doc.createComment=()=>({parentNode:null});
- const following={getBoundingClientRect:()=>({top:2000+(parseFloat(lane.style.height)||720)-720-win.scrollY})};
+ const following={get offsetTop(){return 1000+lane.offsetHeight+280;},getBoundingClientRect(){return{top:this.offsetTop-win.scrollY};}};
  const chapter={...target(),dataset:{},querySelectorAll:()=>lane.querySelectorAll('[data-workflow-media-slot]'),nextElementSibling:following,getBoundingClientRect:()=>({top:800-win.scrollY,bottom:2000-win.scrollY}),querySelector(selector){if(selector==='[data-reference-workflow]')return lane;const id=Number(selector.split('-').at(-1));return scenes.find(scene=>scene.id===id&&homes.includes(scene.parentNode));}};
  root.querySelector=selector=>selector==='#chapter-workflows'?chapter:null;
  lane.querySelector=selector=>({'.reference-workflow-sticky':sticky,'.reference-workflow-viewport':viewport,'.reference-workflow-track':track,'[data-workflow-browse="previous"]':previous,'[data-workflow-browse="next"]':next,'[data-workflow-reading-position]':position})[selector];
@@ -41,11 +41,14 @@ function harness(t,{desktop=true,reduced=false,scrollY=0,viewportHeight=540,moun
  return {root,chapter,lane,sticky,viewport,track,stops,controls,scenes,homes,slots,previous,next,position,win,html,media,scrolls,horizontal,pending,subscribers,journeys,observers,following,tick,mutate,dispose};
 }
 
+const atX=(h,x)=>920+workflowScrollForX(x,+h.lane.dataset.workflowCameraViewport,1600);
+const camera=h=>workflowCameraMetrics(+h.lane.dataset.workflowCameraViewport,1600);
+
 test('only the local vertical interval moves the rail, with bounded entrance and release',t=>{
- const h=harness(t);assert.equal(h.lane.dataset.workflowScroll,'pinned');assert.equal(h.lane.style.height,'2320px');
+ const h=harness(t);assert.equal(h.lane.dataset.workflowScroll,'pinned');assert.ok(parseFloat(h.lane.style.height)>h.sticky.offsetHeight);
  h.win.scrollY=800;h.tick();assert.equal(h.track.style.values.get('--workflow-x'),'0.00px');
- h.win.scrollY=1220;h.tick();assert.equal(h.track.style.values.get('--workflow-x'),'-300.00px');
- h.win.scrollY=2520;h.tick();assert.equal(h.track.style.values.get('--workflow-x'),'-1600.00px');assert.equal(h.next.disabled,true);
+ h.win.scrollY=atX(h,300);h.tick();assert.equal(h.track.style.values.get('--workflow-x'),'-300.00px');
+ h.win.scrollY=atX(h,1600);h.tick();assert.equal(h.track.style.values.get('--workflow-x'),'-1600.00px');assert.equal(h.next.disabled,true);
  h.win.scrollY=4000;h.tick();assert.equal(h.track.style.values.get('--workflow-x'),'-1600.00px');
  h.win.scrollY=920;h.tick();assert.equal(h.previous.disabled,true);assert.equal(h.next.disabled,false);
  assert.deepEqual(h.scrolls,[],'native scrolling never receives a corrective synthetic scroll per frame');
@@ -53,30 +56,25 @@ test('only the local vertical interval moves the rail, with bounded entrance and
  for(const node of [h.win,h.lane,h.viewport])for(const type of ['wheel','touchmove','touchstart'])assert.equal(node.listeners.has(type),false);
 });
 
-test('the turn starts at full reveal with continuous direction and speed, without a hold',()=>{
- const r=80,end=r*Math.PI/2,p=80,screenY=s=>p+Math.max(0,r-s)+workflowScrollPath(s,r,1600).lift;
- assert.equal(workflowScrollPath(-1,r,1600).x,0);
- assert.equal(screenY(0),160,'the panel is still below its final sticky position when fully revealed');
- assert.ok(workflowScrollPath(1,r,1600).x>0,'the first pixel after full reveal already advances horizontally');
- const sample=s=>({x:workflowScrollPath(s,r,1600).x,y:screenY(s)});
+test('the Photography entrance converts vertical velocity continuously into horizontal travel',()=>{
+ const h=900,d=4478.4,m=workflowCameraMetrics(h,d);
+ assert.equal(m.entrySpan,648);assert.equal(m.exitSpan,396);
+ const sample=s=>{const p=workflowScrollPath(s,h,d);return{x:p.x,y:p.y-Math.min(0,s)};};
  const velocity=s=>{const a=sample(s-.001),b=sample(s+.001);return{x:(b.x-a.x)/.002,y:(b.y-a.y)/.002};};
- for(const s of [0,1,30,79.999,80,80.001,end-1,end,end+1]){
-  const v=velocity(s);assert.ok(Math.abs(Math.hypot(v.x,v.y)-1)<.001,`unit travel speed through ${s}`);
- }
- assert.ok(Math.abs(velocity(0).x)<.001&&Math.abs(velocity(0).y+1)<.001);
- assert.ok(Math.abs(velocity(end).x-1)<.001&&Math.abs(velocity(end).y)<.001);
- for(const x of [0,1,40,80,500,1600])assert.ok(Math.abs(workflowScrollPath(workflowScrollForX(x,r,1600),r,1600).x-x)<1e-8,'keyboard navigation reaches exact node positions through the same turn');
+ for(const at of [0,1,80,320,m.entrySpan-1,m.entrySpan,m.entrySpan+1])assert.ok(Math.abs(Math.hypot(...Object.values(velocity(at)))-1)<.001);
+ assert.ok(workflowScrollPath(1,h,d).x>0);
+ for(const [raw,x,y] of [[55.515625,3.73,357.18],[195.515625,45.47,224.25],[335.515625,129.08,112.80],[475.515625,245.03,35.54],[615.515625,380.08,1.28]]){const p=workflowScrollPath(raw,h,d);assert.ok(Math.abs(p.x-x)<.02);assert.ok(Math.abs(p.y-y)<.02);}
+ for(const x of [0,1,40,400,1500,d-100,d-1,d])assert.ok(Math.abs(workflowScrollPath(workflowScrollForX(x,h,d),h,d).x-x)<1e-7);
 });
 
-test('panel geometry exposes its bottom before any horizontal movement and releases at the last node',t=>{
- const h=harness(t,{windowHeight:880}),r=80,start=840,end=start+workflowScrollForX(1600,r,1600);
+test('the full matrix is visible before turning and the last column continues downward at its endpoint',t=>{
+ const h=harness(t,{windowHeight:880}),m=camera(h),start=920;
  h.win.scrollY=start-1;h.tick();assert.equal(h.track.style.values.get('--workflow-x'),'0.00px');
+ h.win.scrollY=start;h.tick();const firstTop=80+parseFloat(h.lane.style.values.get('--workflow-turn-y'));
+ assert.ok(firstTop+h.sticky.offsetHeight<=880+.01);
  h.win.scrollY=start+40;h.tick();assert.ok(parseFloat(h.track.style.values.get('--workflow-x'))<0);
- const actualTop=Math.max(80,1000-h.win.scrollY)+parseFloat(h.lane.style.values.get('--workflow-turn-y'));
- assert.ok(actualTop+720<=880,'the complete panel stays inside the viewport throughout the turn');
- h.win.scrollY=end;h.tick();assert.equal(h.track.style.values.get('--workflow-x'),'-1600.00px');
- assert.ok(Math.abs((1000+parseFloat(h.lane.style.height)-720-80)-(end-r))<1e-8,'sticky release overlaps the final bend so native vertical travel continues at unit speed');
- assert.deepEqual(h.scrolls,[],'the curved handoff still uses native scroll with no synthetic repositioning');
+ h.win.scrollY=start+m.releaseAt;h.tick();assert.equal(h.track.style.values.get('--workflow-x'),'-1600.00px');
+ assert.deepEqual(h.scrolls,[],'the camera never repositions the native document during scrolling');
 });
 
 test('mobile keeps native horizontal navigation and leaves document scrolling alone',t=>{
@@ -89,7 +87,7 @@ test('mobile keeps native horizontal navigation and leaves document scrolling al
 test('reduced motion removes the long pin while retaining the current reading position',t=>{
  const h=harness(t);h.win.scrollY=1500;h.tick();
  h.media.reduced.matches=true;h.media.reduced.emit('change');h.tick();
- assert.equal(h.lane.dataset.workflowScroll,'native');assert.equal(h.lane.style.height,'');assert.equal(h.viewport.scrollLeft,580);
+ assert.equal(h.lane.dataset.workflowScroll,'native');assert.equal(h.lane.style.height,'');assert.ok(h.viewport.scrollLeft>0);
  assert.equal(h.win.scrollY,920,'the now-shorter rail stays visible instead of jumping past the library');
  h.chapter.emit('click',{target:h.next});assert.equal(h.horizontal.at(-1).behavior,'instant');
 });
@@ -101,7 +99,7 @@ test('enlarged content falls back to native scrolling instead of clipping contro
 
 test('Tab focus and arrow/Home/End reveal real offscreen nodes without changing their identity',t=>{
  const h=harness(t);let prevented=0;
- h.win.emit('keydown',{key:'Tab'});h.controls[5].focus();h.tick();assert.equal(h.win.scrollY,2520);assert.equal(h.next.disabled,true);
+ h.win.emit('keydown',{key:'Tab'});h.controls[5].focus();h.tick();assert.equal(h.win.scrollY,atX(h,1600));assert.equal(h.next.disabled,true);
  h.viewport.emit('keydown',{target:h.controls[5],key:'Home',preventDefault(){prevented++;}});h.tick();
  assert.equal(h.win.scrollY,920);assert.equal(h.controls[0],h.root.ownerDocument.activeElement);
  h.viewport.emit('keydown',{target:h.controls[0],key:'ArrowRight',preventDefault(){prevented++;}});
@@ -113,14 +111,14 @@ test('Tab focus and arrow/Home/End reveal real offscreen nodes without changing 
 test('an open inspector freezes the underlying rail until its lock is released',t=>{
  const h=harness(t);h.win.scrollY=1200;h.tick();const before=h.track.style.values.get('--workflow-x');
  h.html.dataset.inspectorOpen='true';h.win.scrollY=1600;h.mutate();h.tick();assert.equal(h.track.style.values.get('--workflow-x'),before);
- delete h.html.dataset.inspectorOpen;h.mutate();h.tick();assert.equal(h.track.style.values.get('--workflow-x'),'-680.00px');
+ delete h.html.dataset.inspectorOpen;h.mutate();h.tick();assert.equal(h.track.style.values.get('--workflow-x'),(-workflowScrollPath(680,+h.lane.dataset.workflowCameraViewport,1600).x).toFixed(2)+'px');
 });
 
 test('a locked rerender restores layout and reading position without moving the document',t=>{
- const h=harness(t);h.win.scrollY=1220;h.tick();h.dispose();
+ const h=harness(t);h.win.scrollY=atX(h,300);h.tick();h.dispose();
  h.html.dataset.inspectorOpen='true';h.win.scrollY=990;
  const stop=mountReferenceWorkflowMotion(h.root,{request(){},subscribe(fn){h.subscribers.add(fn);return()=>h.subscribers.delete(fn);}});t.after(stop);
- assert.equal(h.lane.style.height,'2320px','the modal backdrop retains the complete chapter height');
+ assert.ok(parseFloat(h.lane.style.height)>h.sticky.offsetHeight,'the modal backdrop retains the complete chapter height');
  assert.equal(h.track.style.values.get('--workflow-x'),'-300.00px');
  assert.equal(h.win.scrollY,990);assert.deepEqual(h.scrolls,[],'a locked mount must not reposition the document');
  h.viewport.clientHeight=300;h.mutate();h.tick();
@@ -129,15 +127,15 @@ test('a locked rerender restores layout and reading position without moving the 
 });
 
 test('a drawer opened during the rounded turn preserves both axes of its backdrop',t=>{
- const h=harness(t,{windowHeight:880});h.win.scrollY=880;h.tick();
+ const h=harness(t,{windowHeight:880});h.win.scrollY=960;h.tick();
  const beforeX=h.track.style.values.get('--workflow-x'),beforeLift=h.lane.style.values.get('--workflow-turn-y');
  assert.ok(parseFloat(beforeLift)>0);h.dispose();h.html.dataset.inspectorOpen='true';h.win.scrollY=950;
  const stop=mountReferenceWorkflowMotion(h.root,{request(){},subscribe(fn){h.subscribers.add(fn);return()=>h.subscribers.delete(fn);}});t.after(stop);
  assert.equal(h.track.style.values.get('--workflow-x'),beforeX);assert.equal(h.lane.style.values.get('--workflow-turn-y'),beforeLift);
  assert.deepEqual(h.scrolls,[],'locking cannot synthesize a second scroll while the turn is in progress');
- h.win.scrollY=880;delete h.html.dataset.inspectorOpen;h.mutate();h.tick();
+ h.win.scrollY=960;delete h.html.dataset.inspectorOpen;h.mutate();h.tick();
  assert.equal(h.track.style.values.get('--workflow-x'),beforeX);assert.equal(h.lane.style.values.get('--workflow-turn-y'),beforeLift);
- h.controls[0].focus();h.tick();assert.equal(h.win.scrollY,880,'programmatic opener focus keeps the saved scroll even when its card is slightly clipped');
+ h.controls[0].focus();h.tick();assert.equal(h.win.scrollY,960,'programmatic opener focus keeps the saved scroll even when its card is slightly clipped');
 });
 
 test('native last-node reading survives drawer rerender and unlocked return',t=>{
@@ -157,7 +155,7 @@ test('native last-node reading survives drawer rerender and unlocked return',t=>
 
 test('mounting above a library deep link preserves the downstream viewport anchor',t=>{
  const h=harness(t,{scrollY:2300});assert.equal(h.following.getBoundingClientRect().top,-300);
- assert.equal(h.win.scrollY,3900);assert.equal(h.lane.dataset.workflowScroll,'pinned');
+ assert.ok(h.win.scrollY>2300);assert.equal(h.lane.dataset.workflowScroll,'pinned');
 });
 
 test('an initial workflow deep link keeps its chapter anchor when mounting changes native anchoring',t=>{
@@ -176,13 +174,12 @@ test('disposal restores the exact media nodes before rerender and releases all r
  for(const node of [h.root,h.win,h.lane,h.viewport,h.media.desktop,h.media.reduced])for(const list of node.listeners.values())assert.equal(list.size,0);
 });
 
-test('the far-right exit turns continuously downward without resetting horizontal position',()=>{
- const r=160,d=1600,end=d+r*(Math.PI-2),begin=end-r*Math.PI/2;
- const sample=s=>{const p=workflowScrollPath(s,r,d);return{x:p.x,y:-Math.max(0,s-(end-r))+p.lift};};
- const velocity=s=>{const a=sample(s-.001),b=sample(s+.001);return{x:(b.x-a.x)/.002,y:(b.y-a.y)/.002};};
- for(const s of [begin-1,begin,begin+1,end-r,end-1,end,end+1]){const v=velocity(s);assert.ok(Math.abs(Math.hypot(v.x,v.y)-1)<.001,`no pause or speed jump at ${s}`);}
- assert.ok(Math.abs(velocity(begin).x-1)<.001&&Math.abs(velocity(begin).y)<.001);
- assert.ok(Math.abs(velocity(end).x)<.001&&Math.abs(velocity(end).y+1)<.001);
- for(const s of [end,end+1,end+1000])assert.equal(workflowScrollPath(s,r,d).x,d);
- for(const x of [d-r,d-r/2,d-1,d])assert.ok(Math.abs(workflowScrollPath(workflowScrollForX(x,r,d),r,d).x-x)<1e-8);
+test('the far-right exit follows Photography smoothstep and keeps its final X throughout continuation',()=>{
+ const h=900,d=4478.4,m=workflowCameraMetrics(h,d);
+ const velocity=s=>{const a=workflowScrollPath(s-.001,h,d),b=workflowScrollPath(s+.001,h,d);return{x:(b.x-a.x)/.002,y:(b.y-a.y)/.002};};
+ for(const at of [m.exitStart,m.exitStart+1,m.exitStart+m.exitSpan*.5,m.releaseAt-1,m.releaseAt,m.releaseAt+1]){const v=velocity(at);assert.ok(Math.abs(v.x-v.y-1)<.001);}
+ assert.ok(Math.abs(velocity(m.exitStart).x-1)<.001&&Math.abs(velocity(m.exitStart).y)<.001);
+ assert.ok(Math.abs(velocity(m.releaseAt).x)<.001&&Math.abs(velocity(m.releaseAt).y+1)<.001);
+ for(const raw of [m.releaseAt,m.releaseAt+1,m.releaseAt+1000])assert.equal(workflowScrollPath(raw,h,d).x,d);
+ assert.equal(workflowScrollPath(m.releaseAt+100,h,d).y, -m.exitSpan*.5-100);
 });

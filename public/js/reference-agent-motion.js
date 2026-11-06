@@ -15,6 +15,15 @@ export function agentFanLayout(count,width,height=420){
  })};
 }
 
+export function agentFanOutwardPose(position,width,cardWidth,height){
+ const side=Math.sign(position.x)||1;
+ const pose=amount=>({x:position.x+side*12*amount,rotation:position.rotation+side*8*amount});
+ const fits=({x,rotation})=>{const angle=Math.abs(rotation)*Math.PI/180;return Math.abs(x)+cardWidth*.5*Math.cos(angle)+height*Math.sin(angle)<=width*.5-8;};
+ let lo=0,hi=1;
+ for(let i=0;i<20;i++){const mid=(lo+hi)/2;if(fits(pose(mid)))lo=mid;else hi=mid;}
+ return pose(lo);
+}
+
 export function mountReferenceAgentMotion(root){
  const fans=[...root.querySelectorAll('[data-reference-agent-fan]')];
  if(!fans.length)return ()=>{};
@@ -37,6 +46,15 @@ export function mountReferenceAgentMotion(root){
    cards.forEach((card,index)=>{
     const position=positions[index];
     for(const [key,value] of Object.entries(position))card.style.setProperty(`--fan-${key}`,`${value}${key==='rotation'?'deg':['x','y','stack'].includes(key)?'px':''}`);
+    const outward=agentFanOutwardPose(position,width,cardWidth,card.offsetHeight);
+    card.style.setProperty('--fan-outward-x',`${outward.x}px`);
+    card.style.setProperty('--fan-outward-rotation',`${outward.rotation}deg`);
+    // Retain the original link hit area while the photograph moves outward.
+    // Otherwise a click at its former exposed edge can enter a neighbouring card.
+    const angle=outward.rotation*Math.PI/180,delta=outward.x-position.x;
+    card.style.setProperty('--fan-hit-x',`${-delta*Math.cos(angle)+36*Math.sin(angle)}px`);
+    card.style.setProperty('--fan-hit-y',`${delta*Math.sin(angle)+36*Math.cos(angle)}px`);
+    card.style.setProperty('--fan-hit-rotation',`${position.rotation-outward.rotation}deg`);
    });
    // Status hydration may add content. Preserve enough vertical space for it.
    const height=Math.max(...cards.map((card,index)=>card.offsetHeight+positions[index].y));
@@ -84,7 +102,7 @@ export function mountReferenceAgentMotion(root){
    fan.removeEventListener('focusout',blur);fan.removeEventListener('pointerover',pointer);fan.removeEventListener('pointerleave',leave);
    delete fan.dataset.fanReady;delete fan.dataset.fanOpen;
    fan.style.removeProperty('--fan-card-width');fan.style.removeProperty('--fan-height');
-   cards.forEach(card=>{delete card.dataset.fanActive;['x','y','rotation','stack','z'].forEach(key=>card.style.removeProperty(`--fan-${key}`));});
+   cards.forEach(card=>{delete card.dataset.fanActive;['x','y','rotation','stack','z','outward-x','outward-rotation','hit-x','hit-y','hit-rotation'].forEach(key=>card.style.removeProperty(`--fan-${key}`));});
   };
  });
  return ()=>{disposed=true;cleanups.forEach(cleanup=>cleanup());};

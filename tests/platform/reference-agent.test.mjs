@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {renderAgentEntry} from '../../public/js/dynamic-agent-entry.js';
-import {agentFanLayout,mountReferenceAgentMotion} from '../../public/js/reference-agent-motion.js';
+import {agentFanLayout,agentFanOutwardPose,mountReferenceAgentMotion} from '../../public/js/reference-agent-motion.js';
 import {renderAgentCards} from '../../public/js/agent-status.js';
 import {emptyPersonalWorkspace} from '../../public/js/personal-workspace.js';
 
@@ -95,6 +95,14 @@ test('reduced motion is immediately expanded and can be enabled while waiting fo
 
 test('Codex is the first foreground card, with Kimi left and DeepSeek right',()=>{
  const {positions}=agentFanLayout(6,1120,438);assert.equal(positions[0].x,0);assert.equal(positions[0].rotation,0);assert.equal(positions[0].y,0);assert.ok(positions[1].x<0&&positions[5].x>0);for(const card of positions.slice(1))assert.ok(card.z<positions[0].z);
+});
+
+test('selection opens toward the outside of each fan seat and respects narrow-stage bounds',()=>{
+ for(const width of [768,1000,1120]){
+  const {positions,cardWidth}=agentFanLayout(6,width,438);
+  for(const p of positions){const active=agentFanOutwardPose(p,width,cardWidth,438),side=Math.sign(p.x)||1;assert.ok((active.rotation-p.rotation)*side>=0);assert.ok((active.x-p.x)*side>=0);assert.ok(Math.abs(active.rotation)>=Math.abs(p.rotation));}
+  assert.ok(agentFanOutwardPose(positions[0],width,cardWidth,438).rotation>0);
+ }
 });
 
 test('deck selection survives the lift, switches cards, ignores touch hover and cleans up',()=>{

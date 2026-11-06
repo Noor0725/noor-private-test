@@ -29,7 +29,7 @@
  transform:translate3d(0,var(--workflow-turn-y,0px),0);
 }
 :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-workflow-scroll=pinned] .reference-workflow-sticky {
- position:sticky;top:var(--workflow-pin-top);height:calc(100dvh - var(--workflow-pin-top) - var(--workflow-turn-room));
+ position:sticky;top:var(--workflow-pin-top);height:var(--workflow-stage-height,calc(100dvh - var(--workflow-pin-top) - var(--workflow-turn-room)));
  box-sizing:border-box;padding:12px 0 20px;
 }
 :root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-projects {display:flex;flex-direction:column;min-width:0;min-height:0;border-right:1px solid var(--line);padding-right:clamp(20px,2vw,32px)}
@@ -169,7 +169,7 @@
 /* The next chapter is placed at the rail's far end in the same virtual plane.
    Its offset reaches zero once and stays there; no centering/reset is replayed. */
 :root[data-display-mode=dynamic] #route-view:has([data-workflow-scroll=pinned]){overflow-x:clip}
-:root[data-display-mode=dynamic] #route-view [data-workflow-continuation=true]{transform:translate3d(var(--workflow-continuation-x,0px),0,0)}
+:root[data-display-mode=dynamic] #route-view [data-workflow-continuation=true]{transform:translate3d(var(--workflow-continuation-x,0px),var(--workflow-continuation-y,0px),0)}
 @media(max-width:999px),(max-height:699px),(pointer:coarse){
  :root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-intro{grid-template-columns:1fr;gap:36px;padding-bottom:72px;min-height:0}
  :root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-intro .reference-workflow-project-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;overflow:visible}

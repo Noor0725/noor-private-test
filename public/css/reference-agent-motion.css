@@ -120,9 +120,11 @@
 }
 
 :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .night-agent-copy{position:static;flex:1;min-height:0;height:100%;justify-content:flex-end;box-sizing:border-box}
-/* The selected photograph rises and straightens while its neighbours retain
+/* The selected photograph rises and opens outward while its neighbours retain
    the fan. A deck-level pointer latch prevents edge flicker during the lift. */
 @media(min-width:640px){
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-fan[data-fan-open=true] .reference-agent-card[data-fan-active=true]{z-index:21;transform:translate3d(var(--fan-x),calc(var(--fan-y) - 36px),0) rotate(0deg);box-shadow:0 28px 55px #09030466;transition:transform 280ms cubic-bezier(.22,1,.36,1),box-shadow 280ms ease}
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-fan[data-fan-open=true] .reference-agent-card[data-fan-active=true]:active{transform:translate3d(var(--fan-x),calc(var(--fan-y) - 40px),0) rotate(0deg) scale(.985);transition-duration:100ms}
+ :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-fan[data-fan-open=true] .reference-agent-primary[href]::before{content:'';position:absolute;inset:-8px;z-index:2;border-radius:20px;transform-origin:50% 100%;pointer-events:none}
+ :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-fan[data-fan-open=true] .reference-agent-card[data-fan-active=true] .reference-agent-primary[href]::before{pointer-events:auto;transform:translate3d(var(--fan-hit-x),var(--fan-hit-y),0) rotate(var(--fan-hit-rotation))}
+ :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-fan[data-fan-open=true] .reference-agent-card[data-fan-active=true]{z-index:21;transform:translate3d(var(--fan-outward-x,var(--fan-x)),calc(var(--fan-y) - 36px),0) rotate(var(--fan-outward-rotation,var(--fan-rotation)));box-shadow:0 28px 55px #09030466;transition:transform 280ms cubic-bezier(.22,1,.36,1),box-shadow 280ms ease}
+ :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-fan[data-fan-open=true] .reference-agent-card[data-fan-active=true]:active{transform:translate3d(var(--fan-outward-x,var(--fan-x)),calc(var(--fan-y) - 40px),0) rotate(var(--fan-outward-rotation,var(--fan-rotation))) scale(.985);transition-duration:100ms}
 }
