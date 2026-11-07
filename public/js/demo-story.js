@@ -16,10 +16,7 @@ const copy={
  settings:[['MAKE','IT YOURS'],'设置','PREFERENCES','此刻，调整属于你的节奏。下一次，继续出发。']
 };
 function workflowGalleryMarkup(){
- const grid='<div class="workflow-reveal-grid" aria-hidden="true">'+Array.from({length:16},()=>'<i></i>').join('')+'</div>';
- const depths=[.18,.08,.12,.05];
- const scenes=[1,2,3,4].map((n,i)=>`<div class="workflow-scene workflow-scene-${n}" data-depth="${depths[i]}" style="--float-duration:${4+i*.65}s"><div class="workflow-motion-shell"><div class="workflow-scene-frame ${n===4?'workflow-original-film':''}"><div class="workflow-scene-content">${n===4?chapterVideoMarkup('workflows'):`<img src="/assets/motion/workflow-scene-0${n}.jpeg" alt="" loading="lazy" decoding="async">`}</div>${grid}</div></div></div>`).join('');
- return `<header class="demo-heading workflow-gallery" data-demo-heading="workflows"><div class="workflow-gallery-canvas">${scenes}</div><div class="demo-title workflow-gallery-title"><p class="demo-eyebrow">05 / 09 — STEP BY STEP</p><p class="demo-english chapter-display-title chapter-hero-title" aria-hidden="true"><span>STEP BY STEP</span></p><h2 id="stream-title-workflows" tabindex="-1">工作流</h2><p class="demo-description">从想法，到被看见的每一步，都有清晰的路径。</p></div></header>`;
+ return `<header class="demo-heading workflow-gallery" data-demo-heading="workflows"><div class="demo-title workflow-gallery-title"><p class="demo-eyebrow">05 / 09 — STEP BY STEP</p><p class="demo-english chapter-display-title chapter-hero-title" aria-hidden="true"><span>STEP BY STEP</span></p><h2 id="stream-title-workflows" tabindex="-1">工作流</h2><p class="demo-description">从想法，到被看见的每一步，都有清晰的路径。</p></div></header>`;
 }
 export function demoHeading(id,index){
  const c=copy[id];if(!c)return '';

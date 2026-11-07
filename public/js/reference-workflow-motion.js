@@ -1,9 +1,17 @@
+import {mountWorkflowReadingPreferences} from './workflow-reading-preferences.js';
 // Native vertical scrolling advances only this chapter's sticky reading rail.
 // Small/touch/reduced-motion viewports retain a normal horizontal scroll region.
 // No wheel interception, scroll lock, video clone or additional animation clock.
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 const documentTop=node=>{let top=0;for(let item=node;item;item=item.offsetParent)top+=item.offsetTop;return top;};
 const readingPositions=new WeakMap();
+
+// The reference travels 3.11 browser widths. Expand the six real stages to
+// that measured distance; never fake the length with slowed input or blank ends.
+export function workflowReadingGeometry(screenWidth,viewportWidth,count){
+ const distance=Math.max(0,screenWidth)*3.11;
+ return {distance,stopWidth:(distance+Math.max(0,viewportWidth))/Math.max(1,count)};
+}
 
 // Photography's live journey: quarter-circle entrance, one-to-one cruise,
 // integrated smoothstep exit, then vertical travel at the final X coordinate.
@@ -32,12 +40,24 @@ export function workflowScrollForX(x,viewport,distance){
  return m.exitStart+(lo+hi)*.5*m.exitSpan;
 }
 
+// Deliberate keyboard reading must not move its focused row above the screen
+// merely to finish the decorative exit. Natural document scrolling stays free.
+export function workflowScrollForReadingX(x,viewport,distance,topInset=0){
+ const m=workflowCameraMetrics(viewport,distance),target=workflowScrollForX(x,viewport,distance);
+ const allowedLift=Math.max(0,topInset-8);
+ if(target<=m.exitStart||allowedLift>=m.exitSpan*.5)return target;
+ let lo=0,hi=1;
+ for(let i=0;i<40;i++){const t=(lo+hi)/2;if(m.exitSpan*integratedEase(t)<=allowedLift)lo=t;else hi=t;}
+ return Math.min(target,m.exitStart+lo*m.exitSpan);
+}
+
 export function mountReferenceWorkflowMotion(root,scrollClock){
  const chapter=root.querySelector('#chapter-workflows');
  const lane=chapter?.querySelector('[data-reference-workflow]');
  const sticky=lane?.querySelector('.reference-workflow-sticky');
  const viewport=lane?.querySelector('.reference-workflow-viewport');
  const track=lane?.querySelector('.reference-workflow-track');
+
  const stops=[...lane?.querySelectorAll('[data-reference-workflow-stop]')||[]];
  if(!chapter||!lane||!sticky||!viewport||!track||!stops.length)return()=>{};
  const doc=root.ownerDocument,win=doc.defaultView,html=doc.documentElement;
@@ -73,6 +93,7 @@ export function mountReferenceWorkflowMotion(root,scrollClock){
  const following=chapter.nextElementSibling;
  const followingTop=following?.getBoundingClientRect().top;
  const retainFollowing=Number.isFinite(followingTop)&&followingTop<=80;
+ const disposeReadingPreferences=mountWorkflowReadingPreferences(chapter,{onChange:invalidate});
  for(const slot of chapter.querySelectorAll('[data-workflow-media-slot]')){
   const scene=chapter.querySelector(`.workflow-gallery-canvas .workflow-scene-${slot.dataset.workflowMediaSlot}`);
   if(!scene)continue;
@@ -90,6 +111,9 @@ export function mountReferenceWorkflowMotion(root,scrollClock){
   let canPin=desktop.matches&&!quiet();
   lane.dataset.workflowScroll=canPin?'pinned':'native';
   width=viewport.clientWidth;
+  const reading=workflowReadingGeometry(win.innerWidth||width,width,stops.length);
+  if(canPin)lane.style.setProperty('--workflow-stop-width',`${reading.stopWidth}px`);
+  else lane.style.removeProperty('--workflow-stop-width');
   distance=Math.max(0,track.scrollWidth-width);
   pinTop=parseFloat(win.getComputedStyle(sticky).top)||80;
   const screenHeight=win.innerHeight||pinTop+sticky.offsetHeight;
@@ -99,6 +123,7 @@ export function mountReferenceWorkflowMotion(root,scrollClock){
   // controls into an inaccessible pinned panel. Native scrolling is the fallback.
   if(canPin&&(distance<1||turnRoom<1||track.offsetHeight>viewport.clientHeight+1))canPin=false;
   pinned=canPin;lane.dataset.workflowScroll=pinned?'pinned':'native';
+  if(!pinned){lane.style.removeProperty('--workflow-stop-width');distance=Math.max(0,track.scrollWidth-width);}
   // Reserve the same long entrance without hiding any project row. A taller
   // matrix reduces the bend's viewport; inaccessible matrices stay native.
   cameraViewport=Math.min(screenHeight,turnRoom*Math.PI/(2*.72));
@@ -178,24 +203,25 @@ export function mountReferenceWorkflowMotion(root,scrollClock){
   if(next)next.disabled=x>=distance-1;
  }
 
- function browseTo(target,{animate=false}={}){
+ function browseTo(target,{animate=false,readingInset}={}){
   if(dead||locked())return;
   if(dirty)measure();
   target=clamp(target,0,distance);
   if(pinned){
-   const top=start+workflowScrollForX(target,cameraViewport,distance);
+   const top=start+(Number.isFinite(readingInset)?workflowScrollForReadingX(target,cameraViewport,distance,readingInset):workflowScrollForX(target,cameraViewport,distance));
    if(animate&&!quiet()&&scrollClock?.scrollTo)scrollClock.scrollTo(top,{duration:.48});
    else{scrollClock?.cancelMomentum();win.scrollTo({top:Math.max(0,top),behavior:'instant'});}
   }else viewport.scrollTo({left:target,behavior:animate&&!quiet()?'smooth':'instant'});
   schedule();
  }
- function reveal(stop){
+ function reveal(stop,control){
   if(mobileView==='project'&&phone.matches){stop.scrollIntoView?.({block:'nearest',behavior:'instant'});return;}
   const index=stops.indexOf(stop);if(index<0)return;
   if(dirty)measure();
   const bounds=offsets[index];
-  if(bounds.left<x+6)browseTo(bounds.left-8);
-  else if(bounds.right>x+width-6)browseTo(bounds.right-width+8);
+  let readingInset=0;for(let node=control||stop;node&&node!==sticky;node=node.offsetParent)readingInset+=node.offsetTop||0;
+  if(bounds.left<x+6)browseTo(bounds.left-8,{readingInset});
+  else if(bounds.right>x+width-6||pinned&&lift < 8-readingInset)browseTo(bounds.right-width+8,{readingInset});
  }
  function click(event){
   const choice=event.target.closest('[data-workflow-mobile-view-choice]');
@@ -224,7 +250,7 @@ export function mountReferenceWorkflowMotion(root,scrollClock){
   // Drawer/history restoration deliberately focuses with preventScroll. Only
   // user Tab navigation should move an otherwise visible reading position.
   if(!tabFocus)return;tabFocus=false;
-  const stop=event.target.closest('[data-reference-workflow-stop]');if(stop)reveal(stop);
+  const stop=event.target.closest('[data-reference-workflow-stop]');if(stop)reveal(stop,event.target);
  }
  function key(event){
   const vertical=mobileView==='project'&&phone.matches;
@@ -238,8 +264,9 @@ export function mountReferenceWorkflowMotion(root,scrollClock){
   const index=event.key==='Home'?0:event.key==='End'?stops.length-1:clamp(current+(['ArrowRight','ArrowDown'].includes(event.key)?1:-1),0,stops.length-1);
   event.preventDefault();
   const project=event.target.dataset?.workflowProjectId;
-  const control=project?[...stops[index].querySelectorAll('[data-workflow-step]')].find(node=>node.dataset.workflowProjectId===project):stops[index].querySelector('[data-workflow-step]');
-  control?.focus({preventScroll:true});reveal(stops[index]);
+  const visibleControls=[...stops[index].querySelectorAll('[data-workflow-step]')].filter(node=>node.dataset.workflowReadingHidden!=='true'&&(!vertical||node.dataset.workflowSelected==='true'));
+  const control=(project?visibleControls.find(node=>node.dataset.workflowProjectId===project):null)||visibleControls[0];
+  control?.focus({preventScroll:true});reveal(stops[index],control);
  }
  const resize=win.ResizeObserver?new win.ResizeObserver(invalidate):null;
  for(const node of [root,sticky,viewport,track])resize?.observe(node);
@@ -268,9 +295,9 @@ export function mountReferenceWorkflowMotion(root,scrollClock){
  doc.fonts?.ready.then(()=>{if(!dead)invalidate();});
  return()=>{
   if(dead)return;readingPositions.set(chapter,{id:viewport.id,x,lift,nextProject,mobileView,matrixX:mobileView==='all'?x:matrixX});dead=true;unsubscribe?.();win.cancelAnimationFrame(frame);
-  resize?.disconnect();prefs?.disconnect();cleanups.forEach(cleanup=>cleanup());
+  resize?.disconnect();prefs?.disconnect();disposeReadingPreferences();cleanups.forEach(cleanup=>cleanup());
    lane.style.height=savedHeight;lane.style.removeProperty('--workflow-read');lane.style.removeProperty('--workflow-turn-y');lane.style.removeProperty('--workflow-stage-height');track.style.removeProperty('--workflow-x');
-   delete lane.dataset.workflowScroll;delete lane.dataset.workflowPhase;delete lane.dataset.workflowCameraViewport;delete chapter.dataset.referenceWorkflowMounted;
+   lane.style.removeProperty('--workflow-stop-width');delete lane.dataset.workflowScroll;delete lane.dataset.workflowPhase;delete lane.dataset.workflowCameraViewport;delete chapter.dataset.referenceWorkflowMounted;
    if(following?.style){following.style.removeProperty('--workflow-continuation-x');following.style.removeProperty('--workflow-continuation-y');delete following.dataset.workflowContinuation;}
   for(const {scene,marker} of homes){if(marker.parentNode)marker.replaceWith(scene);}
  };

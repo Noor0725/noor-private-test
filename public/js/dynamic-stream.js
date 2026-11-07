@@ -36,6 +36,9 @@ const scenes={
 export function chapterURL(hash){return location.pathname+location.search+hash;}
 const contexts=new Map();let dispose=()=>{},lastRoute='',drafts=[],viewportAnchor=null,settingsReturnHash='#/overview',settingsReturnPosition=null;
 let videoRoot=null,stopVideos=()=>{};
+export function resetStreamContexts(){
+ dispose();dispose=()=>{};contexts.clear();drafts=[];viewportAnchor=null;lastRoute='';settingsReturnHash='#/overview';settingsReturnPosition=null;
+}
 export function matchesStreamField(saved,chapter,field){return saved.key!=='review-comment'&&chapter.dataset.context===saved.context&&(field.id||field.name)===saved.key&&(field.form?.id||field.form?.dataset.filter)===saved.form;}
 export const mountAgentDetailVideo=root=>mountChapterVideos(root);
 export function suspendStream(){stopVideos();stopVideos=()=>{};videoRoot=null;}

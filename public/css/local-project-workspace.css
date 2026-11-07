@@ -1,0 +1,28 @@
+/* Explicit data ownership, placed beside the project/workflow content. */
+.local-project-source{--local-ink:#eeeae3;--local-muted:#b8b1a5;--local-line:#ffffff30;box-sizing:border-box;position:relative;z-index:2;color:var(--local-ink);background:#222320;border:1px solid var(--local-line);border-radius:3px;padding:20px 22px;margin:0 0 28px;max-width:100%;font-family:var(--bodyCJK, sans-serif);font-size:13px;line-height:1.6}
+.local-project-source-main{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px}
+.local-project-source-toggle{display:inline-flex;max-width:100%;padding:3px;background:#121310;border:1px solid var(--local-line);border-radius:3px;gap:3px}
+.local-project-source-toggle button{font:inherit;font-weight:500;min-height:42px;padding:9px 15px;color:var(--local-muted);background:transparent;border:0;border-radius:2px;cursor:pointer;white-space:nowrap}
+.local-project-source-toggle button[aria-pressed=true]{color:#191b17;background:#e3e6cd}
+.local-project-source :is(button,select):focus-visible{outline:2px solid #ebf4b7;outline-offset:3px}
+.local-project-source :is(button,select):disabled{opacity:.45;cursor:not-allowed}
+.local-project-count{font-size:12px;color:var(--local-muted);font-variant-numeric:tabular-nums}
+.local-project-buttons{display:flex;flex:1;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.local-project-source .primary-button,.local-project-source .outline-button{font:inherit;line-height:1.4;min-height:42px;padding:10px 13px;border-radius:2px;cursor:pointer;letter-spacing:0}
+.local-project-source .primary-button{background:#e3e6cd;border:1px solid #e3e6cd;color:#191b17}
+.local-project-source .outline-button{background:transparent;border:1px solid var(--local-line);color:var(--local-ink)}
+.local-project-edit-picker{display:flex;align-items:center;gap:7px;color:var(--local-muted);font-size:12px;max-width:100%}
+.local-project-edit-picker select{color:var(--local-ink);background:#282a25;border:1px solid var(--local-line);border-radius:2px;min-height:42px;padding:8px;max-width:210px;font:inherit}
+.local-project-boundary,.local-project-empty{margin:13px 0 0!important;color:var(--local-muted)!important;font:inherit!important;font-size:12px!important;line-height:1.7!important;max-width:90ch}
+.local-project-empty{color:var(--local-ink)!important}
+.local-project-unavailable{font-size:12px;line-height:1.8;padding:10px 14px;border:1px dashed currentColor;opacity:.8;margin:12px 0 20px}
+[data-local-unavailable=true]{opacity:.45!important;cursor:not-allowed!important}
+#local-project-form{display:grid;gap:14px;max-width:100%}
+#local-project-form label{display:grid;gap:7px;font-size:13px}
+#local-project-form :is(input,select,textarea){box-sizing:border-box;max-width:100%;width:100%;min-height:44px;font:inherit}
+#local-project-form textarea{resize:vertical}
+.local-project-conflict-current{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;border:1px solid currentColor;font-size:12px;line-height:1.7}
+:root[data-display-mode=dynamic] #local-project-source-bar{display:none}
+:root[data-display-mode=dynamic] .stream-chapter-body>.local-project-source{margin:0 0 26px}
+:root[data-display-mode=dynamic] .noor-detail-body>.local-project-source{margin-bottom:28px}
+@media(max-width:760px){.local-project-source{padding:15px 13px;font-size:12px}.local-project-source-main{gap:10px}.local-project-source-toggle button{padding:9px 12px}.local-project-buttons{flex-basis:100%;justify-content:flex-start}.local-project-edit-picker{flex-basis:100%;order:4}.local-project-edit-picker select{flex:1;max-width:100%;min-width:0}.local-project-boundary{font-size:11px!important}}

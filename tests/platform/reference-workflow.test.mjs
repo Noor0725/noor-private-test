@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mountReferenceWorkflowMotion,workflowCameraMetrics,workflowScrollPath,workflowScrollForX} from '../../public/js/reference-workflow-motion.js';
+import {mountReferenceWorkflowMotion,workflowCameraMetrics,workflowScrollPath,workflowScrollForX,workflowScrollForReadingX} from '../../public/js/reference-workflow-motion.js';
 
 function harness(t,{desktop=true,reduced=false,scrollY=0,viewportHeight=540,mountScrollShift=0,windowHeight}={}){
  const target=()=>({listeners:new Map(),addEventListener(type,fn,options){const list=this.listeners.get(type)||new Map();list.set(fn,options);this.listeners.set(type,list);},removeEventListener(type,fn){this.listeners.get(type)?.delete(fn);},emit(type,event={}){for(const fn of this.listeners.get(type)?.keys()||[])fn(event);}});
@@ -21,8 +21,8 @@ function harness(t,{desktop=true,reduced=false,scrollY=0,viewportHeight=540,moun
  const viewport={...target(),clientWidth:1000,clientHeight:viewportHeight,scrollLeft:0,scrollTo(options){horizontal.push(options);this.scrollLeft=options.left;}};
  const track={style:style(),scrollWidth:2600,offsetHeight:480};
  const stops=Array.from({length:6},(_,index)=>({offsetLeft:index*440,offsetWidth:400}));
- const controls=stops.map((stop,index)=>({index,matches:selector=>selector==='[data-workflow-step]',closest:()=>stop,focus(){doc.activeElement=this;viewport.emit('focusin',{target:this});}}));
- stops.forEach((stop,index)=>{stop.querySelector=()=>controls[index];});
+ const controls=stops.map((stop,index)=>({index,dataset:{},matches:selector=>selector==='[data-workflow-step]',closest:()=>stop,focus(){doc.activeElement=this;viewport.emit('focusin',{target:this});}}));
+ stops.forEach((stop,index)=>{stop.querySelector=()=>controls[index];stop.querySelectorAll=()=>[controls[index]];});
  const previous={dataset:{workflowBrowse:'previous'},closest(){return this;}},next={dataset:{workflowBrowse:'next'},closest(){return this;}},position={textContent:''};
  const scenes=[1,2,4,3].map(id=>({id,parentNode:{id:'home-'+id},before(marker){marker.parentNode=this.parentNode;marker.replaceWith=node=>{node.parentNode=marker.parentNode;marker.parentNode=null;};}}));
  const homes=scenes.map(scene=>scene.parentNode);
@@ -99,7 +99,7 @@ test('enlarged content falls back to native scrolling instead of clipping contro
 
 test('Tab focus and arrow/Home/End reveal real offscreen nodes without changing their identity',t=>{
  const h=harness(t);let prevented=0;
- h.win.emit('keydown',{key:'Tab'});h.controls[5].focus();h.tick();assert.equal(h.win.scrollY,atX(h,1600));assert.equal(h.next.disabled,true);
+ h.win.emit('keydown',{key:'Tab'});h.controls[5].focus();h.tick();assert.equal(h.win.scrollY,920+workflowScrollForReadingX(1600,+h.lane.dataset.workflowCameraViewport,1600,0));assert.equal(h.lane.dataset.workflowPhase,'exit');
  h.viewport.emit('keydown',{target:h.controls[5],key:'Home',preventDefault(){prevented++;}});h.tick();
  assert.equal(h.win.scrollY,920);assert.equal(h.controls[0],h.root.ownerDocument.activeElement);
  h.viewport.emit('keydown',{target:h.controls[0],key:'ArrowRight',preventDefault(){prevented++;}});

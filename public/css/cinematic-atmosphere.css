@@ -1,0 +1,49 @@
+/* Motion study: original films and their controls stay untouched. Only three
+   chapter headers participate; the text-only workflow is deliberately excluded. */
+:root[data-display-mode=dynamic] #route-view [data-cinematic-scene]{isolation:isolate}
+:root[data-display-mode=dynamic] #route-view .cinema-field{
+ position:absolute;inset:0;z-index:-1;overflow:clip;pointer-events:none;user-select:none;
+ color:var(--xdr-lit,#d9ceae);opacity:var(--cinema-field-opacity,.16);
+ -webkit-mask-image:linear-gradient(180deg,transparent,#000 12% 78%,transparent);
+ mask-image:linear-gradient(180deg,transparent,#000 12% 78%,transparent);
+}
+:root[data-display-mode=dynamic] #route-view .cinema-contours{display:block;width:100%;height:100%;overflow:visible;fill:none;stroke:currentColor;stroke-width:.7;vector-effect:non-scaling-stroke}
+:root[data-display-mode=dynamic] #route-view .cinema-contours path{vector-effect:non-scaling-stroke}
+:root[data-display-mode=dynamic] #route-view .cinema-contour-near{
+ transform-origin:24% 32%;transform:translate(var(--cinema-drift-x,0px),var(--cinema-drift-y,0px)) rotate(var(--cinema-turn,0deg)) scale(var(--cinema-stretch,1)) skewX(var(--cinema-shear,0deg));
+}
+:root[data-display-mode=dynamic] #route-view .cinema-contour-far{
+ opacity:.7;transform-origin:78% 70%;transform:translate(calc(var(--cinema-drift-x,0px)*-.55),calc(var(--cinema-drift-y,0px)*-.6)) rotate(calc(var(--cinema-turn,0deg)*-.65)) skewX(calc(var(--cinema-shear,0deg)*-.7));
+}
+/* Paper to ink is driven by the same scroll progress as the existing film
+   contraction. At the end it matches the next chapter rather than flashing. */
+:root[data-display-mode=dynamic] #route-view #chapter-overview [data-cinematic-scene=overview]{background:rgb(var(--cinema-ground,20 18 14))}
+:root[data-display-mode=dynamic] #route-view #chapter-overview [data-cinematic-scene=overview]::before{opacity:0;background:none}
+:root[data-display-mode=dynamic] #route-view #chapter-overview [data-cinematic-scene=overview]>.cinema-field{z-index:0;color:rgb(var(--cinema-ink,245 241 229));inset:0}
+:root[data-display-mode=dynamic] #route-view #chapter-overview [data-cinematic-scene=overview] .narrative-backtype{z-index:1}
+:root[data-display-mode=dynamic] #route-view #chapter-overview [data-cinematic-scene=overview] .narrative-backtype :is(span,strong){background:none;-webkit-text-fill-color:currentColor;color:rgb(var(--cinema-ink,245 241 229));text-shadow:none}
+/* Keep small functional copy legible even while the full-bleed original film
+   still sits behind it. The backdrop type alone follows the paper/ink switch. */
+:root[data-display-mode=dynamic] #route-view #chapter-overview [data-cinematic-scene=overview] :is(.narrative-now,.narrative-opening-note){text-shadow:0 1px 3px #000,0 0 18px #000b}
+/* A falling curved curtain opens the existing rectangular image. There is no
+   scaling/cropping of the source and no layout movement of title or controls. */
+:root[data-display-mode=dynamic] #route-view :is([data-cinematic-scene=projects],[data-cinematic-scene=library]){position:relative}
+:root[data-display-mode=dynamic] #route-view :is([data-cinematic-scene=projects],[data-cinematic-scene=library]) .editorial-film::after{
+ content:'';position:absolute;inset:-1px;z-index:6;pointer-events:none;
+ background:var(--xdr-ground);border:0;box-shadow:none;opacity:1;
+ border-radius:0 0 50% 50% / 0 0 calc(16% * (1 - var(--cinema-open,1))) calc(16% * (1 - var(--cinema-open,1)));
+ transform:translate3d(0,calc(var(--cinema-open,1)*102%),0);transition:none;
+}
+:root[data-display-mode=dynamic] #route-view :is([data-cinematic-held=true],[data-cinematic-quiet=true]) .editorial-film::after,
+:root[data-display-mode=dynamic] #route-view [data-cinematic-scene] .editorial-film:is(:hover,:focus-within)::after{display:none}
+@media(max-width:999px),(max-height:699px),(pointer:coarse){
+ :root[data-display-mode=dynamic] #route-view [data-cinematic-scene] .editorial-film::after{display:none}
+ :root[data-display-mode=dynamic] #route-view .cinema-field{inset:0;opacity:.11}
+}
+@media(prefers-reduced-motion:reduce){
+ :root[data-display-mode=dynamic] #route-view [data-cinematic-scene] .editorial-film::after{display:none}
+ :root[data-display-mode=dynamic] #route-view .cinema-contour-near,:root[data-display-mode=dynamic] #route-view .cinema-contour-far{transform:none}
+}
+:root[data-display-mode=dynamic][data-reduced-motion=true] #route-view [data-cinematic-scene] .editorial-film::after{display:none}
+:root[data-display-mode=dynamic][data-reduced-motion=true] #route-view .cinema-contour-near,
+:root[data-display-mode=dynamic][data-reduced-motion=true] #route-view .cinema-contour-far{transform:none}

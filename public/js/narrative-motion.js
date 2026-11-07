@@ -1,3 +1,4 @@
+import {mountCinematicAtmosphere} from './cinematic-atmosphere.js';
 import {createScrollGeometry} from './scroll-geometry.js';
 import {openingKineticValues} from './opening-kinetic.js';
 import {createMotionStyleBatch} from './motion-style-batch.js';
@@ -6,6 +7,7 @@ import {createMotionStyleBatch} from './motion-style-batch.js';
 const clamp=value=>Math.max(0,Math.min(1,value));
 const ease=value=>value*value*(3-2*value);
 export function mountNarrativeMotion(root,onChapter,clock){
+ const stopCinematic=mountCinematicAtmosphere(root,clock);
  const chapters=[...root.querySelectorAll('.dynamic-chapter')];
  const opening=root.querySelector('[data-narrative-opening]');
  const statement=root.querySelector('[data-narrative-statement]');
@@ -113,5 +115,5 @@ export function mountNarrativeMotion(root,onChapter,clock){
  if(!clock)window.addEventListener('scroll',schedule,{passive:true});window.addEventListener('resize',schedule,{passive:true});
  document.addEventListener('visibilitychange',schedule);reduced.addEventListener('change',schedule);coarse.addEventListener('change',schedule);
  const unsubscribe=clock?.subscribe(update);update();
- return()=>{unsubscribe?.();disposed=true;cancelAnimationFrame(frame);preference.disconnect();geometry.dispose();lineStarts.clear();lineGroups.clear();root.removeEventListener('pointerdown',hold,true);root.removeEventListener('focusin',hold,true);window.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule);document.removeEventListener('visibilitychange',schedule);reduced.removeEventListener('change',schedule);coarse.removeEventListener('change',schedule);};
+ return()=>{stopCinematic();unsubscribe?.();disposed=true;cancelAnimationFrame(frame);preference.disconnect();geometry.dispose();lineStarts.clear();lineGroups.clear();root.removeEventListener('pointerdown',hold,true);root.removeEventListener('focusin',hold,true);window.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule);document.removeEventListener('visibilitychange',schedule);reduced.removeEventListener('change',schedule);coarse.removeEventListener('change',schedule);};
 }
