@@ -28,22 +28,28 @@
 /* A falling curved curtain opens the existing rectangular image. There is no
    scaling/cropping of the source and no layout movement of title or controls. */
 :root[data-display-mode=dynamic] #route-view :is([data-cinematic-scene=projects],[data-cinematic-scene=library]){position:relative}
-:root[data-display-mode=dynamic] #route-view :is([data-cinematic-scene=projects],[data-cinematic-scene=library]) .editorial-film::after{
+:root[data-display-mode=dynamic] #route-view [data-cinematic-scene=projects] .editorial-film::after,
+:root[data-display-mode=dynamic] #route-view [data-cinematic-scene=library] .cinema-curtain{
  content:'';position:absolute;inset:-1px;z-index:6;pointer-events:none;
  background:var(--xdr-ground);border:0;box-shadow:none;opacity:1;
  border-radius:0 0 50% 50% / 0 0 calc(16% * (1 - var(--cinema-open,1))) calc(16% * (1 - var(--cinema-open,1)));
  transform:translate3d(0,calc(var(--cinema-open,1)*102%),0);transition:none;
 }
-:root[data-display-mode=dynamic] #route-view :is([data-cinematic-held=true],[data-cinematic-quiet=true]) .editorial-film::after,
-:root[data-display-mode=dynamic] #route-view [data-cinematic-scene] .editorial-film:is(:hover,:focus-within)::after{display:none}
+:root[data-display-mode=dynamic] #route-view [data-cinematic-scene=projects]:is([data-cinematic-held=true],[data-cinematic-quiet=true]) .editorial-film::after,
+:root[data-display-mode=dynamic] #route-view :is([data-cinematic-held=true],[data-cinematic-quiet=true]) .cinema-curtain,
+:root[data-display-mode=dynamic] #route-view [data-cinematic-scene=projects] .editorial-film:is(:hover,:focus-within)::after,
+:root[data-display-mode=dynamic] #route-view [data-cinematic-scene] .editorial-film:is(:hover,:focus-within)>.cinema-curtain{display:none}
 @media(max-width:999px),(max-height:699px),(pointer:coarse){
- :root[data-display-mode=dynamic] #route-view [data-cinematic-scene] .editorial-film::after{display:none}
+ :root[data-display-mode=dynamic] #route-view [data-cinematic-scene=projects] .editorial-film::after,
+ :root[data-display-mode=dynamic] #route-view [data-cinematic-scene] .cinema-curtain{display:none}
  :root[data-display-mode=dynamic] #route-view .cinema-field{inset:0;opacity:.11}
 }
 @media(prefers-reduced-motion:reduce){
- :root[data-display-mode=dynamic] #route-view [data-cinematic-scene] .editorial-film::after{display:none}
+ :root[data-display-mode=dynamic] #route-view [data-cinematic-scene=projects] .editorial-film::after,
+ :root[data-display-mode=dynamic] #route-view [data-cinematic-scene] .cinema-curtain{display:none}
  :root[data-display-mode=dynamic] #route-view .cinema-contour-near,:root[data-display-mode=dynamic] #route-view .cinema-contour-far{transform:none}
 }
-:root[data-display-mode=dynamic][data-reduced-motion=true] #route-view [data-cinematic-scene] .editorial-film::after{display:none}
+:root[data-display-mode=dynamic][data-reduced-motion=true] #route-view [data-cinematic-scene=projects] .editorial-film::after,
+:root[data-display-mode=dynamic][data-reduced-motion=true] #route-view [data-cinematic-scene] .cinema-curtain{display:none}
 :root[data-display-mode=dynamic][data-reduced-motion=true] #route-view .cinema-contour-near,
 :root[data-display-mode=dynamic][data-reduced-motion=true] #route-view .cinema-contour-far{transform:none}

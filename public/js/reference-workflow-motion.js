@@ -21,6 +21,14 @@ export function workflowCameraMetrics(viewport,distance){
  const exitStart=entrySpan+Math.max(0,distance-entryDistance-exitSpan*.5);
  return{entrySpan,entryDistance,exitSpan,exitStart,releaseAt:exitStart+exitSpan};
 }
+// Keep the following chapter below the viewport during horizontal reading.
+// The same exit curve then uncovers it continuously; no visibility toggle or
+// change to the original camera path is needed, including when scrolling back.
+export function workflowContinuationClip(scroll,viewport,distance,hiddenHeight){
+ const {exitStart,exitSpan}=workflowCameraMetrics(viewport,distance);
+ const t=exitSpan?clamp((scroll-exitStart)/exitSpan,0,1):1;
+ return Math.max(0,hiddenHeight)*(1-t*t*(3-2*t));
+}
 const integratedEase=t=>t*t*t*(1-t*.5);
 export function workflowScrollPath(scroll,viewport,distance){
  const m=workflowCameraMetrics(viewport,distance);
@@ -78,7 +86,7 @@ export function mountReferenceWorkflowMotion(root,scrollClock){
   for(const control of viewChoices)control.setAttribute('aria-pressed',String(control.dataset.workflowMobileViewChoice===mobileView));
  };
  paintMobileView();
- let dead=false,frame=0,dirty=true,initialized=false,pinned=false,tabFocus=false,nextProject=null,start=0,distance=0,travel=0,cameraViewport=0,entryDistance=0,exitHalf=0,holdEnd=0,x=0,lift=0,width=0,pinTop=80;
+ let dead=false,frame=0,dirty=true,initialized=false,pinned=false,tabFocus=false,nextProject=null,start=0,distance=0,travel=0,cameraViewport=0,entryDistance=0,exitHalf=0,holdEnd=0,x=0,lift=0,width=0,pinTop=80,continuationHidden=0,lastRaw=0;
  let offsets=[],lastTransform='',lastLift='',lastRead='',lastPosition='';
  const quiet=()=>reduced.matches||html.dataset.reducedMotion==='true';
  const locked=()=>html.dataset.inspectorOpen==='true'||html.dataset.scrollLocked==='true';
@@ -123,6 +131,9 @@ export function mountReferenceWorkflowMotion(root,scrollClock){
   // controls into an inaccessible pinned panel. Native scrolling is the fallback.
   if(canPin&&(distance<1||turnRoom<1||track.offsetHeight>viewport.clientHeight+1))canPin=false;
   pinned=canPin;lane.dataset.workflowScroll=pinned?'pinned':'native';
+  // Layout fallbacks apply even under a drawer's motion lock. A retired camera
+  // must not leave the next chapter translated or clipped on a native layout.
+  if(!pinned&&following?.style){following.dataset.workflowContinuation='false';for(const axis of ['x','y','clip'])following.style.setProperty(`--workflow-continuation-${axis}`,'0px');}
   if(!pinned){lane.style.removeProperty('--workflow-stop-width');distance=Math.max(0,track.scrollWidth-width);}
   // Reserve the same long entrance without hiding any project row. A taller
   // matrix reduces the bend's viewport; inaccessible matrices stay native.
@@ -135,6 +146,8 @@ export function mountReferenceWorkflowMotion(root,scrollClock){
   const followingLayoutTop=following?(Number.isFinite(following.offsetTop)?documentTop(following):following.getBoundingClientRect().top+win.scrollY):0;
   const gap=following?followingLayoutTop-documentTop(lane)-laneHeight:0;
   const continuationTop=Math.max(screenHeight*.68,stageHeight+gap);
+  // One CSS pixel covers native scroll/layout subpixel rounding at the seam.
+  continuationHidden=pinned?Math.max(0,screenHeight-pinTop-continuationTop+1):0;
   const height=pinned?`${travel+continuationTop-exitHalf-gap}px`:savedHeight;
   if(lane.style.height!==height)lane.style.height=height;
   holdEnd=pinned?parseFloat(height)-stageHeight:0;
@@ -175,7 +188,9 @@ export function mountReferenceWorkflowMotion(root,scrollClock){
   // Native scrollLeft belongs to the replaced business body, so restore it on
   // unlocked drawer return too. Desktop continues to derive position from Y.
   const restoreReading=!initialized&&remembered&&remembered.id===viewport.id&&(!pinned||locked());
-  const raw=win.scrollY-start;
+  // Locked drawer rerenders restore the complete camera point, not only X.
+  const raw=restoreReading&&pinned&&Number.isFinite(remembered.raw)?remembered.raw:win.scrollY-start;
+  lastRaw=raw;
   const path=pinned?workflowScrollPath(raw,cameraViewport,distance):{x:clamp(viewport.scrollLeft,0,distance),y:0,phase:'native'};
   x=restoreReading?clamp(remembered.x,0,distance):path.x;
   lift=restoreReading&&pinned?(remembered.lift||0):pinned?path.y+Math.max(0,raw-holdEnd):0;
@@ -190,6 +205,7 @@ export function mountReferenceWorkflowMotion(root,scrollClock){
   if(progress!==lastRead){lane.style.setProperty('--workflow-read',progress);lastRead=progress;}
   if(following?.style){
    following.dataset.workflowContinuation=pinned?'true':'false';
+   following.style.setProperty('--workflow-continuation-clip',pinned?`${workflowContinuationClip(raw,cameraViewport,distance,continuationHidden).toFixed(3)}px`:'0px');
    following.style.setProperty('--workflow-continuation-x',pinned?`${Math.max(0,distance-x).toFixed(3)}px`:'0px');
    // The next section shares the camera's Y as well as X. At release this
    // compensation reaches zero and natural document flow carries it onward.
@@ -294,11 +310,11 @@ export function mountReferenceWorkflowMotion(root,scrollClock){
  }
  doc.fonts?.ready.then(()=>{if(!dead)invalidate();});
  return()=>{
-  if(dead)return;readingPositions.set(chapter,{id:viewport.id,x,lift,nextProject,mobileView,matrixX:mobileView==='all'?x:matrixX});dead=true;unsubscribe?.();win.cancelAnimationFrame(frame);
+  if(dead)return;readingPositions.set(chapter,{id:viewport.id,x,lift,raw:lastRaw,nextProject,mobileView,matrixX:mobileView==='all'?x:matrixX});dead=true;unsubscribe?.();win.cancelAnimationFrame(frame);
   resize?.disconnect();prefs?.disconnect();disposeReadingPreferences();cleanups.forEach(cleanup=>cleanup());
    lane.style.height=savedHeight;lane.style.removeProperty('--workflow-read');lane.style.removeProperty('--workflow-turn-y');lane.style.removeProperty('--workflow-stage-height');track.style.removeProperty('--workflow-x');
    lane.style.removeProperty('--workflow-stop-width');delete lane.dataset.workflowScroll;delete lane.dataset.workflowPhase;delete lane.dataset.workflowCameraViewport;delete chapter.dataset.referenceWorkflowMounted;
-   if(following?.style){following.style.removeProperty('--workflow-continuation-x');following.style.removeProperty('--workflow-continuation-y');delete following.dataset.workflowContinuation;}
+   if(following?.style){following.style.removeProperty('--workflow-continuation-x');following.style.removeProperty('--workflow-continuation-y');following.style.removeProperty('--workflow-continuation-clip');delete following.dataset.workflowContinuation;}
   for(const {scene,marker} of homes){if(marker.parentNode)marker.replaceWith(scene);}
  };
 }

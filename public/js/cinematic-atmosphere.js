@@ -29,6 +29,15 @@ export function cinematicFrame(progress,{opening=false,compact=false,reduced=fal
  };
 }
 
+// The library rides an independent workflow camera. Its visual position must
+// drive the reveal, not the distant untransformed document position. Read only
+// the camera's explicit offset, avoiding geometry feedback from our own effects.
+export function cinematicSceneRect(rect,chapter){
+ if(!rect||chapter?.dataset?.workflowContinuation!=='true')return rect;
+ const shift=parseFloat(chapter.style?.getPropertyValue('--workflow-continuation-y'))||0;
+ return {...rect,top:rect.top+shift,bottom:rect.bottom+shift};
+}
+
 // A deterministic, irregular contour family, not concentric ellipse rings.
 // All coordinates are generated locally. The curve is not copied from Lando.
 export function contourPath(index=0,family=0){
@@ -62,7 +71,12 @@ export function mountCinematicAtmosphere(root,clock){
   const anchor=id==='overview'?chapter.querySelector('[data-narrative-opening]'):host;
   const field=doc.createElement('div');field.className='cinema-field';field.setAttribute('aria-hidden','true');field.innerHTML=contourMarkup();
   host.prepend(field);host.dataset.cinematicScene=id;
-  return{id,chapter,host,anchor,field,held:false};
+  // Library's ::after is its original static blue grading layer. Give the
+  // moving reveal its own node rather than translating that existing gradient.
+  const film=id==='library'?host.querySelector('.editorial-film'):null;
+  const curtain=film?doc.createElement('div'):null;
+  if(curtain){curtain.className='cinema-curtain';curtain.setAttribute('aria-hidden','true');film.append(curtain);}
+  return{id,chapter,host,anchor,field,curtain,held:false};
  }).filter(Boolean);
  if(!scenes.length)return()=>{};
  let dead=false,frame=0;
@@ -75,7 +89,7 @@ export function mountCinematicAtmosphere(root,clock){
   const y=win.scrollY,h=win.innerHeight||800,quiet=reduced.matches||html.dataset.reducedMotion==='true';
   geometry.measure(y);const batch=batchFactory();
   for(const scene of scenes){
-   const rect=geometry.rect(scene.anchor,y);if(!rect)continue;
+   const rect=cinematicSceneRect(geometry.rect(scene.anchor,y),scene.chapter);if(!rect)continue;
    if(rect.bottom<0||rect.top>h)continue;
    const p=scene.id==='overview'?clamp(-rect.top/Math.max(1,rect.height-scene.host.offsetHeight)):clamp((h-rect.top)/(h*.92));
    for(const [key,value]of Object.entries(cinematicFrame(p,{opening:scene.id==='overview',compact:compact.matches,reduced:quiet,held:scene.held})))batch.set(scene.host,key,value);
@@ -99,6 +113,6 @@ export function mountCinematicAtmosphere(root,clock){
   reduced.removeEventListener('change',request);compact.removeEventListener('change',request);doc.removeEventListener('visibilitychange',request);
   root.removeEventListener('focusin',hold,true);root.removeEventListener('pointerdown',hold,true);root.removeEventListener('load',request,true);
   if(!clock)win.removeEventListener('scroll',request);
-  for(const scene of scenes){scene.field.remove();delete scene.host.dataset.cinematicScene;delete scene.host.dataset.cinematicQuiet;delete scene.host.dataset.cinematicHeld;for(const name of properties)scene.host.style.removeProperty(name);}
+  for(const scene of scenes){scene.curtain?.remove();scene.field.remove();delete scene.host.dataset.cinematicScene;delete scene.host.dataset.cinematicQuiet;delete scene.host.dataset.cinematicHeld;for(const name of properties)scene.host.style.removeProperty(name);}
  };
 }
