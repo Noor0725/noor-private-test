@@ -16,8 +16,9 @@ export function mountWorkflowCanvas(root,clock,{onProject=()=>{}}={}){
    openDetails.add(id);button.setAttribute('aria-expanded','true');detail.dataset.open='true';detail.inert=false;
   }
  }
- let context,frame=0,disposed=false;
+ let context,frame=0,settleFrame=0,settleTimer=0,disposed=false;
  const refresh=()=>{view.cancelAnimationFrame(frame);frame=view.requestAnimationFrame(()=>{if(!disposed){ScrollTrigger.refresh();clock?.request();}});};
+ const settle=()=>{view.clearTimeout(settleTimer);view.cancelAnimationFrame(settleFrame);settleFrame=view.requestAnimationFrame(()=>{if(disposed)return;ScrollTrigger.refresh();clock?.request();settleFrame=view.requestAnimationFrame(()=>{delete chapter.dataset.workflowExpanding;});});};
  function select(pill){
   const id=pill.dataset.workflowSelect;if(!panels.some(panel=>panel.dataset.workflowPanel===id))return;
   for(const button of pills){const active=button===pill;button.setAttribute('aria-selected',String(active));button.tabIndex=active?0:-1;}
@@ -30,9 +31,11 @@ export function mountWorkflowCanvas(root,clock,{onProject=()=>{}}={}){
   const button=event.target.closest('[data-workflow-detail-toggle]');if(!button||!canvas.contains(button))return;
   const detail=root.ownerDocument.getElementById(button.getAttribute('aria-controls'));if(!detail)return;
   const open=button.getAttribute('aria-expanded')!=='true';button.setAttribute('aria-expanded',String(open));
+  chapter.dataset.workflowExpanding='true';view.clearTimeout(settleTimer);view.cancelAnimationFrame(settleFrame);
   detail.dataset.open=String(open);detail.inert=!open;
   if(open)openDetails.add(detail.id);else openDetails.delete(detail.id);
-  if(reduced.matches||html.dataset.reducedMotion==='true')refresh();
+  if(reduced.matches||html.dataset.reducedMotion==='true')settle();
+  else settleTimer=view.setTimeout(settle,480);
  }
  function keydown(event){
   const pill=event.target.closest('[data-workflow-select]');if(!pill)return;
@@ -40,7 +43,7 @@ export function mountWorkflowCanvas(root,clock,{onProject=()=>{}}={}){
   const next=event.key==='ArrowRight'?(index+1)%pills.length:event.key==='ArrowLeft'?(index+last)%pills.length:event.key==='Home'?0:event.key==='End'?last:-1;
   if(next<0)return;event.preventDefault();select(pills[next]);pills[next].focus({preventScroll:true});
  }
- const transition=event=>{if(event.propertyName==='grid-template-rows')refresh();};
+ const transition=event=>{if(event.propertyName==='grid-template-rows')settle();};
  function configure(){
   context?.revert();
   context=gsap.context(()=>{
@@ -58,5 +61,5 @@ export function mountWorkflowCanvas(root,clock,{onProject=()=>{}}={}){
  canvas.addEventListener('click',click);canvas.addEventListener('keydown',keydown);canvas.addEventListener('transitionend',transition);
  chapter.addEventListener('load',refresh,true);reduced.addEventListener('change',configure);
  configure();
- return()=>{disposed=true;view.cancelAnimationFrame(frame);context?.revert();visible.disconnect();preference.disconnect();canvas.removeEventListener('click',click);canvas.removeEventListener('keydown',keydown);canvas.removeEventListener('transitionend',transition);chapter.removeEventListener('load',refresh,true);reduced.removeEventListener('change',configure);delete chapter.dataset.workflowVisible;};
+ return()=>{disposed=true;view.cancelAnimationFrame(frame);view.cancelAnimationFrame(settleFrame);view.clearTimeout(settleTimer);context?.revert();visible.disconnect();preference.disconnect();canvas.removeEventListener('click',click);canvas.removeEventListener('keydown',keydown);canvas.removeEventListener('transitionend',transition);chapter.removeEventListener('load',refresh,true);reduced.removeEventListener('change',configure);delete chapter.dataset.workflowVisible;delete chapter.dataset.workflowExpanding;};
 }

@@ -51,7 +51,7 @@ export function mountDemoMotion(root,clock){
   if(!quiet&&typeof IntersectionObserver!=='undefined'){nearby=new IntersectionObserver(items=>{for(const item of items){const media=item.target.querySelector('.demo-parallax-media');if(media)media.style.willChange=item.isIntersecting?'transform':'auto';}},{rootMargin:'50% 0px'});for(const section of root.querySelectorAll('.demo-chapter'))nearby.observe(section);}
   ScrollTrigger.refresh(true);clock.request();
  }
- const requestRefresh=()=>{cancelAnimationFrame(refreshFrame);refreshFrame=requestAnimationFrame(()=>{if(!dead){ScrollTrigger.refresh(true);clock.request();}});};
+ const requestRefresh=()=>{cancelAnimationFrame(refreshFrame);refreshFrame=requestAnimationFrame(()=>{if(!dead&&!root.querySelector('[data-workflow-expanding=true]')){ScrollTrigger.refresh(true);clock.request();}});};
  const resize=new ResizeObserver(requestRefresh);resize.observe(root);
  const preferences=new MutationObserver(configure);preferences.observe(document.documentElement,{attributes:true,attributeFilter:['data-reduced-motion']});
  reduced.addEventListener('change',configure);coarse.addEventListener('change',configure);
