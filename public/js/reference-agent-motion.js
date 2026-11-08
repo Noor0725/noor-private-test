@@ -7,7 +7,7 @@ export function agentFanLayout(count,width,height=420){
   return {cardWidth,positions:Array.from({length:count},(_,index)=>({x:(index%2-.5)*step,y:Math.floor(index/2)*(height+28),rotation:0,stack:index*4,z:count-index}))};
  }
  const cardWidth=Math.min(244,(width-100)/count),center=(count-1)/2,maxDistance=Math.max(1,center);
- const rotation=8;
+ const rotation=Math.min(8,Math.asin(Math.min(1,35/Math.max(1,height*.85)))*180/Math.PI);
  const step=count>1?(width-cardWidth-70)/(count-1):0;
  return {cardWidth,positions:Array.from({length:count},(_,index)=>{
   const offset=index-center,distance=Math.abs(offset)/maxDistance;

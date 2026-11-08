@@ -16,10 +16,10 @@ test('direct links have filtered parent URLs without carrying record or version 
  assert.equal(parentRoute(readRoute('#/library?type=text&page=2&selected=m&version=v1')),'#/library?type=text&page=2&view=files');
  assert.equal(parentRoute(readRoute('#/workflows?project=p&step=inputs&view=templates&template=lesson')),'#/workflows?project=p');
 });
-test('rendered navigation preserves copyable links and leaves external/download/actions native',()=>{
+test('internal navigation avoids status-bar URLs and leaves external/download/actions native',()=>{
  const html=internalActionMarkup('<a href="#/projects/p?tab=files">Project</a><button type="button" data-noor-route="#/library?type=text">Library</button><a href="#/artifacts?selected=f" download>File</a><a href="https://example.com">External</a><button data-action="edit">Edit</button>');
- assert.match(html,/<a href="#\/projects\/p\?tab=files" data-noor-route=/);
- assert.match(html,/<a data-noor-route="#\/library\?type=text" href=/);
+ assert.match(html,/<button type="button"[^>]*data-noor-route="#\/projects\/p\?tab=files"/);
+ assert.match(html,/<button type="button" data-noor-route="#\/library\?type=text"/);
  assert.match(html,/<a href="#\/artifacts\?selected=f" download>File<\/a>/);
  assert.match(html,/<a href="https:\/\/example.com">External<\/a>/);
  assert.match(html,/<button data-action="edit">Edit<\/button>/);

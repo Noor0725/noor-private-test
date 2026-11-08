@@ -1,4 +1,5 @@
 export function drawWorkflowConnections(track){
+ if(track.closest('[data-workflow-layout="projects"]'))return;
  let svg=track.querySelector(':scope > .workflow-connections');
  if(!svg){svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.classList.add('workflow-connections');svg.setAttribute('aria-hidden','true');track.prepend(svg);}
  const groups=new Map();

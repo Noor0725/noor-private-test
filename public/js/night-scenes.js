@@ -53,7 +53,7 @@ export function mountNightScenes(root,clock){
    batch.set(scene,'--scene-progress',p.toFixed(4));
    if(!settled){batch.set(scene,'--scene-scale',quiet?'1':(1.07-.07*p).toFixed(4));batch.set(scene,'--scene-aperture',quiet?'0%':`${(1-p)*12}%`);batch.set(scene,'--scene-pan',quiet?'0px':`${(1-p)*58}px`);}
   }
-  agents.forEach((card,i)=>{if(card.matches(':hover,:focus-within')||card.dataset.motionHeld==='true')return;const r=geometry.rect(card,scrollY),p=Math.max(0,Math.min(1,(h-r.top)/(h+r.height)));batch.set(card,'--agent-image-drift',`${quiet?0:(p-.5)*(i===1?-42:54)}px`);});
+  agents.forEach((card,i)=>{if(card.matches(':hover,:focus-within')||card.dataset.motionHeld==='true')return;const r=geometry.rect(card,scrollY),p=Math.max(0,Math.min(1,(h-r.top)/(h+r.height)));batch.set(card.querySelector('.night-agent-image>img')||card,'--agent-image-drift',`${quiet?0:(p-.5)*(i===1?-42:54)}px`);});
   lines.forEach(line=>{const r=geometry.rect(line,scrollY),p=quiet?1:Math.max(0,Math.min(1,(h*.8-r.top)/Math.max(1,r.height)));batch.set(line,'--path-reveal',p.toFixed(4));});
   batch.flush();
  };

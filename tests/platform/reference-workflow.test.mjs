@@ -7,11 +7,11 @@ function harness(t,{desktop=true,reduced=false,scrollY=0,viewportHeight=540,moun
  const style=()=>({height:'',values:new Map(),setProperty(key,value){this.values.set(key,value);},removeProperty(key){this.values.delete(key);}});
  const observers=[],scrolls=[],horizontal=[],pending=new Set();
  const media={desktop:{...target(),matches:desktop},reduced:{...target(),matches:reduced}};
- const html={dataset:{}},doc={documentElement:html};
+ const html={dataset:{},toggleAttribute(){},removeAttribute(){},style:{setProperty(){},removeProperty(){}}},doc={documentElement:html};
  class Observer{constructor(fn){this.fn=fn;this.dead=false;observers.push(this);}observe(){}disconnect(){this.dead=true;}}
  const win={...target(),scrollY,innerHeight:windowHeight??900,ResizeObserver:Observer,MutationObserver:Observer,
   matchMedia:query=>query.includes('prefers-reduced')?media.reduced:media.desktop,
-  getComputedStyle:()=>({top:'80px'}),requestAnimationFrame:fn=>{pending.add(fn);return fn;},cancelAnimationFrame:fn=>pending.delete(fn),
+  getComputedStyle:()=>({getPropertyValue:()=>'',top:'80px'}),requestAnimationFrame:fn=>{pending.add(fn);return fn;},cancelAnimationFrame:fn=>pending.delete(fn),
   scrollTo(options){scrolls.push(options);this.scrollY=options.top;},scrollBy(options){scrolls.push(options);this.scrollY+=options.top;}
  };doc.defaultView=win;
  const root={...target(),ownerDocument:doc};
@@ -19,7 +19,7 @@ function harness(t,{desktop=true,reduced=false,scrollY=0,viewportHeight=540,moun
  if(mountScrollShift){let height='',shifted=false;Object.defineProperty(lane.style,'height',{get:()=>height,set(value){height=value;if(!shifted&&value){win.scrollY+=mountScrollShift;shifted=true;}}});}
  const sticky={get offsetHeight(){return parseFloat(lane.style.values.get('--workflow-stage-height'))||720;}};Object.defineProperty(lane,'offsetHeight',{get:()=>parseFloat(lane.style.height)||sticky.offsetHeight});
  const viewport={...target(),clientWidth:1000,clientHeight:viewportHeight,scrollLeft:0,scrollTo(options){horizontal.push(options);this.scrollLeft=options.left;}};
- const track={style:style(),scrollWidth:2600,offsetHeight:480};
+ const track={querySelector:()=>({setAttribute(){}}),closest:()=>null,querySelectorAll:()=>[],style:style(),scrollWidth:2600,offsetHeight:480};
  const stops=Array.from({length:6},(_,index)=>({offsetLeft:index*440,offsetWidth:400}));
  const controls=stops.map((stop,index)=>({index,dataset:{},matches:selector=>selector==='[data-workflow-step]',closest:()=>stop,focus(){doc.activeElement=this;viewport.emit('focusin',{target:this});}}));
  stops.forEach((stop,index)=>{stop.querySelector=()=>controls[index];stop.querySelectorAll=()=>[controls[index]];});
@@ -53,7 +53,8 @@ test('only the local vertical interval moves the rail, with bounded entrance and
  h.win.scrollY=920;h.tick();assert.equal(h.previous.disabled,true);assert.equal(h.next.disabled,false);
  assert.deepEqual(h.scrolls,[],'native scrolling never receives a corrective synthetic scroll per frame');
  assert.equal(h.pending.size,0,'the supplied clock is the only frame owner');assert.equal(h.subscribers.size,1);
- for(const node of [h.win,h.lane,h.viewport])for(const type of ['wheel','touchmove','touchstart'])assert.equal(node.listeners.has(type),false);
+ for(const node of [h.win,h.lane])for(const type of ['wheel','touchmove','touchstart'])assert.equal(node.listeners.has(type),false);
+ let blocked=false;h.viewport.emit('wheel',{deltaX:0,deltaY:100,preventDefault(){blocked=true;}});assert.equal(blocked,false,'vertical wheel scrolling remains native');
 });
 
 test('the Photography entrance converts vertical velocity continuously into horizontal travel',()=>{

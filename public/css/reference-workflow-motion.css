@@ -97,7 +97,7 @@
 :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] .night-step-state {display:block;position:static;width:auto;height:auto;min-height:0;padding:0;margin:9px 0 0;font-size:11px;line-height:1.7;color:var(--accent);clip-path:none;white-space:normal}
 :root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-reading-rule {height:1px;flex:none;background:var(--line);margin-top:12px;overflow:hidden}
 :root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-reading-rule > span {display:block;width:100%;height:100%;background:var(--accent);transform:scaleX(var(--workflow-read,0));transform-origin:left}
-@media(max-width:999px),(max-height:699px),(pointer:coarse) {
+@media(max-width:999px),(max-height:559px),(pointer:coarse) {
  :root[data-display-mode=dynamic] #route-view #chapter-workflows:has(> .workflow-gallery) {padding-top:32px!important;padding-bottom:40px!important}
  :root[data-display-mode=dynamic] #route-view #chapter-workflows:has(> .workflow-gallery) > .stream-chapter-body {scroll-margin-top:var(--workflow-pin-top)}
  :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow] {--workflow-media-height:clamp(144px,27vw,220px)}
@@ -170,7 +170,7 @@
    Its offset reaches zero once and stays there; no centering/reset is replayed. */
 :root[data-display-mode=dynamic] #route-view:has([data-workflow-scroll=pinned]){overflow-x:clip}
 :root[data-display-mode=dynamic] #route-view [data-workflow-continuation=true]{transform:translate3d(var(--workflow-continuation-x,0px),var(--workflow-continuation-y,0px),0);clip-path:inset(var(--workflow-continuation-clip,0px) 0 0)}
-@media(max-width:999px),(max-height:699px),(pointer:coarse){
+@media(max-width:999px),(max-height:559px),(pointer:coarse){
  :root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-intro{grid-template-columns:1fr;gap:36px;padding-bottom:72px;min-height:0}
  :root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-intro .reference-workflow-project-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;overflow:visible}
  :root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-intro [data-workflow-project]{min-width:0;flex:none}
@@ -193,7 +193,7 @@
 :root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-column-heading>b{font:inherit}
 :root[data-display-mode=dynamic] #route-view #chapter-workflows :is(.reference-workflow-stage-description,.reference-workflow-evidence){display:none}
 :root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-toolbar{flex:none;padding-bottom:0}
-@media(min-width:1000px) and (min-height:700px) and (pointer:fine){
+@media(min-width:1000px) and (min-height:560px) and (pointer:fine){
  :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-workflow-scroll=pinned] .reference-workflow-stop{flex-basis:var(--workflow-stop-width);width:var(--workflow-stop-width)}
  :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-workflow-scroll=pinned] .reference-workflow-column-heading{height:80px;gap:18px;padding:8px 28px}
  :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-workflow-scroll=pinned] .reference-workflow-column-heading>span{font:400 30px/1 var(--displayLatin);color:var(--accent);opacity:.6}
@@ -249,6 +249,6 @@
  :root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-sticky{transform:none;opacity:1}
 }
 
-@media(min-width:1000px) and (min-height:700px) and (pointer:fine){
+@media(min-width:1000px) and (min-height:560px) and (pointer:fine){
  :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-reference-workflow][data-workflow-scroll=pinned][data-workflow-reading-density]{--workflow-reading-row-height:var(--workflow-row-fit,64px)}
 }

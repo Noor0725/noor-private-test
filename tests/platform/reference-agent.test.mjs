@@ -55,7 +55,7 @@ test('fan keeps the centre highest and portrait bounds inside narrow and desktop
 
 function harness({reduced=false}={}){
  const frames=new Map(),intersections=[],resizes=[],mutations=[];let next=0;
- const element=()=>Object.assign(new EventTarget(),{dataset:{},style:{values:new Map(),setProperty(k,v){this.values.set(k,v);},removeProperty(k){this.values.delete(k);}}});
+ const element=()=>Object.assign(new EventTarget(),{dataset:{},childNodes:[],append(){},replaceWith(){},querySelector(){return null;},style:{values:new Map(),setProperty(k,v){this.values.set(k,v);},removeProperty(k){this.values.delete(k);}}});
  const cards=Array.from({length:3},()=>Object.assign(element(),{offsetHeight:440}));
  const fan=Object.assign(element(),{clientWidth:342,querySelectorAll:()=>cards});
  const media=Object.assign(new EventTarget(),{matches:reduced});
@@ -64,7 +64,7 @@ function harness({reduced=false}={}){
   matchMedia:()=>media,requestAnimationFrame:fn=>{frames.set(++next,fn);return next;},cancelAnimationFrame:id=>frames.delete(id),
   IntersectionObserver:observer(intersections),ResizeObserver:observer(resizes),MutationObserver:observer(mutations)
  });
- const document={defaultView:view,documentElement:{dataset:{}}};
+ const document={createElement:element,defaultView:view,documentElement:{dataset:{}}};
  const root={ownerDocument:document,querySelectorAll:()=>[fan]};
  return {root,fan,cards,frames,intersections,resizes,mutations,media,document,view,tick(){const pending=[...frames.values()];frames.clear();pending.forEach(fn=>fn());}};
 }

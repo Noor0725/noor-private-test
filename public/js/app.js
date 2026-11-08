@@ -1,3 +1,4 @@
+import {saveTextTask,textFileForTask} from './local-text-tasks.js';
 import {createDiskProjectStore,DISK_NOTICE} from './local-disk-store.js';
 import {mountLocalProjectPanel} from './local-project-panel.js';
 // Local projects use the shared page context; no detached panel.
@@ -81,7 +82,7 @@ function show(title,body,opener=document.activeElement,{animate=true}={}){
  dialog.dataset.workspaceScope=state.scope;
  if(stream)applyDrawerTheme(dialog,opener,route().path[0]);
  state.opener=opener;state.openerSelector=opener?.id?'#'+CSS.escape(opener.id):opener?.dataset.action?`[data-action="${CSS.escape(opener.dataset.action)}"]`:null;
- $('#detail-title').textContent=title;$('#detail-content').innerHTML=stream?internalActionMarkup(body):body;const upload=dialog.querySelector('.library-inspector-upload');if(upload)$('#detail-title').append(upload);dialog.querySelector('.dialog-eyebrow').textContent=dialog.dataset.inspectorPage==='library'?'NOOR / 资料库':state.scope==='local'?'NOOR / 本机工作区':state.scope==='personal'?'NOOR':'NOOR / 本地演示';const form=dialog.querySelector('form');if(form&&!form.dataset.filter){const saved=drafts.read(form.id,form.dataset);if(saved){for(const [name,value] of Object.entries(saved)){const input=form.elements.namedItem(name);if(input&&input.type!=='file')input.value=value;}const note=document.createElement('p');note.className='notice';note.textContent='已恢复当前页面会话的文字草稿；文件请重新选择。';form.prepend(note);}const note=document.createElement('p');note.className='subtle';note.textContent='失败后保留输入；关闭可在本页重新打开恢复草稿。刷新或关闭网页前请保存。';form.append(note);}const review=dialog.querySelector('[data-review]'),comment=dialog.querySelector('#review-comment');if(review&&comment)comment.value=drafts.read('review-comment',{aid:review.dataset.review})?.comment||'';dialog.showModal();if(animate){revealDialog(dialog);dialog.querySelector('.close-button').focus();}else cancelDialogMotion(dialog);
+ $('#detail-title').textContent=title;$('#detail-content').innerHTML=stream?internalActionMarkup(body):body;const upload=dialog.querySelector('.library-inspector-upload');if(upload)$('#detail-title').append(upload);dialog.querySelector('.dialog-eyebrow').textContent=dialog.dataset.inspectorPage==='library'?'NOOR / 资料库':state.scope==='local'?'NOOR / 本机工作区':state.scope==='personal'?'NOOR':'NOOR';const form=dialog.querySelector('form');if(form&&!form.dataset.filter){const saved=drafts.read(form.id,form.dataset);if(saved){for(const [name,value] of Object.entries(saved)){const input=form.elements.namedItem(name);if(input&&input.type!=='file')input.value=value;}const note=document.createElement('p');note.className='notice';note.textContent='已恢复当前页面会话的文字草稿；文件请重新选择。';form.prepend(note);}const note=document.createElement('p');note.className='subtle';note.textContent='失败后保留输入；关闭可在本页重新打开恢复草稿。刷新或关闭网页前请保存。';form.append(note);}const review=dialog.querySelector('[data-review]'),comment=dialog.querySelector('#review-comment');if(review&&comment)comment.value=drafts.read('review-comment',{aid:review.dataset.review})?.comment||'';dialog.showModal();if(animate){revealDialog(dialog);dialog.querySelector('.close-button').focus();}else cancelDialogMotion(dialog);
 }
 const ownerActions=new Set(['new-project','edit-project','new-task','edit-task','task-state','new-artifact','submit-version','new-source','file-source','source-version','link-material','handoff','new-version','import-backup','download-before-restore','apply-restore','reclaim-uploads','agent-report','agent-link','agent-register','agent-update','agent-retry','agent-attach','agent-deliver','agent-upload']);
 function publicOwnerAction(b){return state.scope==='personal'&&state.publicReadOnly&&(ownerActions.has(b.dataset.action)||Boolean(b.dataset.decision)||b.dataset.mode==='CREATE');}
@@ -107,7 +108,7 @@ async function mutate(change){
 }
 
 async function switchProjectSource(scope,trigger){
- if(scope==='local'&&!isMacWorkspace){show('打开本机项目','<p>真实项目保存在你的 Mac。先双击“启动新版.command”，再打开本机工作区。</p><p><a class="primary-button" href="http://127.0.0.1:8773/#/projects" target="_blank" rel="noopener">打开本机工作区 ↗</a></p>');return;}
+ if(scope==='local'&&!isMacWorkspace){show('打开本机项目','<p>真实项目保存在你的 Mac。先双击“启动新版.command”，再打开本机工作区。</p><p><a class="primary-button" href="http://127.0.0.1:8773/#/projects" target="_blank" rel="noopener">打开本机工作区 ↗</a></p>');applyDrawerTheme(dialog,trigger,route().path[0],true);return;}
  if(!['demo','local'].includes(scope)||state.loading||localSaving||scope===state.scope)return;
  const chapterId=trigger?.closest('.dynamic-chapter')?.id;
  const cleanRoute=localProjectRoute(state.data,route(),{reset:true});
@@ -197,7 +198,7 @@ async function load(){
   }
   state.mode='normal';state.hasLoaded=true;state.lastReadAt=new Date().toISOString();
  }catch(error){if(error.status===401){drafts.clear();discardPending();state.hasLoaded=false;}if(!state.hasLoaded)state.data=blank(state.scope);state.error=error.message||'云端读取未完成；已保存记录保持不变。';}
- finally{state.loading=false;render();}
+ finally{state.loading=false;render();if(isMacWorkspace&&state.hasLoaded&&!state.error&&route().q.get('textTasks')==='1'){replaceProjectLocation('#/agents');if(state.scope!=='local')await switchProjectSource('local');textTaskDialog();}}
 }
 function navigatePage(change={}){
  const generation=++navigationGeneration;
@@ -233,7 +234,7 @@ function renderView(){
  $('#workspace-scope-bar').innerHTML=quickActionsMarkup(state.loading);
  cleanupQuickActions=mountQuickActions($('#workspace-scope-bar'));
  if(quickActionsFocused)$('#workspace-scope-bar [data-quick-toggle]')?.focus({preventScroll:true});
- $('.dialog-eyebrow').textContent=state.scope==='local'?'NOOR / 我的本地项目':state.scope==='local'?'NOOR / 本机工作区':state.scope==='personal'?'NOOR':'NOOR / 本地演示';
+ $('.dialog-eyebrow').textContent=state.scope==='local'?'NOOR / 我的本地项目':state.scope==='local'?'NOOR / 本机工作区':state.scope==='personal'?'NOOR':'NOOR';
  const approvalNote=$('.approval-note');if(approvalNote)approvalNote.textContent=state.scope==='personal'?'只确认指定版本，不启动 Agent、不发送或发布。':'仅模拟当前版本确认，不包含发布或对外交付。';
  const boundary=document.querySelector('#workspace>footer>span:last-child');
  if(boundary)boundary.innerHTML=state.scope==='local'?'我的本地项目 · 本机文件 · 无云端同步':section==='agents'?'最近提交不代表在线 · 自报与人工审核分别保存':state.scope==='personal'?'审批仅作记录 · 不自动执行或对外交付':'公开展示版 · 所有状态、文件与审批均为示例' ;
@@ -260,7 +261,7 @@ function renderView(){
   if(!wasDetail)stream.suspendStream();
   document.documentElement.dataset.detailPage=section;$('.stats').hidden=true;$('.workspace-grid').hidden=true;$('#route-view').hidden=true;
   const unavailable=section==='agents'&&q.get('selected')&&(d.isDemo||!jobs(d).some(j=>j.id===q.get('selected')&&(!q.get('agent')||j.agent===q.get('agent'))&&(!q.get('project')||j.projectId===q.get('project'))&&(!q.get('status')||agentJobState(d,j).key===q.get('status'))));
-  detailPage.innerHTML=detailPageMarkup({route:{path,q},html:renderPage(d,path,q,state.mode),returnHref:navigation.returnHref(),loading:state.loading&&!state.hasLoaded,unavailable});
+  detailPage.innerHTML=detailPageMarkup({data:d,scope:state.scope,route:{path,q},html:renderPage(d,path,q,state.mode),returnHref:navigation.returnHref(),loading:state.loading&&!state.hasLoaded,unavailable});
  }else{delete document.documentElement.dataset.detailPage;detailPage.replaceChildren();}
  if(state.scope==='personal'&&['projects','approvals','artifacts','library','workflows'].includes(section)){const related=jobs(d).filter(j=>section==='projects'?j.projectId===path[1]:section==='approvals'?j.deliveries.some(x=>x.approvalId===q.get('selected')):section==='artifacts'?j.deliveries.some(x=>x.fileId===q.get('selected')):section==='library'?j.inputs.some(x=>x.materialId===q.get('selected')):j.projectId===q.get('project'));if(related.length)(fullPage?detailPage.querySelector('.noor-detail-body'):$('#route-view')).insertAdjacentHTML('beforeend',`<section class="panel page-panel"><h3>关联的智能体任务登记</h3><div class="button-row">${related.map(j=>`<a class="outline-button" href="${e(url('agents',{selected:j.id}))}">${e(j.agent)} · ${e(j.title)} · ${e(agentJobState(d,j).label)}</a>`).join('')}</div><p class="subtle">来源见任务记录：人工登记、合成测试或未经核验的 Agent 自报；不代表后台已连接。</p></section>`);}
  mountLocalProjectControls({streaming,fullPage,section});
@@ -287,6 +288,14 @@ function versionDialog(fileId){const f=state.data.files.find(f=>f.id===fileId),v
 
 function personalProjectDialog(pid){if(state.scope==='local')return localProjectDialog(pid);const p=state.data.projects.find(p=>p.id===pid);if(pid&&!p)return toast('未找到项目');show(p?'编辑个人项目':'新建个人项目',personalProjectForm(p));}
 function personalTaskDialog(pid,tid){const t=state.data.tasks.find(t=>t.id===tid);show(t?'编辑任务':'新增任务',taskForm(pid,t));}
+function textTaskDialog(tid){
+ const tasks=state.data.tasks,task=tasks.find(t=>t.id===tid),file=task?textFileForTask(state.data,task.id):null;
+ const projects=state.data.projects.filter(p=>p.lifecycle==='active'||p.id===task?.projectId);
+ const content=file?.versions.find(v=>v.id===file.currentVersionId)?.content||'';
+ show('个人文字任务',`<section class="local-text-tasks"><nav aria-label="已保存文字任务"><button type="button" data-text-task="">＋ 新建文字任务</button>${tasks.map(t=>`<button type="button" data-text-task="${e(t.id)}" ${t.id===task?.id?'aria-current="true"':''}><strong>${e(t.title)}</strong><small>${e(state.data.projects.find(p=>p.id===t.projectId)?.name)} · ${t.status==='done'?'已完成':'待处理'}</small></button>`).join('')}</nav>${projects.length?`<form id="local-text-task-form" ${task?`data-task="${e(task.id)}"`:''}><label>所属项目<select name="projectId" ${task?'disabled':''}>${projects.map(p=>`<option value="${e(p.id)}" ${p.id===task?.projectId?'selected':''}>${e(p.name)}</option>`).join('')}</select></label><label>任务名称<input name="title" required maxlength="200" value="${e(task?.title||'')}"></label><label>正文<textarea name="content" required rows="9" maxlength="30000">${e(content)}</textarea></label><div class="text-task-meta"><label>负责人<input name="owner" maxlength="80" value="${e(task?.owner||'本人')}"></label><label>状态<select name="status"><option value="todo" ${task?.status!=='done'?'selected':''}>待处理</option><option value="done" ${task?.status==='done'?'selected':''}>已完成</option></select></label></div><p class="subtle">正文同步到项目产物并保留版本；任务由你记录和完成。</p><p class="form-error" role="alert"></p><div class="button-row"><button type="button" class="outline-button" data-action="close-dialog">返回智能体</button><button type="submit" class="primary-button">保存文字任务</button></div></form>`:'<p>先建立一个本地项目，再添加关联的文字任务。<button type="button" class="outline-button" data-action="new-project">新建项目</button></p>'}</section>`);
+ applyDrawerTheme(dialog,null,'agents',true);
+}
+
 function personalArtifactDialog(pid){if(!state.data.projects.some(p=>p.lifecycle==='active')){go('projects');return toast('请先创建一个进行中的项目。');}show('登记首次文字产物',artifactForm(state.data,pid));}
 function personalReviewDialog(fid,vid){const html=submitForm(state.data,fid,vid);if(html)show('按具体版本送审',html);}
 
@@ -312,7 +321,8 @@ document.addEventListener('click',async event=>{
  if(b.dataset.action?.startsWith('local-project-')){await localProjectAction(b);return;}
  if(state.scope==='local'&&(['new-project','edit-project'].includes(b.dataset.action)||b.dataset.mode==='CREATE')){if(state.loading||state.error||!state.hasLoaded)return toast('请先刷新本地记录，再新建或编辑项目。');localProjectDialog(b.dataset.action==='edit-project'?b.dataset.project:undefined);return;}
  if(state.scope==='demo'&&(ownerActions.has(b.dataset.action)||b.dataset.decision||b.dataset.mode==='CREATE'||['reset','confirm-reset','export','reclaim-uploads','cancel-upload'].includes(b.dataset.action))){toast(state.scope==='local'?LOCAL_PROJECT_UNAVAILABLE:'示例项目只读。请切换到“我的本地项目”后新建或编辑；上传和审批尚未开放。');return;}
- if(b.hasAttribute('data-noor-connect')){await switchProjectSource('local',b);go('projects');return;}
+ if(b.hasAttribute('data-noor-connect')){if(!isMacWorkspace){show('个人文字任务','<p>文字任务保存到你的 Mac，关联同一份项目、产物和活动记录。</p><a class="primary-button" href="http://127.0.0.1:8773/#/agents?textTasks=1" target="_blank" rel="noopener">打开本机文字任务 ↗</a>');applyDrawerTheme(dialog,b,'agents',true);return;}await switchProjectSource('local',b);if(!state.error)textTaskDialog();return;}
+ if(b.dataset.textTask!==undefined){textTaskDialog(b.dataset.textTask);return;}
  if(state.scope==='local'&&b.dataset.action?.startsWith('agent-')&&b.dataset.action!=='agent-info'){toast('智能体自动执行尚未连接。');return;}
  if(b.dataset.action==='connection-info'){show('展示版说明','<p>此页面只展示合成示例，智能体连接和业务后台尚未接通。</p>');return;}
  if(publicOwnerAction(b)){showOwnerAccess();return;}
@@ -398,6 +408,7 @@ document.addEventListener('submit',async event=>{
  const values=Object.fromEntries(new FormData(form)),button=form.querySelector('[type="submit"]');if(form.dataset.submitting==='true'||!button)return;form.dataset.submitting='true';button.disabled=true;
  try{
   if(state.scope==='personal'){await cloudForm(form,values);drafts.remove(form.id,form.dataset);return;}
+  if(form.id==='local-text-task-form'){let saved;await mutate(d=>saved=saveTextTask(d,{...values,id:form.dataset.task},new Date().toISOString(),uuid('task')));drafts.remove(form.id,form.dataset);textTaskDialog(saved.id);toast('文字任务已保存，正文与活动记录已同步。');}
   if(form.id==='local-import-form'){const file=form.elements.backup.files[0];if(!file||file.size>30*1024*1024)throw Error('请选择小于 30 MiB 的项目备份。');const result=await localProjects.importProjects({expectedRaw:localSnapshot.raw,text:await file.text()});localSnapshot=result;state.data=result.data;drafts.remove(form.id,form.dataset);close();await render();toast('备份已导入，原有项目保持不变。');}
   if(form.id==='file-source-form'){const selected=form.querySelector('[name=file]').files[0],a=await readLocalFile(selected),{content,...attachment}=a;let m;await mutate(d=>m=saveFileSource(d,{...values,materialId:form.dataset.material,attachment,content},uuid('source-file')));close();go('library',{selected:m.id});toast('文件已保存到这台 Mac，未上传。');}
   if(form.id==='import-backup-form'){const file=form.querySelector('[name=backup]').files[0];if(!file||file.size>MAX_WORKSPACE_BYTES)throw Error('请选择不超过 2 MiB 的 JSON 备份');const result=parseBackup(await file.text());await verifyBackupImages(result.data);if(state.scope!=='personal'||state.error||state.loading)throw Error('请先切换到有效个人工作区');showRestorePreview(result);}

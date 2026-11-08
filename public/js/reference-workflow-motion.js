@@ -78,7 +78,7 @@ export function mountReferenceWorkflowMotion(root,scrollClock){
  if(!chapter||!lane||!sticky||!viewport||!track||!stops.length)return()=>{};
  const doc=root.ownerDocument,win=doc.defaultView,html=doc.documentElement;
  const reduced=win.matchMedia('(prefers-reduced-motion: reduce)');
- const desktop=win.matchMedia('(min-width: 1000px) and (min-height: 700px) and (pointer: fine)');
+ const desktop=win.matchMedia('(min-width: 1000px) and (min-height: 560px) and (pointer: fine)');
  const phone=win.matchMedia('(max-width: 767px)');
  const previous=lane.querySelector('[data-workflow-browse="previous"]');
  const next=lane.querySelector('[data-workflow-browse="next"]');
@@ -207,6 +207,10 @@ export function mountReferenceWorkflowMotion(root,scrollClock){
   const restoreReading=!initialized&&remembered&&remembered.id===viewport.id&&(!pinned||locked());
   // Locked drawer rerenders restore the complete camera point, not only X.
   const raw=restoreReading&&pinned&&Number.isFinite(remembered.raw)?remembered.raw:win.scrollY-start;
+  // Once both samples are outside this camera, leave its settled styles alone.
+  // Re-entering in either direction still evaluates the same path immediately.
+  const margin=win.innerHeight||900;
+  if(initialized&&!restoreReading&&pinned&&((raw>travel+margin&&lastRaw>travel+margin)||(raw < -margin&&lastRaw < -margin))){lastRaw=raw;return;}
   lastRaw=raw;
   const path=pinned?workflowScrollPath(raw,cameraViewport,distance):{x:clamp(viewport.scrollLeft,0,distance),y:0,phase:'native'};
   x=restoreReading?clamp(remembered.x,0,distance):path.x;
@@ -216,7 +220,7 @@ export function mountReferenceWorkflowMotion(root,scrollClock){
   html.toggleAttribute('data-workflow-canvas',canvasActive);
   if(canvasActive)html.style.setProperty('--workflow-canvas',win.getComputedStyle(chapter).getPropertyValue('--xdr-ground'));
 
-  const entrance=pinned?workflowEntrancePose(raw,cameraViewport,distance):{opacity:1,scale:1};
+  const entrance=pinned&&lane.dataset.workflowLayout!=='projects'?workflowEntrancePose(raw,cameraViewport,distance):{opacity:1,scale:1};
   lane.style.setProperty('--workflow-panel-opacity',String(entrance.opacity));
   lane.style.setProperty('--workflow-panel-scale',String(entrance.scale));
   for(const {node,top,height} of headingBoxes){
@@ -236,7 +240,10 @@ export function mountReferenceWorkflowMotion(root,scrollClock){
   const progress=(distance?x/distance:1).toFixed(4);
   if(progress!==lastRead){lane.style.setProperty('--workflow-read',progress);lastRead=progress;}
   if(following?.style){
-   following.dataset.workflowContinuation=pinned?'true':'false';
+   // Release the completed chapter from the transformed camera plane. Keeping
+   // a zero transform/clip on a large video section needlessly composites it
+   // during later scrolling and can expose subpixel rounding at rest.
+   following.dataset.workflowContinuation=pinned&&path.phase!=='continuation'?'true':'false';
    following.dataset.workflowWaiting=String(pinned&&['approach','enter','horizontal'].includes(path.phase));
    following.style.setProperty('--workflow-continuation-clip',pinned?`${workflowContinuationClip(raw,cameraViewport,distance,continuationHidden).toFixed(3)}px`:'0px');
    following.style.setProperty('--workflow-continuation-x',pinned?`${Math.max(0,distance-x).toFixed(3)}px`:'0px');

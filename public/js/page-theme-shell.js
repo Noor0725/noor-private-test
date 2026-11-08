@@ -22,7 +22,7 @@ export function applyPageTheme(route) {
     });
     mountedStyle=theme.id;
   }
-  document.title=`NOOR · ${theme.label} · ${theme.name} — 本地演示`;
+  document.title=`NOOR · ${theme.label} · ${theme.name}`;
   document.getElementById('page-theme-label').textContent=theme.name;
   const chapter=document.querySelector('.hero .chapter');
   if(chapter){chapter.querySelector('small').textContent='CHAPTER '+theme.chapter;chapter.querySelector('strong').textContent=theme.label;}

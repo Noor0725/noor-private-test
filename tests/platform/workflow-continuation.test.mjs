@@ -38,14 +38,14 @@ function fixture(t,{desktop=true,reduced=false,trackHeight=496}={}){
  const style=()=>({height:'',values:new Map(),setProperty(k,v){this.values.set(k,v);},getPropertyValue(k){return this.values.get(k)||'';},removeProperty(k){this.values.delete(k);}});
  const media={desktop:{...target(),matches:desktop},reduced:{...target(),matches:reduced},phone:{...target(),matches:!desktop}},observers=[],subscribers=new Set();
  class Observer{constructor(fn){this.fn=fn;observers.push(this);}observe(){}disconnect(){this.dead=true;}}
- const html={dataset:{}},win={...target(),scrollY:0,innerWidth:1440,innerHeight:900,ResizeObserver:Observer,MutationObserver:Observer,
+ const html={dataset:{},toggleAttribute(){},removeAttribute(){},style:{setProperty(){},removeProperty(){}}},win={...target(),scrollY:0,innerWidth:1440,innerHeight:900,ResizeObserver:Observer,MutationObserver:Observer,
   matchMedia:query=>query.includes('prefers-reduced')?media.reduced:query.includes('min-width: 1000')?media.desktop:media.phone,
-  getComputedStyle:()=>({top:'80px',paddingTop:'12px',paddingBottom:'20px'}),requestAnimationFrame:()=>0,cancelAnimationFrame(){},scrollTo({top}){this.scrollY=top;},scrollBy({top}){this.scrollY+=top;}};
+  getComputedStyle:()=>({getPropertyValue:()=>'',top:'80px',paddingTop:'12px',paddingBottom:'20px'}),requestAnimationFrame:()=>0,cancelAnimationFrame(){},scrollTo({top}){this.scrollY=top;},scrollBy({top}){this.scrollY+=top;}};
  const root={...target(),ownerDocument:{defaultView:win,documentElement:html}};
  const lane={dataset:{},style:style(),offsetTop:1000,offsetParent:null};
  const sticky={get offsetHeight(){return parseFloat(lane.style.getPropertyValue('--workflow-stage-height'))||720;}};
  Object.defineProperty(lane,'offsetHeight',{get:()=>parseFloat(lane.style.height)||sticky.offsetHeight});
- const viewport={...target(),id:'continuation-test',clientWidth:1000,clientHeight:600,scrollLeft:0},track={style:style(),scrollWidth:5478,offsetHeight:trackHeight};
+ const viewport={...target(),id:'continuation-test',clientWidth:1000,clientHeight:600,scrollLeft:0},track={querySelector:()=>({setAttribute(){}}),closest:()=>null,querySelectorAll:()=>[],style:style(),scrollWidth:5478,offsetHeight:trackHeight};
  const stops=Array.from({length:6},(_,i)=>({offsetLeft:i*913,offsetWidth:913}));
  const following={dataset:{unrelated:'keep'},style:style(),offsetParent:null,get offsetTop(){return lane.offsetTop+lane.offsetHeight+48;},getBoundingClientRect(){return{top:this.offsetTop-win.scrollY+(parseFloat(this.style.getPropertyValue('--workflow-continuation-y'))||0)};}};
  following.style.setProperty('--unrelated','keep');

@@ -3,7 +3,7 @@ export const DRAWER_THEMES=Object.freeze({
  artifacts:['rgba(12,14,18,.78)','#E879F9'],workflows:['rgba(12,14,18,.78)','#F59E0B'],
  library:['rgba(12,14,18,.78)','#FB7185'],agents:['rgba(12,14,18,.78)','#EF4444']
 });
-export function applyDrawerTheme(dialog,trigger,fallback='projects'){
+export function applyDrawerTheme(dialog,trigger,fallback='projects',inherit=false){
  const theme=trigger?.closest?.('.dynamic-chapter')?.dataset.chapter||
   (trigger?.closest?.('#detail-dialog')?dialog.dataset.theme:null)||fallback;
  const [bg,accent]=DRAWER_THEMES[theme]||DRAWER_THEMES.projects;
@@ -13,7 +13,7 @@ export function applyDrawerTheme(dialog,trigger,fallback='projects'){
  dialog.style.setProperty('--drawer-glow',`color-mix(in srgb, ${accent} 10%, transparent)`);
  delete dialog.dataset.chapterTheme;
  dialog.style.removeProperty('--local-ground');dialog.style.removeProperty('--local-accent');
- const source=dialog.dataset.workspaceScope==='local'?dialog.ownerDocument.querySelector('#chapter-'+theme):null;
+ const source=(dialog.dataset.workspaceScope==='local'||inherit)?dialog.ownerDocument.querySelector('#chapter-'+theme):null;
  if(source){
   const computed=dialog.ownerDocument.defaultView.getComputedStyle(source);
   const ground=computed.getPropertyValue('--xdr-ground').trim(),lit=computed.getPropertyValue('--xdr-lit').trim();

@@ -23,32 +23,31 @@ function titleSpecificity(selector){
  return[ids,attributes+classes,(rest.match(/[a-zA-Z][\w-]*/g)||[]).length];
 }
 const moreSpecific=(left,right)=>{for(let i=0;i<left.length;i++)if(left[i]!==right[i])return left[i]>right[i];return false;};
-test('six real stages span the reference distance at every desktop width',()=>{
+test('project cards show two to three stops and retain a reversible horizontal journey',()=>{
  for(const screen of [1000,1280,1440,1728,1920,2560]){
   const viewport=screen-320,{distance,stopWidth}=workflowReadingGeometry(screen,viewport,6);
-  assert.ok(Math.abs(stopWidth*6-viewport-screen*3.11)<1e-8);
+  assert.ok(viewport/stopWidth>=2&&viewport/stopWidth<=3);
+  assert.equal(distance,stopWidth*6-viewport);
   assert.ok(stopWidth<viewport,'each actual stage remains independently readable');
   for(const h of [150,300,600,900]){
    const m=workflowCameraMetrics(h,distance);
-   assert.ok(m.exitStart-m.entrySpan>screen*2.45,'there is a long true horizontal interval, beyond both turns');
+   assert.ok(m.exitStart>m.entrySpan,'there is a true horizontal interval between both turns');
    for(const x of [0,1,stopWidth,distance/2,distance-1,distance])assert.ok(Math.abs(workflowScrollPath(workflowScrollForX(x,h,distance),h,distance).x-x)<1e-7);
    assert.equal(workflowScrollPath(m.releaseAt+500,h,distance).x,distance);
   }
  }
 });
-test('workflow is fully text-only and retains 36 real status links and version evidence',()=>{
+test('collapsed project cards retain every real stage link and leave source data unchanged',()=>{
  const d=migrateWorkspace(seed('workflow-v3'),seed('workspace-v1')),before=JSON.stringify(d);
  const html=renderPage(d,['workflows'],new URLSearchParams('project=ppt'));
  const main=html.split('<template data-workflow-drawer>')[0];
  assert.equal((main.match(/data-workflow-step=/g)||[]).length,d.projects.length*6);
- assert.equal((main.match(/class="reference-workflow-evidence"/g)||[]).length,d.projects.length*6);
- assert.equal((main.match(/class="reference-workflow-stage-description"/g)||[]).length,6);
- assert.doesNotMatch(main,/<img\b|<video\b|data-workflow-media-slot|reference-workflow-intro-media/);
- assert.doesNotMatch(demoHeading('workflows',4),/<img\b|<video\b|workflow-gallery-canvas/);
- assert.match(main,/课程需求单_输入示例/);assert.match(main,/精品课_内容策划稿/);
+ assert.equal((main.match(/data-expanded="false"/g)||[]).length,d.projects.length);
+ assert.equal((main.match(/data-workflow-expand/g)||[]).length,d.projects.length);
+ assert.equal((main.match(/<ol[^>]+ inert>/g)||[]).length,d.projects.length);
+ assert.match(demoHeading('workflows',4),/workflows-source-hq-20261028.jpg/);
+ assert.match(demoHeading('activity',7),/activity-gloria-selected-20261108.jpg/);
  assert.equal(JSON.stringify(d),before);
- for(const chapter of ['approvals','artifacts','library','activity','settings'])assert.match(demoHeading(chapter,1),/<video\b/);
- assert.match(demoHeading('projects',1),/<img\b/);assert.match(demoHeading('agents',6),/<img\b/);
 });
 
 test('keyboard reading of the last stage keeps its focused row vertically visible',()=>{
@@ -80,10 +79,10 @@ test('zero to one to zero real projects retain the workflow heading without inve
    const heading=chapter.match(/<header class="demo-heading workflow-gallery"[\s\S]*?<\/header>/)?.[0];
    assert.ok(heading,`heading survives transition ${index}`);headings.push(heading);
    assert.match(heading,/<h2 id="stream-title-workflows"[^>]*>工作流<\/h2>/);
-   assert.doesNotMatch(heading,/<img\b|<video\b|workflow-gallery-canvas/);
+   assert.match(heading,/<img\b/);
    const main=chapter.split('<template data-workflow-drawer>')[0];
    assert.equal((main.match(/data-reference-workflow(?:\s|>)/g)||[]).length,data.projects.length?1:0);
-   assert.equal((main.match(/data-reference-workflow-stop=/g)||[]).length,data.projects.length?6:0);
+   assert.equal((main.match(/data-reference-workflow-stop=/g)||[]).length,data.projects.length);
    assert.equal((main.match(/data-workflow-step=/g)||[]).length,data.projects.length*6);
    if(!data.projects.length)assert.match(main,/暂无项目运行/);
   }

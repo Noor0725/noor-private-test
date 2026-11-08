@@ -3,6 +3,9 @@
 export const WORKFLOW_READING_STORAGE_KEY='noor.workflow-reading.v1';
 const defaults=Object.freeze({view:'project',density:'comfortable',pageSize:6});
 const sessions=new WeakMap(),mounts=new WeakMap();
+// Keep all-project groups within the same reading camera on shorter laptops.
+// Reserve space for navigation, headings, row gaps and the downward turn.
+export const workflowPageCapacity=height=>Math.max(1,Math.floor((height-330)/78));
 const normalize=value=>({
  view:value?.view==='project'?'project':'all',
  density:value?.density==='compact'?'compact':'comfortable',
@@ -13,6 +16,19 @@ export function mountWorkflowReadingPreferences(chapter,{onChange=()=>{}}={}){
  const lane=chapter?.querySelector('[data-reference-workflow]');
  const doc=chapter?.ownerDocument,win=doc?.defaultView;
  if(!lane||!doc||!win)return()=>{};
+ if(lane.dataset.workflowLayout==='projects'){
+  lane.dataset.workflowReadingCount='1';
+  const toggle=event=>{
+   const button=event.target.closest('[data-workflow-expand]');
+   if(!button||!lane.contains(button))return;
+   const card=button.closest('.workflow-project-card');
+   const open=card.dataset.expanded!=='true';
+   card.dataset.expanded=String(open);button.setAttribute('aria-expanded',String(open));
+   button.textContent=open?'收起步骤':'展开 6 个步骤';
+   card.querySelector('.workflow-project-steps').inert=!open;
+  };
+  lane.addEventListener('click',toggle);return()=>lane.removeEventListener('click',toggle);
+ }
  mounts.get(chapter)?.();
  const viewport=lane.querySelector('.reference-workflow-viewport');
  const wide=win.matchMedia('(min-width: 768px)');
@@ -61,7 +77,7 @@ export function mountWorkflowReadingPreferences(chapter,{onChange=()=>{}}={}){
    ||chapter.querySelector('[data-workflow-project][aria-current="true"]')?.dataset.workflowProject;
   return{cells,ids,rows,selection:ids.includes(selected)?selected:ids[0]};
  }
- const sizeFor=total=>preferences.pageSize==='all'?Math.max(1,total):preferences.pageSize;
+ const sizeFor=total=>Math.min(preferences.pageSize==='all'?Math.max(1,total):preferences.pageSize,workflowPageCapacity(win.innerHeight));
  function save(){
   try{win.localStorage.setItem(WORKFLOW_READING_STORAGE_KEY,JSON.stringify(preferences));storageDenied=false;}catch{storageDenied=true;}
  }
