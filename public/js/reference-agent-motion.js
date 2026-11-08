@@ -10,8 +10,8 @@ export function agentFanLayout(count,width,height=420){
  const rotation=Math.min(24,Math.asin(Math.min(1,Math.max(0,(width-cardWidth-16)/(height*2))))*180/Math.PI),rotationRoom=Math.sin(rotation*Math.PI/180)*height;
  const step=count>1?Math.max(0,Math.min(cardWidth*.48,(width-cardWidth-rotationRoom*2-16)/(count-1))):0;
  return {cardWidth,positions:Array.from({length:count},(_,index)=>{
-  const offset=count===6?[0,-2.5,-1.5,.9,1.7,2.5][index]:index-center,distance=Math.abs(offset)/maxDistance;
-  return {x:offset*step,y:distance*distance*74,rotation:offset/maxDistance*rotation,stack:Math.abs(offset)*4,z:count-Math.ceil(Math.abs(offset))};
+  const offset=index-center,distance=Math.abs(offset)/maxDistance;
+  return {x:offset*step,y:distance*distance*74,rotation:offset/maxDistance*rotation,stack:index*4,z:count-Math.ceil(Math.abs(offset))};
  })};
 }
 
@@ -81,7 +81,7 @@ export function mountReferenceAgentMotion(root){
   else{
    observer=new view.IntersectionObserver(entries=>{
     if(entries.some(entry=>entry.isIntersecting))open();
-   },{threshold:1,rootMargin:'0px 0px -5% 0px'});
+   },{threshold:.65,rootMargin:'0px 0px -5% 0px'});
    // Two frames make the source's compact stack visible before the fan opens,
    // even when a deep link starts directly at the agents chapter.
    entryFrame=view.requestAnimationFrame(()=>{entryFrame=view.requestAnimationFrame(()=>{if(!disposed)observer.observe(cards[0]);});});

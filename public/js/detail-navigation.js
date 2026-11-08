@@ -22,7 +22,7 @@ export function detailIdentity(route){
 // Only the long-reading destinations requested for the shared page curtain.
 // Versions, tabs and filters within one reading surface remain local updates.
 export function readingTransition(from,to,{direction='forward'}={}){
- const reading=route=>['projects','artifacts','library'].includes(route?.path[0])&&detailPresentation(route)==='page';
+ const reading=route=>['projects','artifacts','library','agents'].includes(route?.path[0])&&detailPresentation(route)==='page';
  if(!reading(from)&&!reading(to))return null;
  if(reading(from)&&reading(to)&&detailIdentity(from)===detailIdentity(to))return null;
  return direction==='back'||direction==='return'||!reading(to)?'return':'enter';

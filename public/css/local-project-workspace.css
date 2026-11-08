@@ -26,3 +26,25 @@
 :root[data-display-mode=dynamic] .stream-chapter-body>.local-project-source{margin:0 0 26px}
 :root[data-display-mode=dynamic] .noor-detail-body>.local-project-source{margin-bottom:28px}
 @media(max-width:760px){.local-project-source{padding:15px 13px;font-size:12px}.local-project-source-main{gap:10px}.local-project-source-toggle button{padding:9px 12px}.local-project-buttons{flex-basis:100%;justify-content:flex-start}.local-project-edit-picker{flex-basis:100%;order:4}.local-project-edit-picker select{flex:1;max-width:100%;min-width:0}.local-project-boundary{font-size:11px!important}}
+
+/* The project workspace is an independent surface, opened from the top tools. */
+:root[data-display-mode=dynamic] .stream-nav{display:flex;gap:8px;align-items:flex-start}
+.local-project-entry{min-height:44px;padding:8px 14px;border:1px solid var(--nav-edge,#758b8c55);border-radius:16px;background:var(--nav-surface,#f5f7f2);color:var(--nav-ink,#253a40);font:400 13px/1.5 var(--bodyCJK,sans-serif);cursor:pointer;white-space:nowrap}
+.local-project-static-entry{position:fixed;top:20px;right:24px;z-index:200}
+.local-project-panel{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#161916;color:#e9ebe2;font-family:var(--bodyCJK,sans-serif);overflow:auto;overscroll-behavior:contain}
+.local-project-panel[open]{animation:local-panel-enter .48s cubic-bezier(.22,1,.36,1)}
+.local-project-panel::backdrop{background:#10120ff2}
+.local-panel-header{display:flex;align-items:center;justify-content:space-between;padding:30px 6vw;border-bottom:1px solid #c7d3bf30;position:sticky;top:0;background:#161916f5;z-index:2}
+.local-panel-header p{font-size:10px;letter-spacing:.15em;margin:0 0 10px;color:#9ba895}.local-panel-header h2{font-size:32px;font-weight:400;margin:0}
+.local-project-panel button{color:inherit;cursor:pointer;min-height:44px;border:1px solid #c7d3bf50;background:transparent;border-radius:9px;padding:10px 16px;font:inherit;font-size:13px}
+.local-project-panel button:hover{background:#c7d3bf16}.local-project-panel button:focus-visible{outline:2px solid #d3e6b8;outline-offset:3px}
+.local-panel-body{max-width:1180px;margin:0 auto;padding:36px 6vw 80px}.local-panel-note{color:#a7b0a0;line-height:1.8;font-size:13px;max-width:720px}
+.local-panel-toolbar{display:flex;flex-wrap:wrap;gap:10px;margin:28px 0}.local-panel-toolbar [data-local-new]{background:#d3e6b8;color:#1b2518;border-color:transparent}
+.local-panel-list article{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:28px;align-items:center;padding:28px 0;border-top:1px solid #c7d3bf30}
+.local-panel-list h3{font-size:26px;font-weight:400;margin:8px 0 14px}.local-panel-list p{line-height:1.7;overflow-wrap:anywhere;color:#c5ccbf;font-size:14px}.local-panel-meta{font-size:11px!important;color:#91a08a!important}.local-panel-progress>span{font-size:12px;color:#d3e6b8}.local-panel-empty{padding:60px 0}
+.local-panel-inbox{border-top:1px solid #c7d3bf30;margin-top:36px;padding-top:24px;max-width:800px}.local-panel-inbox summary{cursor:pointer;min-height:44px}.local-panel-inbox p{font-size:13px;line-height:1.9;color:#a7b0a0}
+#local-panel-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:30px}#local-panel-form label{display:grid;gap:10px;font-size:13px}#local-panel-form :is(input,textarea,select){box-sizing:border-box;width:100%;padding:12px;background:#20261f;color:#e9ebe2;border:1px solid #c7d3bf40;border-radius:6px;font:inherit}#local-panel-form :is(.notice,.form-error,.button-row){grid-column:1/-1}#local-panel-form .notice{font-size:12px;color:#a7b0a0;line-height:1.8}.local-project-panel .is-error,.local-project-panel .form-error{color:#ffb2a6;line-height:1.8}.local-import-preview{padding:24px;background:#263021;border:1px solid #78936350;margin:20px 0}
+@keyframes local-panel-enter{from{clip-path:inset(0 0 100% 0);transform:translateY(12px)}to{clip-path:inset(0);transform:none}}
+@media(max-width:640px){.local-panel-header{padding:20px 6vw}.local-panel-header h2{font-size:26px}.local-panel-body{padding-top:24px}.local-panel-list article{grid-template-columns:minmax(0,1fr) auto;gap:12px}.local-panel-progress{grid-column:1;grid-row:2}.local-panel-list article>button{grid-column:2;grid-row:1/3}.local-panel-list h3{font-size:22px}#local-panel-form{grid-template-columns:1fr}.local-project-entry{font-size:12px;padding-inline:10px}}
+@media(prefers-reduced-motion:reduce){.local-project-panel[open]{animation:none}}
+:root[data-reduced-motion=true] .local-project-panel[open]{animation:none}

@@ -104,12 +104,13 @@ test('returning after a desktop-to-mobile resize restores the library entry and 
  assert.notEqual(f.win.scrollY,940,'the desktop scroll offset is obsolete after responsive reflow');f.nav.dispose();
 });
 
-test('reading curtain covers the three page families and their return, leaving local tabs and inspectors alone',()=>{
+test('reading curtain covers the reading pages and agents and their return, leaving local tabs and inspectors alone',()=>{
  for(const [from,to] of [['#/projects','#/projects/p'],['#/artifacts','#/artifacts?selected=f'],['#/library','#/library?view=files&type=text'],['#/library?view=files&type=text','#/library?selected=m']]){
   assert.equal(readingTransition(readRoute(from),readRoute(to)),'enter');
   assert.equal(readingTransition(readRoute(to),readRoute(from),{direction:'back'}),'return');
  }
- for(const [from,to] of [['#/projects/p?tab=overview','#/projects/p?tab=files'],['#/artifacts?selected=f&version=1','#/artifacts?selected=f&version=2'],['#/library?view=files&type=text','#/library?view=files&type=image'],['#/agents','#/agents?agent=HERMES'],['#/approvals','#/approvals?selected=a']])assert.equal(readingTransition(readRoute(from),readRoute(to)),null);
+ assert.equal(readingTransition(readRoute('#/agents'),readRoute('#/agents?agent=HERMES')),'enter');
+ for(const [from,to] of [['#/projects/p?tab=overview','#/projects/p?tab=files'],['#/artifacts?selected=f&version=1','#/artifacts?selected=f&version=2'],['#/library?view=files&type=text','#/library?view=files&type=image'],['#/approvals','#/approvals?selected=a']])assert.equal(readingTransition(readRoute(from),readRoute(to)),null);
 });
 
 test('a deferred commit settles only after restoring the final scroll and focus',async()=>{

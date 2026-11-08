@@ -128,3 +128,5 @@
  :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-fan[data-fan-open=true] .reference-agent-card[data-fan-active=true]{z-index:21;transform:translate3d(var(--fan-outward-x,var(--fan-x)),calc(var(--fan-y) - 36px),0) rotate(var(--fan-outward-rotation,var(--fan-rotation)));box-shadow:0 28px 55px #09030466;transition:transform 280ms cubic-bezier(.22,1,.36,1),box-shadow 280ms ease}
  :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-fan[data-fan-open=true] .reference-agent-card[data-fan-active=true]:active{transform:translate3d(var(--fan-outward-x,var(--fan-x)),calc(var(--fan-y) - 40px),0) rotate(var(--fan-outward-rotation,var(--fan-rotation))) scale(.985);transition-duration:100ms}
 }
+
+:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-fan:not([data-fan-open=true]) .reference-agent-card:first-child{z-index:10}

@@ -290,6 +290,25 @@ export function mountReferenceWorkflowMotion(root,scrollClock){
  prefs?.observe(html,{attributes:true,attributeFilter:['data-reduced-motion','data-inspector-open','data-scroll-locked']});
  listen(win,'resize',invalidate,{passive:true});listen(reduced,'change',invalidate);listen(desktop,'change',invalidate);
  listen(win,'keydown',event=>{tabFocus=event.key==='Tab';},true);listen(win,'pointerdown',()=>{tabFocus=false;},true);
+ // Horizontal trackpad motion and a mouse drag share the same camera path.
+ let drag=null,draggedUntil=0;
+ listen(viewport,'wheel',event=>{
+  if(!pinned||locked()||event.ctrlKey||Math.abs(event.deltaX)<4||Math.abs(event.deltaX)<Math.abs(event.deltaY)*1.5)return;
+  if(x<=0&&event.deltaX<0||x>=distance&&event.deltaX>0)return;
+  event.preventDefault();event.stopPropagation();browseTo(x+event.deltaX*(event.deltaMode===1?16:1));
+ },{passive:false});
+ listen(viewport,'pointerdown',event=>{if(event.pointerType!=='mouse'||event.button!==0||locked())return;drag={id:event.pointerId,clientX:event.clientX,clientY:event.clientY,x,moved:false};});
+ listen(win,'pointermove',event=>{
+  if(!drag||event.pointerId!==drag.id)return;
+  const dx=event.clientX-drag.clientX,dy=event.clientY-drag.clientY;
+  if(!drag.moved&&Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){drag=null;return;}
+  if(Math.abs(dx)>8)drag.moved=true;
+  if(drag.moved){event.preventDefault();browseTo(drag.x-dx);}
+ },{passive:false});
+ listen(win,'pointerup',()=>{if(drag?.moved)draggedUntil=win.performance.now()+400;drag=null;});
+ listen(win,'pointercancel',()=>{drag=null;});
+ listen(viewport,'dragstart',event=>event.preventDefault());
+ listen(viewport,'click',event=>{if(win.performance.now()<draggedUntil){event.preventDefault();event.stopImmediatePropagation();}},true);
  listen(viewport,'scroll',schedule,{passive:true});listen(chapter,'click',click);listen(viewport,'keydown',key);listen(viewport,'focusin',focus);
  listen(root,'load',invalidate,true);listen(root,'loadedmetadata',invalidate,true);
  if(!scrollClock)listen(win,'scroll',schedule,{passive:true});

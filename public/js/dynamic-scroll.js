@@ -42,7 +42,7 @@ export function mountDynamicScroll(root,{ticker=null}={}){
  }
  const prefs=new MutationObserver(configure);prefs.observe(html,{attributes:true,attributeFilter:['data-reduced-motion']});
  const locks=new MutationObserver(syncLock);locks.observe(root,{attributes:true,subtree:true,attributeFilter:['aria-expanded','data-settings-open']});
- const dialog=doc.querySelector('#detail-dialog');if(dialog)locks.observe(dialog,{attributes:true,attributeFilter:['open']});
+ for(const dialog of doc.querySelectorAll('dialog'))locks.observe(dialog,{attributes:true,attributeFilter:['open']});
  const size=new ResizeObserver(request);size.observe(root);
  listen(win,'wheel',()=>{if(journey)cancelMomentum();request();},{passive:true});listen(win,'touchstart',cancelMomentum,{passive:true});listen(win,'scroll',request,{passive:true});listen(win,'resize',request,{passive:true});
  listen(doc,'visibilitychange',()=>{cancelMomentum();request();});

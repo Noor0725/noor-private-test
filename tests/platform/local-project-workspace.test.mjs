@@ -140,7 +140,7 @@ test('only the local project form and create/edit actions are enabled; all cloud
  assert.match(app,/async function cloudMutate\(action,args\)\{if\(state\.scope!=='personal'\)throw/);
  const formBranch=app.slice(app.indexOf('async function saveLocalProjectForm'),app.indexOf('function mountLocalProjectControls'));
  assert.doesNotMatch(formBranch,/cloudCommand|cloudMutate|cloudForm|uploadFile|fetch\(/);
- assert.match(app,/data-local-unavailable/);
+ assert.match(app,/mountLocalProjectPanel\(\)/);
 });
 
 function retainedBusinessBody(){
@@ -180,7 +180,7 @@ test('retained business body updates project count, edited names, picker options
  assert.match(host.bar.html,/1 个示例项目/);assert.match(host.bar.html,/data-project-source="demo" aria-pressed="true"/);assert.doesNotMatch(host.bar.html,/已编辑名称|data-local-project-editor/);
  assert.equal(host.business,business);assert.equal(host.insertions,1);assert.equal(host.replacements,4);
  const app=fs.readFileSync(new URL('../../public/js/app.js',import.meta.url),'utf8');
- assert.match(app,/syncLocalProjectSourceBar\(\$\(`#chapter-\$\{name\} \.stream-chapter-body`\),options\)/);
+ assert.match(app,/localSourceBar.hidden=true/);
 });
 
 test('source changes drop every record route context even when an ID happens to exist in both sources',async()=>{
@@ -254,3 +254,15 @@ test('successful local save stops old observers, suppresses old dialog focus and
  assert.match(app,/if\(shouldRestore\)restoreFocus\(\)/);
  assert.match(app,/revealSavedLocalProject\(result\.project\.id/);
 });
+
+ test('portable backups merge new projects, reject duplicate IDs, and never partially import',async()=>{
+  const a=storeFor(),b=storeFor();await create(a.store,a.store.read(),1);await create(b.store,b.store.read(),2);
+  const imported=await a.store.importProjects({expectedRaw:a.store.read().raw,text:b.store.backup(),now});
+  assert.deepEqual(imported.data.projects.map(p=>p.id),['project-1','project-2']);
+  const raw=imported.raw;
+  await assert.rejects(a.store.importProjects({expectedRaw:raw,text:b.store.backup(),now}),/相同项目标识/);
+  assert.equal(a.store.read().raw,raw);
+  const corrupt=JSON.parse(b.store.backup());corrupt.data.projects[0].name=null;
+  await assert.rejects(a.store.importProjects({expectedRaw:raw,text:JSON.stringify(corrupt),now}));assert.equal(a.store.read().raw,raw);
+  await assert.rejects(a.store.importProjects({expectedRaw:null,text:b.store.backup(),now}),/其他标签页/);
+ });

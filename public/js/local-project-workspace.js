@@ -27,7 +27,7 @@ function decode(raw){
 }
 export function readLocalProjectSource(storage){try{return storage.getItem(LOCAL_PROJECT_SOURCE_KEY)==='local'?'local':'demo';}catch{return 'demo';}}
 export function rememberLocalProjectSource(storage,scope){
- if(!['demo','local'].includes(scope))throw new LocalProjectError('请选择示例项目或我的本地项目。','scope');
+ if(!['demo','local'].includes(scope))throw new LocalProjectError('请选择示例项目或本地项目。','scope');
  try{storage.setItem(LOCAL_PROJECT_SOURCE_KEY,scope);}catch(error){throw storageError(error);}
 }
 export function localProjectActionAllowed(scope,action){return scope==='local'&&['new-project','edit-project'].includes(action);}
@@ -61,8 +61,27 @@ export function createLocalProjectStore({storage,locks}={}){
  return {
   read:()=>decode(rawRead(storage)),
   backup(){const raw=rawRead(storage);return raw??JSON.stringify({format:LOCAL_PROJECT_FORMAT,revision:0,data:emptyPersonalWorkspace()},null,2);},
+  async importProjects({expectedRaw,text,now=new Date().toISOString()}){
+   if(typeof text!=='string'||text.length>2_000_000)throw new LocalProjectError('请选择小于 2 MB 的项目备份。','invalid');
+   const imported=decode(text);
+   if(!locks?.request)throw new LocalProjectError('请使用支持 Web Locks 的新版浏览器导入。','lock');
+   return locks.request(LOCAL_PROJECT_KEY,{mode:'exclusive'},()=>{
+    const current=decode(rawRead(storage));
+    if(current.raw!==expectedRaw)throw new LocalProjectError('记录已被其他标签页修改，请刷新核对后重新导入。','conflict');
+    const data=structuredClone(current.data),ids=new Set([...data.projects,...data.activities].map(p=>p.id));
+    for(const project of imported.data.projects){
+     if(ids.has(project.id))throw new LocalProjectError('备份中存在相同项目标识，未导入。请在现有项目中编辑，或选择另一份备份。','conflict');
+     createPersonalProject(data,project,now,project.id);ids.add(project.id);
+    }
+    validatePersonalWorkspace(data);
+    if(!imported.data.projects.length)throw new LocalProjectError('备份中没有可导入的项目。','invalid');
+    const revision=current.revision+1,raw=JSON.stringify({format:LOCAL_PROJECT_FORMAT,revision,data});
+    try{storage.setItem(LOCAL_PROJECT_KEY,raw);}catch(error){throw storageError(error);}
+    return {raw,revision,data};
+   });
+  },
   async saveProject({scope,expectedRaw,projectId,input,now,id}){
-   if(scope!=='local')throw new LocalProjectError('示例项目保持只读，请先切换到我的本地项目。','scope');
+   if(scope!=='local')throw new LocalProjectError('示例项目保持只读，请先切换到本地项目。','scope');
    // Web Locks serialize the compare-and-write across tabs. Without a real lock
    // we fail closed rather than pretend localStorage offers transactions.
    if(!locks?.request)throw new LocalProjectError('当前浏览器不支持安全的多标签页保存。请用支持 Web Locks 的新版浏览器打开网站。输入已保留。','lock');
@@ -83,9 +102,9 @@ export function createLocalProjectStore({storage,locks}={}){
 export function localProjectSourceMarkup({scope='demo',projects=[],loading=false,error=false}={}){
  const local=scope==='local',disabled=loading?' disabled':'',writeDisabled=loading||error?' disabled':'';
  return `<section class="local-project-source" data-project-source-bar aria-label="项目数据来源">
-  <div class="local-project-source-main"><div class="local-project-source-toggle" role="group" aria-label="选择项目来源"><button type="button" data-project-source="demo" aria-pressed="${!local}"${disabled}>示例项目</button><button type="button" data-project-source="local" aria-pressed="${local}"${disabled}>我的本地项目</button></div><span class="local-project-count">${loading?'读取中':`${projects.length} 个${local?'本地':'示例'}项目`}</span>
+  <div class="local-project-source-main"><div class="local-project-source-toggle" role="group" aria-label="选择项目来源"><button type="button" data-project-source="demo" aria-pressed="${!local}"${disabled}>示例项目</button><button type="button" data-project-source="local" aria-pressed="${local}"${disabled}>本地项目</button></div><span class="local-project-count">${loading?'读取中':`${projects.length} 个${local?'本地':'示例'}项目`}</span>
   ${local?`<div class="local-project-buttons"><button type="button" class="primary-button" data-action="new-project"${writeDisabled}>＋ 新建项目</button>${projects.length?`<label class="local-project-edit-picker"><span>编辑项目</span><select data-local-project-editor aria-label="选择要编辑的本地项目"${writeDisabled}><option value="">选择项目…</option>${projects.map(p=>`<option value="${escape(p.id)}">${escape(p.name)}</option>`).join('')}</select></label>`:''}<button type="button" class="outline-button" data-action="local-project-backup"${disabled}>导出备份</button><button type="button" class="outline-button" data-action="local-project-refresh"${disabled}>刷新记录</button></div>`:''}</div>
-  <p class="local-project-boundary">${local?LOCAL_PROJECT_NOTICE:'当前是只读合成示例。切换到“我的本地项目”即可新建自己的项目，示例不会混入。'}</p>
+  <p class="local-project-boundary">${local?LOCAL_PROJECT_NOTICE:'当前是只读合成示例。切换到“本地项目”即可新建自己的项目，示例不会混入。'}</p>
   ${local&&!projects.length&&!loading&&!error?'<p class="local-project-empty">从第一个项目开始。填写目标、阶段与下一步，项目列表和工作流会使用同一份真实记录。</p>':''}
  </section>`;
 }

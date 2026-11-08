@@ -1,4 +1,6 @@
 import './connect-entry.js';
+import {mountLocalProjectPanel} from './local-project-panel.js';
+mountLocalProjectPanel();
 import {LOCAL_PROJECT_KEY,LOCAL_PROJECT_UNAVAILABLE,createLocalProjectStore,readLocalProjectSource,rememberLocalProjectSource,localProjectActionAllowed,localProjectFormAllowed,localProjectRoute,resetProjectSourceContexts,revealSavedLocalProject,syncLocalProjectSourceBar,localProjectForm} from './local-project-workspace.js';
 import {applyDrawerTheme} from './drawer-theme.js';
 import {internalActionMarkup,convertInternalAnchors} from './internal-actions.js';
@@ -55,7 +57,7 @@ const localProjects=createLocalProjectStore({storage:localProjectStorage,locks:n
 let localSnapshot=null,localSaving=false;
 let dialogCloseRestoresFocus=true;
 const localDraftBases=new Map();
-let initialScope=readLocalProjectSource(localProjectStorage); // Only the new explicit source choice is restored.
+let initialScope='demo'; // Personal records live in their independent panel.
 let state={scope:initialScope,data:blank(initialScope),mode:'normal',error:'',loading:false,hasLoaded:false,lastReadAt:null,opener:null,openerSelector:null,toastTimer:null};
 const storageKey=()=>state.scope==='local'?LOCAL_PROJECT_KEY:state.scope==='personal'?PERSONAL_STORAGE_KEY:STORAGE_KEY;
 const localSourceBar=document.createElement('div');localSourceBar.id='local-project-source-bar';$('#workspace-scope-bar').after(localSourceBar);
@@ -155,19 +157,11 @@ async function saveLocalProjectForm(form){
  }catch(error){form.querySelector('.form-error').textContent=error.message;if(error.code==='conflict')addLocalRefreshButton(form);}
  finally{localSaving=false;form.dataset.submitting='false';button.disabled=false;}
 }
-function mountLocalProjectControls({streaming,fullPage,section}){
- const options={scope:state.scope,projects:state.data.projects,loading:state.loading,error:!!state.error};
- syncLocalProjectSourceBar(localSourceBar,options);
- if(streaming&&!fullPage)for(const name of ['projects','workflows']){
-  syncLocalProjectSourceBar($(`#chapter-${name} .stream-chapter-body`),options);
- }
- if(fullPage)syncLocalProjectSourceBar(detailPage.querySelector('.noor-detail-body'),options);
- if(state.scope!=='local')return;
- disableUnsupportedLocal(document);
- if(!['projects','workflows','overview'].includes(section)||streaming)for(const body of streaming&&!fullPage?document.querySelectorAll('.stream-chapter-body'):[$('#route-view')]){
-  if(body&&!body.querySelector(':scope > .local-project-unavailable')&&body.querySelector('[data-local-unavailable="true"]'))body.insertAdjacentHTML('afterbegin',`<p class="local-project-unavailable">${LOCAL_PROJECT_UNAVAILABLE}</p>`);
- }
+function mountLocalProjectControls(){
+ localSourceBar.hidden=true;
+ document.querySelectorAll('[data-project-source-bar]').forEach(node=>node.remove());
 }
+
 function disableUnsupportedLocal(root){
  // The existing business renderers show personal-project controls. Explicitly
  // disable everything not supported by this small, tested project-only scope.

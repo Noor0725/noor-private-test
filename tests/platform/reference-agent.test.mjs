@@ -72,7 +72,7 @@ function harness({reduced=false}={}){
 test('a status resize cannot cancel the pending entrance; focus opens the fan and cleanup releases resources',()=>{
  const h=harness();h.fan.clientWidth=1120;const dispose=mountReferenceAgentMotion(h.root);
  h.resizes[0].callback();h.tick();h.tick();
- assert.equal(h.intersections[0].connected,true);assert.equal(h.intersections[0].options.threshold,1);
+ assert.equal(h.intersections[0].connected,true);assert.equal(h.intersections[0].options.threshold,.65);
  assert.equal(h.fan.dataset.fanOpen,undefined);
  h.fan.dispatchEvent(new Event('focusin'));assert.equal(h.fan.dataset.fanOpen,'true');
  h.cards[1].offsetHeight=630;h.resizes[0].callback();h.tick();
@@ -93,15 +93,19 @@ test('reduced motion is immediately expanded and can be enabled while waiting fo
  assert.equal(changed.fan.dataset.fanOpen,undefined);
 });
 
-test('Codex is the first foreground card, with Kimi left and DeepSeek right',()=>{
- const {positions}=agentFanLayout(6,1120,438);assert.equal(positions[0].x,0);assert.equal(positions[0].rotation,0);assert.equal(positions[0].y,0);assert.ok(positions[1].x<0&&positions[5].x>0);for(const card of positions.slice(1))assert.ok(card.z<positions[0].z);
+test('six portraits form mirror pairs with a central gap and equal outer height',()=>{
+ for(const width of [640,768,1120,1440]){
+  const {positions}=agentFanLayout(6,width,438);
+  for(let i=0;i<3;i++){const a=positions[i],b=positions[5-i];assert.equal(a.x,-b.x);assert.equal(a.rotation,-b.rotation);assert.equal(a.y,b.y);}
+  assert.equal(positions[0].stack,0);assert.ok(positions[0].x<positions[1].x);assert.ok(positions[2].x<0&&positions[3].x>0);
+ }
 });
 
 test('selection opens toward the outside of each fan seat and respects narrow-stage bounds',()=>{
  for(const width of [768,1000,1120]){
   const {positions,cardWidth}=agentFanLayout(6,width,438);
   for(const p of positions){const active=agentFanOutwardPose(p,width,cardWidth,438),side=Math.sign(p.x)||1;assert.ok((active.rotation-p.rotation)*side>=0);assert.ok((active.x-p.x)*side>=0);assert.ok(Math.abs(active.rotation)>=Math.abs(p.rotation));}
-  assert.ok(agentFanOutwardPose(positions[0],width,cardWidth,438).rotation>0);
+  assert.ok(agentFanOutwardPose(positions[0],width,cardWidth,438).rotation<0);
  }
 });
 
