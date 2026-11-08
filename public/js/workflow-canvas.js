@@ -53,7 +53,7 @@ export function mountWorkflowCanvas(root,clock,{onProject=()=>{}}={}){
     gsap.fromTo(frame,{y:-distance},{y:distance,ease:'none',scrollTrigger:{trigger:chapter.querySelector('.workflow-canvas-heading'),start:'top bottom',end:'bottom top',scrub:true,invalidateOnRefresh:true}});
    }
    gsap.fromTo(chapter.querySelector('.workflow-contours'),{y:-24},{y:32,ease:'none',scrollTrigger:{trigger:chapter,start:'top bottom',end:'bottom top',scrub:true}});
-   gsap.fromTo(chapter,{'--workflow-melt':0},{'--workflow-melt':.3,ease:'none',scrollTrigger:{trigger:chapter,start:'bottom bottom',end:'bottom top',scrub:true}});
+   gsap.fromTo(chapter.querySelector('.workflow-ambient-melt'),{opacity:0},{opacity:.3,ease:'none',scrollTrigger:{trigger:chapter,start:'bottom bottom',end:'bottom top',scrub:true}});
   },chapter);refresh();
  }
  const visible=new view.IntersectionObserver(entries=>{chapter.dataset.workflowVisible=String(entries[0].isIntersecting);},{rootMargin:'20% 0px'});visible.observe(chapter);
