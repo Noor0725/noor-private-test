@@ -45,7 +45,7 @@ test('collapsed project cards retain every real stage link and leave source data
  assert.equal((main.match(/data-expanded="false"/g)||[]).length,d.projects.length);
  assert.equal((main.match(/data-workflow-expand/g)||[]).length,d.projects.length);
  assert.equal((main.match(/<ol[^>]+ inert>/g)||[]).length,d.projects.length);
- assert.match(demoHeading('workflows',4),/workflows-source-hq-20261028.jpg/);
+ assert.match(demoHeading('workflows',4),/workflow-freedom-watercolor-20261108.jpeg/);
  assert.match(demoHeading('activity',7),/activity-gloria-selected-20261108.jpg/);
  assert.equal(JSON.stringify(d),before);
 });
@@ -93,7 +93,7 @@ test('zero to one to zero real projects retain the workflow heading without inve
 
 test('workflow base layout and compact title do not require mounted motion or project rows',()=>{
  const css=stylesheet('reference-workflow-motion'),rules=cssRules(css),mobile=stylesheet('business-mobile-workflow');
- const chapter=':root[data-display-mode=dynamic] #route-view #chapter-workflows:has(> .workflow-gallery)';
+ const chapter=':root[data-display-mode=dynamic] #route-view #chapter-workflows:has(.workflow-gallery)';
  for(const source of [css,mobile]){
   assert.doesNotMatch(source,/data-reference-workflow-mounted/,'presentation must not depend on a successfully mounted rail');
   assert.doesNotMatch(source,/#chapter-workflows:has\(\[data-reference-workflow\]\)/,'chapter spacing must not depend on project rows');

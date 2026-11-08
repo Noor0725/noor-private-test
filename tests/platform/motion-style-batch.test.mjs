@@ -1,6 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createMotionStyleBatch} from '../../public/js/motion-style-batch.js';
+import {createMotionStyleBatch,withMotionStyleFrame} from '../../public/js/motion-style-batch.js';
+
+test('independent scene reads complete before shared frame writes, without a frame of lag',()=>{
+ const events=[],element={style:{setProperty:(key,value)=>events.push(['write',key,value])}};
+ const first=createMotionStyleBatch(),second=createMotionStyleBatch();
+ withMotionStyleFrame(()=>{
+  events.push(['read','first']);const a=first();a.set(element,'--first','1');a.flush();
+  withMotionStyleFrame(()=>{events.push(['read','second']);const b=second();b.set(element,'--second','2');b.flush();});
+  assert.deepEqual(events,[['read','first'],['read','second']]);
+ });
+ assert.deepEqual(events,[['read','first'],['read','second'],['write','--first','1'],['write','--second','2']]);
+});
+
+test('a failed subscriber does not leave later mounts deferred or lose already queued styles',()=>{
+ const writes=[],element={style:{setProperty:(key,value)=>writes.push([key,value])}},next=createMotionStyleBatch();
+ assert.throws(()=>withMotionStyleFrame(()=>{const a=next();a.set(element,'--value','1');a.flush();throw Error('subscriber');}));
+ assert.deepEqual(writes,[['--value','1']]);
+ const b=next();b.set(element,'--value','2');b.flush();
+ assert.deepEqual(writes,[['--value','1'],['--value','2']]);
+});
 
 test('batch defers writes and skips saturated values without losing updates',()=>{
  const writes=[];const element={style:{setProperty:(key,value)=>writes.push([key,value])}};

@@ -1,7 +1,7 @@
 /* Non-full-bleed chapter grounds only. The original films, gallery plates,
    controls and palette tokens remain untouched. Light sits beneath content.
    Overview, library, the existing red image stage and water stage are excluded. */
-:root[data-display-mode=dynamic] #route-view :is(#chapter-projects,#chapter-approvals,#chapter-artifacts,#chapter-workflows,#chapter-activity) {
+:root[data-display-mode=dynamic] #route-view :is(#chapter-projects,#chapter-approvals,#chapter-artifacts,#chapter-activity) {
  --ground-x:70%;--ground-y:280px;--ground-width:55vw;--ground-height:440px;
  --ground-light:200 190 167;--ground-light-strength:.18;
  --ground-reflection:102 114 109;--ground-reflection-strength:.07;
@@ -65,7 +65,7 @@
 /* On narrow screens the original media stacks below the heading. The same
    static light follows that location; no fixed layers or new motion are used. */
 @media(max-width:767px) {
- :root[data-display-mode=dynamic] #route-view :is(#chapter-projects,#chapter-approvals,#chapter-artifacts,#chapter-workflows,#chapter-activity) {
+ :root[data-display-mode=dynamic] #route-view :is(#chapter-projects,#chapter-approvals,#chapter-artifacts,#chapter-activity) {
   --ground-x:54%;--ground-y:370px;--ground-width:100vw;--ground-height:360px;
   --ground-light-strength:.14;--ground-sheen:.02;
  }

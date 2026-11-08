@@ -1,4 +1,4 @@
-
+import {withMotionStyleFrame} from './motion-style-batch.js';
 // Native wheel/touch scrolling and one decorative frame clock. Only an explicit
 // chapter navigation animates position; user input always interrupts that journey.
 export function mountDynamicScroll(root,{ticker=null}={}){
@@ -13,7 +13,7 @@ export function mountDynamicScroll(root,{ticker=null}={}){
   frame=0;if(disposed||doc.hidden)return;
   const now=ticker?time*1000:time;
   if(journey){if(journey.start===null)journey.start=now;const p=Math.min(1,(now-journey.start)/(journey.duration*1000));win.scrollTo({top:journey.from+(journey.top-journey.from)*chapterEase(p),behavior:'instant'});if(p===1)finishJourney();}
-  for(const fn of subscribers)fn(time);
+  withMotionStyleFrame(()=>{for(const fn of subscribers)fn(time);});
   if(journey)request();
  }
  function request(){if(!disposed&&!frame&&!doc.hidden)frame=ticker?1:win.requestAnimationFrame(tick);}

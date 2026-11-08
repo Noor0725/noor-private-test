@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mountReferenceWorkflowMotion,workflowCameraMetrics,workflowScrollPath,workflowScrollForX,workflowScrollForReadingX} from '../../public/js/reference-workflow-motion.js';
 
-function harness(t,{desktop=true,reduced=false,scrollY=0,viewportHeight=540,mountScrollShift=0,windowHeight}={}){
+function harness(t,{desktop=true,reduced=false,scrollY=0,viewportHeight=540,mountScrollShift=0,windowHeight,projectGallery=false}={}){
  const target=()=>({listeners:new Map(),addEventListener(type,fn,options){const list=this.listeners.get(type)||new Map();list.set(fn,options);this.listeners.set(type,list);},removeEventListener(type,fn){this.listeners.get(type)?.delete(fn);},emit(type,event={}){for(const fn of this.listeners.get(type)?.keys()||[])fn(event);}});
  const style=()=>({height:'',values:new Map(),setProperty(key,value){this.values.set(key,value);},removeProperty(key){this.values.delete(key);}});
  const observers=[],scrolls=[],horizontal=[],pending=new Set();
@@ -17,19 +17,21 @@ function harness(t,{desktop=true,reduced=false,scrollY=0,viewportHeight=540,moun
  const root={...target(),ownerDocument:doc};
  const lane={...target(),dataset:{},style:style(),offsetTop:1000,offsetParent:null,contains:()=>true};
  if(mountScrollShift){let height='',shifted=false;Object.defineProperty(lane.style,'height',{get:()=>height,set(value){height=value;if(!shifted&&value){win.scrollY+=mountScrollShift;shifted=true;}}});}
- const sticky={get offsetHeight(){return parseFloat(lane.style.values.get('--workflow-stage-height'))||720;}};Object.defineProperty(lane,'offsetHeight',{get:()=>parseFloat(lane.style.height)||sticky.offsetHeight});
+ const sticky={prepend(node){node.parentNode=this;},get offsetHeight(){return parseFloat(lane.style.values.get('--workflow-stage-height'))||720;}};Object.defineProperty(lane,'offsetHeight',{get:()=>parseFloat(lane.style.height)||sticky.offsetHeight});
  const viewport={...target(),clientWidth:1000,clientHeight:viewportHeight,scrollLeft:0,scrollTo(options){horizontal.push(options);this.scrollLeft=options.left;}};
  const track={querySelector:()=>({setAttribute(){}}),closest:()=>null,querySelectorAll:()=>[],style:style(),scrollWidth:2600,offsetHeight:480};
  const stops=Array.from({length:6},(_,index)=>({offsetLeft:index*440,offsetWidth:400}));
  const controls=stops.map((stop,index)=>({index,dataset:{},matches:selector=>selector==='[data-workflow-step]',closest:()=>stop,focus(){doc.activeElement=this;viewport.emit('focusin',{target:this});}}));
  stops.forEach((stop,index)=>{stop.querySelector=()=>controls[index];stop.querySelectorAll=()=>[controls[index]];});
  const previous={dataset:{workflowBrowse:'previous'},closest(){return this;}},next={dataset:{workflowBrowse:'next'},closest(){return this;}},position={textContent:''};
+ const gallery=projectGallery?{offsetHeight:170,offsetTop:1000,parentNode:{id:'chapter'},before(marker){marker.parentNode=this.parentNode;marker.replaceWith=node=>{node.parentNode=marker.parentNode;marker.parentNode=null;};},style:style()}:null;
+ if(projectGallery)lane.dataset.workflowLayout='projects';
  const scenes=[1,2,4,3].map(id=>({id,parentNode:{id:'home-'+id},before(marker){marker.parentNode=this.parentNode;marker.replaceWith=node=>{node.parentNode=marker.parentNode;marker.parentNode=null;};}}));
  const homes=scenes.map(scene=>scene.parentNode);
  const slots=scenes.map(scene=>({dataset:{workflowMediaSlot:String(scene.id)},append(node){node.parentNode=this;}}));
  doc.createComment=()=>({parentNode:null});
  const following={get offsetTop(){return 1000+lane.offsetHeight+280;},getBoundingClientRect(){return{top:this.offsetTop-win.scrollY};}};
- const chapter={...target(),dataset:{},querySelectorAll:()=>lane.querySelectorAll('[data-workflow-media-slot]'),nextElementSibling:following,getBoundingClientRect:()=>({top:800-win.scrollY,bottom:2000-win.scrollY}),querySelector(selector){if(selector==='[data-reference-workflow]')return lane;const id=Number(selector.split('-').at(-1));return scenes.find(scene=>scene.id===id&&homes.includes(scene.parentNode));}};
+ const chapter={...target(),dataset:{},querySelectorAll:()=>lane.querySelectorAll('[data-workflow-media-slot]'),nextElementSibling:following,getBoundingClientRect:()=>({top:800-win.scrollY,bottom:2000-win.scrollY}),querySelector(selector){if(selector==='.workflow-gallery')return gallery;if(selector==='[data-reference-workflow]')return lane;const id=Number(selector.split('-').at(-1));return scenes.find(scene=>scene.id===id&&homes.includes(scene.parentNode));}};
  root.querySelector=selector=>selector==='#chapter-workflows'?chapter:null;
  lane.querySelector=selector=>({'.reference-workflow-sticky':sticky,'.reference-workflow-viewport':viewport,'.reference-workflow-track':track,'[data-workflow-browse="previous"]':previous,'[data-workflow-browse="next"]':next,'[data-workflow-reading-position]':position})[selector];
  lane.querySelectorAll=selector=>selector==='[data-reference-workflow-stop]'?stops:selector==='[data-workflow-media-slot]'?slots:[];
@@ -38,7 +40,7 @@ function harness(t,{desktop=true,reduced=false,scrollY=0,viewportHeight=540,moun
  const dispose=mountReferenceWorkflowMotion(root,clock);t.after(dispose);
  const tick=()=>{for(const fn of subscribers)fn();};
  const mutate=()=>{for(const observer of observers)if(!observer.dead)observer.fn();};
- return {root,chapter,lane,sticky,viewport,track,stops,controls,scenes,homes,slots,previous,next,position,win,html,media,scrolls,horizontal,pending,subscribers,journeys,observers,following,tick,mutate,dispose};
+ return {root,chapter,lane,sticky,gallery,viewport,track,stops,controls,scenes,homes,slots,previous,next,position,win,html,media,scrolls,horizontal,pending,subscribers,journeys,observers,following,tick,mutate,dispose};
 }
 
 const atX=(h,x)=>920+workflowScrollForX(x,+h.lane.dataset.workflowCameraViewport,1600);
@@ -183,4 +185,14 @@ test('the far-right exit follows Photography smoothstep and keeps its final X th
  assert.ok(Math.abs(velocity(m.releaseAt).x)<.001&&Math.abs(velocity(m.releaseAt).y+1)<.001);
  for(const raw of [m.releaseAt,m.releaseAt+1,m.releaseAt+1000])assert.equal(workflowScrollPath(raw,h,d).x,d);
  assert.equal(workflowScrollPath(m.releaseAt+100,h,d).y, -m.exitSpan*.5-100);
+});
+test('project title and supplied artwork share the pinned camera and return to their chapter on cleanup',t=>{
+ const h=harness(t,{projectGallery:true});
+ assert.equal(h.gallery.parentNode,h.sticky);
+ assert.equal(h.lane.dataset.workflowScroll,'pinned');
+ assert.ok(h.sticky.offsetHeight>=h.track.offsetHeight+h.gallery.offsetHeight);
+ h.win.scrollY=atX(h,700);h.tick();
+ assert.equal(h.gallery.parentNode,h.sticky);
+ assert.equal(h.gallery.style.values.has('--workflow-heading-y'),false,'retained heading must not independently scroll away');
+ h.dispose();assert.equal(h.gallery.parentNode.id,'chapter');
 });

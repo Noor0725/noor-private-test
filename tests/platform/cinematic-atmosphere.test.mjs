@@ -38,7 +38,7 @@ test('contours are original deterministic closed curves with no external assets'
 });
 
 test('functional workflow and source media remain outside the effect boundary',()=>{
- assert.deepEqual(CINEMATIC_SCENES,['overview','projects','library']);
+ assert.deepEqual(CINEMATIC_SCENES,['overview']);
  assert.doesNotMatch(js,/currentTime\s*=|\.play\(|\.pause\(|localStorage|sessionStorage|fetch\(|setInterval|preventDefault/);
  assert.doesNotMatch(css,/#chapter-workflows|\.workflow-|object-fit|\bvideo\s*[{:]/);
  assert.match(css,/pointer-events:none/);assert.match(css,/:focus-within/);
@@ -68,12 +68,12 @@ function fixture(){
 
 test('mount uses one shared clock, survives locks, opens for focus and cleans up all owned presentation',()=>{
  const f=fixture(),stop=mountCinematicAtmosphere(f.root,f.clock);
- assert.equal(f.callbacks.size,1);assert.equal(f.stage.fields.length,1);assert.equal(f.project.fields.length,1);
+ assert.equal(f.callbacks.size,1);assert.equal(f.stage.fields.length,1);assert.equal(f.project.fields.length,0);
  assert.equal(f.stage.style.values.get('--cinema-ground'),'232 232 218');assert.equal(f.winListeners.has('scroll'),false);
  f.win.scrollY=750;for(const fn of f.callbacks)fn();assert.notEqual(f.stage.style.values.get('--cinema-ground'),'232 232 218');
  const held=f.stage.style.values.get('--cinema-ground');f.doc.documentElement.dataset.inspectorOpen='true';f.win.scrollY=0;for(const fn of f.callbacks)fn();assert.equal(f.stage.style.values.get('--cinema-ground'),held);
  delete f.doc.documentElement.dataset.inspectorOpen;f.win.scrollY=1800;for(const fn of f.callbacks)fn();
- f.rootListeners.get('focusin')({target:{closest:()=>f.project}});assert.equal(f.project.dataset.cinematicHeld,'true');assert.equal(f.project.style.values.get('--cinema-open'),'1');
+ f.rootListeners.get('focusin')({target:{closest:()=>f.stage}});assert.equal(f.stage.dataset.cinematicHeld,'true');assert.equal(f.stage.style.values.get('--cinema-open'),'1');
  stop();assert.equal(f.callbacks.size,0);assert.equal(f.unsubscribed,1);assert.equal(f.stage.fields.length,0);assert.equal(f.project.fields.length,0);assert.equal(f.library.fields.length,0);
  assert.deepEqual(f.stage.dataset,{});assert.equal(f.stage.style.values.size,0);assert.equal(f.rootListeners.size,0);assert.equal(f.winListeners.size,0);assert.equal(f.docListeners.size,0);
 });
@@ -99,49 +99,23 @@ test('visual scene geometry applies only the explicit active workflow camera off
  chapter.dataset.workflowContinuation='false';assert.equal(cinematicSceneRect(rect,chapter),rect);
 });
 
-test('the first displaced library frame updates reveal before its layout box reaches the viewport',()=>{
- const f=fixture();f.libraryChapter.dataset.workflowContinuation='true';
- f.libraryChapter.style.setProperty('--workflow-continuation-y','-3500px');
- f.library.getBoundingClientRect=()=>{throw Error('do not feed animated client geometry into the reveal');};
- const stop=mountCinematicAtmosphere(f.root,f.clock);
- const openingAt=top=>cinematicFrame((f.win.innerHeight-top)/(f.win.innerHeight*.92))['--cinema-open'];
- assert.ok(f.library.offsetTop>f.win.innerHeight);
- assert.equal(f.library.style.getPropertyValue('--cinema-open'),openingAt(500));
- const forward=[];
- for(const shift of [-3500,-3600,-3700]){
-  f.libraryChapter.style.setProperty('--workflow-continuation-y',`${shift}px`);
-  for(const update of f.callbacks)update();
-  forward.push(f.library.style.getPropertyValue('--cinema-open'));
-  assert.equal(forward.at(-1),openingAt(f.library.offsetTop+shift));
- }
- const reverse=[];
- for(const shift of [-3700,-3600,-3500]){
-  f.libraryChapter.style.setProperty('--workflow-continuation-y',`${shift}px`);
-  for(const update of f.callbacks)update();reverse.push(f.library.style.getPropertyValue('--cinema-open'));
- }
- assert.deepEqual(reverse,forward.reverse());stop();
- assert.equal(f.libraryChapter.style.getPropertyValue('--workflow-continuation-y'),'-3500px','cinema does not own camera state');
-});
-
-test('library curtain is an independent decorative node and cleanup preserves original media',()=>{
- const f=fixture();let stop=mountCinematicAtmosphere(f.root,f.clock);
- assert.equal(f.film.fields.length,2);assert.equal(f.film.fields[0],f.originalMedia);
- const curtain=f.film.fields[1];assert.equal(curtain.className,'cinema-curtain');assert.equal(curtain.attributes.get('aria-hidden'),'true');
- f.rootListeners.get('pointerdown')({target:{closest:()=>f.library}});
- assert.equal(f.library.dataset.cinematicHeld,'true');assert.equal(f.library.style.getPropertyValue('--cinema-open'),'1');
- stop();assert.deepEqual(f.film.fields,[f.originalMedia]);assert.equal(f.library.fields.length,0);assert.deepEqual(f.library.dataset,{});assert.equal(f.library.style.values.size,0);
- stop=mountCinematicAtmosphere(f.root,f.clock);assert.equal(f.film.fields.length,2,'remount cannot accumulate curtains');stop();
- assert.deepEqual(f.film.fields,[f.originalMedia]);
-});
-
-test('library quiet and compact modes keep the independent curtain fully open',()=>{
- for(const mode of ['setting','system','compact']){
+test('the library remains untouched through camera movement, interaction and motion preferences',()=>{
+ for(const mode of ['normal','setting','system','compact']){
   const f=fixture();f.win.scrollY=3500;
   if(mode==='setting')f.doc.documentElement.dataset.reducedMotion='true';
-  else{const media=f.win.matchMedia;f.win.matchMedia=query=>{const result=media(query);result.matches=mode==='system'?query.includes('prefers-reduced'):query.includes('max-width');return result;};}
+  else if(mode!=='normal'){const media=f.win.matchMedia;f.win.matchMedia=query=>{const result=media(query);result.matches=mode==='system'?query.includes('prefers-reduced'):query.includes('max-width');return result;};}
   const stop=mountCinematicAtmosphere(f.root,f.clock);
-  assert.equal(f.library.style.getPropertyValue('--cinema-open'),'1.0000');
-  assert.equal(f.film.fields[1].className,'cinema-curtain');stop();assert.deepEqual(f.film.fields,[f.originalMedia]);
+  f.libraryChapter.dataset.workflowContinuation='true';
+  for(const shift of [-3500,-3600,-3700,-3600,-3500]){
+   f.libraryChapter.style.setProperty('--workflow-continuation-y',`${shift}px`);
+   for(const update of f.callbacks)update();
+   assert.equal(f.library.style.values.size,0);
+   assert.deepEqual(f.library.dataset,{});
+   assert.deepEqual(f.film.fields,[f.originalMedia]);
+  }
+  f.rootListeners.get('pointerdown')({target:{closest:()=>f.library}});
+  assert.deepEqual(f.library.dataset,{});
+  stop();assert.deepEqual(f.film.fields,[f.originalMedia]);assert.equal(f.library.fields.length,0);
  }
 });
 

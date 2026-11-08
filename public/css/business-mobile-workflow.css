@@ -2,20 +2,20 @@
    option. Desktop keeps its matrix and continuous path. Artwork stays on disk. */
 :is(.reference-workflow-mobile-heading,.reference-workflow-mobile-switch) {display:none}
 @media(max-width:767px) {
- :root[data-display-mode=dynamic] #route-view #chapter-workflows:has(> .workflow-gallery) {
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows:has(.workflow-gallery) {
   padding:var(--mobile-nav-clearance,84px) 20px 40px!important;
  }
  :root[data-display-mode=dynamic] #route-view #chapter-workflows .workflow-gallery-canvas,
  :root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-intro-media {display:none!important}
- :root[data-display-mode=dynamic] #route-view #chapter-workflows:has(> .workflow-gallery)>.workflow-gallery {
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows:has(.workflow-gallery)>.workflow-gallery {
   min-height:0!important;padding:8px 0 28px!important;
  }
- :root[data-display-mode=dynamic] #route-view #chapter-workflows:has(> .workflow-gallery) .workflow-gallery-title {
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows:has(.workflow-gallery) .workflow-gallery-title {
   align-items:flex-start;gap:12px;text-align:left;
  }
- :root[data-display-mode=dynamic] #route-view #chapter-workflows:has(> .workflow-gallery) .workflow-gallery-title .demo-english {font-size:clamp(40px,10.5vw,70px)!important;line-height:1.05}
- :root[data-display-mode=dynamic] #route-view #chapter-workflows:has(> .workflow-gallery) .workflow-gallery-title h2 {font-size:26px!important}
- :root[data-display-mode=dynamic] #route-view #chapter-workflows:has(> .workflow-gallery) .workflow-gallery-title .demo-description {font-size:13px;line-height:1.7}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows:has(.workflow-gallery) .workflow-gallery-title .demo-english {font-size:clamp(40px,10.5vw,70px)!important;line-height:1.05}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows:has(.workflow-gallery) .workflow-gallery-title h2 {font-size:26px!important}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows:has(.workflow-gallery) .workflow-gallery-title .demo-description {font-size:13px;line-height:1.7}
  :root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-intro {
   display:block;min-height:0;gap:0;padding:0 0 24px;
  }

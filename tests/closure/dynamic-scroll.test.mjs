@@ -12,7 +12,7 @@ function harness(t){
  const pending=new Map(),observers=[],scrolls=[];let serial=0,dialogOpen=false,menuOpen=false,engineCreations=0;
  const media={reduce:{...target(),matches:false},coarse:{...target(),matches:false}};
  const html={dataset:{},style:{overflow:'auto'},scrollHeight:12000},dialog={};
- const doc={...target(),hidden:false,documentElement:html,querySelector(selector){
+ const doc={...target(),hidden:false,documentElement:html,querySelectorAll:selector=>selector==='dialog'?[dialog]:[],querySelector(selector){
   if(selector==='#detail-dialog')return dialog;
   return (selector.includes('dialog[open]')&&dialogOpen)||(selector.includes('aria-expanded=true')&&menuOpen)?{}:null;
  }};

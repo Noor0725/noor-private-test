@@ -16,7 +16,7 @@ const copy={
  settings:[['MAKE','IT YOURS'],'设置','PREFERENCES','此刻，调整属于你的节奏。下一次，继续出发。']
 };
 function workflowGalleryMarkup(){
- return `<header class="demo-heading workflow-gallery" data-demo-heading="workflows"><div class="demo-title workflow-gallery-title"><p class="demo-eyebrow">05 / 09 — STEP BY STEP</p><h2 id="stream-title-workflows" tabindex="-1">工作流</h2></div><figure class="workflow-heading-photo"><img src="/assets/motion/workflows-source-hq-20261028.jpg" width="1280" height="592" alt="自由的你 · 工作流影像" decoding="async"></figure></header>`;
+ return `<header class="demo-heading workflow-gallery" data-demo-heading="workflows"><div class="demo-title workflow-gallery-title"><p class="demo-eyebrow">05 / 09 — STEP BY STEP</p><h2 id="stream-title-workflows" tabindex="-1">工作流</h2></div><figure class="workflow-heading-photo"><img src="/assets/motion/workflow-freedom-watercolor-20261108.jpeg" width="886" height="886" alt="邓紫棋《自由的你》水彩画" decoding="async"></figure></header>`;
 }
 export function demoHeading(id,index){
  const c=copy[id];if(!c)return '';

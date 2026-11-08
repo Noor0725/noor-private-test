@@ -86,7 +86,8 @@ export function mountReferenceWorkflowMotion(root,scrollClock){
  const projectList=chapter.querySelector('.reference-workflow-project-list');
  const selectedProject=projectList?.querySelector('[data-workflow-project][aria-current="true"]');
  const cleanups=[],homes=[],savedHeight=lane.style.height;
- const headings=[chapter.querySelector('.workflow-gallery'),chapter.querySelector('.reference-workflow-intro')].filter(Boolean);
+ const gallery=chapter.querySelector('.workflow-gallery');
+ const headings=[gallery,chapter.querySelector('.reference-workflow-intro')].filter(Boolean);
  let headingBoxes=[];
  const remembered=readingPositions.get(chapter);
  const viewChoices=[...lane.querySelectorAll('[data-workflow-mobile-view-choice]')];
@@ -118,6 +119,11 @@ export function mountReferenceWorkflowMotion(root,scrollClock){
   const marker=doc.createComment('workflow media home');
   scene.before(marker);homes.push({scene,marker});slot.append(scene);
  }
+ // Keep the supplied title and artwork in the same camera as the project field.
+ if(gallery&&lane.dataset.workflowLayout==='projects'){
+  const marker=doc.createComment('workflow heading home');
+  gallery.before(marker);homes.push({scene:gallery,marker});sticky.prepend(gallery);
+ }
  chapter.dataset.referenceWorkflowMounted='true';
 
  function measure(){
@@ -141,7 +147,8 @@ export function mountReferenceWorkflowMotion(root,scrollClock){
   const rowCount=Math.max(1,Number(lane.dataset.workflowReadingCount)||6);
   const fit=lane.dataset.workflowReadingDensity==='compact'?48:Math.max(64,Math.min(96,Math.floor((screenHeight-pinTop-toolbarHeight-80-padding-120)/rowCount)));
   lane.style.setProperty('--workflow-row-fit',`${fit}px`);
-  const contentHeight=track.offsetHeight+padding+toolbarHeight+(toolbarHeight?10:0),turnRoom=Math.max(0,screenHeight-pinTop-contentHeight);
+  const headingHeight=gallery&&gallery.parentNode===sticky?gallery.offsetHeight+10:0;
+  const contentHeight=track.offsetHeight+padding+toolbarHeight+(toolbarHeight?10:0)+headingHeight+(headingHeight?18:0),turnRoom=Math.max(0,screenHeight-pinTop-contentHeight);
   // Long translations, enlarged text or a short viewport must never clip the
   // controls into an inaccessible pinned panel. Native scrolling is the fallback.
   if(canPin&&(distance<1||turnRoom<1||track.offsetHeight>viewport.clientHeight+1))canPin=false;
@@ -224,6 +231,7 @@ export function mountReferenceWorkflowMotion(root,scrollClock){
   lane.style.setProperty('--workflow-panel-opacity',String(entrance.opacity));
   lane.style.setProperty('--workflow-panel-scale',String(entrance.scale));
   for(const {node,top,height} of headingBoxes){
+   if(node===gallery&&gallery.parentNode===sticky)continue;
    const screenTop=top-win.scrollY,h=win.innerHeight||900;
    const appear=quiet()?1:smooth((h-screenTop)/(h*.5));
    const leave=quiet()?0:smooth(-screenTop/Math.max(1,height));
