@@ -206,6 +206,12 @@ function navigatePage(change={}){
  // animation frames. Ordinary browsing keeps the existing animated curtain.
  if(change.direction==='local-save'){pageTransition?.cancel();queuedRender=false;void renderView();return;}
  const from=readRoute(document.documentElement.dataset.detailPage?displayedHref:change.from||displayedHref),to=route();
+ // A Flow drawer does not rebuild or unpin the background reading track.
+ if(viewRendered&&state.hasLoaded&&readDisplayMode()==='dynamic'&&from?.path[0]==='workflows'&&to.path[0]==='workflows'&&(detailPresentation(from)==='inspector'||detailPresentation(to)==='inspector')&&document.querySelector('[data-workflow-journey]')){
+  pageTransition?.cancel();queuedRender=false;stream.adoptWorkflowInspectorRoute(to.path,to.q);displayedHref=location.hash||'#/workflows';
+  navigation.afterRender({ready:true,fullPage:false});inspector.sync();return;
+ }
+
  let direction=readingTransition(from,to,change);
  if(pageTransition?.busy&&!direction)direction=readingTransition(null,to)?'enter':'return';
  if(!pageTransition||!viewRendered||!state.hasLoaded||!direction){pageTransition?.cancel();queuedRender=false;void renderView();return;}

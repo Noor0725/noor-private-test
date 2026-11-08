@@ -10,7 +10,7 @@ import {mountFlowSurfaces} from './flow-surfaces.js';
 import {mountProjectDisclosure} from './project-disclosure.js';
 import {internalActionMarkup} from './internal-actions.js';
 import {mountRefinements,internalRoute,isInspectorRoute,pressFeedback,highlightArrival} from './chapter-refinements.js';
-import {demoHeading,mountDemoMotion,demoTicker} from './demo-story.js';
+import {demoHeading,workflowIntroMarkup,mountDemoMotion,demoTicker} from './demo-story.js';
 import {mountDynamicScroll} from './dynamic-scroll.js';
 import {readDisplayMode,navigateDisplayMode} from './display-mode.js';
 import {chapterVideoMarkup,mountChapterVideos} from './chapter-video.js';
@@ -36,6 +36,10 @@ const scenes={
 export function chapterURL(hash){return location.pathname+location.search+hash;}
 const contexts=new Map();let dispose=()=>{},lastRoute='',drafts=[],viewportAnchor=null,settingsReturnHash='#/overview',settingsReturnPosition=null;
 let videoRoot=null,stopVideos=()=>{};
+export function adoptWorkflowInspectorRoute(path,q){
+ contexts.set('workflows',{path,q:new URLSearchParams(q)});lastRoute=location.hash;
+ window.dispatchEvent(new Event('noor:workflow-inspector-route'));
+}
 export function resetStreamContexts(){
  dispose();dispose=()=>{};contexts.clear();drafts=[];viewportAnchor=null;lastRoute='';settingsReturnHash='#/overview';settingsReturnPosition=null;
 }
@@ -69,8 +73,8 @@ export function streamMarkup(d,path,q,renderPage,overview,{loading=false,readFai
  return internalActionMarkup(`<nav class="stream-nav" aria-label="动态章节导航" data-nav-chapter="overview"><button type="button" class="stream-nav-toggle" data-stream-menu aria-expanded="false" aria-controls="stream-menu" aria-label="打开章节目录，当前总览"><span class="stream-nav-current-wrap"><span data-stream-current>总览</span></span><span class="stream-nav-glyph" aria-hidden="true"><i></i><i></i></span></button><div id="stream-menu" data-menu-open="false" aria-hidden="true" inert hidden><div class="stream-menu-clip"><div class="stream-menu-scroll">${chapters.map(([id,label],i)=>`<button type="button" data-stream-jump="${id}" style="--menu-order:${i};--menu-reverse:${chapters.length-i}"><strong>${label}</strong></button>`).join('')}<p class="stream-nav-error" role="status" hidden></p></div></div></div></nav>`+chapters.filter(([id])=>id!=='settings').map(([id,label],i)=>{
  const c=contexts.get(id)||{path:[id],q:new URLSearchParams()},scene=scenes[id];
   return `<section class="dynamic-chapter ${['projects','approvals','artifacts','activity'].includes(id)?'study-target':''} stream-layout-${id} ${id!=='overview'?'demo-chapter':''}" id="chapter-${id}" data-chapter="${id}" data-study-variant="${studyVariantFor(id)}" data-context="${encodeURIComponent(c.path.join('/')+'?'+c.q.toString())}" ${nightSceneHeading(id,i)?'data-night-layout="true"':''} data-chapter-theme="${scene.theme}" data-stream-palette="${scene.palette}" aria-labelledby="stream-title-${id}">
-  ${id==='overview'?openingMarkup(v):chapterHeading(id,label,i)}
-  <div class="stream-chapter-body"${id==='settings'?' id="settings-content"':''}>${id==='overview'?'':loading?`<p class="subtle" role="status" data-stream-loading>${readFailed?'记录暂不可读取，请重新加载；影像仍可浏览。':'正在读取已保存记录…'}</p>`:renderPage(d,c.path,c.q).replaceAll('id="page-title"',`id="chapter-title-${id}"`)}</div></section>`;
+  ${id==='workflows'?workflowIntroMarkup(d.projects)+'<div class="workflow-scroll-space" data-workflow-scroll><div class="workflow-pin-stage" data-workflow-pin>':''}${id==='overview'?openingMarkup(v):chapterHeading(id,label,i)}
+  <div class="stream-chapter-body"${id==='settings'?' id="settings-content"':''}>${id==='overview'?'':loading?`<p class="subtle" role="status" data-stream-loading>${readFailed?'记录暂不可读取，请重新加载；影像仍可浏览。':'正在读取已保存记录…'}</p>`:renderPage(d,c.path,c.q).replaceAll('id="page-title"',`id="chapter-title-${id}"`)}</div>${id==='workflows'?'</div></div>':''}</section>`;
  }).join('')+settingsOverlayMarkup(renderPage(d,['settings'],contexts.get('settings')?.q||new URLSearchParams()).replaceAll('id="page-title"','id="chapter-title-settings"'),chapterHeading('settings','设置',8)));
 }
 // Only business bodies and live overview counts change on a read/filter/write.
@@ -84,6 +88,8 @@ export function updateStreamMarkup(root,markup){
  }
  for(const [old,next] of pairs){
   old.dataset.context=next.dataset.context;
+  const index=old.querySelector('.workflow-project-index'),freshIndex=next.querySelector('.workflow-project-index');
+  if(index&&freshIndex)index.replaceChildren(...freshIndex.childNodes);
   const body=old.querySelector('.stream-chapter-body'),fresh=next.querySelector('.stream-chapter-body');
   body.replaceChildren(...fresh.childNodes);
   if(old.id==='chapter-agents'){old.querySelector('.reference-agent-workspace')?.remove();const workspace=next.querySelector('.reference-agent-workspace');if(workspace)body.before(workspace);}

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {workflowIntroMarkup} from '../../public/js/demo-story.js';
 import {renderPage} from '../../public/js/workflow-views.js';
 import {migrateWorkspace,recordHandoff,runForProject,STEPS,TEMPLATES} from '../../public/js/workspace-model.js';
 import {decide,validateWorkflow} from '../../public/js/workflow-model.js';
@@ -50,25 +51,22 @@ test('real workflow renders six canonical dialog links per project and no visibl
  assert.equal(JSON.stringify(d),before,'rendering does not change saved state');
 });
 
-test('project pills select one full six-step panel using real project data',()=>{
+test('corridor cards start folded on the real current node and retain a vertical six-step detail',()=>{
  const d=fixture(),before=JSON.stringify(d),{main}=render(d,'project=noor');
- const pills=[...main.matchAll(/<button\b([^>]*data-workflow-select[^>]*)>([\s\S]*?)<\/button>/g)].map(([,tag,body])=>({...attrs(tag),body}));
- assert.deepEqual(pills.map(p=>p['data-workflow-select']),d.projects.map(p=>p.id));
- assert.deepEqual(pills.filter(p=>p['aria-selected']==='true').map(p=>p['data-workflow-select']),['noor']);
- for(const pill of pills){
-  const project=d.projects.find(p=>p.id===pill['data-workflow-select']);
-  assert.ok(pill.body.includes(project.name));assert.equal(pill.role,'tab');
-  assert.equal(pill['aria-controls'],'workflow-panel-'+project.id);
+ const cards=[...main.matchAll(/<article\b([^>]*data-workflow-card[^>]*)>([\s\S]*?)<\/article>/g)].map(([,tag,body])=>({...attrs(tag),body}));
+ assert.equal(cards.length,d.projects.length);
+ for(const card of cards){
+  const run=runForProject(d,card['data-workflow-card']);
+  const nodes=links(card.body).filter(l=>l['data-workflow-step']);assert.equal(nodes.length,6);
+  assert.deepEqual(nodes.map(n=>n['data-workflow-step']),STEPS.map(s=>s.id));
+  for(const step of run.steps){assert.ok(card.body.includes(step.name));assert.ok(card.body.includes(step.state));}
+  assert.equal(card['data-workflow-open'],'false');
+  assert.match(card.body,/class="workflow-fold"[^>]*aria-hidden="true" inert/);
+  assert.match(card.body,/data-workflow-toggle=/);
+  assert.ok(card.body.includes(run.current.name));
+  assert.doesNotMatch(card.body,/overflow-y|max-height/);
  }
- const panels=[...main.matchAll(/<section\b([^>]*data-workflow-panel[^>]*)>([\s\S]*?)<\/section>/g)].map(([,tag,body])=>({tag,...attrs(tag),body}));
- assert.equal(panels.length,d.projects.length);
- for(const panel of panels){
-  const run=runForProject(d,panel['data-workflow-panel']);
-  assert.equal(/\bhidden\b/.test(panel.tag),panel['data-workflow-panel']!=='noor');
-  assert.equal((panel.body.match(/class="workflow-timeline-step/g)||[]).length,6);
-  for(const step of run.steps){assert.ok(panel.body.includes('<h4>'+step.name+'</h4>'));assert.ok(panel.body.includes(step.description));assert.ok(panel.body.includes(step.state));}
- }
- assert.doesNotMatch(main,/reference-workflow-track|workflow-project-steps|data-reference-workflow/);
+ assert.doesNotMatch(main,/workflow-progress|data-workflow-jump/);
  assert.equal(JSON.stringify(d),before);
 });
 
@@ -164,4 +162,15 @@ test('parallel workflow rows grow with real project data without a fixed row lim
   for(const project of d.projects){const row=cells.filter(link=>link['data-workflow-project-id']===project.id);assert.deepEqual(row.map(link=>link['data-workflow-step']),STEPS.map(s=>s.id));for(const link of row)assert.equal(route(link).q.get('project'),project.id);}
   assert.equal(new Set(cells.map(c=>c.id)).size,cells.length);assert.doesNotMatch(main,/从输入，到人工交接|night-current-state|data-workflow-browse|data-workflow-reading-position/);assert.equal(JSON.stringify(d),before);
  }
+});
+
+test('the independent opening contains all real project names with safe markup',()=>{
+ const d=fixture(),html=workflowIntroMarkup(d.projects);assert.match(html,/STEP BY STEP/);assert.match(html,/工作流/);
+ assert.equal((html.match(/data-workflow-index=/g)||[]).length,d.projects.length);
+ for(const p of d.projects)assert.ok(html.includes(p.name));
+ const escaped=workflowIntroMarkup([{id:'a"b',name:'<img onerror="bad">'}]);assert.doesNotMatch(escaped,/<img/);assert.match(escaped,/&lt;img/);
+});
+test('compact folded projects have one plus control and no round-details footer',()=>{
+ const {main}=render(fixture());assert.equal((main.match(/data-workflow-toggle=/g)||[]).length,6);
+ assert.doesNotMatch(main,/轮次详情|展开流程|workflow-card-category|<footer|workflow-progress/);
 });
