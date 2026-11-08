@@ -50,22 +50,25 @@ test('real workflow renders six canonical dialog links per project and no visibl
  assert.equal(JSON.stringify(d),before,'rendering does not change saved state');
 });
 
-test('project choices come from real projects and change the workspace without opening a drawer',()=>{
- const d=fixture(),before=JSON.stringify(d),{main}=render(d,'project=noor&step=draft-review&view=templates');
- const projects=links(main).filter(link=>link['data-workflow-project']);
- assert.deepEqual(projects.map(link=>link['data-workflow-project']),d.projects.map(p=>p.id));
- for(const link of projects){
-  const parsed=route(link),project=d.projects.find(p=>p.id===link['data-workflow-project']);
-  assert.deepEqual([...parsed.q],[['project',project.id]]);
-  assert.equal(detailPresentation({path:[parsed.path],q:parsed.q}),'chapter');
-  assert.ok(link.body.includes(project.name));assert.equal(link['aria-haspopup'],undefined);
+test('project pills select one full six-step panel using real project data',()=>{
+ const d=fixture(),before=JSON.stringify(d),{main}=render(d,'project=noor');
+ const pills=[...main.matchAll(/<button\b([^>]*data-workflow-select[^>]*)>([\s\S]*?)<\/button>/g)].map(([,tag,body])=>({...attrs(tag),body}));
+ assert.deepEqual(pills.map(p=>p['data-workflow-select']),d.projects.map(p=>p.id));
+ assert.deepEqual(pills.filter(p=>p['aria-selected']==='true').map(p=>p['data-workflow-select']),['noor']);
+ for(const pill of pills){
+  const project=d.projects.find(p=>p.id===pill['data-workflow-select']);
+  assert.ok(pill.body.includes(project.name));assert.equal(pill.role,'tab');
+  assert.equal(pill['aria-controls'],'workflow-panel-'+project.id);
  }
- assert.deepEqual(projects.filter(link=>link['aria-current']==='true').map(link=>link['data-workflow-project']),['noor']);
- for(const link of links(main).filter(link=>link['data-workflow-step']))assert.equal(route(link).q.get('project'),link['data-workflow-project-id']);
- assert.doesNotMatch(main,/reference-workflow-open|↗/,'nodes are full-card links without corner entry arrows');
- const archived=projects.find(link=>link['data-workflow-project']==='copy');assert.match(archived.body,/已归档/);
- const archivedNodes=links(render(d,'project=copy').main).filter(link=>link['data-workflow-step']&&link['data-workflow-project-id']==='copy');
- assert.deepEqual(archivedNodes.map(link=>link.class.includes('is-ready')),runForProject(d,'copy').steps.map(step=>step.ready),'project lifecycle never fabricates completed workflow stages');
+ const panels=[...main.matchAll(/<section\b([^>]*data-workflow-panel[^>]*)>([\s\S]*?)<\/section>/g)].map(([,tag,body])=>({tag,...attrs(tag),body}));
+ assert.equal(panels.length,d.projects.length);
+ for(const panel of panels){
+  const run=runForProject(d,panel['data-workflow-panel']);
+  assert.equal(/\bhidden\b/.test(panel.tag),panel['data-workflow-panel']!=='noor');
+  assert.equal((panel.body.match(/class="workflow-timeline-step/g)||[]).length,6);
+  for(const step of run.steps){assert.ok(panel.body.includes('<h4>'+step.name+'</h4>'));assert.ok(panel.body.includes(step.description));assert.ok(panel.body.includes(step.state));}
+ }
+ assert.doesNotMatch(main,/reference-workflow-track|workflow-project-steps|data-reference-workflow/);
  assert.equal(JSON.stringify(d),before);
 });
 
@@ -87,7 +90,7 @@ test('template links and project selector retain the selected node throughout na
  for(const project of d.projects)assert.ok(selector.includes(`value="${project.id}"`));
  assert.match(selector,/<option value="ppt" selected/);
  const switched=render(d,new URLSearchParams({...fields,project:'noor'}));
- assert.match(switched.main,/<strong>NOOR 控制中心<\/strong>/);
+ assert.match(switched.main,/<h3>NOOR 控制中心<\/h3>/);
  assert.match(switched.drawer,/data-workflow-title="节点详情 · 初稿验收"/);
  assert.match(switched.drawer,/data-workflow-opener="workflow-node-noor-draft-review"/);
  assert.equal(routesTo(switched.drawer,'approvals')[0].q.get('selected'),'draft');

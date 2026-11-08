@@ -25,7 +25,7 @@ function fixture(hash='#/workflows?project=p'){
   getAttribute:key=>attributes.get(key),hasAttribute:key=>attributes.has(key),setAttribute(key,value){attributes.set(key,value);if(key==='data-inspector-source')n.dataset.inspectorSource=value;},removeAttribute(key){attributes.delete(key);if(key==='data-inspector-source')delete n.dataset.inspectorSource;},
   focus(){doc.activeElement=n;},closest(selector){if(selector==='[data-action="close-dialog"],.close-button')return n.isClose?n:null;if(selector==='[data-inspector-back]')return n.isBack?n:null;if(selector==='[data-noor-route],a[href]')return href?n:null;if(selector==='.dynamic-chapter')return inDialog?null:{dataset:{chapter:'workflows'}};if(selector==='#detail-dialog')return inDialog?dialog:null;return null;}};return n;};
  const classes=new Set();
- const dialog={...listeners(),ownerDocument:doc,open:false,dataset:{},style:{setProperty(){}},classList:{add:(...a)=>a.forEach(x=>classes.add(x)),remove:(...a)=>a.forEach(x=>classes.delete(x)),contains:x=>classes.has(x)},getBoundingClientRect:()=>({left:600,right:1400,top:16,bottom:884})};
+ const dialog={...listeners(),ownerDocument:doc,open:false,dataset:{},style:{setProperty(){},removeProperty(){}},classList:{add:(...a)=>a.forEach(x=>classes.add(x)),remove:(...a)=>a.forEach(x=>classes.delete(x)),contains:x=>classes.has(x)},getBoundingClientRect:()=>({left:600,right:1400,top:16,bottom:884})};
  const closeButton=makeNode(null,'close',true);closeButton.isClose=true;
  function close(){if(dialog.open){dialog.open=false;queued.push(()=>dialog.emit('close'));}}
  dialog.addEventListener('close',()=>{if(dialog.open)return;const target=lastOpener?.isConnected?lastOpener:doc.getElementById(lastOpener?.id);target?.focus();});

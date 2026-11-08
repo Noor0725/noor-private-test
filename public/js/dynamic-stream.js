@@ -1,6 +1,6 @@
 import {settingsOverlayMarkup,mountReferenceSettings} from './reference-settings.js';
 import {mountReferenceTextMotion} from './reference-text-motion.js';
-import {mountReferenceWorkflowMotion} from './reference-workflow-motion.js';
+import {mountWorkflowCanvas} from './workflow-canvas.js';
 import {mountReferenceAgentMotion} from './reference-agent-motion.js';
 import {mountReferenceProjectReveal} from './reference-project-reveal.js';
 import {mountReferenceChapterCover} from './reference-chapter-cover.js';
@@ -27,7 +27,7 @@ const scenes={
  projects:{palette:'ink',theme:'black',caption:'启示录 · REVELATION',image:'red-sea-source.png'},
  approvals:{palette:'rosepaper',theme:'rose',caption:'I AM GLORIA',crop:['rose.png','1000 0 800 216']},
  artifacts:{palette:'silver',theme:'next-era',caption:'THE COLLECTION',crop:['freedom.png','940 0 830 216']},
- workflows:{palette:'apricot',theme:'freedom',caption:'从输入，到交接',crop:['paradise.png','1000 0 800 216']},
+ workflows:{palette:'eclipse',theme:'freedom',caption:'从输入，到交接',crop:['paradise.png','1000 0 800 216']},
  library:{palette:'lilac',theme:'revelation',caption:'启示录 · 线索与书页',crop:['revelation.png','1300 0 500 216']},
  agents:{palette:'wine',theme:'still-light',caption:'I AM GLORIA · G.E.M. 邓紫棋',image:'styles/still-light-hero-original.jpg'},
  activity:{palette:'paper',theme:'revelation',caption:'WORK IN TIME',type:'ledger'},
@@ -127,7 +127,7 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
   // Restore a deep link before choosing its first visible movie: no hidden
   // overview download when the user opens another chapter directly.
   scrollClock=mountDynamicScroll(root,{ticker});
-  const stopWorkflow=mountReferenceWorkflowMotion(root,scrollClock);
+  const stopWorkflow=mountWorkflowCanvas(root,scrollClock,{onProject:id=>{const q=new URLSearchParams({project:id});contexts.set('workflows',{path:['workflows'],q});interactionChapter='workflows';history.replaceState(history.state,'',chapterURL('#/workflows?'+q));lastRoute=location.hash;window.dispatchEvent(new Event('noor:route-context'));}});
   const stopChapterCover=mountReferenceChapterCover(root,scrollClock);
   if(videoRoot!==root){stopVideos();videoRoot=root;stopVideos=mountChapterVideos(root);}
   else root.dispatchEvent?.(new Event('noor:content-update'));
