@@ -49,7 +49,9 @@ export function mountWorkflowReadingPreferences(chapter,{onChange=()=>{}}={}){
  const count=element('span','workflow-reading-count');count.setAttribute('role','status');count.setAttribute('aria-live','polite');count.setAttribute('aria-atomic','true');
  navigation.append(previous,count,next);
  const storageNote=element('p','workflow-reading-storage-note');storageNote.setAttribute('role','status');
- bar.append(groups,navigation,storageNote);lane.before(bar);
+ bar.append(groups,navigation,storageNote);
+ const sticky=lane.querySelector('.reference-workflow-sticky');
+ if(sticky?.prepend)sticky.prepend(bar);else lane.before(bar);
 
  function records(){
   const cells=[...lane.querySelectorAll('[data-workflow-step][data-workflow-project-id]')];
@@ -113,7 +115,10 @@ export function mountWorkflowReadingPreferences(chapter,{onChange=()=>{}}={}){
   }else{page+=button.dataset.workflowReadingPage==='next'?1:-1;paint();}
  }
  const resize=()=>paint();
- const observer=win.MutationObserver?new win.MutationObserver(()=>paint()):null;
+ const observer=win.MutationObserver?new win.MutationObserver(records=>{
+  if(records?.length&&records.every(record=>bar.contains(record.target)))return;
+  paint();
+ }):null;
  observer?.observe(lane,{subtree:true,childList:true,attributes:true,attributeFilter:['data-workflow-selected','data-workflow-project-id']});
  bar.addEventListener('click',click);wide.addEventListener('change',resize);win.addEventListener('resize',resize,{passive:true});
  function dispose(){

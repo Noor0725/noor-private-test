@@ -229,3 +229,22 @@
 @media(min-width:768px){
  :root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-intro .reference-workflow-project-list{max-height:420px;overflow-y:auto;overscroll-behavior-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding-right:10px}
 }
+
+/* Keep controls, column headings and rows in one compact sticky surface. */
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-sticky{
+ align-items:start;align-content:start;grid-template-rows:auto auto;row-gap:10px;
+ transform:translate3d(0,var(--workflow-turn-y,0px),0) scale(var(--workflow-panel-scale,1));
+ transform-origin:50% 0;opacity:var(--workflow-panel-opacity,1);
+}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-sticky>.workflow-reading-preferences{grid-column:1/-1;grid-row:1;margin:0;padding:8px 0;min-height:52px;box-sizing:border-box}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-workflow-scroll=pinned] :is(.reference-workflow-row-labels,.reference-workflow-process){align-self:start;justify-content:flex-start;height:auto}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows [data-workflow-scroll=pinned] .reference-workflow-viewport{flex:none;height:auto;align-items:flex-start}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-reading-rule{position:relative;margin-top:12px}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-intro{padding-bottom:32px}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows:has(> .workflow-gallery)>.workflow-gallery,
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-intro{
+ translate:0 var(--workflow-heading-y,0px);scale:var(--workflow-heading-scale,1);opacity:var(--workflow-heading-opacity,1);transform-origin:50% 0;
+}
+@media(prefers-reduced-motion:reduce){
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-sticky{transform:none;opacity:1}
+}
