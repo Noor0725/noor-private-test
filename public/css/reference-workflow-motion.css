@@ -248,3 +248,7 @@
 @media(prefers-reduced-motion:reduce){
  :root[data-display-mode=dynamic] #route-view #chapter-workflows .reference-workflow-sticky{transform:none;opacity:1}
 }
+
+@media(min-width:1000px) and (min-height:700px) and (pointer:fine){
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows [data-workflow-scroll=pinned][data-workflow-reading-density]{--workflow-reading-row-height:var(--workflow-row-fit,64px)}
+}

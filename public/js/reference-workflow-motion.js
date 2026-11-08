@@ -136,6 +136,9 @@ export function mountReferenceWorkflowMotion(root,scrollClock){
   const computed=win.getComputedStyle(sticky),padding=(parseFloat(computed.paddingTop)||0)+(parseFloat(computed.paddingBottom)||0);
   const toolbar=lane.querySelector('.workflow-reading-preferences');
   const toolbarHeight=toolbar?.offsetHeight||0;
+  const rowCount=Math.max(1,Number(lane.dataset.workflowReadingCount)||6);
+  const fit=lane.dataset.workflowReadingDensity==='compact'?48:Math.max(64,Math.min(96,Math.floor((screenHeight-pinTop-toolbarHeight-80-padding-120)/rowCount)));
+  lane.style.setProperty('--workflow-row-fit',`${fit}px`);
   const contentHeight=track.offsetHeight+padding+toolbarHeight+(toolbarHeight?10:0),turnRoom=Math.max(0,screenHeight-pinTop-contentHeight);
   // Long translations, enlarged text or a short viewport must never clip the
   // controls into an inaccessible pinned panel. Native scrolling is the fallback.
@@ -354,7 +357,7 @@ export function mountReferenceWorkflowMotion(root,scrollClock){
   if(dead)return;readingPositions.set(chapter,{id:viewport.id,x,lift,raw:lastRaw,nextProject,mobileView,matrixX:mobileView==='all'?x:matrixX});dead=true;unsubscribe?.();win.cancelAnimationFrame(frame);
   resize?.disconnect();prefs?.disconnect();disposeReadingPreferences();cleanups.forEach(cleanup=>cleanup());
    lane.style.height=savedHeight;lane.style.removeProperty('--workflow-read');lane.style.removeProperty('--workflow-turn-y');lane.style.removeProperty('--workflow-stage-height');track.style.removeProperty('--workflow-x');
-   lane.style.removeProperty('--workflow-stop-width');for(const key of ['opacity','scale'])lane.style.removeProperty(`--workflow-panel-${key}`);for(const node of headings)for(const key of ['y','opacity','scale'])node.style.removeProperty(`--workflow-heading-${key}`);delete lane.dataset.workflowScroll;delete lane.dataset.workflowPhase;delete lane.dataset.workflowCameraViewport;delete chapter.dataset.referenceWorkflowMounted;
+   lane.style.removeProperty('--workflow-stop-width');lane.style.removeProperty('--workflow-row-fit');for(const key of ['opacity','scale'])lane.style.removeProperty(`--workflow-panel-${key}`);for(const node of headings)for(const key of ['y','opacity','scale'])node.style.removeProperty(`--workflow-heading-${key}`);delete lane.dataset.workflowScroll;delete lane.dataset.workflowPhase;delete lane.dataset.workflowCameraViewport;delete chapter.dataset.referenceWorkflowMounted;
    if(following?.style){following.style.removeProperty('--workflow-continuation-x');following.style.removeProperty('--workflow-continuation-y');following.style.removeProperty('--workflow-continuation-clip');delete following.dataset.workflowContinuation;}
   for(const {scene,marker} of homes){if(marker.parentNode)marker.replaceWith(scene);}
  };
