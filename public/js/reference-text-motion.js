@@ -13,7 +13,7 @@ const LABELS = [
   ['.night-library-portal', '.night-portal-copy>strong'],
   ['.artifact-button', '.artifact-name'],
   ['.agent', '.agent-name'],
-  ['.library-atlas-entry', 'strong'],
+  ['.library-atlas-entry', 'strong:not(.library-atlas-count strong)'],
 ];
 const movingGlyph = glyph => /[\p{L}\p{N}]/u.test(glyph)
   && !/[\p{Extended_Pictographic}\uFE0F\u200D\u20E3]/u.test(glyph);

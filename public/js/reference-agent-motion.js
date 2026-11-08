@@ -6,12 +6,12 @@ export function agentFanLayout(count,width,height=420){
   const cardWidth=Math.min(224,(width-44)/2),step=cardWidth+24;
   return {cardWidth,positions:Array.from({length:count},(_,index)=>({x:(index%2-.5)*step,y:Math.floor(index/2)*(height+28),rotation:0,stack:index*4,z:count-index}))};
  }
- const cardWidth=Math.min(280,width*.25),center=(count-1)/2,maxDistance=Math.max(1,center);
- const rotation=Math.min(24,Math.asin(Math.min(1,Math.max(0,(width-cardWidth-16)/(height*2))))*180/Math.PI),rotationRoom=Math.sin(rotation*Math.PI/180)*height;
- const step=count>1?Math.max(0,Math.min(cardWidth*.48,(width-cardWidth-rotationRoom*2-16)/(count-1))):0;
+ const cardWidth=Math.min(244,(width-100)/count),center=(count-1)/2,maxDistance=Math.max(1,center);
+ const rotation=8;
+ const step=count>1?(width-cardWidth-70)/(count-1):0;
  return {cardWidth,positions:Array.from({length:count},(_,index)=>{
   const offset=index-center,distance=Math.abs(offset)/maxDistance;
-  return {x:offset*step,y:distance*distance*74,rotation:offset/maxDistance*rotation,stack:index*4,z:count-Math.ceil(Math.abs(offset))};
+  return {x:offset*step,y:distance*distance*40,rotation:offset/maxDistance*rotation,stack:index*4,z:count-Math.ceil(Math.abs(offset))};
  })};
 }
 
@@ -34,6 +34,16 @@ export function mountReferenceAgentMotion(root){
  const cleanups=fans.map(fan=>{
   const cards=[...fan.querySelectorAll('[data-agent-entry]')];
   if(!cards.length)return ()=>{};
+  // The stationary outer card owns input. Only its visual child lifts/turns.
+  // This keeps a pointer at the bottom edge on the same target throughout.
+  const surfaces=cards.map(card=>{
+   const visual=document.createElement('div');visual.className='agent-card-visual';
+   while(card.firstChild)visual.append(card.firstChild);card.append(visual);
+   const primary=visual.querySelector('.reference-agent-primary');let hit=null;
+   const original=primary?{tabindex:primary.getAttribute('tabindex'),hidden:primary.getAttribute('aria-hidden')}:null;
+   if(primary){hit=primary.cloneNode(true);hit.className='reference-agent-hit';hit.removeAttribute('id');hit.textContent='';hit.setAttribute('aria-label',primary.getAttribute('aria-label')||primary.textContent.trim());card.append(hit);primary.tabIndex=-1;primary.setAttribute('aria-hidden','true');}
+   return{visual,hit,primary,original};
+  });
   let frame=0,entryFrame=0,observer=null;
   const open=()=>{if(disposed)return;view.cancelAnimationFrame(entryFrame);fan.dataset.fanOpen='true';observer?.disconnect();};
   const measure=()=>{
@@ -102,6 +112,7 @@ export function mountReferenceAgentMotion(root){
    fan.removeEventListener('focusout',blur);fan.removeEventListener('pointerover',pointer);fan.removeEventListener('pointerleave',leave);
    delete fan.dataset.fanReady;delete fan.dataset.fanOpen;
    fan.style.removeProperty('--fan-card-width');fan.style.removeProperty('--fan-height');
+   surfaces.forEach(({visual,hit,primary,original})=>{hit?.remove();visual.replaceWith(...visual.childNodes);if(primary){for(const [name,value]of [['tabindex',original.tabindex],['aria-hidden',original.hidden]])if(value===null)primary.removeAttribute(name);else primary.setAttribute(name,value);}});
    cards.forEach(card=>{delete card.dataset.fanActive;['x','y','rotation','stack','z','outward-x','outward-rotation','hit-x','hit-y','hit-rotation'].forEach(key=>card.style.removeProperty(`--fan-${key}`));});
   };
  });

@@ -5,7 +5,7 @@ import {CATEGORIES} from './workflow-model.js';
 export const LOCAL_PROJECT_KEY='noor.business.local-projects.v1';
 export const LOCAL_PROJECT_SOURCE_KEY='noor.business.project-source.v1';
 export const LOCAL_PROJECT_FORMAT='noor.business.local-projects/1';
-export const LOCAL_PROJECT_NOTICE='仅保存在当前浏览器，不会云端同步。清除浏览器数据可能丢失项目，请定期导出备份。';
+export const LOCAL_PROJECT_NOTICE='项目与选中的附件保存在这台 Mac。可导出备份；不会上传到公开网站。';
 export const LOCAL_PROJECT_UNAVAILABLE='本地模式目前仅开放项目新建、编辑与备份。任务、审批、上传和 Agent 执行尚未开放。';
 const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 export class LocalProjectError extends Error {

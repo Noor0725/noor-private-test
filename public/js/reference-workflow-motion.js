@@ -1,3 +1,4 @@
+import {drawWorkflowConnections} from './workflow-connections.js';
 import {mountWorkflowReadingPreferences} from './workflow-reading-preferences.js';
 // Native vertical scrolling advances only this chapter's sticky reading rail.
 // Small/touch/reduced-motion viewports retain a normal horizontal scroll region.
@@ -9,8 +10,9 @@ const readingPositions=new WeakMap();
 // The reference travels 3.11 browser widths. Expand the six real stages to
 // that measured distance; never fake the length with slowed input or blank ends.
 export function workflowReadingGeometry(screenWidth,viewportWidth,count){
- const distance=Math.max(0,screenWidth)*3.11;
- return {distance,stopWidth:(distance+Math.max(0,viewportWidth))/Math.max(1,count)};
+ const stopWidth=Math.max(340,Math.max(0,viewportWidth)*.36);
+ const distance=Math.max(0,stopWidth*Math.max(1,count)-Math.max(0,viewportWidth));
+ return {distance,stopWidth};
 }
 
 // Photography's live journey: quarter-circle entrance, one-to-one cruise,
@@ -167,6 +169,7 @@ export function mountReferenceWorkflowMotion(root,scrollClock){
   start=documentTop(lane)-pinTop;
   headingBoxes=headings.map(node=>({node,top:documentTop(node),height:node.offsetHeight||1}));
   lane.dataset.workflowCameraViewport=String(cameraViewport);
+  drawWorkflowConnections(track);
   offsets=stops.map(stop=>({left:stop.offsetLeft,right:stop.offsetLeft+stop.offsetWidth}));
   // Keep a selected project visible even when its list grows beyond the panel.
   // Scroll only that list, never the document or the six-node reading viewport.
@@ -209,6 +212,10 @@ export function mountReferenceWorkflowMotion(root,scrollClock){
   x=restoreReading?clamp(remembered.x,0,distance):path.x;
   lift=restoreReading&&pinned?(remembered.lift||0):pinned?path.y+Math.max(0,raw-holdEnd):0;
   lane.dataset.workflowPhase=path.phase;
+  const canvasActive=pinned&&raw>-(win.innerHeight||900)&&raw<travel+(win.innerHeight||900);
+  html.toggleAttribute('data-workflow-canvas',canvasActive);
+  if(canvasActive)html.style.setProperty('--workflow-canvas',win.getComputedStyle(chapter).getPropertyValue('--xdr-ground'));
+
   const entrance=pinned?workflowEntrancePose(raw,cameraViewport,distance):{opacity:1,scale:1};
   lane.style.setProperty('--workflow-panel-opacity',String(entrance.opacity));
   lane.style.setProperty('--workflow-panel-scale',String(entrance.scale));
@@ -230,6 +237,7 @@ export function mountReferenceWorkflowMotion(root,scrollClock){
   if(progress!==lastRead){lane.style.setProperty('--workflow-read',progress);lastRead=progress;}
   if(following?.style){
    following.dataset.workflowContinuation=pinned?'true':'false';
+   following.dataset.workflowWaiting=String(pinned&&['approach','enter','horizontal'].includes(path.phase));
    following.style.setProperty('--workflow-continuation-clip',pinned?`${workflowContinuationClip(raw,cameraViewport,distance,continuationHidden).toFixed(3)}px`:'0px');
    following.style.setProperty('--workflow-continuation-x',pinned?`${Math.max(0,distance-x).toFixed(3)}px`:'0px');
    // The next section shares the camera's Y as well as X. At release this
@@ -354,7 +362,7 @@ export function mountReferenceWorkflowMotion(root,scrollClock){
  }
  doc.fonts?.ready.then(()=>{if(!dead)invalidate();});
  return()=>{
-  if(dead)return;readingPositions.set(chapter,{id:viewport.id,x,lift,raw:lastRaw,nextProject,mobileView,matrixX:mobileView==='all'?x:matrixX});dead=true;unsubscribe?.();win.cancelAnimationFrame(frame);
+  if(dead)return;readingPositions.set(chapter,{id:viewport.id,x,lift,raw:lastRaw,nextProject,mobileView,matrixX:mobileView==='all'?x:matrixX});dead=true;html.removeAttribute('data-workflow-canvas');html.style.removeProperty('--workflow-canvas');unsubscribe?.();win.cancelAnimationFrame(frame);
   resize?.disconnect();prefs?.disconnect();disposeReadingPreferences();cleanups.forEach(cleanup=>cleanup());
    lane.style.height=savedHeight;lane.style.removeProperty('--workflow-read');lane.style.removeProperty('--workflow-turn-y');lane.style.removeProperty('--workflow-stage-height');track.style.removeProperty('--workflow-x');
    lane.style.removeProperty('--workflow-stop-width');lane.style.removeProperty('--workflow-row-fit');for(const key of ['opacity','scale'])lane.style.removeProperty(`--workflow-panel-${key}`);for(const node of headings)for(const key of ['y','opacity','scale'])node.style.removeProperty(`--workflow-heading-${key}`);delete lane.dataset.workflowScroll;delete lane.dataset.workflowPhase;delete lane.dataset.workflowCameraViewport;delete chapter.dataset.referenceWorkflowMounted;

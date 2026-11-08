@@ -1,7 +1,7 @@
 // Presentation preferences only. Project records and the six real stage links
 // stay in the DOM; neither project data nor the current page enters storage.
 export const WORKFLOW_READING_STORAGE_KEY='noor.workflow-reading.v1';
-const defaults=Object.freeze({view:'all',density:'comfortable',pageSize:6});
+const defaults=Object.freeze({view:'project',density:'comfortable',pageSize:6});
 const sessions=new WeakMap(),mounts=new WeakMap();
 const normalize=value=>({
  view:value?.view==='project'?'project':'all',
@@ -27,13 +27,11 @@ export function mountWorkflowReadingPreferences(chapter,{onChange=()=>{}}={}){
  bar.setAttribute('aria-label','调整工作流布局');
  const groups=element('div','workflow-reading-options'),controls=[];
  const definitions=[
-  ['view','显示项目',[['all','全部项目'],['project','当前项目']]],
-  ['density','行间距',[['comfortable','舒展'],['compact','紧凑']]],
-  ['pageSize','每组项目',[[4,'4'],[6,'6'],[10,'10'],['all','全部']]]
+  ['view','项目范围',[['project','当前项目'],['all','全部项目']]]
  ];
  for(const [key,label,choices] of definitions){
   const group=element('div','workflow-reading-group');group.setAttribute('role','group');group.setAttribute('aria-label',label);
-  group.append(element('span','workflow-reading-label',label));
+  
   for(const [value,text] of choices){
    const button=element('button','',text);button.type='button';button.dataset.workflowReadingPreference=key;button.dataset.workflowReadingValue=String(value);
    button.setAttribute('aria-label',`${label}：${text}`);if(viewport?.id)button.setAttribute('aria-controls',viewport.id);
@@ -47,7 +45,7 @@ export function mountWorkflowReadingPreferences(chapter,{onChange=()=>{}}={}){
  previous.setAttribute('aria-label','上一组项目');next.setAttribute('aria-label','下一组项目');
  if(viewport?.id){previous.setAttribute('aria-controls',viewport.id);next.setAttribute('aria-controls',viewport.id);}
  const count=element('span','workflow-reading-count');count.setAttribute('role','status');count.setAttribute('aria-live','polite');count.setAttribute('aria-atomic','true');
- navigation.append(previous,count,next);
+ navigation.append(previous,count,next);navigation.hidden=true;
  const storageNote=element('p','workflow-reading-storage-note');storageNote.setAttribute('role','status');
  bar.append(groups,navigation,storageNote);
  const sticky=lane.querySelector('.reference-workflow-sticky');
@@ -85,6 +83,7 @@ export function mountWorkflowReadingPreferences(chapter,{onChange=()=>{}}={}){
    button.setAttribute('aria-pressed',String(String(preferences[key])===button.dataset.workflowReadingValue));
    button.disabled=key==='pageSize'&&preferences.view==='project';
   }
+  navigation.hidden=preferences.view==='project'||pages<=1;
   previous.disabled=preferences.view==='project'||page===0||!ids.length;
   next.disabled=preferences.view==='project'||page>=pages-1||!ids.length;
   const text=!ids.length?'暂无项目':preferences.view==='project'?`当前项目 · 第 ${ids.indexOf(selection)+1} / ${ids.length} 项`:`项目 ${page*size+1}–${Math.min((page+1)*size,ids.length)} / ${ids.length}`;

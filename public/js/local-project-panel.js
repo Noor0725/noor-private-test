@@ -27,7 +27,7 @@ export function mountLocalProjectPanel(){
  function close(){if(saving)return;retainDraft();panel.close();}
  document.addEventListener('click',event=>{const button=event.target.closest?.('[data-open-local-projects]');if(!button)return;event.preventDefault();open(button);});
  panel.addEventListener('close',()=>{if(document.documentElement.dataset.displayMode!=='dynamic')document.documentElement.style.overflow=oldOverflow;trigger?.focus({preventScroll:true});});
- panel.addEventListener('cancel',event=>{event.preventDefault();close();});
+ panel.addEventListener('cancel',event=>{if(event.target!==panel)return;event.preventDefault();close();});
  panel.addEventListener('click',async event=>{
   event.stopPropagation();const button=event.target.closest('button');if(!button||saving)return;
   if(button.hasAttribute('data-local-close')){close();return;}

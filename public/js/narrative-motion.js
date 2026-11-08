@@ -47,6 +47,7 @@ export function mountNarrativeMotion(root,onChapter,clock){
    // One shared clock drives decoration, including a real scroll-speed readout.
    // Focus / pointer interaction holds media geometry while it is being used.
    const now=performance.now(),visible=rect.bottom>0&&rect.top<height;
+   batch.set(opening,'--opening-marquee-state',visible&&!noMotion?'running':'paused');
    const delta=lastTop===null?0:Math.abs(rect.top-lastTop),dt=Math.max(8,now-lastTime);
    velocity=visible&&!noMotion?(velocity*.7+Math.min(9999,delta*1000/dt)*.3):0;
    lastTop=rect.top;lastTime=now;

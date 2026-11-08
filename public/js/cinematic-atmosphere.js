@@ -3,7 +3,7 @@ import {createMotionStyleBatch} from './motion-style-batch.js';
 
 // Presentation-only candidates. In particular, the text-only workflow is not
 // a target. No records, media nodes, source images or playback time are changed.
-export const CINEMATIC_SCENES=Object.freeze(['overview','projects','library']);
+export const CINEMATIC_SCENES=Object.freeze(['overview']);
 const clamp=value=>Math.max(0,Math.min(1,Number.isFinite(value)?value:0));
 const smooth=value=>{const t=clamp(value);return t*t*(3-2*t);};
 const mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
@@ -69,7 +69,7 @@ export function mountCinematicAtmosphere(root,clock){
   const host=chapter?.querySelector(id==='overview'?'.narrative-opening-sticky':'.editorial-heading');
   if(!host)return null;
   const anchor=id==='overview'?chapter.querySelector('[data-narrative-opening]'):host;
-  const field=doc.createElement('div');field.className='cinema-field';field.setAttribute('aria-hidden','true');field.innerHTML=contourMarkup();
+  const field=doc.createElement('div');field.className='cinema-field';field.setAttribute('aria-hidden','true');field.innerHTML='';
   host.prepend(field);host.dataset.cinematicScene=id;
   // Library's ::after is its original static blue grading layer. Give the
   // moving reveal its own node rather than translating that existing gradient.
