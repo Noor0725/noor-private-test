@@ -230,7 +230,7 @@ function renderView(){
  const fullPage=streaming&&detailPresentation({path,q})==='page';
  const pageTheme=applyPageTheme(section);
  document.documentElement.dataset.projectSource=state.scope;
- document.title=document.title.replace(/ — (?:本地演示|个人工作区|我的本地项目)$/,'')+(state.scope==='demo'?' — 本地演示':state.scope==='local'?' — 我的本地项目':'');
+ document.title=document.title.replace(/ — (?:本地演示|个人工作区|我的本地项目)$/,'')+(state.scope==='local'?' — 我的本地项目':'');
  $('#workspace-scope-bar').innerHTML=quickActionsMarkup(state.loading);
  cleanupQuickActions=mountQuickActions($('#workspace-scope-bar'));
  if(quickActionsFocused)$('#workspace-scope-bar [data-quick-toggle]')?.focus({preventScroll:true});
