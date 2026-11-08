@@ -14,17 +14,17 @@
 #chapter-workflows .workflow-index-name-1{font-family:'Songti SC','STSong',serif;color:var(--accent);font-weight:500}
 #chapter-workflows .workflow-intro-lead{font-size:13px;line-height:1.8;color:var(--muted);margin:0}
 #chapter-workflows .workflow-scroll-space{position:relative;height:360vh;background:#0b131a}
-#chapter-workflows .workflow-pin-stage{position:sticky;top:0;width:100%;height:100vh;overflow:clip;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;background:#140e0a;color:var(--text)}
+#chapter-workflows .workflow-pin-stage{position:sticky;top:0;width:100%;height:100vh;overflow:clip;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;background:#140e0a;color:var(--text);--workflow-project-top:44vh;--workflow-media-space:calc(44vh - 32px)}
 #chapter-workflows .workflow-contours{position:absolute;inset:-5%;z-index:-2;opacity:.08;color:#e9bc70;pointer-events:none;overflow:hidden}
 #chapter-workflows .workflow-contours svg{width:100%;height:100%;display:block}
 #chapter-workflows .workflow-ambient-melt{position:absolute;inset:0;background:#0b131a;opacity:0;z-index:-3;pointer-events:none;will-change:opacity}
 #chapter-workflows .workflow-cinema-layer{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:clip;mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
 #chapter-workflows .workflow-cinema-rail{position:relative;display:flex;gap:4vw;width:max-content;padding:0 12vw 0 10vw;will-change:transform}
-#chapter-workflows .workflow-cinema-frame{position:relative;flex:none;width:clamp(280px,28vw,510px);margin:8vh 0 0;isolation:isolate;will-change:transform}
-#chapter-workflows .workflow-cinema-2{margin-top:18vh;width:clamp(220px,20vw,370px)}
-#chapter-workflows .workflow-cinema-3{margin-top:28vh;width:clamp(340px,36vw,660px)}
-#chapter-workflows .workflow-cinema-4{margin-top:7vh;width:clamp(240px,23vw,420px)}
-#chapter-workflows .workflow-cinema-crop{position:relative;overflow:hidden;border-radius:14px;aspect-ratio:1.45;border:1px solid #e9c28b24;background:#140e0a}
+#chapter-workflows .workflow-cinema-frame{position:relative;flex:none;height:calc(var(--workflow-media-space)*.9);width:calc(var(--workflow-media-space)*.9*1.15);margin:16px 0 0;isolation:isolate;will-change:transform}
+#chapter-workflows .workflow-cinema-2{margin-top:calc(16px + var(--workflow-media-space)*.18);height:calc(var(--workflow-media-space)*.62);width:calc(var(--workflow-media-space)*.62*1.45)}
+#chapter-workflows .workflow-cinema-3{margin-top:calc(16px + var(--workflow-media-space)*.04);height:calc(var(--workflow-media-space)*.86);width:calc(var(--workflow-media-space)*.86*1.05)}
+#chapter-workflows .workflow-cinema-4{margin-top:calc(16px + var(--workflow-media-space)*.12);height:calc(var(--workflow-media-space)*.65);width:calc(var(--workflow-media-space)*.65*1.45)}
+#chapter-workflows .workflow-cinema-crop{position:relative;overflow:hidden;border-radius:14px;height:100%;border:1px solid #e9c28b24;background:#140e0a}
 #chapter-workflows .workflow-cinema-crop img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 32%;transform:scale(1.18)}
 #chapter-workflows .workflow-cinema-glow{position:absolute;inset:5%;width:90%;height:90%;object-fit:cover;border-radius:14px;filter:blur(24px);opacity:.23;z-index:-1;animation:workflow-breath 7s ease-in-out infinite alternate;animation-play-state:paused;pointer-events:none}
 #chapter-workflows[data-workflow-visible=true] .workflow-cinema-glow{animation-play-state:running;will-change:opacity,transform}
@@ -34,11 +34,10 @@
 @keyframes workflow-breath{to{opacity:.36;transform:scale(1.05)}}
 #chapter-workflows .stream-chapter-body{position:static!important;display:flex;flex:1;min-height:0;width:100%;padding:0!important;z-index:2}
 #chapter-workflows .workflow-journey{position:static;display:flex;flex:1;min-height:0;width:100%;padding:0;margin:0;border:0;background:none;--text:#f3eadc;--accent:#e3c477;--muted:#b7a998;--line:#e5cb9a29}
-#chapter-workflows .workflow-rail-viewport{position:absolute;inset:0;display:flex;align-items:flex-start;width:100%;min-width:0;overflow:clip;padding:42vh 0 0;mask-image:linear-gradient(90deg,transparent 0%,#000 7%,#000 93%,transparent 100%);-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 7%,#000 93%,transparent 100%)}
+#chapter-workflows .workflow-rail-viewport{position:absolute;inset:0;display:flex;align-items:flex-start;width:100%;min-width:0;overflow:clip;padding:var(--workflow-project-top) 0 0;mask-image:linear-gradient(90deg,transparent 0%,#000 7%,#000 93%,transparent 100%);-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 7%,#000 93%,transparent 100%)}
 #chapter-workflows .workflow-rail{position:relative;display:flex;flex:none;align-items:flex-start;gap:clamp(48px,8vw,140px);width:max-content;padding-left:8vw;padding-right:12vw;will-change:transform}
 #chapter-workflows .workflow-journey-card{position:relative;flex:none;width:clamp(280px,24vw,410px);margin:0;transform:translateY(var(--card-offset));color:var(--text);overflow:visible}
-#chapter-workflows .workflow-journey-card-surface{position:relative;padding:0;isolation:isolate;border:0;border-radius:18px;background:none;box-shadow:none;text-shadow:0 2px 20px #0009;transition:scale .35s cubic-bezier(.16,1,.3,1);transform-origin:top left}
-#chapter-workflows .workflow-journey-card-surface:before{content:"";position:absolute;inset:-28px -32px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse,#110d0ae6 12%,#110d0a99 52%,transparent 74%);filter:blur(15px)}
+#chapter-workflows .workflow-journey-card-surface{position:relative;padding:0;isolation:isolate;border:0;border-radius:18px;background:none;box-shadow:none;text-shadow:none;transition:scale .35s cubic-bezier(.16,1,.3,1);transform-origin:top left}
 #chapter-workflows .workflow-journey-card[data-workflow-focused=true] .workflow-journey-card-surface{scale:1.015}
 #chapter-workflows .workflow-journey-card-surface>header{display:flex;align-items:flex-start;gap:18px;margin:0 0 15px}
 #chapter-workflows .workflow-card-number{font:400 clamp(52px,4.5vw,76px)/.9 'Cosmic Solace',CosmicSolace,'Bodoni Moda',serif;color:var(--accent);flex:none}
@@ -70,7 +69,6 @@ html.lenis,html.lenis body{height:auto}.lenis.lenis-smooth{scroll-behavior:auto!
  #chapter-workflows .workflow-intro{padding:100px 7vw 70px;gap:26px}
  #chapter-workflows .workflow-intro-chinese{margin-bottom:24px}
  #chapter-workflows .workflow-project-index{font-size:clamp(25px,7.5vw,48px);gap:.25em .8em;line-height:1.35}
- #chapter-workflows .workflow-rail-viewport{padding-top:33vh}
  #chapter-workflows .workflow-journey-card{width:72vw;min-width:0}
  #chapter-workflows .workflow-journey-card:nth-child(even){transform:translateY(32px)}
  #chapter-workflows .workflow-journey-card-surface>header{gap:14px;margin-bottom:14px}
@@ -82,11 +80,9 @@ html.lenis,html.lenis body{height:auto}.lenis.lenis-smooth{scroll-behavior:auto!
  #chapter-workflows .workflow-card-node small{font-size:9px}
  #chapter-workflows .workflow-node-arrow{display:none}
  #chapter-workflows .workflow-cinema-rail{gap:5vw;padding-left:40vw}
- #chapter-workflows .workflow-cinema-frame{width:55vw;margin-top:10vh}
- #chapter-workflows .workflow-cinema-2{margin-top:20vh}#chapter-workflows .workflow-cinema-3{margin-top:8vh}#chapter-workflows .workflow-cinema-4{margin-top:17vh}
 }
-@media(max-height:700px){#chapter-workflows .workflow-rail-viewport{padding-top:25vh}#chapter-workflows .workflow-card-node{padding:6px 0}}
-@media(max-width:760px) and (max-height:700px){#chapter-workflows .workflow-rail-viewport{padding-top:24vh}#chapter-workflows .workflow-journey-card{width:78vw}#chapter-workflows .workflow-card-node strong{font-size:11px}#chapter-workflows .workflow-card-node small{font-size:8px}}
+@media(max-height:700px){#chapter-workflows .workflow-card-node{padding:6px 0}}
+@media(max-width:760px) and (max-height:700px){#chapter-workflows .workflow-journey-card{width:78vw}#chapter-workflows .workflow-card-node strong{font-size:11px}#chapter-workflows .workflow-card-node small{font-size:8px}}
 #chapter-workflows[data-workflow-motion=static] .workflow-scroll-space{height:auto}
 #chapter-workflows[data-workflow-motion=static] .workflow-pin-stage{position:relative;height:auto;overflow:visible}
 #chapter-workflows[data-workflow-motion=static] .workflow-cinema-layer{display:none}
@@ -98,9 +94,7 @@ html.lenis,html.lenis body{height:auto}.lenis.lenis-smooth{scroll-behavior:auto!
 :root[data-reduced-motion=true] #chapter-workflows .workflow-cinema-glow{animation:none}
 :root[data-reduced-motion=true] #chapter-workflows .workflow-fold{transition:none}
 
-#chapter-workflows .workflow-cinema-1 .workflow-cinema-crop{aspect-ratio:1.15}
-#chapter-workflows .workflow-cinema-3 .workflow-cinema-crop{aspect-ratio:1.05}
-@media(min-width:761px) and (max-height:900px){#chapter-workflows .workflow-rail-viewport{padding-top:30vh}}
+
 
 :root[data-display-mode=dynamic] #route-view #chapter-library .editorial-heading{background:#0b131a!important}
 :root[data-display-mode=dynamic] #route-view #chapter-library .editorial-heading .editorial-film{mask-image:linear-gradient(to bottom,transparent,#000 25vh);-webkit-mask-image:linear-gradient(to bottom,transparent,#000 25vh)}

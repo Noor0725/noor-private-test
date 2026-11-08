@@ -32,7 +32,24 @@ export function mountWorkflowCanvas(root,clock,{onProject=()=>{}}={}){
  const frameY=frames.map(frame=>gsap.quickSetter(frame,'y','px'));
  const setMelt=gsap.quickSetter(stage.querySelector('.workflow-ambient-melt'),'opacity');
  const setContours=gsap.quickSetter(stage.querySelector('.workflow-contours'),'x','px');
- function measure(){distance=Math.max(0,track.scrollWidth-journey.clientWidth);lenis?.resize();}
+ function measure(){
+  distance=Math.max(0,track.scrollWidth-journey.clientWidth);
+  // Reserve the fully expanded height even while folded: toggling never moves
+  // the track, and the image band remains above every project's content.
+  const trackTop=track.getBoundingClientRect().top;
+  const expandedHeight=Math.max(...cards.map(card=>{
+   const fold=card.querySelector('.workflow-fold'),inner=card.querySelector('.workflow-fold-inner');
+   return card.getBoundingClientRect().height-fold.getBoundingClientRect().height+inner.scrollHeight+card.getBoundingClientRect().top-trackTop;
+  }));
+  const projectTop=Math.max(64,Math.min(win.innerHeight*.44,win.innerHeight-expandedHeight-24));
+  stage.style.setProperty('--workflow-project-top',projectTop+'px');
+  stage.style.setProperty('--workflow-media-space',Math.max(24,projectTop-32)+'px');
+  // Spread the resized stills across the same 0.45x horizontal journey.
+  const mediaStyle=win.getComputedStyle(media),padding=parseFloat(mediaStyle.paddingLeft)+parseFloat(mediaStyle.paddingRight);
+  const widths=frames.reduce((sum,frame)=>sum+frame.getBoundingClientRect().width,0);
+  media.style.gap=Math.max(win.innerWidth*.04,(win.innerWidth+distance*.45-padding-widths)/Math.max(1,frames.length-1))+'px';
+  lenis?.resize();
+ }
  function focusCard(id){
   const isDrawer=Boolean(dialog?.open&&dialog.dataset.inspectorPage==='workflows');
   for(const card of cards)card.dataset.workflowFocused=String(isDrawer&&card.dataset.workflowCard===id);
@@ -88,6 +105,6 @@ export function mountWorkflowCanvas(root,clock,{onProject=()=>{}}={}){
  const drawerWatch=new win.MutationObserver(syncDialog);if(dialog)drawerWatch.observe(dialog,{attributes:true,attributeFilter:['open','data-inspector-page']});
  const visible=new win.IntersectionObserver(entries=>{chapter.dataset.workflowVisible=String(entries[0].isIntersecting);},{rootMargin:'30% 0px'});visible.observe(chapter);
  journey.addEventListener('click',click);doc.addEventListener('pointerdown',cancelSmooth,true);win.addEventListener('hashchange',cancelSmooth);win.addEventListener('resize',requestRefresh);win.addEventListener('noor:workflow-inspector-route',syncDialog);chapter.addEventListener('load',requestRefresh,true);reduced.addEventListener('change',configure);
- configure();
+ configure();doc.fonts?.ready.then(()=>{if(!dead)requestRefresh();});
  return()=>{dead=true;win.cancelAnimationFrame(refreshFrame);if(raf)gsap.ticker.remove(raf);lenis?.destroy();context?.revert();preferences.disconnect();drawerWatch.disconnect();visible.disconnect();journey.removeEventListener('click',click);doc.removeEventListener('pointerdown',cancelSmooth,true);win.removeEventListener('hashchange',cancelSmooth);win.removeEventListener('resize',requestRefresh);win.removeEventListener('noor:workflow-inspector-route',syncDialog);chapter.removeEventListener('load',requestRefresh,true);reduced.removeEventListener('change',configure);delete chapter.dataset.workflowMotion;delete chapter.dataset.workflowVisible;};
 }
