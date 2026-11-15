@@ -54,6 +54,7 @@ function createVerticalLoop(els) {
   let scrollSpeed = 0;
   let targetScrollSpeed = 0;
   let currentPosition = els.initialPosition || 0;
+  let copies = COPIES;
   let destroyed = false;
   let imageRequest = 0;
   let measureFrame = 0;
@@ -150,22 +151,34 @@ function createVerticalLoop(els) {
       const top2 = secondSetFirstLink.getBoundingClientRect().top;
       singleCopyHeight = top2 - top1;
     } else {
-      singleCopyHeight = content.scrollHeight / COPIES;
+      singleCopyHeight = content.scrollHeight / copies;
+    }
+    if (count && singleCopyHeight > 0) {
+      const needed = Math.max(COPIES, Math.ceil(viewport.height / singleCopyHeight) + 2);
+      if (needed !== copies) {
+        copies = needed;
+        currentActiveLink = null;
+        generateContent();
+        geometry = links.map((link) => ({ top: link.offsetTop, height: link.offsetHeight }));
+      }
     }
   }
   function generateContent() {
     let html = "";
-    for (let i = 0; i < COPIES; i++) {
+    for (let i = 0; i < copies; i++) {
       originalLinks.forEach((link, index) => {
         const href = link.link && link.link.trim() !== "" ? escapeHTML(link.link) : "#";
         const text = escapeHTML(link.text);
+        const split = /^(.*?)(\.[a-zA-Z0-9]{1,12})$/.exec(link.text);
+        const title = '<span class="vloop__basename">' + escapeHTML(split ? split[1] : link.text) + "</span>" + (split ? '<span class="vloop__extension">' + escapeHTML(split[2]) + "</span>" : "");
         const subtitle = escapeHTML(link.subtitle);
         const img = escapeHTML(link.img);
-        html += `<a href="${href}" tabindex="-1" role="option" data-img="${img}" data-set="${i}" data-index="${index}"><span class="vloop__title">${text}</span><span class="vloop__subtitle">${subtitle}</span></a>`;
+        html += `<a id="library-loop-item-${i * originalLinks.length + index}" title="${text}" aria-label="${text}" aria-selected="false" href="${href}" tabindex="-1" role="option" data-img="${img}" data-set="${i}" data-index="${index}"><span class="vloop__title">${title}</span><span class="vloop__subtitle">${subtitle}</span></a>`;
       });
     }
     content.innerHTML = html;
     links = Array.from(content.querySelectorAll("a"));
+    cancelAnimationFrame(measureFrame);
     measureFrame = requestAnimationFrame(() => {
       if (!destroyed) updateDimensions();
     });
@@ -203,7 +216,6 @@ function createVerticalLoop(els) {
   function setupHoverEffects() {
     links.forEach((link) => {
       const onEnter = () => {
-        if (isMobile) return;
         isHovering = true;
         const imageUrl = link.getAttribute("data-img");
         void setCadreImage(imageUrl);
@@ -284,8 +296,8 @@ function createVerticalLoop(els) {
     animate();
   }
   generateContent();
+  updateDimensions();
   preloadImportantImages();
-  setupHoverEffects();
   setupScrollHandlers();
   const resizeObserver = new ResizeObserver(() => {
     updateDimensions();
