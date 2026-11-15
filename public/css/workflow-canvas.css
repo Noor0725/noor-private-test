@@ -209,4 +209,4 @@
 #chapter-workflows .workflow-intro::after{content:'';position:absolute;inset:auto 0 100%;height:96px;z-index:6;pointer-events:none;background:linear-gradient(transparent,#100e0c)}
 
 :root[data-display-mode=dynamic] #route-view #chapter-workflows{z-index:1}
-:root[data-display-mode=dynamic] #route-view #chapter-workflows::after{content:'';position:absolute;inset:calc(100% - 1px) 0 auto;width:100%;height:96px;z-index:6;opacity:1;transform:none;pointer-events:none;background:linear-gradient(#0b131a,transparent)}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows::after{display:block!important;content:'';position:absolute;inset:calc(100% - 1px) 0 auto;width:100%;height:96px;z-index:6;opacity:1;transform:none;pointer-events:none;background:linear-gradient(#0b131a,transparent)}
