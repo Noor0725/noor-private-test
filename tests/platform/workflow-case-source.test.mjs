@@ -22,3 +22,7 @@ test('all four GLSL programs reach the production bundle unchanged',()=>{
  }
  assert.equal(SLIDER.entryMs,1800);assert.equal(SLIDER.entryStartPx,129);
 });
+test('the shipped workflow engine excludes the unrelated reference demo project data',()=>{
+ const bundle=read('public/js/workflow-case-engine.js');
+ assert.doesNotMatch(bundle,/BG_LOOKS|assets\/stills\/bg-|Retro Military|Surreal Nature/);
+});

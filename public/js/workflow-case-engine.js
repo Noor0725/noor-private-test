@@ -1,132 +1,6 @@
-// vendor/case-transitions/bgLooks.ts
-var BG_LOOKS = [
-  "Retro Military & Opulent Fantasy",
-  "Surreal Nature & Floral Fashion",
-  "Romantic Ethereal & Fairy-tale",
-  "Surreal Portrait & Pop Pastel",
-  "Western Bohemian & Cinematic Fashion",
-  "Surreal Dreamy & Pastel Pop",
-  "Minimalist Elegance & Architectural Fashion",
-  "Ornate Motion & Surreal Flora",
-  "Pop Art & Monochrome Retro",
-  "Nordic Natural & Cozy Lifestyle",
-  "Alpine Outdoor & Editorial Fashion",
-  "Exotic Bohemian & Jewelry Editorial",
-  "Surreal Motion & Nature Symbiosis",
-  "Minimalist Still Life & Commercial Reflection",
-  "Wild Luxury & Fantasy Editorial",
-  "Minimalist Portrait & Environmental Light",
-  "Surreal Grotesque & Whimsical Fantasy",
-  "Retro Pop & Monochrome Portrait",
-  "Botanical Fresh & Natural Portrait",
-  "Avant-garde Ethnic & Cultural Fusion",
-  "Symmetrical Surreal & Dreamy Pastel",
-  "Surreal Construct & Sweet Avant-garde"
-];
-function bgImageSrc(index) {
-  return `/assets/stills/bg-${index}.webp`;
-}
-function bgShortTitle(full) {
-  return full.split(" & ")[0]?.trim() ?? full;
-}
-function bgAfterTitle(full) {
-  return full.split(" & ")[1]?.trim() ?? "";
-}
-
 // vendor/case-transitions/data.ts
-var BG_SIZE = {
-  1: { width: 2048, height: 1637 },
-  2: { width: 2048, height: 1637 },
-  3: { width: 2048, height: 1637 },
-  4: { width: 2048, height: 1637 },
-  5: { width: 1122, height: 898 },
-  6: { width: 2048, height: 1637 },
-  7: { width: 1086, height: 868 }
-};
-var HOME_THEME = { primary: "#EEEEEE", secondary: "#151417" };
-var LOOK_THEMES = [
-  { primary: "#1C1915", secondary: "#FECFC5" },
-  { primary: "#DC9308", secondary: "#FFFFFF" },
-  { primary: "#85F5BF", secondary: "#404E38" },
-  { primary: "#F2F2F2", secondary: "#333333" },
-  { primary: "#B2AD99", secondary: "#FFF72A" },
-  { primary: "#0a1531", secondary: "#006ff7" },
-  { primary: "#1C1915", secondary: "#CCCCCC" }
-];
-var GALLERY_PATTERN = [
-  { align: "center", maxW: 1030 },
-  { align: "right", maxW: 700 },
-  { align: "center", maxW: 1030 },
-  { align: "center", maxW: 1030 },
-  { align: "left", maxW: 700 }
-];
 var LOOK_VIDEOS = Array.from({ length: 7 }, (_, i) => `/video/h-${i + 1}.mp4`);
-var VIDEO_SIZE = { width: 1920, height: 1080 };
-function galleryFor(projectIndex) {
-  const images = GALLERY_PATTERN.map((slot, i) => {
-    const n = 8 + (projectIndex * 5 + i) % 15;
-    return {
-      src: bgImageSrc(n),
-      imageSize: BG_SIZE[n] ?? { width: 2048, height: 1637 },
-      align: slot.align,
-      maxW: slot.maxW,
-      kind: "image"
-    };
-  });
-  const videoSrc = LOOK_VIDEOS[projectIndex];
-  if (!videoSrc) return images;
-  return [
-    ...images,
-    {
-      src: videoSrc,
-      imageSize: VIDEO_SIZE,
-      align: "center",
-      maxW: 1030,
-      kind: "video"
-    }
-  ];
-}
-var LOOK_TOOLS = [
-  ["Cinema 4D", "Octane", "After-Effects"],
-  ["Blender", "Substance", "After-Effects"],
-  ["Houdini", "Octane", "Nuke"],
-  ["Cinema 4D", "Redshift", "After-Effects"],
-  ["Blender", "Three.js", "WebGL"],
-  ["Unreal", "Octane", "After-Effects"],
-  ["Cinema 4D", "Octane", "Figma"]
-];
-function slugify(title) {
-  return title.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-}
-function splitWords(text) {
-  const parts = text.trim().split(/\s+/).filter(Boolean);
-  if (parts.length >= 2) {
-    return [parts.slice(0, -1).join(" "), parts[parts.length - 1]];
-  }
-  return [text.trim(), ""];
-}
-function look(n) {
-  const full = BG_LOOKS[n - 1] ?? BG_LOOKS[0];
-  const title = bgShortTitle(full);
-  const after = bgAfterTitle(full);
-  const titleLines = splitWords(title);
-  const subLines = splitWords(after);
-  return {
-    id: slugify(full),
-    indexLabel: titleLines[0],
-    indexLine2: titleLines[1],
-    lines: subLines,
-    image: bgImageSrc(n),
-    imageSize: BG_SIZE[n] ?? { width: 2048, height: 1637 },
-    gallery: galleryFor(n - 1),
-    theme: LOOK_THEMES[n - 1] ?? HOME_THEME,
-    type: ["Project Type:", `${after} look`, "for Studio"],
-    involvement: ["Involvement:", "Art Direction / CGI", "& Motion Design"],
-    date: "-2026",
-    tools: [...LOOK_TOOLS[n - 1] ?? LOOK_TOOLS[0]]
-  };
-}
-var PROJECTS = [1, 2, 3, 4, 5, 6, 7].map(look);
+var PROJECTS = [];
 var PROJECT_COUNT = PROJECTS.length;
 var SLIDER = {
   fov: 35,
@@ -600,7 +474,7 @@ function releaseGalleryVideo(draw) {
   video.load();
   draw.video = void 0;
 }
-function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCaseFrame, nativePage, planeWidth, skipEntry, onError, pickImages }) {
+function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCaseFrame, nativeTrack, initialProgress = 0, planeHeight, planeWidth, skipEntry, onSnap, onMotion, onError, pickImages }) {
   const PROJECT_COUNT3 = projects.length;
   const PROJECTS3 = projects;
   let pickTextures = [];
@@ -672,6 +546,9 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
   let planeWide = 1;
   let proj = identity();
   let vs = { width: 1, height: 1 };
+  let targetProgress = initialProgress;
+  let progressSnapAt = 0;
+  let velocity = 0;
   let virtualY = 0;
   let outputY = 0;
   let velX = 0;
@@ -733,7 +610,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
     gl.viewport(0, 0, canvas.width, canvas.height);
     vs = viewSize(SLIDER.fov, vw / vh, SLIDER.posZ);
     proj = perspective(SLIDER.fov, vw / vh, SLIDER.near, SLIDER.far, SLIDER.posZ);
-    planePx = vh * SLIDER.planeHeightRatio;
+    planePx = planeHeight?.() || vh * SLIDER.planeHeightRatio;
     planeWide = planeWidth?.() || planePx;
     rebuildGrid();
   };
@@ -772,8 +649,9 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
     const origin = vh * 0.5 + step * 0.5 + spacing * 0.5;
     const frames = [];
     items.forEach((item, i) => {
-      const y = (nativePage ? origin - outputY + step * i : wrap(origin - outputY + step * i, loop)) - step;
-      const progress = mapRange(y, vh, -step + spacing, -1, 1);
+      const y = (nativeTrack ? origin - outputY + step * i : wrap(origin - outputY + step * i, loop)) - step;
+      let progress = mapRange(y, vh, -step + spacing, -1, 1);
+      if (nativeTrack && Math.abs(progress) < 1e-12) progress = 0;
       const isolateOpen = openIndex !== null && openPhase !== "closing";
       const hidden = isolateOpen ? i !== openIndex : renderingLocked ? item.sides[0].hide === 1 : y < -step || y > vh + step;
       if (!renderingLocked && openIndex === null && Math.abs(progress) < SLIDER.focusWindow) focused = i;
@@ -785,8 +663,21 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
         } else if (!renderingLocked) {
           mesh.hide = hidden ? 1 : 0;
         }
-        if (nativePage) mesh.grayscale = clamp((Math.abs(progress) - SLIDER.focusWindow) / (1 - SLIDER.focusWindow), 0, 1);
+        if (nativeTrack) mesh.grayscale = clamp(Math.abs(progress) / 0.65, 0, 1);
         placeMesh(x, y, mesh);
+        if (nativeTrack && entry >= 1) {
+          const distance = Math.abs(progress);
+          const phaseStep = 2 * step / (vh + planePx);
+          const t = clamp(distance / phaseStep, 0, 1);
+          const scale = Math.pow(1 - t * t, 2);
+          const centerX = vw / 2 - Math.sign(progress) * Math.min(vw * 0.09, 90) * t;
+          const centerY = vh / 2 - Math.sign(progress) * vh * 0.22 * t;
+          mesh.model[0] = scale;
+          mesh.model[5] = scale;
+          mesh.model[12] = clipX(centerX - planeWide * scale / 2);
+          mesh.model[13] = clipY(centerY - planePx * scale / 2);
+          if (t >= 0.99999) mesh.hide = 1;
+        }
       });
       frames.push({
         progress,
@@ -825,7 +716,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
     gl.uniform2f(u.planeSize, clipW(planeWide), clipH(planePx));
     gl.uniform2f(u.planeCenter, clipX(vw * 0.5), clipY(vh * 0.5));
     gl.uniform2f(u.imageSize, clipW(mesh.imageSizePx.width), clipH(mesh.imageSizePx.height));
-    gl.uniform2f(u.mousePos, mouseClip.x, mouseClip.y);
+    gl.uniform2f(u.mousePos, nativeTrack && Math.abs(mesh.progress) > SLIDER.focusWindow ? -1e4 : mouseClip.x, mouseClip.y);
     gl.uniform2f(u.screenSize, vw, vh);
     gl.uniform1i(u.backFace, mesh.backFace ? 1 : 0);
     gl.uniform1i(u.scrolling, 0);
@@ -1412,7 +1303,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
     lastTickAt = now;
     const dt = Math.min(now - last, 48);
     last = now;
-    if (nativePage) virtualY = nativePage();
+    const previousOutput = outputY;
     const hz = dt * SLIDER.deltaBaseHz / 1e3;
     const damp = SLIDER.lerpDamping * hz;
     if (!dragging && (velX || velY) && openPhase === "idle") {
@@ -1453,6 +1344,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
         });
         locked = false;
         renderingLocked = false;
+        if (nativeTrack) virtualY = targetProgress * (planePx + vh * SLIDER.spacingRatio);
       }
     }
     if (centerAnim) {
@@ -1483,8 +1375,17 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
     mouseOut.y = lerp(mouseOut.y, mouseIn.y, SLIDER.mouseDamping);
     mouseClip.x = clipX(mouseOut.x);
     mouseClip.y = clipY(mouseOut.y);
+    if (nativeTrack && progressSnapAt && now >= progressSnapAt && !locked) {
+      progressSnapAt = 0;
+      targetProgress = clamp(Math.round(targetProgress), 0, PROJECT_COUNT3 - 1);
+      virtualY = targetProgress * (planePx + vh * SLIDER.spacingRatio);
+      velX = velY = 0;
+      onSnap?.(targetProgress);
+    }
+    velocity = (outputY - previousOutput) / Math.max(hz, 1e-3);
     const frames = layout();
-    if (!nativePage && snapAt && now >= snapAt && !locked && !dragging && openPhase === "idle") {
+    onMotion?.({ targetProgress, outputProgress: outputY / (planePx + vh * SLIDER.spacingRatio), velocity, entry, locked, width: planeWide, height: planePx, frames: frames.map((f, i) => ({ ...f, grayscale: items[i].sides[0].grayscale })) });
+    if (!nativeTrack && snapAt && now >= snapAt && !locked && !dragging && openPhase === "idle") {
       snapAt = 0;
       const current = frames[focused];
       if (current) {
@@ -1520,7 +1421,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
   };
   const startEntry = () => {
     if (!ready || items.length === 0 || entry > 0) return;
-    if (nativePage) outputY = virtualY = nativePage();
+    if (nativeTrack) outputY = virtualY = 0;
     locked = true;
     renderingLocked = true;
     entryFrom = 1 - SLIDER.entryStartPx / Math.max(planePx, 1);
@@ -1565,7 +1466,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
       entry = 1;
       locked = false;
       renderingLocked = false;
-      outputY = virtualY = nativePage?.() || 0;
+      outputY = virtualY = targetProgress * (planePx + vh * SLIDER.spacingRatio);
       items.forEach((item) => item.sides.forEach((mesh) => {
         mesh.hide = 0;
       }));
@@ -1592,6 +1493,11 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
   };
   document.addEventListener("visibilitychange", wake);
   return {
+    setProgress: (value, snap = true) => {
+      targetProgress = clamp(value, 0, PROJECT_COUNT3 - 1);
+      if (!locked) virtualY = targetProgress * (planePx + vh * SLIDER.spacingRatio);
+      progressSnapAt = snap ? performance.now() + 120 : 0;
+    },
     hitTest: (x, y) => {
       if (!ready || locked || !pickTextures.length) return 0;
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);

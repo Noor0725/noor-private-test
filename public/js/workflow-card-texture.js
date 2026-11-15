@@ -1,5 +1,5 @@
-// Snapshot the published DOM and its computed styles. The panel is not redrawn
-// or re-typeset: the browser renders the same SVG icon, type, gaps and progress.
+// Render the real project panel into a retina texture. The accessible DOM and
+// GPU picking texture share the same typesetting and actual link rectangles.
 function blob(canvas){return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(URL.createObjectURL(b)):reject(Error('Workflow texture encoding failed')),'image/png'));}
 function inlineStyles(source,target){
  const style=getComputedStyle(source);
@@ -27,6 +27,12 @@ export async function workflowCardTexture(card,index,count,firstLinkId){
   ctx.fillStyle=cardStyle.backgroundColor;ctx.fillRect(x,y,r.width,r.height);
   ctx.save();ctx.beginPath();ctx.roundRect(x,y,r.width,r.height,parseFloat(style.borderRadius)||0);ctx.clip();ctx.fillStyle=style.backgroundColor;ctx.fillRect(x,y,r.width,r.height);ctx.fillStyle=getComputedStyle(fill).backgroundColor;ctx.fillRect(x,y,f.width,r.height);ctx.restore();
  }
+ // Pseudo-elements are outside foreignObject serialization. Reproduce only
+ // the top-edge progress light and a quiet, deterministic film-grain overlay.
+ const scale=width/440,progress=parseFloat(cardStyle.getPropertyValue('--workflow-progress'))||0;
+ ctx.fillStyle='#eea36a';ctx.fillRect(30*scale,0,(24+110*progress)*scale,2*scale);
+ let seed=91+index;
+ for(let n=0;n<width*height/22;n++){seed=(seed*1664525+1013904223)>>>0;const x=seed/4294967296*width;seed=(seed*1664525+1013904223)>>>0;const y=seed/4294967296*height;ctx.fillStyle=n%2?'rgba(255,230,200,.032)':'rgba(0,0,0,.055)';ctx.fillRect(x,y,.7,.7);}
  const pick=document.createElement('canvas');pick.width=width;pick.height=height;const p=pick.getContext('2d'),links=[];
  const hit=link=>{if(!link)return;const id=firstLinkId+links.length,r=link.getBoundingClientRect();p.fillStyle=`rgba(255,255,255,${id/255})`;p.fillRect(r.left-bounds.left,r.top-bounds.top,r.width,r.height);links.push({id,link});};
  hit(card.querySelector('.workflow-order-link'));hit(card.querySelector('.workflow-current-link'));
