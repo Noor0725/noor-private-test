@@ -1,0 +1,26 @@
+/* Local-only corrections; keep each chapter's established palette. */
+@media (min-width:1000px) and (min-height:700px) and (pointer:fine) {
+ :root[data-display-mode=dynamic] #route-view #chapter-overview :is(.narrative-now,.narrative-opening-note){position:absolute;z-index:3}
+}
+#detail-dialog.noor-inspector .library-inspector-upload:not(:disabled){opacity:1;cursor:pointer;border:1px solid currentColor;border-radius:10px}
+:root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-tools{justify-content:flex-end}
+
+/* Let the existing library scene continue behind all three transparent entries. */
+:root[data-display-mode=dynamic] #route-view #chapter-library .editorial-heading{position:static!important;background:transparent!important}
+:root[data-display-mode=dynamic] #route-view #chapter-library .editorial-heading .editorial-film{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;mask-image:none!important;-webkit-mask-image:none!important}
+:root[data-display-mode=dynamic] #route-view #chapter-library .editorial-film::after{background:linear-gradient(90deg,rgba(11,19,26,.30),rgba(11,19,26,.48)),linear-gradient(180deg,rgba(11,19,26,.18),rgba(11,19,26,.76))!important}
+
+/* Keep the expanded upload menu above the following search controls. */
+:root[data-display-mode=dynamic] .night-workspace.library-catalog-page .night-library-actions[open]{z-index:5}
+
+/* Keep the mobile library introduction in normal flow without a fixed-height gap. */
+@media (max-width: 600px) {
+  :root[data-display-mode=dynamic] #route-view #chapter-library .editorial-heading {
+    height: auto !important;
+    min-height: 0 !important;
+    padding-bottom: 28px !important;
+  }
+  :root[data-display-mode=dynamic] #route-view #chapter-library .editorial-heading .demo-title {
+    flex-basis: auto !important;
+  }
+}

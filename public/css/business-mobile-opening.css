@@ -16,13 +16,21 @@
   width:100%;max-width:760px;min-width:0;margin:0;padding:0;
  }
  :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-hero-film .chapter-video-stage {
-  height:auto;min-height:0;aspect-ratio:1280/722!important;transform:none;
+  /* Match the actual 3456 × 1948 source: the old rounded ratio exposed
+     a subpixel strip of the inherited pale inner surface under contain. */
+  height:auto;min-height:0;aspect-ratio:3456/1948!important;transform:none;
+  background:var(--xdr-ground,#14120e);border:0;border-radius:12px;overflow:hidden;
+  /* Keep mobile clipping and shadow static while the outer plane scales. */
+  box-shadow:0 16px 42px #0006;
  }
  :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-hero-film video {
   width:100%!important;height:100%!important;object-fit:contain!important;transform:none!important;
  }
  :root[data-display-mode=dynamic] #route-view #chapter-overview .opening-film-plane {
-  transform:scale(var(--opening-scale,1));transform-origin:center;will-change:auto;
+  transform:translate3d(0,0,0) scale(var(--opening-scale,1));transform-origin:center;will-change:transform;
+ }
+ :root[data-display-mode=dynamic] #route-view #chapter-overview .opening-film-plane::after {
+  display:none;
  }
  :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-backtype {
   display:block;left:-8%;top:28%;width:116%;opacity:var(--opening-type-opacity,.22);

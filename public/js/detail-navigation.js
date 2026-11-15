@@ -8,7 +8,6 @@ export function workflowInspectorRoute(route){return Boolean(route?.path[0]==='w
 export function detailPresentation(route){
  if(!route)return 'chapter';
  const {path,q}=route,page=path[0];
- if(page==='agents'&&q.get('agent')==='GENSPARK')return 'chapter';
  if((page==='approvals'&&q.get('selected'))||workflowInspectorRoute(route))return 'inspector';
  if((page==='projects'&&path[1])||(['artifacts'].includes(page)&&q.get('selected'))||(page==='library'&&(q.get('selected')||q.get('view')==='files'||q.get('type')))||(page==='agents'&&(q.get('agent')||q.get('selected'))))return 'page';
  return 'chapter';

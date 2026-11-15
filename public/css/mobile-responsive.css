@@ -1,24 +1,27 @@
 /* Last in the shell, so the mobile contract wins over the legacy chapter
    grids. Desktop, the opening film and the original media are untouched. */
 @media(max-width:767px){
- :root[data-display-mode=dynamic]{--mobile-nav-top:calc(8px + env(safe-area-inset-top,0px));--mobile-nav-clearance:calc(104px + env(safe-area-inset-top,0px));--mobile-nav-surface:#171b1c;--mobile-rule:#eee3cf52;background:#0b1015;scroll-padding-top:0}
+ :root[data-display-mode=dynamic]{--mobile-nav-top:calc(8px + env(safe-area-inset-top,0px));--mobile-nav-clearance:calc(104px + env(safe-area-inset-top,0px));--mobile-nav-surface:#171b1c;--mobile-rule:#eee3cf52;background:#14120e;scroll-padding-top:0}
  :root[data-display-mode=dynamic]:has(.stream-nav[data-nav-chapter=agents]){--mobile-nav-surface:#210e12}
  :root[data-display-mode=dynamic]:has(.stream-nav[data-nav-chapter=workflows]){--mobile-nav-surface:#21160f}
- :root[data-display-mode=dynamic] body{background:#0b1015}
+ :root[data-display-mode=dynamic] body{background:#14120e}
  /* Present the real loading state on the same dark canvas, before the async
     chapter styles and records arrive. No skeleton data or fabricated progress. */
- :root[data-display-mode=dynamic] #workspace:not(:has(.dynamic-chapter)){min-height:100dvh;background:#0b1015;color:#eae6df}
+ :root[data-display-mode=dynamic] #workspace:not(:has(.dynamic-chapter)){min-height:100dvh;background:#14120e;color:#eae6df}
  :root[data-display-mode=dynamic] #workspace:not(:has(.dynamic-chapter))>footer,
  :root[data-display-mode=dynamic] #route-view:not(:has(.dynamic-chapter))>h2{display:none}
  :root[data-display-mode=dynamic] #workspace-scope-bar{position:fixed;top:var(--mobile-nav-top);left:max(16px,env(safe-area-inset-left,0px));right:auto;transform:none;width:auto;max-width:calc(100% - 86px);padding:0;margin:0;background:transparent;gap:12px;z-index:1001}
  :root[data-display-mode=dynamic] #workspace-scope-bar:has(p:not([hidden])){max-width:calc(100% - 86px);align-items:flex-start}
  :root[data-display-mode=dynamic] #workspace-scope-bar p{max-width:100%;min-width:0;padding:10px 12px;background:#15232c;color:#e2e8e7;border:1px solid #b8cbd03d;border-radius:0;font-size:13px;line-height:1.7}
- /* One matte rail, not two floating glass bubbles. The icon controls retain
-    their accessible names and 44px targets; no new navigation copy. */
- :root[data-display-mode=dynamic] body::before{content:'';position:fixed;inset:0 0 auto;height:calc(60px + env(safe-area-inset-top,0px));background:var(--mobile-nav-surface);border-bottom:1px solid var(--mobile-rule);z-index:999;pointer-events:none}
+ /* Keep the navigation controls, but remove the decorative full-width rail. */
+ :root[data-display-mode=dynamic] body::before{content:none}
  :root[data-display-mode=dynamic] .stream-nav[data-nav-chapter]{top:var(--mobile-nav-top);right:max(16px,env(safe-area-inset-right,0px));--nav-ink:#eee5d6;--nav-surface:var(--mobile-nav-surface);--nav-edge:var(--mobile-rule);--nav-hover:#eee3cf14}
  :root[data-display-mode=dynamic] .stream-nav>.stream-nav-toggle,
  :root[data-display-mode=dynamic] #workspace-scope-bar .quick-actions-toggle{width:44px;min-width:44px;height:44px;min-height:44px;border:0;border-radius:0;background:transparent;color:#eee5d6;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+ /* A touched/open toggle stays transparent on mobile; the dropdown retains
+    its readable surface and all original disclosure behavior. */
+ :root[data-display-mode=dynamic] .stream-nav>.stream-nav-toggle:is(:hover,:focus-visible,[aria-expanded=true]),
+ :root[data-display-mode=dynamic] #workspace-scope-bar .quick-actions-toggle:is(:hover,:focus-visible,[aria-expanded=true]){background:transparent;border-color:transparent!important;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
  :root[data-display-mode=dynamic] #stream-menu,
  :root[data-display-mode=dynamic] #workspace-scope-bar .quick-actions-menu{background:var(--mobile-nav-surface);color:#eee5d6;border:1px solid var(--mobile-rule);border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
  :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter{--line:var(--mobile-rule);display:flex!important;align-items:stretch;min-height:0;padding:var(--mobile-nav-clearance) 22px 32px!important;scroll-margin-top:0;gap:0;overflow:clip}

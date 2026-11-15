@@ -26,7 +26,7 @@ export function renderEntrySummary(r){return r?`<span class="agent-entry-status"
 export function renderAgentCards(d,q=new URLSearchParams(),{editorial=false}={}){
  if(q.get('agent')==='GENSPARK'){q=new URLSearchParams(q);q.delete('agent');}
  const reserved=RESERVED_AGENT_ROLES.find(role=>role.id===q.get('agent'));
- if(reserved)return `<div class="section-heading agent-detail-heading"><h3>${e(reserved.name)}</h3>${link('agents','← 返回智能体')}</div><section class="panel page-panel" aria-label="${e(reserved.name)} 预留席位"><h4>${e(reserved.role)}</h4><p class="notice">预留席位 · 尚未接入</p><p>此处只保留角色与展示位置，不提供实时状态、任务上报或自动执行。</p></section>`;
+ if(reserved)return `<div class="section-heading agent-detail-heading"><h3>${e(reserved.name)}</h3>${link('agents','← 返回智能体')}</div><section class="panel page-panel" aria-label="${e(reserved.name)} 预留席位"><h4>${e(reserved.role)}</h4><p class="notice">预留席位 · 尚未接入</p><p>此处只保留角色与展示位置，不提供实时状态、任务上报或自动执行。</p>${reserved.externalUrl?`<a class="outline-button" href="${e(reserved.externalUrl)}" target="_blank" rel="noopener noreferrer">打开 ${e(reserved.name)} 官网 ↗</a><p>外部网站，不会自动发送任务。</p>`:''}</section>`;
  if(d.isDemo){
   const id=q.get('agent')||'';
   if(id){const role=CURRENT_AGENT_ROLES.find(item=>item.id===id);return `<div class="section-heading agent-detail-heading"><h3>${e(role?.name||id)}</h3>${link('agents','← 返回智能体')}</div><section class="panel page-panel"><h4>${e(role?.role||'历史记录')}</h4><p class="notice">公开展示版仅展示角色；真实任务、状态和产物尚未接通。</p></section>`;}

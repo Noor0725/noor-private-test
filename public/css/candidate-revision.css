@@ -26,8 +26,8 @@ button[data-noor-route]{font:inherit;color:inherit;text-align:inherit;cursor:poi
    Keep its scroll updates from invalidating every portrait and task label. */
 :root[data-display-mode=dynamic] #route-view #chapter-agents > :is(.demo-heading,.stream-chapter-body){--chapter-progress:.5;--atmosphere-shift:0px}
 :root[data-display-mode=dynamic] #route-view #chapter-agents>.demo-heading{position:static!important;isolation:auto}
-:root[data-display-mode=dynamic] #route-view #chapter-agents>.demo-heading .demo-media{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:100dvh;max-width:none!important;margin:0!important;z-index:-1;mask:none!important;-webkit-mask:none!important;mix-blend-mode:normal;opacity:.42;overflow:hidden;pointer-events:none}
-:root[data-display-mode=dynamic] #route-view #chapter-agents>.demo-heading .demo-media :is(img,video){width:100%;height:100%;object-fit:cover}
+:root[data-display-mode=dynamic] #route-view #chapter-agents>.demo-heading .demo-media{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:100dvh;max-height:none!important;aspect-ratio:auto!important;max-width:none!important;margin:0!important;z-index:-1;mask:none!important;-webkit-mask:none!important;mix-blend-mode:normal;opacity:.42;overflow:hidden;pointer-events:none}
+:root[data-display-mode=dynamic] #route-view #chapter-agents>.demo-heading .demo-media :is(img,video){width:100%;height:100%;object-fit:cover!important}
 :root[data-display-mode=dynamic] #route-view #chapter-agents>.demo-heading .demo-media::after{background:linear-gradient(180deg,#210c1a22,#210c1a66)!important;mask:none}
 :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-picker{max-width:1380px}
 :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card{aspect-ratio:.75}
@@ -142,3 +142,16 @@ button[data-noor-route]{font:inherit;color:inherit;text-align:inherit;cursor:poi
 #detail-dialog:has(.local-text-tasks){height:auto!important;max-height:calc(100svh - 32px)!important}
 /* Folded projects read as floating milestones, with the current state carrying
    the visual weight. A paper surface opens only when its steps are requested. */
+
+/* Mobile backgrounds use a viewport-sized framing, never the full card-list height. */
+@media (max-width: 760px) {
+ :root[data-display-mode=dynamic] #route-view #chapter-agents>.demo-heading .demo-media {overflow:clip!important}
+ :root[data-display-mode=dynamic] #route-view #chapter-agents .demo-parallax-media {position:sticky!important;top:0;bottom:auto;height:100svh!important;min-height:0!important;max-height:none!important;transform:none!important}
+}
+
+/* Keep the library subject centered and frame to one mobile viewport, not the full list. */
+@media (max-width:760px){
+ :root[data-display-mode=dynamic] #route-view #chapter-library .editorial-heading .editorial-film{overflow:clip!important}
+ :root[data-display-mode=dynamic] #route-view #chapter-library .editorial-film>.chapter-video{position:sticky!important;top:0;bottom:auto;height:100svh!important;min-height:0!important;max-height:none!important;overflow:hidden!important}
+ :root[data-display-mode=dynamic] #route-view #chapter-library .editorial-film :is(video,.chapter-video-fallback){object-position:50% center!important}
+}

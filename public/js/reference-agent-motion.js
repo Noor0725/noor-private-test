@@ -1,6 +1,10 @@
 // The source film opens a vertical card stack into a fan in about 650 ms.
 // Keep role identities and all existing record/route hooks on the real cards.
 export function agentFanLayout(count,width,height=420){
+ if(count>=8){
+  const columns=width<640?2:4,gap=24,cardWidth=Math.min(244,(width-gap*(columns-1)-32)/columns),step=cardWidth+gap;
+  return {cardWidth,positions:Array.from({length:count},(_,index)=>({x:(index%columns-(columns-1)/2)*step,y:Math.floor(index/columns)*(height+28),rotation:0,stack:index*4,z:count-index}))};
+ }
  const compact=width<640;
  if(compact&&count>=4){
   const cardWidth=Math.min(224,(width-44)/2),step=cardWidth+24;
