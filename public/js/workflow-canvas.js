@@ -10,7 +10,7 @@ export function mountWorkflowCanvas(root,_clock,{onProject=()=>{}}={}){
  const doc=root.ownerDocument,win=doc.defaultView,html=doc.documentElement;
  const reduced=win.matchMedia('(prefers-reduced-motion: reduce)');
  const canvas=doc.createElement('canvas');canvas.className='workflow-case-canvas';canvas.setAttribute('aria-hidden','true');
- let dead=false,slider=null,assets=[],links=new Map(),generation=0,entryStarted=false,ready=false;
+ let dead=false,slider=null,assets=[],links=new Map(),generation=0,entryStarted=false,hasEntered=false,ready=false;
  let measureFrame=0,start=0,viewHeight=0,top=0,inView=false,selected='',pointerDown=null,keyboard=false,keyMode=false,resizeTimer=0;
  const quiet=()=>reduced.matches||html.dataset.reducedMotion==='true';
  function fallback(){chapter.dataset.workflowMotion='static';canvas.hidden=true;}
@@ -19,7 +19,7 @@ export function mountWorkflowCanvas(root,_clock,{onProject=()=>{}}={}){
   chapter.dataset.workflowKeyboard=String(keyboard);
   canvas.hidden=!ready||!inView||quiet()||keyboard||Boolean(doc.querySelector('#detail-dialog[open]'));
   canvas.style.clipPath=`inset(${Math.max(0,r.top-top)}px 0 ${Math.max(0,top+viewHeight-r.bottom)}px 0)`;
-  if(slider&&inView&&!entryStarted){const first=cards[0].getBoundingClientRect();if(first.top+first.height/2<win.innerHeight*.55){entryStarted=true;chapter.dataset.workflowEntry='playing';slider.playEntry();}}
+  if(slider&&inView&&!entryStarted){const first=cards[0].getBoundingClientRect();if(first.top+first.height/2<win.innerHeight*.55){entryStarted=true;hasEntered=true;chapter.dataset.workflowEntry='playing';slider.playEntry();}}
  }
  function measure(){
   measureFrame=0;if(dead)return;
@@ -54,7 +54,7 @@ export function mountWorkflowCanvas(root,_clock,{onProject=()=>{}}={}){
    if(dead||token!==generation){next.forEach(a=>{URL.revokeObjectURL(a.image);URL.revokeObjectURL(a.pickImage);});return;}
    assets=next;next.forEach(a=>a.links.forEach(({id,link})=>links.set(id,link)));
    if(!canvas.isConnected)doc.body.append(canvas);
-   slider=createSlider(canvas,{projects:next.map((a,i)=>({...a,id:cards[i].dataset.workflowCard,gallery:[]})),pickImages:next.map(a=>a.pickImage),nativePage:()=>win.scrollY-start,planeWidth:()=>cards[0].getBoundingClientRect().width,
+   slider=createSlider(canvas,{projects:next.map((a,i)=>({...a,id:cards[i].dataset.workflowCard,gallery:[]})),pickImages:next.map(a=>a.pickImage),nativePage:()=>win.scrollY-start,planeWidth:()=>cards[0].getBoundingClientRect().width,skipEntry:hasEntered||cards[0].getBoundingClientRect().bottom<0,
     onFrame:frame,onReady:()=>{if(dead||token!==generation)return;ready=true;chapter.dataset.workflowMotion='webgl';chapter.dataset.workflowReady='true';measure();},
     onError:()=>{fallback();slider?.destroy();slider=null;},
    });

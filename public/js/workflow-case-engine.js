@@ -600,7 +600,7 @@ function releaseGalleryVideo(draw) {
   video.load();
   draw.video = void 0;
 }
-function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCaseFrame, nativePage, planeWidth, onError, pickImages }) {
+function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCaseFrame, nativePage, planeWidth, skipEntry, onError, pickImages }) {
   const PROJECT_COUNT3 = projects.length;
   const PROJECTS3 = projects;
   let pickTextures = [];
@@ -1561,6 +1561,15 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
       });
     });
     ready = true;
+    if (skipEntry) {
+      entry = 1;
+      locked = false;
+      renderingLocked = false;
+      outputY = virtualY = nativePage?.() || 0;
+      items.forEach((item) => item.sides.forEach((mesh) => {
+        mesh.hide = 0;
+      }));
+    }
     layout();
     if (entryQueued) startEntry();
     onReady();

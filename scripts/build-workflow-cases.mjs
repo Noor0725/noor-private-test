@@ -10,9 +10,10 @@ function inject(from,to){if(!source.includes(from))throw Error('Upstream bridge 
 inject('  onReady: () => void;',`  onReady: () => void;
   nativePage?: () => number;
   planeWidth?: () => number;
+  skipEntry?: boolean;
   onError?: (error: unknown) => void;
   pickImages?: string[];`);
-inject('{ projects, onFrame, onReady, onOpenChange, onCaseFrame }: Options,','{ projects, onFrame, onReady, onOpenChange, onCaseFrame, nativePage, planeWidth, onError, pickImages }: Options,');
+inject('{ projects, onFrame, onReady, onOpenChange, onCaseFrame }: Options,','{ projects, onFrame, onReady, onOpenChange, onCaseFrame, nativePage, planeWidth, skipEntry, onError, pickImages }: Options,');
 inject('  const gl =',`  const PROJECT_COUNT = projects.length;
   const PROJECTS = projects;
   let pickTextures: WebGLTexture[] = [];
@@ -49,6 +50,7 @@ inject('    .then((textures) => {',`    .then(([textures, picking]) => {
       pickTextures = picking;`);
 inject('        textures.forEach((t) => gl.deleteTexture(t));',`        textures.forEach((t) => gl.deleteTexture(t));
         picking.forEach((t) => gl.deleteTexture(t));`);
+inject('      ready = true;\n      layout();', `      ready = true;\n      if (skipEntry) {\n        entry = 1; locked = false; renderingLocked = false;\n        outputY = virtualY = nativePage?.() || 0;\n        items.forEach(item => item.sides.forEach(mesh => { mesh.hide = 0; }));\n      }\n      layout();`);
 inject('      console.warn(err);','      onError?.(err);');
 inject('    inView = entry?.isIntersecting ?? true;',`    inView = entry?.isIntersecting ?? true;
     if (inView) { last = performance.now(); schedule(); }`);
