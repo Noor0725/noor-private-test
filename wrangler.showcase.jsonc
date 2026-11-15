@@ -1,11 +1,22 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "noor-public-showcase",
+  // Workers deploy bundles this source. Pages git deploys the built
+  // dist-showcase/_worker.js (advanced mode). Build command, from a clean tree:
+  // node scripts/restore-transfer-assets.mjs && node scripts/build-showcase.mjs
   "main": "worker/showcase.mjs",
   "compatibility_date": "2026-05-15",
+  // Showcase code no longer imports node:crypto. The flag stays so a later
+  // Worker dependency can use the Node compatibility layer without a config surprise.
+  "compatibility_flags": ["nodejs_compat"],
   "assets": {
     "directory": "./dist-showcase",
     "binding": "ASSETS",
     "run_worker_first": ["/api", "/api/*"]
   }
+  // Do not add d1_databases or r2_buckets here without the existing resource ids.
+  // Omitted ids make Wrangler provision new resources. Production already has
+  // D1 binding DB (database noor-private-test). Add R2 binding BUCKET only after
+  // that bucket exists. Keep the existing GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET
+  // secrets. Apply scripts/showcase-d1-file-tables.sql before file or backup use.
 }

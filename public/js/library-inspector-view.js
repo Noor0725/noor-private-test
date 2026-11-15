@@ -26,7 +26,7 @@ export function renderLibraryInspector(d,q=new URLSearchParams(),helpers={}){
  return `<section class="night-workspace night-library night-library-list library-inspector-list" aria-label="资料列表">
   <div class="library-inspector-tools">
    <label class="library-inspector-search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><span class="sr-only">搜索资料</span><input type="search" name="q" data-library-search value="${e(keyword)}" placeholder="搜索名称、来源或关键词…" aria-label="搜索资料" autocomplete="off"></label>
-   <button type="button" class="library-inspector-upload outline-button" data-action="${d.isDemo?'library-open-local':'file-source'}" aria-label="添加资料" title="添加资料"><span aria-hidden="true">↑</span></button>
+${d.isDemo?'<button type="button" class="library-inspector-upload outline-button" data-action="library-open-local" aria-label="添加资料" title="添加资料"><span aria-hidden="true">↑</span></button>':'<button type="button" class="library-inspector-upload outline-button" data-action="file-source" aria-label="上传文件到云端" title="上传文件到本人云端"><span aria-hidden="true">↑</span></button>'}
   </div>
   <div class="library-inspector-filters">
    <div class="library-type-pills" role="group" aria-label="资料类型">${categories.map(([id,label])=>`<button type="button" class="library-type-pill" data-library-type="${id}" aria-pressed="${String(type===id||(id==='documents'&&['pdf','restricted'].includes(type)))}"><span>${label}</span><span class="library-type-count" data-library-count>${counts[id]}</span></button>`).join('')}</div>
