@@ -1,12 +1,14 @@
 # Workflow Case Transitions
 
-The workflow chapter uses the supplied `case-transitions` WebGL renderer and the existing workflow DOM/data. Cards form a finite vertical document column; wheel and touch scrolling stay native. Each card is rendered to a 1024 px texture with its real project, stage, progress and six node links. Picking renders link IDs through the same deformed meshes, so clicks open the existing node inspector.
+The workflow chapter uses the supplied `case-transitions` WebGL renderer and the existing workflow DOM/data. Cards form a finite vertical document column; wheel and touch scrolling stay native. Each existing panel is snapshotted from its DOM and computed styles into a high-resolution texture (up to 2048 px). The published Apple-style typography, spacing, original SVG document icon, blue link, green rounded progress bar and six-column steps are preserved. Only the surrounding carrier, ordinal and chapter atmosphere are added. Picking renders link IDs through the same deformed meshes, so clicks open the existing node inspector.
 
 ## Source and integration
 
 `vendor/case-transitions` contains the supplied engine, all shaders, data constants, background looks and SCSS without edits. `scripts/build-workflow-cases.mjs` compiles the production module. All four shader strings and the source digests are checked by `workflow-case-source.test.mjs`. SLIDER/OPEN/CASE animation constants, easing functions, entry (1800 ms / 129 px), curl and hover equations stay in the original source.
 
-The build script injects the native mount boundary: project count from live cards, absolute page position instead of the demo's wheel accumulator, finite bounds instead of infinite wrap, no internal snap (native page position is authoritative), high DPI raster output, inactive-card grayscale, GPU link picking, and visibility/context lifecycle. The original click-to-open case transition is present in the source but is not bound by the mount. The existing node inspector handles clicks.
+The build script injects the native mount boundary: project count from live cards, absolute page position instead of the demo's wheel accumulator, finite bounds instead of infinite wrap, no internal snap (native page position is authoritative), high DPI raster output, measured panel aspect ratio, inactive-card grayscale, GPU link picking, and visibility/context lifecycle. The plane takes the measured panel width while its vertical projection and all bend/timing parameters remain original. The original click-to-open case transition is present in the source but is not bound by the mount. The existing node inspector handles clicks.
+
+A comparison of 15 panel elements at 1440 × 900 and 390 × 844 verified the original computed typography, colors, dimensions and relative positions. WebKit foreignObject corner clipping is restored from the original DOM progress geometry/colors.
 
 The drawing surface is fixed and clipped to the chapter; the chapter and its cards remain in document flow. No horizontal rail, scroll interception, section pin, React mount, new GSAP or second scroll engine is introduced. Reduced motion, keyboard navigation and unavailable WebGL use the semantic DOM cards. The app's other existing animation dependencies and chapters retain their own behavior.
 

@@ -600,7 +600,7 @@ function releaseGalleryVideo(draw) {
   video.load();
   draw.video = void 0;
 }
-function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCaseFrame, nativePage, onError, pickImages }) {
+function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCaseFrame, nativePage, planeWidth, onError, pickImages }) {
   const PROJECT_COUNT3 = projects.length;
   const PROJECTS3 = projects;
   let pickTextures = [];
@@ -669,6 +669,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
   let vw = 1;
   let vh = 1;
   let planePx = 1;
+  let planeWide = 1;
   let proj = identity();
   let vs = { width: 1, height: 1 };
   let virtualY = 0;
@@ -715,7 +716,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
   const clipH = (px) => px / vh * vs.height;
   const maxScroll = () => PROJECT_COUNT3 * (planePx + vh * SLIDER.spacingRatio);
   const rebuildGrid = () => {
-    const cw = clipW(planePx);
+    const cw = clipW(planeWide);
     const ch = clipH(planePx);
     const verts = buildGrid(SLIDER.segments, cw, ch, 0, -ch);
     gl.bindBuffer(gl.ARRAY_BUFFER, vertBuffer);
@@ -733,6 +734,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
     vs = viewSize(SLIDER.fov, vw / vh, SLIDER.posZ);
     proj = perspective(SLIDER.fov, vw / vh, SLIDER.near, SLIDER.far, SLIDER.posZ);
     planePx = vh * SLIDER.planeHeightRatio;
+    planeWide = planeWidth?.() || planePx;
     rebuildGrid();
   };
   const makeMesh = (backFace, imageSize) => ({
@@ -766,7 +768,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
     const spacing = vh * SLIDER.spacingRatio;
     const step = planePx + spacing;
     const loop = PROJECT_COUNT3 * step;
-    const x = vw * 0.5 - planePx * 0.5;
+    const x = vw * 0.5 - planeWide * 0.5;
     const origin = vh * 0.5 + step * 0.5 + spacing * 0.5;
     const frames = [];
     items.forEach((item, i) => {
@@ -820,7 +822,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
     gl.uniform1f(u.progress, mesh.progress);
     gl.uniform1f(u.curviness, mesh.curviness);
     gl.uniform1f(u.transition, mesh.transition);
-    gl.uniform2f(u.planeSize, clipW(planePx), clipH(planePx));
+    gl.uniform2f(u.planeSize, clipW(planeWide), clipH(planePx));
     gl.uniform2f(u.planeCenter, clipX(vw * 0.5), clipY(vh * 0.5));
     gl.uniform2f(u.imageSize, clipW(mesh.imageSizePx.width), clipH(mesh.imageSizePx.height));
     gl.uniform2f(u.mousePos, mouseClip.x, mouseClip.y);
@@ -851,7 +853,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
     const origin = vh * 0.5 + step * 0.5 + spacing * 0.5;
     const loop = PROJECT_COUNT3 * step;
     return {
-      x: vw * 0.5 - planePx * 0.5,
+      x: vw * 0.5 - planeWide * 0.5,
       y: wrap(origin - outputY + step * index, loop) - step
     };
   };
@@ -1433,7 +1435,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
           mesh.curviness = k;
           mesh.offsetScale.x = -r;
           mesh.offsetScale.y = -r;
-          mesh.offsetPos.x = planePx * r * 0.5;
+          mesh.offsetPos.x = planeWide * r * 0.5;
           mesh.offsetPos.y = planePx * r * 0.5;
         });
       }
@@ -1529,7 +1531,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
         if (i === 0) {
           mesh.offsetScale.x = -entryFrom;
           mesh.offsetScale.y = -entryFrom;
-          mesh.offsetPos.x = planePx * entryFrom * 0.5;
+          mesh.offsetPos.x = planeWide * entryFrom * 0.5;
           mesh.offsetPos.y = planePx * entryFrom * 0.5;
         }
       });

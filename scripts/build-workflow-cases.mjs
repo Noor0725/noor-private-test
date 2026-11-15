@@ -9,13 +9,21 @@ let source=fs.readFileSync(path.join(dir,'engine.ts'),'utf8');
 function inject(from,to){if(!source.includes(from))throw Error('Upstream bridge anchor missing: '+from);source=source.replace(from,to);}
 inject('  onReady: () => void;',`  onReady: () => void;
   nativePage?: () => number;
+  planeWidth?: () => number;
   onError?: (error: unknown) => void;
   pickImages?: string[];`);
-inject('{ projects, onFrame, onReady, onOpenChange, onCaseFrame }: Options,','{ projects, onFrame, onReady, onOpenChange, onCaseFrame, nativePage, onError, pickImages }: Options,');
+inject('{ projects, onFrame, onReady, onOpenChange, onCaseFrame }: Options,','{ projects, onFrame, onReady, onOpenChange, onCaseFrame, nativePage, planeWidth, onError, pickImages }: Options,');
 inject('  const gl =',`  const PROJECT_COUNT = projects.length;
   const PROJECTS = projects;
   let pickTextures: WebGLTexture[] = [];
   const gl =`);
+// The host supplies the unchanged panel's measured aspect ratio. Motion uses
+// the original vertical size and all original curve/timing parameters.
+inject('  let planePx = 1;', '  let planePx = 1;\n  let planeWide = 1;');
+inject('    planePx = vh * SLIDER.planeHeightRatio;', '    planePx = vh * SLIDER.planeHeightRatio;\n    planeWide = planeWidth?.() || planePx;');
+source = source.replaceAll('clipW(planePx)', 'clipW(planeWide)');
+source = source.replaceAll('vw * 0.5 - planePx * 0.5', 'vw * 0.5 - planeWide * 0.5');
+source = source.replaceAll('mesh.offsetPos.x = planePx *', 'mesh.offsetPos.x = planeWide *');
 // Render at device resolution. All projection and motion remain in CSS pixels.
 inject('    canvas.width = vw * SLIDER.pixelRatio;',`    const resolution = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(vw * SLIDER.pixelRatio * resolution);`);
