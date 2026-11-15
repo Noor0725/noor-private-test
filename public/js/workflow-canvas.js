@@ -1,91 +1,86 @@
-const clamp=x=>Math.max(0,Math.min(1,x));
-// Continuous velocity at the vertical/horizontal entry and exit, reversible.
-export function workflowJourneyTravel(progress){
- const p=clamp(progress),a=.12,b=.88,area=.88;
- if(p<a)return p*p/(2*a*area);
- if(p<b)return(a/2+p-a)/area;
- return 1-(1-p)*(1-p)/(2*a*area);
-}
-export function workflowJourneyProgress(travel){
- const x=clamp(travel);let lo=0,hi=1;
- for(let i=0;i<40;i++){const mid=(lo+hi)/2;if(workflowJourneyTravel(mid)<x)lo=mid;else hi=mid;}
- return(lo+hi)/2;
-}
-// Quarter-circle entry and exit keep the track's velocity tangent continuous:
-// down -> across -> down, and the exact reverse path when scrolling back.
-export function workflowJourneyFrame(scroll,distance,radius){
- const r=Math.max(0,Math.min(radius,distance/2)),turn=r*Math.PI/2,cruise=Math.max(0,distance-2*r),span=cruise+2*turn;
- const s=Math.max(0,Math.min(span,scroll));
- if(!r)return {x:Math.min(distance,s),y:0,span};
- if(s<turn){const angle=s/r;return{x:r*(1-Math.cos(angle)),y:r*(1-Math.sin(angle)),span};}
- if(s<turn+cruise)return{x:r+s-turn,y:0,span};
- const angle=(s-turn-cruise)/r;
- return{x:distance-r+r*Math.sin(angle),y:-r*(1-Math.cos(angle)),span};
-}
-export function workflowJourneyScrollForX(x,distance,radius){
- const r=Math.max(0,Math.min(radius,distance/2)),v=Math.max(0,Math.min(distance,x));
- if(!r)return v;
- if(v<r)return r*Math.acos(1-v/r);
- if(v<=distance-r)return r*Math.PI/2+v-r;
- return r*Math.PI/2+Math.max(0,distance-2*r)+r*Math.asin((v-distance+r)/r);
-}
-// Native page scrolling owns the input. CSS sticky supplies the pin, and a
-// single scheduled paint translates only the track: no second scroll engine,
-// decorative ticker, per-frame geometry read, or data mutation.
+import {createSlider,SLIDER} from './workflow-case-engine.js';
+import {workflowCardTexture} from './workflow-card-texture.js';
+
+// The finite column stays in document flow. The fixed canvas is a drawing
+// surface; wheel/touch remain native and no chapter is pinned.
 export function mountWorkflowCanvas(root,_clock,{onProject=()=>{}}={}){
- const chapter=root.querySelector('#chapter-workflows'),stage=chapter?.querySelector('[data-workflow-pin]');
- const space=chapter?.querySelector('[data-workflow-scroll]'),journey=stage?.querySelector('[data-workflow-journey]'),track=journey?.querySelector('.workflow-rail');
- if(!chapter||!stage)return()=>{};
- if(!journey||!track){chapter.dataset.workflowMotion='static';return()=>{delete chapter.dataset.workflowMotion;};}
- const doc=root.ownerDocument,win=doc.defaultView,html=doc.documentElement,dialog=doc.querySelector('#detail-dialog');
- const cards=[...track.querySelectorAll('[data-workflow-card]')],position=stage.querySelector('[data-workflow-position]');
+ const chapter=root.querySelector('#chapter-workflows'),rail=chapter?.querySelector('.workflow-rail');
+ const cards=[...(rail?.querySelectorAll('[data-workflow-card]')||[])];
+ if(!chapter||!cards.length)return()=>{};
+ const doc=root.ownerDocument,win=doc.defaultView,html=doc.documentElement;
  const reduced=win.matchMedia('(prefers-reduced-motion: reduce)');
- let frame=0,measureFrame=0,dead=false,start=0,distance=0,span=0,radius=0,positions=[],selected='',keyboardFocus=false,lastTransform='';
+ const canvas=doc.createElement('canvas');canvas.className='workflow-case-canvas';canvas.setAttribute('aria-hidden','true');
+ let dead=false,slider=null,assets=[],links=new Map(),generation=0,entryStarted=false,hasEntered=false,ready=false;
+ let measureFrame=0,start=0,viewHeight=0,top=0,inView=false,selected='',pointerDown=null,keyboard=false,keyMode=false,resizeTimer=0;
  const quiet=()=>reduced.matches||html.dataset.reducedMotion==='true';
- function paint(){
-  frame=0;if(dead||quiet())return;
-  const {x,y}=workflowJourneyFrame(win.scrollY-start,distance,radius);
-  const transform=`translate3d(${-x}px,${y}px,0)`;
-  if(transform!==lastTransform){track.style.transform=transform;lastTransform=transform;}
-  let nearest=0;for(let i=1;i<positions.length;i++)if(Math.abs(positions[i]-x)<Math.abs(positions[nearest]-x))nearest=i;
-  const active=cards[nearest];
-  if(active&&selected!==active.dataset.workflowCard){
-   selected=active.dataset.workflowCard;
-   cards.forEach((card,index)=>{card.dataset.workflowCurrent=String(card===active);if(index<=nearest)card.dataset.workflowLineVisible='true';});
-   if(position)position.textContent=`${nearest+1} / ${cards.length}`;
-   if(win.scrollY>=start&&win.scrollY<=start+span&&!dialog?.open)onProject(selected);
-  }
+ function fallback(){chapter.dataset.workflowMotion='static';canvas.hidden=true;}
+ function visibility(){
+  const r=chapter.getBoundingClientRect();inView=r.bottom>0&&r.top<win.innerHeight;
+  chapter.dataset.workflowKeyboard=String(keyboard);
+  canvas.hidden=!ready||!inView||quiet()||keyboard||Boolean(doc.querySelector('#detail-dialog[open]'));
+  canvas.style.clipPath=`inset(${Math.max(0,r.top-top)}px 0 ${Math.max(0,top+viewHeight-r.bottom)}px 0)`;
+  if(slider&&inView&&!entryStarted){const first=cards[0].getBoundingClientRect();if(first.top+first.height/2<win.innerHeight*.55){entryStarted=true;hasEntered=true;chapter.dataset.workflowEntry='playing';slider.playEntry();}}
  }
- const request=()=>{if(!dead&&!frame)frame=win.requestAnimationFrame(paint);};
  function measure(){
-  measureFrame=0;if(dead)return;chapter.dataset.workflowMotion=quiet()?'static':'pinned';
-  if(quiet()){track.style.removeProperty('transform');space.style.removeProperty('height');lastTransform='';return;}
-  distance=Math.max(0,track.scrollWidth-journey.clientWidth);
-  start=win.scrollY+space.getBoundingClientRect().top;
-  radius=Math.min(64,win.innerWidth<768?40:64,stage.offsetHeight*.08,distance/4);
-  span=workflowJourneyFrame(0,distance,radius).span;
-  const height=`${stage.offsetHeight+span}px`;
-  if(space.style.height!==height)space.style.height=height;
-  const inset=parseFloat(win.getComputedStyle(track).paddingLeft)||0;
-  positions=cards.map(card=>Math.max(0,Math.min(distance,card.offsetLeft-inset)));
-  request();
+  measureFrame=0;if(dead)return;
+  // Keep the published panel at its native responsive width and font sizes.
+  cards.forEach(card=>card.style.height='');
+  const contentHeight=Math.max(...cards.map(card=>card.querySelector('.workflow-journey-card-surface').getBoundingClientRect().height));
+  cards.forEach(card=>card.style.height=`${contentHeight}px`);
+  const size=cards[0].getBoundingClientRect().height;
+  viewHeight=size/SLIDER.planeHeightRatio;
+  const gap=viewHeight*SLIDER.spacingRatio;top=(win.innerHeight-viewHeight)/2;
+  chapter.style.setProperty('--workflow-gap',`${gap}px`);
+  canvas.style.top=`${top}px`;canvas.style.width=`${win.innerWidth}px`;canvas.style.height=`${viewHeight}px`;
+  const first=cards[0].getBoundingClientRect();start=win.scrollY+first.top+size/2-win.innerHeight/2;
+  slider?.resize(win.innerWidth,viewHeight);visibility();
  }
- function focus(event){
-  if(!keyboardFocus||quiet()||dialog?.open)return;
-  const card=event.target.closest('[data-workflow-card]'),index=cards.indexOf(card);if(index<0)return;
-  const at=start+workflowJourneyScrollForX(positions[index],distance,radius);
-  win.scrollTo({top:at,behavior:'instant'});request();
+ const resize=()=>{requestMeasure();win.clearTimeout(resizeTimer);resizeTimer=win.setTimeout(configure,180);};
+ const requestMeasure=()=>{if(!measureFrame&&!dead)measureFrame=win.requestAnimationFrame(measure);};
+ function frame(items){
+  if(dead||!inView||keyboard)return;
+  let nearest=-1;items.forEach((item,i)=>{if(!item.hidden&&(nearest<0||Math.abs(item.progress)<Math.abs(items[nearest].progress)))nearest=i;});
+  if(nearest<0)return;
+  const card=cards[nearest],id=card.dataset.workflowCard;canvas.dataset.activeProject=id;
+  if(id!==selected){selected=id;cards.forEach(c=>c.dataset.workflowCurrent=String(c===card));if(!doc.querySelector('#detail-dialog[open]'))onProject(id);}
  }
- // Do not intercept touchmove. iOS must keep native asynchronous scrolling
- // and inertia rather than waiting on a cancelable main-thread gesture handler.
- const requestMeasure=()=>{if(!dead&&!measureFrame)measureFrame=win.requestAnimationFrame(measure);};
- const pointerModality=()=>{keyboardFocus=false;};
- const keyModality=event=>{if(['Tab','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key))keyboardFocus=true;};
- const prefs=new win.MutationObserver(requestMeasure);prefs.observe(html,{attributes:true,attributeFilter:['data-reduced-motion']});
- const resized=new win.ResizeObserver(requestMeasure);resized.observe(journey);resized.observe(root);
- win.addEventListener('scroll',request,{passive:true});win.addEventListener('resize',requestMeasure,{passive:true});win.addEventListener('noor:workflow-inspector-route',request);
- doc.addEventListener('pointerdown',pointerModality,true);doc.addEventListener('keydown',keyModality,true);
- journey.addEventListener('focusin',focus);
- reduced.addEventListener('change',requestMeasure);measure();doc.fonts?.ready.then(requestMeasure);
- return()=>{dead=true;win.cancelAnimationFrame(frame);win.cancelAnimationFrame(measureFrame);prefs.disconnect();resized.disconnect();win.removeEventListener('scroll',request);win.removeEventListener('resize',requestMeasure);win.removeEventListener('noor:workflow-inspector-route',request);doc.removeEventListener('pointerdown',pointerModality,true);doc.removeEventListener('keydown',keyModality,true);journey.removeEventListener('focusin',focus);reduced.removeEventListener('change',requestMeasure);track.style.removeProperty('transform');space.style.removeProperty('height');delete chapter.dataset.workflowMotion;};
+ async function configure(){
+  const token=++generation;slider?.destroy();slider=null;ready=false;entryStarted=false;
+  assets.forEach(a=>{URL.revokeObjectURL(a.image);URL.revokeObjectURL(a.pickImage);});assets=[];links.clear();fallback();measure();
+  if(quiet()||dead)return;
+  try{
+   await doc.fonts.ready;
+   const next=await Promise.all(cards.map((card,i)=>workflowCardTexture(card,i,cards.length,i*8+1)));
+   if(dead||token!==generation){next.forEach(a=>{URL.revokeObjectURL(a.image);URL.revokeObjectURL(a.pickImage);});return;}
+   assets=next;next.forEach(a=>a.links.forEach(({id,link})=>links.set(id,link)));
+   if(!canvas.isConnected)doc.body.append(canvas);
+   slider=createSlider(canvas,{projects:next.map((a,i)=>({...a,id:cards[i].dataset.workflowCard,gallery:[]})),pickImages:next.map(a=>a.pickImage),nativePage:()=>win.scrollY-start,planeWidth:()=>cards[0].getBoundingClientRect().width,skipEntry:hasEntered||cards[0].getBoundingClientRect().bottom<0,
+    onFrame:frame,onReady:()=>{if(dead||token!==generation)return;ready=true;chapter.dataset.workflowMotion='webgl';chapter.dataset.workflowReady='true';measure();},
+    onError:()=>{fallback();slider?.destroy();slider=null;},
+   });
+   slider.resize(win.innerWidth,viewHeight);slider.setMouse(-10000,-10000);
+  }catch(error){fallback();console.warn('Workflow uses the accessible static view.',error);}
+ }
+ function pointerMove(event){if(event.pointerType!=='touch')slider?.setMouse(event.clientX,event.clientY-top);}
+ function pointerUp(event){
+  if(!pointerDown||Math.hypot(event.clientX-pointerDown.x,event.clientY-pointerDown.y)>8){pointerDown=null;return;}
+  pointerDown=null;const id=slider?.hitTest(event.clientX,event.clientY-top),link=links.get(id);if(link){link.click();visibility();}
+ }
+ const down=event=>{pointerDown={x:event.clientX,y:event.clientY};};
+ const leave=()=>slider?.setMouse(-10000,-10000);
+ const focus=()=>{keyboard=keyMode&&rail.contains(doc.activeElement);visibility();};
+ const key=event=>{if(event.key==='Tab'){keyMode=true;win.queueMicrotask(focus);}};
+ const pointer=()=>{keyMode=false;keyboard=false;visibility();};
+ const blur=()=>win.queueMicrotask(focus);
+ const lost=event=>{event.preventDefault();ready=false;slider?.destroy();slider=null;fallback();};
+ const restored=()=>configure();
+ const io=new win.IntersectionObserver(visibility,{rootMargin:'100px'});io.observe(chapter);
+ const sizeObserver=new win.ResizeObserver(requestMeasure);sizeObserver.observe(root);
+ const prefs=new win.MutationObserver(configure);prefs.observe(html,{attributes:true,attributeFilter:['data-reduced-motion']});
+ const dialog=doc.querySelector('#detail-dialog'),modal=new win.MutationObserver(visibility);if(dialog)modal.observe(dialog,{attributes:true,attributeFilter:['open']});
+ win.addEventListener('scroll',visibility,{passive:true});win.addEventListener('resize',resize,{passive:true});reduced.addEventListener('change',configure);
+ doc.addEventListener('keydown',key,true);doc.addEventListener('pointerdown',pointer,true);rail.addEventListener('focusin',focus);rail.addEventListener('focusout',blur);
+ canvas.addEventListener('pointermove',pointerMove,{passive:true});canvas.addEventListener('pointerdown',down,{passive:true});canvas.addEventListener('pointerup',pointerUp);canvas.addEventListener('pointerleave',leave);
+ canvas.addEventListener('webglcontextlost',lost);canvas.addEventListener('webglcontextrestored',restored);configure();
+ return()=>{dead=true;generation++;win.clearTimeout(resizeTimer);slider?.destroy();win.cancelAnimationFrame(measureFrame);io.disconnect();sizeObserver.disconnect();prefs.disconnect();modal.disconnect();win.removeEventListener('scroll',visibility);win.removeEventListener('resize',resize);reduced.removeEventListener('change',configure);doc.removeEventListener('keydown',key,true);doc.removeEventListener('pointerdown',pointer,true);rail.removeEventListener('focusin',focus);rail.removeEventListener('focusout',blur);canvas.remove();assets.forEach(a=>{URL.revokeObjectURL(a.image);URL.revokeObjectURL(a.pickImage);});delete chapter.dataset.workflowMotion;delete chapter.dataset.workflowReady;};
 }

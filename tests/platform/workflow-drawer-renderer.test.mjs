@@ -51,7 +51,7 @@ test('real workflow renders six canonical dialog links per project and no visibl
  assert.equal(JSON.stringify(d),before,'rendering does not change saved state');
 });
 
-test('corridor cards start folded on the real current node and retain a vertical six-step detail',()=>{
+test('vertical cards preserve the real current node, all six links and progress',()=>{
  const d=fixture(),before=JSON.stringify(d),{main}=render(d,'project=noor');
  const cards=[...main.matchAll(/<article\b([^>]*data-workflow-card[^>]*)>([\s\S]*?)<\/article>/g)].map(([,tag,body])=>({...attrs(tag),body}));
  assert.equal(cards.length,d.projects.length);
@@ -60,13 +60,13 @@ test('corridor cards start folded on the real current node and retain a vertical
   const nodes=links(card.body).filter(l=>l['data-workflow-step']);assert.equal(nodes.length,6);
   assert.deepEqual(nodes.map(n=>n['data-workflow-step']),STEPS.map(s=>s.id));
   for(const step of run.steps){assert.ok(card.body.includes(step.name));assert.ok(card.body.includes(step.state));}
-  assert.equal(card['data-workflow-open'],'false');
-  assert.match(card.body,/class="workflow-fold"[^>]*aria-hidden="true" inert/);
-  assert.match(card.body,/data-workflow-toggle=/);
+  assert.match(card.body,/class="workflow-card-number"/);
+  assert.match(card.body,/class="workflow-progress-track"/);
+  assert.doesNotMatch(card.body,/data-workflow-toggle=|workflow-fold/);
   assert.ok(card.body.includes(run.current.name));
   assert.doesNotMatch(card.body,/overflow-y|max-height/);
  }
- assert.doesNotMatch(main,/workflow-progress|data-workflow-jump/);
+ assert.doesNotMatch(main,/data-workflow-jump/);
  assert.equal(JSON.stringify(d),before);
 });
 
@@ -164,13 +164,14 @@ test('parallel workflow rows grow with real project data without a fixed row lim
  }
 });
 
-test('the independent opening contains all real project names with safe markup',()=>{
- const d=fixture(),html=workflowIntroMarkup(d.projects);assert.match(html,/STEP BY STEP/);assert.match(html,/工作流/);
- assert.equal((html.match(/data-workflow-index=/g)||[]).length,d.projects.length);
- for(const p of d.projects)assert.ok(html.includes(p.name));
- const escaped=workflowIntroMarkup([{id:'a"b',name:'<img onerror="bad">'}]);assert.doesNotMatch(escaped,/<img/);assert.match(escaped,/&lt;img/);
+test('the workflow opening has one title and the requested handwritten phrase',()=>{
+ const html=workflowIntroMarkup(fixture().projects);
+ assert.match(html,/世界在此重启/);assert.match(html,/<h2 id="stream-title-workflows"/);
+ assert.equal((html.match(/<h2/g)||[]).length,1);
 });
-test('compact folded projects have one plus control and no round-details footer',()=>{
- const {main}=render(fixture());assert.equal((main.match(/data-workflow-toggle=/g)||[]).length,6);
- assert.doesNotMatch(main,/轮次详情|展开流程|workflow-card-category|<footer|workflow-progress/);
+test('each project keeps its accessible current-node link and actual ordinal',()=>{
+ const d=fixture(),{main}=render(d);
+ assert.equal((main.match(/class="workflow-current-link"/g)||[]).length,d.projects.length);
+ assert.equal((main.match(/class="workflow-card-number"/g)||[]).length,d.projects.length);
+ assert.doesNotMatch(main,/data-workflow-toggle=|data-workflow-pin/);
 });
