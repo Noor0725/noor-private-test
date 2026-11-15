@@ -24,5 +24,5 @@ test('all four GLSL programs reach the production bundle unchanged',()=>{
 });
 test('the shipped workflow engine excludes the unrelated reference demo project data',()=>{
  const bundle=read('public/js/workflow-case-engine.js');
- assert.doesNotMatch(bundle,/BG_LOOKS|assets\/stills\/bg-|Retro Military|Surreal Nature/);
+ assert.doesNotMatch(bundle,/BG_LOOKS|LOOK_VIDEOS|assets\/stills\/bg-|Retro Military|Surreal Nature/);
 });

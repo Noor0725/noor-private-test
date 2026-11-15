@@ -76,7 +76,7 @@ inject('    const frames = layout();', `    if (nativeTrack && progressSnapAt &&
     const frames = layout();
     onMotion?.({targetProgress, outputProgress: outputY / (planePx + vh * SLIDER.spacingRatio), velocity, entry, locked, width: planeWide, height: planePx, frames: frames.map((f,i)=>({...f, grayscale:items[i].sides[0].grayscale}))});`);
 inject('    if (snapAt && now >= snapAt', '    if (!nativeTrack && snapAt && now >= snapAt');
-inject('    gl.uniform2f(u.mousePos, mouseClip.x, mouseClip.y);', '    gl.uniform2f(u.mousePos, nativeTrack && Math.abs(mesh.progress) > SLIDER.focusWindow ? -10000 : mouseClip.x, mouseClip.y);');
+inject('    gl.uniform2f(u.mousePos, mouseClip.x, mouseClip.y);', '    gl.uniform2f(u.mousePos, nativeTrack && Math.abs(mesh.progress) > 0.01 ? -10000 : mouseClip.x, mouseClip.y);');
 inject('    schedule();\n  };\n\n  const startEntry',`    if (inView && !document.hidden) schedule();
   };
 
@@ -126,7 +126,7 @@ await build({stdin:{contents:source,resolveDir:dir,sourcefile:'engine-native.ts'
  name:'workflow-real-projects-only',setup(bundler){bundler.onLoad({filter:/\/data\.ts$/},args=>({
   // Keep the supplied data.ts on disk, including all animation parameters.
   // Exclude its unrelated demo-project factory from the shipped application.
-  contents:fs.readFileSync(args.path,'utf8').replace('export const PROJECTS: Project[] = [1, 2, 3, 4, 5, 6, 7].map(look);','export const PROJECTS: Project[] = [];'),loader:'ts',
+  contents:fs.readFileSync(args.path,'utf8').replace('export const PROJECTS: Project[] = [1, 2, 3, 4, 5, 6, 7].map(look);','export const PROJECTS: Project[] = [];').replace('const LOOK_VIDEOS = Array.from({ length: 7 }, (_, i) => `/video/h-${i + 1}.mp4`);','const LOOK_VIDEOS: string[] = [];'),loader:'ts',
  }));},
 }]});
 console.log('Built original Case Transitions with native sticky track / texture picking bridge.');

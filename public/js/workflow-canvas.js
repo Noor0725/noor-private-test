@@ -89,7 +89,7 @@ export function mountWorkflowCanvas(root,_clock,{onProject=()=>{}}={}){
    lastTarget=trackProgress(win.scrollY,start,span,cards.length);
    slider=createSlider(canvas,{projects:next.map((a,i)=>({...a,id:cards[i].dataset.workflowCard,gallery:[]})),pickImages:next.map(a=>a.pickImage),nativeTrack:true,initialProgress:lastTarget,planeWidth:()=>width,planeHeight:()=>height,skipEntry:hasEntered,
     onFrame:frame,onMotion:motion,onSnap:snap,onReady:()=>{if(dead||token!==generation)return;ready=true;chapter.dataset.workflowMotion='webgl';chapter.dataset.workflowReady='true';measure();slider.setProgress(lastTarget,true);scroll();},
-    onError:()=>{fallback();slider?.destroy();slider=null;},
+    onError:()=>{if(dead||token!==generation)return;fallback();slider?.destroy();slider=null;},
    });
    slider.resize(win.innerWidth,win.innerHeight);slider.setMouse(-10000,-10000);
   }catch(error){fallback();console.warn('Workflow uses the accessible static view.',error);}
@@ -97,7 +97,7 @@ export function mountWorkflowCanvas(root,_clock,{onProject=()=>{}}={}){
  function pointerMove(event){if(event.pointerType!=='touch'){const r=canvas.getBoundingClientRect();slider?.setMouse(event.clientX-r.left,event.clientY-r.top);}}
  function pointerUp(event){
   if(!pointerDown||Math.hypot(event.clientX-pointerDown.x,event.clientY-pointerDown.y)>8){pointerDown=null;return;}
-  pointerDown=null;const r=canvas.getBoundingClientRect(),id=slider?.hitTest(event.clientX-r.left,event.clientY-r.top),link=links.get(id);if(link){link.click();visibility();}
+  pointerDown=null;const r=canvas.getBoundingClientRect(),id=slider?.hitTest(event.clientX-r.left,event.clientY-r.top),link=links.get(id);if(link){link.focus({preventScroll:true});link.click();visibility();}
  }
  const down=event=>{pointerDown={x:event.clientX,y:event.clientY};};
  const leave=()=>slider?.setMouse(-10000,-10000);

@@ -1,5 +1,4 @@
 // vendor/case-transitions/data.ts
-var LOOK_VIDEOS = Array.from({ length: 7 }, (_, i) => `/video/h-${i + 1}.mp4`);
 var PROJECTS = [];
 var PROJECT_COUNT = PROJECTS.length;
 var SLIDER = {
@@ -716,7 +715,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
     gl.uniform2f(u.planeSize, clipW(planeWide), clipH(planePx));
     gl.uniform2f(u.planeCenter, clipX(vw * 0.5), clipY(vh * 0.5));
     gl.uniform2f(u.imageSize, clipW(mesh.imageSizePx.width), clipH(mesh.imageSizePx.height));
-    gl.uniform2f(u.mousePos, nativeTrack && Math.abs(mesh.progress) > SLIDER.focusWindow ? -1e4 : mouseClip.x, mouseClip.y);
+    gl.uniform2f(u.mousePos, nativeTrack && Math.abs(mesh.progress) > 0.01 ? -1e4 : mouseClip.x, mouseClip.y);
     gl.uniform2f(u.screenSize, vw, vh);
     gl.uniform1i(u.backFace, mesh.backFace ? 1 : 0);
     gl.uniform1i(u.scrolling, 0);

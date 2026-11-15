@@ -49,7 +49,7 @@
 #chapter-workflows .workflow-card-steps .is-current strong{font-weight:500;color:#fff0dc}
 :root[data-display-mode=dynamic] #route-view #chapter-workflows :is(button,a):is(:hover,:focus-visible,:active){color:#ffc18f!important;background:transparent!important}
 #chapter-workflows :is(button,a):focus-visible{outline:2px solid #f1a36b;outline-offset:4px}
-#chapter-workflows[data-workflow-motion=webgl] .workflow-journey-card{opacity:0;pointer-events:none}
+#chapter-workflows:is([data-workflow-motion=loading],[data-workflow-motion=webgl]) .workflow-journey-card{opacity:0;pointer-events:none}
 #chapter-workflows[data-workflow-keyboard=true] .workflow-journey-card[data-workflow-current=true]{opacity:1;pointer-events:auto}
 .workflow-case-canvas{position:absolute;inset:0;z-index:2;display:block;touch-action:pan-y;pointer-events:auto}
 .workflow-case-canvas[hidden]{display:none!important}
