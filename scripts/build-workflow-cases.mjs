@@ -8,20 +8,28 @@ const dir=path.resolve('vendor/case-transitions');
 let source=fs.readFileSync(path.join(dir,'engine.ts'),'utf8');
 function inject(from,to){if(!source.includes(from))throw Error('Upstream bridge anchor missing: '+from);source=source.replace(from,to);}
 inject('  onReady: () => void;',`  onReady: () => void;
-  nativePage?: () => number;
+  nativeTrack?: boolean;
+  initialProgress?: number;
+  planeHeight?: () => number;
   planeWidth?: () => number;
   skipEntry?: boolean;
+  onSnap?: (index: number) => void;
+  onMotion?: (state: unknown) => void;
   onError?: (error: unknown) => void;
   pickImages?: string[];`);
-inject('{ projects, onFrame, onReady, onOpenChange, onCaseFrame }: Options,','{ projects, onFrame, onReady, onOpenChange, onCaseFrame, nativePage, planeWidth, skipEntry, onError, pickImages }: Options,');
+inject('{ projects, onFrame, onReady, onOpenChange, onCaseFrame }: Options,','{ projects, onFrame, onReady, onOpenChange, onCaseFrame, nativeTrack, initialProgress = 0, planeHeight, planeWidth, skipEntry, onSnap, onMotion, onError, pickImages }: Options,');
 inject('  const gl =',`  const PROJECT_COUNT = projects.length;
   const PROJECTS = projects;
   let pickTextures: WebGLTexture[] = [];
   const gl =`);
-// The host supplies the unchanged panel's measured aspect ratio. Motion uses
-// the original vertical size and all original curve/timing parameters.
+// The host supplies the portrait panel dimensions; upstream timing and GLSL
+// are untouched. Scroll events update a target, never the interpolated output.
 inject('  let planePx = 1;', '  let planePx = 1;\n  let planeWide = 1;');
-inject('    planePx = vh * SLIDER.planeHeightRatio;', '    planePx = vh * SLIDER.planeHeightRatio;\n    planeWide = planeWidth?.() || planePx;');
+inject('    planePx = vh * SLIDER.planeHeightRatio;', '    planePx = planeHeight?.() || vh * SLIDER.planeHeightRatio;\n    planeWide = planeWidth?.() || planePx;');
+inject('  let virtualY = 0;', `  let targetProgress = initialProgress;
+  let progressSnapAt = 0;
+  let velocity = 0;
+  let virtualY = 0;`);
 source = source.replaceAll('clipW(planePx)', 'clipW(planeWide)');
 source = source.replaceAll('vw * 0.5 - planePx * 0.5', 'vw * 0.5 - planeWide * 0.5');
 source = source.replaceAll('mesh.offsetPos.x = planePx *', 'mesh.offsetPos.x = planeWide *');
@@ -30,14 +38,45 @@ inject('    canvas.width = vw * SLIDER.pixelRatio;',`    const resolution = Math
     canvas.width = Math.round(vw * SLIDER.pixelRatio * resolution);`);
 inject('    canvas.height = vh * SLIDER.pixelRatio;','    canvas.height = Math.round(vh * SLIDER.pixelRatio * resolution);');
 inject('    gl.viewport(0, 0, vw, vh);','    gl.viewport(0, 0, canvas.width, canvas.height);');
-inject('      const y = wrap(origin - outputY + step * i, loop) - step;',`      const y = (nativePage ? origin - outputY + step * i : wrap(origin - outputY + step * i, loop)) - step;`);
-inject('        placeMesh(x, y, mesh);',`        if (nativePage) mesh.grayscale = clamp((Math.abs(progress) - SLIDER.focusWindow) / (1 - SLIDER.focusWindow), 0, 1);
-        placeMesh(x, y, mesh);`);
-inject('    locked = true;\n    renderingLocked = true;\n    entryFrom =', '    if (nativePage) outputY = virtualY = nativePage();\n    locked = true;\n    renderingLocked = true;\n    entryFrom =');
-inject('    const hz = (dt * SLIDER.deltaBaseHz) / 1000;\n    const damp =',`    if (nativePage) virtualY = nativePage();
-    const hz = (dt * SLIDER.deltaBaseHz) / 1000;
-    const damp =`);
-inject('    if (snapAt && now >= snapAt', '    if (!nativePage && snapAt && now >= snapAt');
+inject('      const y = wrap(origin - outputY + step * i, loop) - step;',`      const y = (nativeTrack ? origin - outputY + step * i : wrap(origin - outputY + step * i, loop)) - step;`);
+inject('      const progress = mapRange(y, vh, -step + spacing, -1, 1);', `      let progress = mapRange(y, vh, -step + spacing, -1, 1);
+      if (nativeTrack && Math.abs(progress) < 1e-12) progress = 0;`);
+inject('        placeMesh(x, y, mesh);',`        if (nativeTrack) mesh.grayscale = clamp(Math.abs(progress) / 0.65, 0, 1);
+        placeMesh(x, y, mesh);
+        // Fit the complete fold inside the sticky viewport. Only the host
+        // model matrix changes: the supplied arc and rotation shader stays exact.
+        if (nativeTrack && entry >= 1) {
+          const distance = Math.abs(progress);
+          const phaseStep = 2 * step / (vh + planePx);
+          const t = clamp(distance / phaseStep, 0, 1);
+          const scale = Math.pow(1 - t * t, 2);
+          const centerX = vw / 2 - Math.sign(progress) * Math.min(vw * 0.09, 90) * t;
+          const centerY = vh / 2 - Math.sign(progress) * vh * 0.22 * t;
+          mesh.model[0] = scale; mesh.model[5] = scale;
+          mesh.model[12] = clipX(centerX - planeWide * scale / 2);
+          mesh.model[13] = clipY(centerY - planePx * scale / 2);
+          if (t >= 0.99999) mesh.hide = 1;
+        }`);
+inject('    locked = true;\n    renderingLocked = true;\n    entryFrom =', '    if (nativeTrack) outputY = virtualY = 0;\n    locked = true;\n    renderingLocked = true;\n    entryFrom =');
+inject('    const dt = Math.min(now - last, 48);\n    last = now;\n    const hz = (dt * SLIDER.deltaBaseHz) / 1000;',`    const dt = Math.min(now - last, 48);
+    last = now;
+    const previousOutput = outputY;
+    const hz = (dt * SLIDER.deltaBaseHz) / 1000;`);
+inject('        locked = false;\n        renderingLocked = false;',`        locked = false;
+        renderingLocked = false;
+        if (nativeTrack) virtualY = targetProgress * (planePx + vh * SLIDER.spacingRatio);`);
+inject('    const frames = layout();', `    if (nativeTrack && progressSnapAt && now >= progressSnapAt && !locked) {
+      progressSnapAt = 0;
+      targetProgress = clamp(Math.round(targetProgress), 0, PROJECT_COUNT - 1);
+      virtualY = targetProgress * (planePx + vh * SLIDER.spacingRatio);
+      velX = velY = 0;
+      onSnap?.(targetProgress);
+    }
+    velocity = (outputY - previousOutput) / Math.max(hz, 0.001);
+    const frames = layout();
+    onMotion?.({targetProgress, outputProgress: outputY / (planePx + vh * SLIDER.spacingRatio), velocity, entry, locked, width: planeWide, height: planePx, frames: frames.map((f,i)=>({...f, grayscale:items[i].sides[0].grayscale}))});`);
+inject('    if (snapAt && now >= snapAt', '    if (!nativeTrack && snapAt && now >= snapAt');
+inject('    gl.uniform2f(u.mousePos, mouseClip.x, mouseClip.y);', '    gl.uniform2f(u.mousePos, nativeTrack && Math.abs(mesh.progress) > 0.01 ? -10000 : mouseClip.x, mouseClip.y);');
 inject('    schedule();\n  };\n\n  const startEntry',`    if (inView && !document.hidden) schedule();
   };
 
@@ -50,7 +89,7 @@ inject('    .then((textures) => {',`    .then(([textures, picking]) => {
       pickTextures = picking;`);
 inject('        textures.forEach((t) => gl.deleteTexture(t));',`        textures.forEach((t) => gl.deleteTexture(t));
         picking.forEach((t) => gl.deleteTexture(t));`);
-inject('      ready = true;\n      layout();', `      ready = true;\n      if (skipEntry) {\n        entry = 1; locked = false; renderingLocked = false;\n        outputY = virtualY = nativePage?.() || 0;\n        items.forEach(item => item.sides.forEach(mesh => { mesh.hide = 0; }));\n      }\n      layout();`);
+inject('      ready = true;\n      layout();', `      ready = true;\n      if (skipEntry) {\n        entry = 1; locked = false; renderingLocked = false;\n        outputY = virtualY = targetProgress * (planePx + vh * SLIDER.spacingRatio);\n        items.forEach(item => item.sides.forEach(mesh => { mesh.hide = 0; }));\n      }\n      layout();`);
 inject('      console.warn(err);','      onError?.(err);');
 inject('    inView = entry?.isIntersecting ?? true;',`    inView = entry?.isIntersecting ?? true;
     if (inView) { last = performance.now(); schedule(); }`);
@@ -61,6 +100,11 @@ inject('  io.observe(canvas);',`  io.observe(canvas);
 // Link IDs are stored in texture alpha, which the original fragment shader
 // preserves. Blending is disabled only for this immediate offscreen readback.
 inject('  return {\n    addDelta:',`  return {
+    setProgress: (value: number, snap = true) => {
+      targetProgress = clamp(value, 0, PROJECT_COUNT - 1);
+      if (!locked) virtualY = targetProgress * (planePx + vh * SLIDER.spacingRatio);
+      progressSnapAt = snap ? performance.now() + 120 : 0;
+    },
     hitTest: (x: number, y: number) => {
       if (!ready || locked || !pickTextures.length) return 0;
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -78,5 +122,11 @@ inject('      io.disconnect();',`      io.disconnect();
       document.removeEventListener('visibilitychange', wake);
       pickTextures.forEach(texture => gl.deleteTexture(texture));`);
 source += '\nexport { SLIDER } from "./data";\n';
-await build({stdin:{contents:source,resolveDir:dir,sourcefile:'engine-native.ts',loader:'ts'},bundle:true,format:'esm',target:'es2020',outfile:'public/js/workflow-case-engine.js',legalComments:'inline'});
-console.log('Built original Case Transitions with native page / texture picking bridge.');
+await build({stdin:{contents:source,resolveDir:dir,sourcefile:'engine-native.ts',loader:'ts'},bundle:true,format:'esm',target:'es2020',outfile:'public/js/workflow-case-engine.js',legalComments:'inline',plugins:[{
+ name:'workflow-real-projects-only',setup(bundler){bundler.onLoad({filter:/\/data\.ts$/},args=>({
+  // Keep the supplied data.ts on disk, including all animation parameters.
+  // Exclude its unrelated demo-project factory from the shipped application.
+  contents:fs.readFileSync(args.path,'utf8').replace('export const PROJECTS: Project[] = [1, 2, 3, 4, 5, 6, 7].map(look);','export const PROJECTS: Project[] = [];').replace('const LOOK_VIDEOS = Array.from({ length: 7 }, (_, i) => `/video/h-${i + 1}.mp4`);','const LOOK_VIDEOS: string[] = [];'),loader:'ts',
+ }));},
+}]});
+console.log('Built original Case Transitions with native sticky track / texture picking bridge.');

@@ -88,7 +88,7 @@ test('template links and project selector retain the selected node throughout na
  for(const project of d.projects)assert.ok(selector.includes(`value="${project.id}"`));
  assert.match(selector,/<option value="ppt" selected/);
  const switched=render(d,new URLSearchParams({...fields,project:'noor'}));
- assert.match(switched.main,/<h3>NOOR 控制中心<\/h3>/);
+ assert.match(switched.main,/<h3><a class="workflow-order-link"[^>]+>NOOR 控制中心<\/a><\/h3>/);
  assert.match(switched.drawer,/data-workflow-title="节点详情 · 初稿验收"/);
  assert.match(switched.drawer,/data-workflow-opener="workflow-node-noor-draft-review"/);
  assert.equal(routesTo(switched.drawer,'approvals')[0].q.get('selected'),'draft');

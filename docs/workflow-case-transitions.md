@@ -1,25 +1,38 @@
 # Workflow Case Transitions
 
-The workflow chapter uses the supplied `case-transitions` WebGL renderer and the existing workflow DOM/data. Cards form a finite vertical document column; wheel and touch scrolling stay native. Each existing panel is snapshotted from its DOM and computed styles into a high-resolution texture (up to 2048 px). The published Apple-style typography, spacing, original SVG document icon, blue link, green rounded progress bar and six-column steps are preserved. Only the surrounding carrier, ordinal and chapter atmosphere are added. Picking renders link IDs through the same deformed meshes, so clicks open the existing node inspector.
+The workflow chapter uses the supplied Case Transitions WebGL engine with a native DOM host. `vendor/case-transitions/` retains the archive bytes; `scripts/build-workflow-cases.mjs` applies explicit integration patches and produces `public/js/workflow-case-engine.js`. All four GLSL strings and SLIDER/OPEN/CASE parameter objects remain unchanged. Source digest tests enforce this boundary.
 
-## Source and integration
+## Scroll and rendering
 
-`vendor/case-transitions` contains the supplied engine, all shaders, data constants, background looks and SCSS without edits. `scripts/build-workflow-cases.mjs` compiles the production module. All four shader strings and the source digests are checked by `workflow-case-source.test.mjs`. SLIDER/OPEN/CASE animation constants, easing functions, entry (1800 ms / 129 px), curl and hover equations stay in the original source.
+- A 480vh document track contains a 100vh sticky stage. Wheel and touch remain native and passive; the chapter adds no scrolling library.
+- Track progress updates `targetProgress` through `setProgress`. It never sets the rendered `outputY`. The engine's original 0.1 damping, frame-time normalization and interpolation precision produce the rendered position; its per-frame output delta is exposed as velocity for inspection.
+- The first entrance calls the original `playEntry`, with 1800ms duration, exponential easing and 129px entry start. Subsequent responsive rebuilds retain the entered state.
+- After 120ms without input, the native-track adapter rounds the target to the nearest real project. Original damping carries the rendered card to that target. The browser offset is synchronized once within the sticky interval, preventing the next gesture from jumping back to the fractional target. The original demo's 600ms snap remains unchanged in vendor data; 120ms is the explicitly requested host behavior.
+- Portrait planes are 440×540 CSS pixels at full desktop size. The host model matrix contains the complete folded path within the viewport and shrinks departing cards to zero before hiding them. Shader arc/rotation equations remain original. This viewport-fitting path intentionally differs from the full-screen infinite reference layout.
+- The original `grayscale` uniform follows the distance from the centered state and is exactly zero at rest. Hover bulge uses the original mouse damping, 0.2 strength and 0.9 radius on the centered card.
+- Actual DOM panels are rasterized at 2× resolution. The real title, stage, progress and six step links come from existing workflow data. A second texture encodes link IDs; GPU picking applies the same deformed mesh and GLSL before invoking the corresponding DOM link.
+- Reduced-motion preferences and context loss show all semantic cards in normal document flow. Keyboard focus exposes the selected semantic card and its real links. Offscreen and hidden-page rendering pauses; textures and handlers are released on unmount.
 
-The build script injects the native mount boundary: project count from live cards, absolute page position instead of the demo's wheel accumulator, finite bounds instead of infinite wrap, no internal snap (native page position is authoritative), high DPI raster output, measured panel aspect ratio, inactive-card grayscale, GPU link picking, and visibility/context lifecycle. The plane takes the measured panel width while its vertical projection and all bend/timing parameters remain original. The original click-to-open case transition is present in the source but is not bound by the mount. The existing node inspector handles clicks.
+## Reference assets
 
-A comparison of 15 panel elements at 1440 × 900 and 390 × 844 verified the original computed typography, colors, dimensions and relative positions. WebKit foreignObject corner clipping is restored from the original DOM progress geometry/colors.
+All nine supplied references are stored under `public/assets/workflow/` with explicit names:
 
-The drawing surface is fixed and clipped to the chapter; the chapter and its cards remain in document flow. No horizontal rail, scroll interception, section pin, React mount, new GSAP or second scroll engine is introduced. Reduced motion, keyboard navigation and unavailable WebGL use the semantic DOM cards. The app's other existing animation dependencies and chapters retain their own behavior.
+| Reference | File | Placement |
+| --- | --- | --- |
+| 1 | ref-01-red-desert.jpg | Card 1: red watercolor desert |
+| 2 | ref-02-light-door.jpg | Entrance overlay and card 2: vertical light door |
+| 3 | ref-03-cabin-film.jpg | Card 3: monochrome cabin astronaut |
+| 4 | ref-04-mars-scenes.jpg | Card 3 paired Mars scenes |
+| 5 | ref-05-film-portrait.jpg | Card 4: monochrome film portrait |
+| 6 | ref-06-cabin-portrait.jpg | Card 5 paired warm cabin portrait |
+| 7 | ref-07-cabin-backlight.jpg | Card 5 warm backlight |
+| 8 | ref-08-industrial-door.jpg | Card 6: industrial door detail |
+| 9 | ref-09-desert-back.jpg | Chapter entrance: subtitle-free desert back view |
 
-## Assets
+References 1, 2 and 5–7 were edited with the built-in imagegen tool to remove bottom credits/watermarks; the door's cyan light was changed to warm amber. Reference 9 reuses the previously cleaned supplied MV frame. References 3, 4 and 8 contain no such overlay and are web-encoded from the supplied originals. Originals remain untouched. Prompts requested only the specified crops/cleanup and, for reference 2, warm lighting; generated edits are derivative assets.
 
-`public/assets/workflow/mars-backlight.jpg` is an edited derivative of the user's supplied back-view MV still. OpenAI image editing removed the bottom subtitle and faint bottom-left text, then the result was resized to 1600 px and encoded as JPEG. Prompt: remove only those text regions, preserve the woman from behind, pose, hair, dress, landscape and warm orange lighting. The generative edit can change small image details; it is used as a dim atmosphere layer. `cabin-film.jpeg` is the user's unwatermarked monochrome cabin still, used at very low opacity. References containing creator signatures or Xiaohongshu watermarks are not included.
+Scene layers crossfade with the rendered active project over 750ms. Image layers use 16–18% opacity, warm toning, grain and amber edge light. The six-character entrance phrase uses a self-hosted Ma Shan Zheng handwriting subset, distributed under its included SIL OFL license: https://fonts.google.com/specimen/Ma+Shan+Zheng.
 
 ## Validation
 
-Run `node --test tests/platform/workflow-case-source.test.mjs tests/platform/workflow-drawer-history.test.mjs tests/platform/workflow-drawer-renderer.test.mjs tests/closure/dynamic-scroll.test.mjs` (34 checks). Build with the existing `npm run build:showcase`; the compiled engine is committed and can be regenerated with `node scripts/build-workflow-cases.mjs`.
-
-Local browser checks cover Chrome 1440 × 900 and 390 × 844, WebKit 390 × 844, GPU link picking into the current-node inspector, native vertical scrolling, and reduced motion. WebKit emulation is not a physical iOS device test. Cloudflare preview and production results are recorded in the PR and delivery record.
-
-Initial production rollback target: Pages project `noor-private-test`, deployment `461cfa79-22e2-41c8-90cc-4500e4aafef4`, commit `e18dd01bbeb08e8151c0a3c09b50fee2567ddc76`. Recheck the current production deployment immediately before merging.
+Run the source/shader digest tests, workflow drawer renderer/history tests, and native-scroll tests. Browser acceptance additionally covers fractional-position snaps in both directions, all real node links, 1440×900 desktop and 390×844 WebKit, reduced motion, keyboard access, context loss, all nine image loads, hover response and edge containment during motion. Compare against the supplied demo in a synchronized recording. Physical iPhone/iPad performance still requires device hardware; WebKit emulation is reported separately.
