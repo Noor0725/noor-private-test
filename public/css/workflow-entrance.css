@@ -1,0 +1,19 @@
+/* Sheets exist only while a workflow card is bending in or out.
+   A settled card has neither a sheet nor an inline transform. */
+#chapter-workflows .workflow-entrance-sheet {
+ position: absolute;
+ inset: 0;
+ z-index: 4;
+ pointer-events: none;
+}
+#chapter-workflows .workflow-entrance-band {
+ position: absolute;
+ left: 0;
+ right: 0;
+ overflow: hidden;
+ pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+ #chapter-workflows .workflow-entrance-sheet { display: none !important; }
+}
+:root[data-reduced-motion="true"] #chapter-workflows .workflow-entrance-sheet { display: none !important; }

@@ -1,6 +1,7 @@
 import {settingsOverlayMarkup,mountReferenceSettings} from './reference-settings.js';
 import {mountReferenceTextMotion} from './reference-text-motion.js';
 import {mountWorkflowCanvas} from './workflow-canvas.js';
+import {mountWorkflowEntrance} from './workflow-entrance.js';
 import {mountReferenceAgentMotion} from './reference-agent-motion.js';
 import {mountReferenceProjectReveal} from './reference-project-reveal.js';
 import {mountReferenceChapterCover} from './reference-chapter-cover.js';
@@ -134,6 +135,7 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
   // overview download when the user opens another chapter directly.
   scrollClock=mountDynamicScroll(root,{ticker});
   const stopWorkflow=mountWorkflowCanvas(root,scrollClock,{onProject:id=>{if(settings.isOpen||location.hash.startsWith('#/settings'))return;const q=new URLSearchParams({project:id});contexts.set('workflows',{path:['workflows'],q});interactionChapter='workflows';history.replaceState(history.state,'',chapterURL('#/workflows?'+q));lastRoute=location.hash;window.dispatchEvent(new Event('noor:route-context'));}});
+  const stopEntrance=mountWorkflowEntrance(root);
   const stopChapterCover=mountReferenceChapterCover(root,scrollClock);
   if(videoRoot!==root){stopVideos();videoRoot=root;stopVideos=mountChapterVideos(root);}
   else root.dispatchEvent?.(new Event('noor:content-update'));
@@ -143,7 +145,7 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
   if(settings.isOpen||interactionChapter||document.documentElement.dataset.chapterJump==='true'||document.documentElement.dataset.disclosureAnimating==='true'||document.querySelector('dialog[open]'))return;
   if(id!==current){current=id;const index=chapters.findIndex(x=>x[0]===id);if(index>=0)navigation.setCurrent(id,chapters[index][1]);}
   syncContext(id);
- },scrollClock);const stopDemo=mountStory(root,scrollClock);const stopText=mountReferenceTextMotion(root),stopAgents=mountReferenceAgentMotion(root),stopProjectReveal=mountReferenceProjectReveal(root);motionCleanup=()=>{stopChapterCover();stopProjectReveal();stopAgents();stopText();stopNarrative();stopDemo();stopWorkflow();};};
+ },scrollClock);const stopDemo=mountStory(root,scrollClock);const stopText=mountReferenceTextMotion(root),stopAgents=mountReferenceAgentMotion(root),stopProjectReveal=mountReferenceProjectReveal(root);motionCleanup=()=>{stopEntrance();stopChapterCover();stopProjectReveal();stopAgents();stopText();stopNarrative();stopDemo();stopWorkflow();};};
  const route=location.hash;let restoreFrame=0;
  // The motion observer reports synchronously on mount: restore the requested
  // route/viewport first, so that report cannot replace an initial deep link.
