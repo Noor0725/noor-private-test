@@ -11,6 +11,7 @@ The workflow chapter uses the supplied Case Transitions WebGL engine with a nati
 - Portrait planes are 440×540 CSS pixels at full desktop size. The host model matrix contains the complete folded path within the viewport and shrinks departing cards to zero before hiding them. Shader arc/rotation equations remain original. This viewport-fitting path intentionally differs from the full-screen infinite reference layout.
 - The original `grayscale` uniform follows the distance from the centered state and is exactly zero at rest. Hover bulge uses the original mouse damping, 0.2 strength and 0.9 radius on the centered card.
 - Actual DOM panels are rasterized at 2× resolution. The real title, stage, progress and six step links come from existing workflow data. A second texture encodes link IDs; GPU picking applies the same deformed mesh and GLSL before invoking the corresponding DOM link.
+- Texture snapshots flatten the site's pseudo-element text animation back to its source text and omit transient control focus paint. Live DOM controls retain their accessible names, focus rings and interaction. Regression acceptance includes opening/closing a node, toggling reduced motion off/on, and resizing before visually checking the rebuilt texture's current-node label.
 - Reduced-motion preferences and context loss show all semantic cards in normal document flow. Keyboard focus exposes the selected semantic card and its real links. Offscreen and hidden-page rendering pauses; textures and handlers are released on unmount.
 
 ## Reference assets

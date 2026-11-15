@@ -9,6 +9,23 @@ function inlineStyles(source,target){
 export async function workflowCardTexture(card,index,count,firstLinkId){
  const bounds=card.getBoundingClientRect(),width=Math.ceil(bounds.width),height=Math.ceil(bounds.height);
  const clone=card.cloneNode(true);inlineStyles(card,clone);
+ // The site's text-motion enhancer hides source text and paints glyphs with
+ // pseudo-elements. Those pseudo-elements are absent from a standalone SVG.
+ // Flatten its wrappers back to their source text, including after a resize
+ // or reduced-motion toggle has changed when the enhancer mounts.
+ for(const label of clone.querySelectorAll('.reference-text-motion-label')){
+  const source=label.querySelector('.reference-text-motion-source');
+  if(source)label.replaceWith(...source.childNodes);
+ }
+ // Keep transient focus/hover paint out of the bitmap. The live semantic
+ // controls retain keyboard focus, accessible names and visible focus rings.
+ for(const control of clone.querySelectorAll('button,a')){
+  const label=card.ownerDocument.createElement('span');
+  label.setAttribute('style',control.getAttribute('style')||'');
+  Object.assign(label.style,{appearance:'none',outline:'none',outlineOffset:'0px',boxShadow:'none',transition:'none',animation:'none'});
+  label.style.setProperty('-webkit-text-fill-color','currentColor');
+  label.append(...control.childNodes);control.replaceWith(label);
+ }
  Object.assign(clone.style,{position:'relative',left:'0',top:'0',margin:'0',transform:'none',opacity:'1',visibility:'visible',boxShadow:'none'});
  clone.querySelector('.workflow-order-mark span')?.style.setProperty('white-space','nowrap');
  clone.setAttribute('xmlns','http://www.w3.org/1999/xhtml');
