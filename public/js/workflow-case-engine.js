@@ -1520,6 +1520,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
   };
   const startEntry = () => {
     if (!ready || items.length === 0 || entry > 0) return;
+    if (nativePage) outputY = virtualY = nativePage();
     locked = true;
     renderingLocked = true;
     entryFrom = 1 - SLIDER.entryStartPx / Math.max(planePx, 1);

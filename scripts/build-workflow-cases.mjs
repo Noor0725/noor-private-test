@@ -32,6 +32,7 @@ inject('    gl.viewport(0, 0, vw, vh);','    gl.viewport(0, 0, canvas.width, can
 inject('      const y = wrap(origin - outputY + step * i, loop) - step;',`      const y = (nativePage ? origin - outputY + step * i : wrap(origin - outputY + step * i, loop)) - step;`);
 inject('        placeMesh(x, y, mesh);',`        if (nativePage) mesh.grayscale = clamp((Math.abs(progress) - SLIDER.focusWindow) / (1 - SLIDER.focusWindow), 0, 1);
         placeMesh(x, y, mesh);`);
+inject('    locked = true;\n    renderingLocked = true;\n    entryFrom =', '    if (nativePage) outputY = virtualY = nativePage();\n    locked = true;\n    renderingLocked = true;\n    entryFrom =');
 inject('    const hz = (dt * SLIDER.deltaBaseHz) / 1000;\n    const damp =',`    if (nativePage) virtualY = nativePage();
     const hz = (dt * SLIDER.deltaBaseHz) / 1000;
     const damp =`);
