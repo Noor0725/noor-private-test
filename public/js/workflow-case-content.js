@@ -20,5 +20,6 @@ export function renderWorkflowCase(d,pid,stepId){
  <section class="workflow-case-files"><h3>文档与产出</h3>${outputs||'<p class="workflow-case-empty">当前项目尚无已保存产出。</p>'}</section>
  <section class="workflow-case-files"><h3>输入材料</h3>${inputs||'<p class="workflow-case-empty">当前项目尚未引用输入材料。</p>'}</section>
  ${run.handoffs.length?`<section class="workflow-case-files"><h3>交接记录</h3>${run.handoffs.map(h=>`<article class="workflow-case-document"><h4>${e(h.recipient)}</h4><time>${e(h.at)}</time><p>${e(h.note)}</p></article>`).join('')}</section>`:''}
+ <section class="workflow-case-gallery" aria-label="参考画廊"><h3>参考画廊</h3><div><figure><img src="/assets/workflow/ref-02-light-door-native-v4.jpg" alt="光门与宇航员" loading="lazy"></figure><figure class="workflow-case-scene-crop"><img src="/assets/workflow/ref-04-mars-native.jpg" alt="火星基地舱内逆光" loading="lazy"></figure></div></section>
  <footer class="workflow-case-next"><button type="button" data-case-next><span>NXT PROJ</span><strong>${e(next?.name||project.name)}</strong><i aria-hidden="true">↗</i></button></footer></div></article></template>`;
 }

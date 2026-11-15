@@ -1,9 +1,10 @@
+import {mountReferenceTextMotion} from './reference-text-motion.js';
 // Native replacement for the React CasesView shell. The reference engine owns
 // the open/close Track; the DOM owns readable content, focus and native scrolling.
 export function mountWorkflowCaseStage({chapter,stage,canvas,cards,getSlider,quiet,onReturn}){
  const doc=chapter.ownerDocument,win=doc.defaultView;
  const dialog=doc.createElement('dialog');dialog.id='workflow-case-dialog';dialog.className='workflow-case-dialog';dialog.setAttribute('aria-labelledby','workflow-case-title');
- const scroll=doc.createElement('div');scroll.className='workflow-case-scroll';dialog.append(scroll);doc.body.append(dialog);
+ const scroll=doc.createElement('div');scroll.className='workflow-case-scroll';dialog.append(scroll);doc.body.append(dialog);const stopText=mountReferenceTextMotion(dialog);
  const dial=doc.createElement('button');dial.type='button';dial.className='workflow-dial';dial.tabIndex=-1;dial.setAttribute('aria-label','工作流滚动位置');
  dial.innerHTML='<span class="workflow-dial-ring"><span class="workflow-dial-tick"></span><span class="workflow-dial-x"></span></span>';stage.append(dial);
  let open=false,phase='idle',index=0,trigger=null,returnY=0,flips=[],pending=0,dead=false,finish=null,closingPromise=null;
@@ -74,5 +75,5 @@ export function mountWorkflowCaseStage({chapter,stage,canvas,cards,getSlider,qui
  const leaving=e=>{if(!open)return;const anchor=e.target.closest('a[href], [data-noor-route]');const href=anchor?.dataset.noorRoute||anchor?.getAttribute('href');if(href?.startsWith('#/')&&!href.startsWith('#/workflows'))close({immediate:true});};
  const pop=()=>{if(open)close({immediate:true});};
  doc.addEventListener('noor:workflow-case',event);dialog.addEventListener('cancel',cancel);dialog.addEventListener('click',click);dialog.addEventListener('click',leaving,true);dial.addEventListener('click',click);win.addEventListener('popstate',pop);
- return {get isOpen(){return open;},rect,measure,motion,enginePhase,close,dispose(){dead=true;win.cancelAnimationFrame(pending);close({immediate:true});doc.removeEventListener('noor:workflow-case',event);dialog.remove();dial.remove();win.removeEventListener('popstate',pop);}};
+ return {get isOpen(){return open;},rect,measure,motion,enginePhase,close,dispose(){stopText();dead=true;win.cancelAnimationFrame(pending);close({immediate:true});doc.removeEventListener('noor:workflow-case',event);dialog.remove();dial.remove();win.removeEventListener('popstate',pop);}};
 }

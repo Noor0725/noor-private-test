@@ -1,19 +1,7 @@
 /* The browser owns the document scroll; one original WebGL engine owns motion. */
 :root[data-display-mode=dynamic] #route-view #chapter-workflows{--text:#f5e8d5;--accent:#ed9b61;--muted:#c4ad97;--line:#e1b58430;--border:var(--line);position:relative;isolation:isolate;display:block;height:auto;min-height:0!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;overflow:visible!important;background:#17110e!important;color:var(--text)!important;color-scheme:dark;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif}
-#chapter-workflows .workflow-ambience{position:absolute;inset:0 0 auto;height:100svh;z-index:0;overflow:hidden;pointer-events:none;background:#17110e;mask-image:linear-gradient(#000 60%,transparent);-webkit-mask-image:linear-gradient(#000 60%,transparent)}
-#chapter-workflows .workflow-ambience img{position:absolute;width:100%;height:100%;object-fit:cover;object-position:center;opacity:.22;filter:sepia(.2)}
-#chapter-workflows .workflow-ambience .workflow-intro-door{left:40%;width:60%;object-fit:contain;opacity:.18;mix-blend-mode:screen;mask-image:linear-gradient(90deg,transparent,#000 35%);-webkit-mask-image:linear-gradient(90deg,transparent,#000 35%)}
-#chapter-workflows .workflow-intro{position:relative;z-index:1;display:flex;flex-direction:column;justify-content:center;min-height:80svh;box-sizing:border-box;padding:14vh 8vw 8vh;background:transparent;text-align:left}
-#chapter-workflows .workflow-restart{margin:0 0 30px;color:#f0c6a1;font-family:'Workflow Handwriting','Bradley Hand',cursive;font-size:clamp(30px,3.4vw,48px);font-weight:400;letter-spacing:.12em}
-:root[data-display-mode=dynamic] #route-view #chapter-workflows .workflow-intro h2{margin:0;font:500 clamp(45px,7vw,96px)/1.1 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif!important;letter-spacing:-.04em;color:#f5e8d5!important}
 #chapter-workflows .workflow-cases-space{position:relative;display:block;height:480vh;min-height:480svh;background:transparent;overflow:visible}
 #chapter-workflows .workflow-cases-stage{position:sticky;top:0;display:grid;place-items:center;width:100%;height:100vh;height:100svh;overflow:clip;isolation:isolate;background:#17110e}
-#chapter-workflows .workflow-scene-background{position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 80% 22%,#74341435,transparent 62%),#17110e}
-#chapter-workflows .workflow-scene-background>div{position:absolute;inset:0;opacity:0;transition:opacity .75s ease;will-change:opacity}
-#chapter-workflows .workflow-scene-background>div.is-active{opacity:1}
-#chapter-workflows .workflow-scene-background img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.18;filter:sepia(.45) saturate(.65)}
-#chapter-workflows .workflow-scene-background img+img{left:35%;width:65%;opacity:.16;mask-image:linear-gradient(90deg,transparent,#000);-webkit-mask-image:linear-gradient(90deg,transparent,#000)}
-#chapter-workflows .workflow-scene-background::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 75% 20%,#b44f2225,transparent 52%),radial-gradient(ellipse at center,transparent 20%,#100b09b3 100%)}
 #chapter-workflows .workflow-stage-grain{position:absolute;inset:0;pointer-events:none;z-index:3;opacity:.035;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23eee' filter='url(%23n)' d='M0 0h180v180H0z'/%3E%3C/svg%3E")}
 #chapter-workflows .workflow-rail-heading{display:none}
 #chapter-workflows .stream-chapter-body{position:relative!important;display:block;width:100%;max-width:none;margin:0;padding:0!important;z-index:2}
@@ -57,8 +45,6 @@
 #chapter-workflows[data-workflow-motion=static] .workflow-rail{display:flex;flex-direction:column;gap:60px;padding:60px 0 120px}
 #chapter-workflows[data-workflow-motion=static] .workflow-journey-card{opacity:1;pointer-events:auto}
 :root:has(#detail-dialog[open][data-inspector-page=workflows]) #workspace{scale:1!important;filter:none!important}
-@media(prefers-reduced-motion:reduce){#chapter-workflows .workflow-scene-background>div{transition:none}.workflow-case-canvas{display:none!important}}
-:root[data-reduced-motion=true] #chapter-workflows .workflow-scene-background>div{transition:none}
 /* Preserve the previously published transition into the library. */
 :root[data-display-mode=dynamic] #route-view #chapter-library{background-color:#0b131a!important;border-top:0!important;margin-top:0!important}
 #chapter-library .demo-media{mask-image:linear-gradient(to bottom,transparent,#000 25vh);-webkit-mask-image:linear-gradient(to bottom,transparent,#000 25vh)}
@@ -75,84 +61,67 @@
 :root[data-display-mode=dynamic] #route-view #chapter-workflows .workflow-order-link{font-family:inherit!important;padding:0!important;min-height:0!important;letter-spacing:inherit!important}
 #chapter-workflows .workflow-current-link{padding:0!important}
 
-/* Obsidian workflow, aligned with the approvals chapter's existing type family. */
-:root[data-display-mode=dynamic] #route-view #chapter-workflows{--text:#dce8f2;--accent:#e87a3d;--muted:#a2adb8;--line:#dce8f22b;background:#0b1016!important;color:#dce8f2!important}
-#chapter-workflows .workflow-intro{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:center;gap:4vw;min-height:760px;padding:100px max(32px,3.4vw) 140px;background:#0b1016}
-#chapter-workflows .workflow-intro-copy{min-width:0}
-#chapter-workflows .workflow-intro-copy .demo-eyebrow{font:400 11px/1.6 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.12em;color:#a9bac8;margin:0 0 30px}
-#chapter-workflows .workflow-intro-copy .demo-english{font-family:'Cosmic Solace','Times New Roman',serif!important;font-size:clamp(52px,5.3vw,82px)!important;font-weight:400!important;line-height:.95!important;letter-spacing:-.045em;color:#dce8f2!important;margin:0 0 24px;white-space:nowrap}
-:root[data-display-mode=dynamic] #route-view #chapter-workflows .workflow-intro h2{font:400 clamp(24px,1.9vw,28px)/1.4 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif!important;letter-spacing:0;color:#dce8f2!important;margin:0 0 12px}
-#chapter-workflows .workflow-intro .demo-description{font:400 13px/1.8 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;color:#a9bac8;margin:0;max-width:34em}
-#chapter-workflows .workflow-intro-gallery{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:16px;align-items:center;position:relative}
-#chapter-workflows .workflow-intro-gallery figure{margin:0;min-width:0;border:1px solid #dce8f230;border-radius:16px;overflow:hidden;background:#0b1016;box-shadow:0 15px 50px #0004}
-#chapter-workflows .workflow-intro-gallery img{display:block;width:100%;height:auto;object-fit:contain;opacity:1;filter:none}
-#chapter-workflows .workflow-intro-desert{grid-column:1;grid-row:1;align-self:end}
-#chapter-workflows .workflow-intro-cabin{grid-column:1;grid-row:2;align-self:start}
-#chapter-workflows .workflow-intro-door{grid-column:2;grid-row:1/3}
-#chapter-workflows .workflow-cases-stage{background:#0b1016}
-#chapter-workflows .workflow-scene-background{background:#0b1016;mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent);-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent)}
-#chapter-workflows .workflow-scene-background img{inset:auto;left:50%;top:50%;translate:-50% -50%;width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain;opacity:1;filter:none;mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent),linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-composite:intersect;-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent),linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);-webkit-mask-composite:source-in}
-#chapter-workflows .workflow-scene-background>div:has(img+img)>img{left:25%;width:auto;max-width:50%;opacity:1}
-#chapter-workflows .workflow-scene-background>div:has(img+img)>img+img{left:75%;width:auto;max-width:50%;opacity:1}
-#chapter-workflows .workflow-scene-background::after{background:radial-gradient(ellipse 320px 380px at center,#0b1016b3,transparent 100%)}
+/* Mars log palette, shared by the list and expanded project stage. */
+:root[data-display-mode=dynamic] #route-view #chapter-workflows{--text:#f3e5d4;--accent:#e87a3d;--muted:#c1ab96;--line:#f3e5d42b;background:#100e0c!important;color:#f3e5d4!important}
+#chapter-workflows .workflow-cases-stage{background:#100e0c}
 #chapter-workflows .workflow-stage-grain{display:none}
-#chapter-workflows .workflow-journey-card{background:linear-gradient(140deg,#17212b,#10171f 70%);border-color:#82929f55;color:#dce8f2;--text:#dce8f2;--muted:#a2adb8;--accent:#e87a3d;--line:#dce8f22b;box-shadow:0 16px 70px #0008}
+#chapter-workflows .workflow-journey-card{background:radial-gradient(ellipse at 100% 0%,#b56d3c30,transparent 62%),linear-gradient(140deg,#2a211a,#191510 70%);border-color:#b98e6555;color:#f3e5d4;--text:#f3e5d4;--muted:#c1ab96;--accent:#e87a3d;--line:#f3e5d42b;box-shadow:0 16px 70px #0008}
 #chapter-workflows .workflow-journey-card::before{background:#e87a3d;box-shadow:none}
-#chapter-workflows .workflow-order-link,#chapter-workflows .workflow-order-status>h4{color:#dce8f2!important}
-#chapter-workflows .workflow-order-status>p,#chapter-workflows .workflow-card-number,#chapter-workflows .workflow-order-mark,#chapter-workflows .workflow-card-node{color:#a2adb8!important}
+#chapter-workflows .workflow-order-link,#chapter-workflows .workflow-order-status>h4{color:#f3e5d4!important}
+#chapter-workflows .workflow-order-status>p,#chapter-workflows .workflow-card-number,#chapter-workflows .workflow-order-mark,#chapter-workflows .workflow-card-node{color:#c1ab96!important}
 #chapter-workflows .workflow-current-link,#chapter-workflows .workflow-card-steps .is-current .workflow-node-index{color:#e87a3d!important}
-#chapter-workflows .workflow-card-steps .is-current strong{color:#dce8f2}
-#chapter-workflows .workflow-node-index{color:#7f8b97}
-#chapter-workflows .workflow-progress-track{background:#34414c}
+#chapter-workflows .workflow-card-steps .is-current strong{color:#f3e5d4}
+#chapter-workflows .workflow-node-index{color:#a68e77}
+#chapter-workflows .workflow-progress-track{background:#504033}
 #chapter-workflows .workflow-progress-track>span{background:#e87a3d}
 :root[data-display-mode=dynamic] #route-view #chapter-workflows :is(button,a):is(:hover,:focus-visible,:active){color:#e87a3d!important}
 #chapter-workflows :is(button,a):focus-visible{outline-color:#e87a3d}
-#chapter-workflows .workflow-card-hover{position:absolute;z-index:3;left:50%;top:50%;width:var(--workflow-card-width);height:var(--workflow-card-height);translate:-50% -50%;border:1px solid #dce8f2;box-shadow:0 0 24px #dce8f212;border-radius:18px;opacity:0;pointer-events:none;transition:opacity .25s}
+#chapter-workflows .workflow-card-hover{position:absolute;z-index:3;left:50%;top:50%;width:var(--workflow-card-width);height:var(--workflow-card-height);translate:-50% -50%;border:1px solid #f3e5d4;box-shadow:0 0 24px #f3e5d412;border-radius:18px;opacity:0;pointer-events:none;transition:opacity .25s}
 #chapter-workflows[data-card-hover=true] .workflow-card-hover{opacity:.3}
-.workflow-case-dialog{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;color:#dce8f2;overflow:hidden;box-shadow:none;--case-open:0;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif}
-.workflow-case-dialog::backdrop{background:#0b101622;backdrop-filter:none}
+.workflow-case-dialog{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;color:#f3e5d4;overflow:hidden;box-shadow:none;--case-open:0;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif}
+.workflow-case-dialog::backdrop{background:#100e0c22;backdrop-filter:none}
 .workflow-case-dialog .workflow-case-canvas{position:absolute;pointer-events:none;z-index:0}
-.workflow-case-scroll{position:absolute;z-index:1;left:var(--case-x);top:var(--case-y);width:var(--case-width);height:var(--case-height);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;border:1px solid #82929f55;border-radius:18px;background:rgba(11,16,22,var(--case-open));scroll-behavior:auto}
+.workflow-case-scroll{position:absolute;z-index:1;left:var(--case-x);top:var(--case-y);width:var(--case-width);height:var(--case-height);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;border:1px solid #b98e6555;border-radius:18px;background:rgba(23,19,15,var(--case-open));scroll-behavior:auto}
 .workflow-case-project{padding:48px;min-height:100%;box-sizing:border-box}
-.workflow-case-kicker{font:400 11px/1.4 'JetBrains Mono',monospace;letter-spacing:.12em;color:#8795a2;margin:0 0 32px;opacity:var(--case-open)}
-.workflow-case-header h2{font:500 clamp(28px,3vw,44px)/1.2 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;letter-spacing:-.035em;color:#dce8f2;margin:0 0 24px;transform-origin:left top}
-.workflow-case-stage{font-size:20px;line-height:1.5;margin:0 0 8px;transform-origin:left top;color:#dce8f2}
-.workflow-case-state{font-size:13px;color:#a2adb8;margin:0 0 40px;opacity:var(--case-open)}
+.workflow-case-kicker{font:400 11px/1.4 'JetBrains Mono',monospace;letter-spacing:.12em;color:#b89c81;margin:0 0 32px;opacity:var(--case-open)}
+.workflow-case-header h2{font:500 clamp(28px,3vw,44px)/1.2 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;letter-spacing:-.035em;color:#f3e5d4;margin:0 0 24px;transform-origin:left top}
+.workflow-case-stage{font-size:20px;line-height:1.5;margin:0 0 8px;transform-origin:left top;color:#f3e5d4}
+.workflow-case-state{font-size:13px;color:#c1ab96;margin:0 0 40px;opacity:var(--case-open)}
 .workflow-case-body{opacity:var(--case-content,0)}
-.workflow-case-node{border-top:1px solid #dce8f224;padding:28px 0}
+.workflow-case-node{border-top:1px solid #f3e5d424;padding:28px 0}
 .workflow-case-node dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin:0 0 26px}
-.workflow-case-node dt{font-size:12px;color:#81909d;margin-bottom:9px}
-.workflow-case-node dd{margin:0;font-size:15px;color:#dce8f2}
-.workflow-case-node p{font-size:14px;line-height:1.9;color:#a9b6c1;max-width:65ch;margin:0}
-.workflow-case-timeline{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;border:1px solid #dce8f224;border-radius:12px;overflow:hidden;background:#dce8f21c}
-.workflow-case-timeline button{appearance:none;display:grid;gap:9px;background:#101820;color:#9caab7;border:0;padding:22px;text-align:left;cursor:pointer}
+.workflow-case-node dt{font-size:12px;color:#ad937d;margin-bottom:9px}
+.workflow-case-node dd{margin:0;font-size:15px;color:#f3e5d4}
+.workflow-case-node p{font-size:14px;line-height:1.9;color:#c7b3a0;max-width:65ch;margin:0}
+.workflow-case-timeline{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;border:1px solid #f3e5d424;border-radius:12px;overflow:hidden;background:#f3e5d41c}
+.workflow-case-timeline button{appearance:none;display:grid;gap:9px;background:#1d1814;color:#c1ab96;border:0;padding:22px;text-align:left;cursor:pointer}
 .workflow-case-timeline button span{font:400 11px/1.2 'JetBrains Mono',monospace}
 .workflow-case-timeline button strong{font-size:15px;font-weight:500}
-.workflow-case-timeline button small{font-size:12px;color:#8e9ba7}
-.workflow-case-timeline button[aria-current] strong{color:#dce8f2}
+.workflow-case-timeline button small{font-size:12px;color:#af9884}
+.workflow-case-timeline button[aria-current] strong{color:#f3e5d4}
 .workflow-case-timeline button[aria-current] span{color:#e87a3d}
-.workflow-case-timeline button:hover{background:#192530}
+.workflow-case-timeline button:hover{background:#292017}
 .workflow-case-files{padding-top:52px}
-.workflow-case-files>h3{font-size:20px;font-weight:500;color:#dce8f2;margin:0 0 20px}
-.workflow-case-empty{font-size:14px;color:#8c9ba8;padding:24px 0;border-top:1px solid #dce8f224}
-.workflow-case-document{padding:24px 0;border-top:1px solid #dce8f224}
+.workflow-case-files>h3{font-size:20px;font-weight:500;color:#f3e5d4;margin:0 0 20px}
+.workflow-case-empty{font-size:14px;color:#b59d87;padding:24px 0;border-top:1px solid #f3e5d424}
+.workflow-case-document{padding:24px 0;border-top:1px solid #f3e5d424}
 .workflow-case-document header{display:flex;justify-content:space-between;gap:20px;align-items:start}
 .workflow-case-document h4{font-size:15px;line-height:1.6;font-weight:500;margin:0 0 7px;overflow-wrap:anywhere}
-.workflow-case-document p,.workflow-case-document time{font-size:12px;line-height:1.8;color:#93a3b1;margin:0}
+.workflow-case-document p,.workflow-case-document time{font-size:12px;line-height:1.8;color:#baa48f;margin:0}
 .workflow-case-file-actions{display:flex;gap:18px;flex-shrink:0}
-.workflow-case-file-actions button{border:0;padding:7px 0;background:none;color:#dce8f2;font-size:12px;cursor:pointer}
+.workflow-case-file-actions button{border:0;padding:7px 0;background:none;color:#f3e5d4;font-size:12px;cursor:pointer}
 .workflow-case-document details{margin-top:16px}
-.workflow-case-document summary{color:#a9b6c1;font-size:13px;cursor:pointer;padding:8px 0}
-.workflow-case-document pre{font:400 13px/1.9 ui-monospace,monospace;color:#c6d1da;white-space:pre-wrap;overflow-wrap:anywhere;background:#121c25;padding:20px;border-radius:8px;max-height:70vh;overflow:auto}
+.workflow-case-document summary{color:#c7b3a0;font-size:13px;cursor:pointer;padding:8px 0}
+.workflow-case-document pre{font:400 13px/1.9 ui-monospace,monospace;color:#e3d1bd;white-space:pre-wrap;overflow-wrap:anywhere;background:#211a14;padding:20px;border-radius:8px;max-height:70vh;overflow:auto}
 .workflow-case-document img{max-width:100%;height:auto;background:white}
-.workflow-case-next{padding:70px 0 24px;margin-top:50px;border-top:1px solid #dce8f224}
-.workflow-case-next button{width:100%;display:grid;grid-template-columns:1fr auto;gap:20px;border:0;background:none;color:#dce8f2;text-align:left;cursor:pointer}
+.workflow-case-next{padding:70px 0 24px;margin-top:50px;border-top:1px solid #f3e5d424}
+.workflow-case-next button{width:100%;display:grid;grid-template-columns:1fr auto;gap:20px;border:0;background:none;color:#f3e5d4;text-align:left;cursor:pointer}
 .workflow-case-next span{font:400 clamp(36px,5vw,64px)/1 'Cosmic Solace','Times New Roman',serif;grid-column:1}
 .workflow-case-next strong{font:400 16px/1.5 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;grid-column:1}
 .workflow-case-next i{font-size:30px;font-style:normal;grid-column:2;grid-row:1/3;align-self:center}
-.workflow-dial{position:absolute;right:26px;top:50%;translate:0 -50%;z-index:8;display:block;width:44px;height:44px;padding:0;border:0;background:transparent;color:#dce8f2;pointer-events:none}
-.workflow-dial-ring{position:absolute;inset:10px;border:1px solid #b3c0ca;border-radius:50%;transition:transform .7s cubic-bezier(.16,1,.3,1),border-color .45s}
-.workflow-dial-tick{position:absolute;left:50%;top:50%;width:3px;height:3px;background:#dce8f2;border-radius:50%;transform:translate(-50%,-50%) rotate(calc(360deg * var(--dial,0))) translateY(-12px);transition:opacity .4s}
+.workflow-dial{position:absolute;right:26px;top:50%;translate:0 -50%;z-index:8;display:block;width:44px;height:44px;padding:0;border:0;background:transparent;color:#f3e5d4;pointer-events:none}
+.workflow-dial-ring{position:absolute;inset:10px;border:1px solid #d2b89d;border-radius:50%;transition:transform .7s cubic-bezier(.16,1,.3,1),border-color .45s}
+.workflow-dial-tick{position:absolute;left:50%;top:50%;width:3px;height:3px;background:#f3e5d4;border-radius:50%;transform:translate(-50%,-50%) rotate(calc(360deg * var(--dial,0))) translateY(-12px);transition:opacity .4s}
 .workflow-dial-x{position:absolute;inset:0;opacity:0;transform:scale(.2);transition:opacity .55s cubic-bezier(.16,1,.3,1),transform .65s cubic-bezier(.16,1,.3,1)}
 .workflow-dial-x::before,.workflow-dial-x::after{content:'';position:absolute;left:50%;top:50%;width:12px;height:1px;background:currentColor;transform:translate(-50%,-50%) rotate(45deg)}
 .workflow-dial-x::after{transform:translate(-50%,-50%) rotate(-45deg)}
@@ -160,15 +129,9 @@
 .workflow-dial.is-close .workflow-dial-ring{transform:scale(1.5)}
 .workflow-dial.is-close .workflow-dial-tick{opacity:0}
 .workflow-dial.is-close .workflow-dial-x{opacity:1;transform:scale(1)}
-.workflow-dial:focus-visible{outline:1px solid #dce8f2;outline-offset:3px;border-radius:50%}
+.workflow-dial:focus-visible{outline:1px solid #f3e5d4;outline-offset:3px;border-radius:50%}
 .workflow-case-dialog[data-phase=opening] .workflow-case-scroll,.workflow-case-dialog[data-phase=closing] .workflow-case-scroll{overflow:hidden;border-color:transparent;background:transparent}
 @media(max-width:760px){
- #chapter-workflows .workflow-intro{grid-template-columns:1fr;gap:40px;min-height:0;padding:85px 24px 110px}
- #chapter-workflows .workflow-intro-copy{grid-row:1}
- #chapter-workflows .workflow-intro-copy .demo-english{font-size:60px!important}
- #chapter-workflows .workflow-intro-gallery{gap:10px}
- #chapter-workflows .workflow-intro-gallery figure{border-radius:10px}
- #chapter-workflows .workflow-scene-background::after{background:radial-gradient(ellipse 190px 300px at center,#0b101699,transparent 100%)}
  .workflow-dial{right:7px;top:24px;translate:0 0}
  .workflow-case-dialog .workflow-dial{right:10px;top:2px}
  .workflow-case-project{padding:28px 22px}
@@ -183,8 +146,61 @@
  .workflow-case-files{padding-top:38px}
 }
 @media(prefers-reduced-motion:reduce){.workflow-dial *{transition:none!important}.workflow-case-dialog .workflow-case-canvas{display:none!important}}
-:root[data-display-mode=dynamic] #route-view #chapter-workflows .workflow-intro .demo-eyebrow{color:#a9bac8!important}
 
 /* The original chapter menu is inert beneath the modal; hide its icon so it
    cannot overlap the dial's close state on a narrow viewport. */
 :root:has(#workflow-case-dialog[open]) .stream-nav{visibility:hidden!important}
+
+/* Full-width photographic scenes. Masks act at the chapter boundaries, never
+   tint the photograph or reduce its central contrast. */
+:root[data-display-mode=dynamic] #route-view #chapter-workflows{--workflow-ground:#100e0c;background:linear-gradient(#100e0c 0%,#100e0c 93%,#0b131a 100%)!important}
+#chapter-workflows .workflow-intro{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:flex-end;min-height:100svh;padding:clamp(80px,5.5vw,112px) clamp(24px,3.25vw,64px) 90px;box-sizing:border-box;background:#100e0c}
+#chapter-workflows .workflow-intro-background{position:absolute;inset:0;z-index:-2;overflow:hidden;mask-image:linear-gradient(transparent,#000 12%,#000 82%,transparent);-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 82%,transparent)}
+#chapter-workflows .workflow-intro-background img{position:absolute;filter:none;opacity:1;border:0;border-radius:0;box-shadow:none;max-width:none}
+#chapter-workflows .workflow-intro-desert{inset:0;width:100%;height:100%;object-fit:cover;object-position:48% center}
+#chapter-workflows .workflow-intro::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,transparent 45%,#100e0cbb 72%,#100e0cdd)}
+#chapter-workflows .workflow-intro-copy{width:43%;max-width:none!important;margin:0!important;pointer-events:auto}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .workflow-intro .demo-eyebrow{font:11px/1.5 var(--operational-mono,ui-monospace,monospace);letter-spacing:.12em;color:#c8b39e;margin:0 0 23px}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .workflow-intro .demo-english{font:400 clamp(58px,5.3vw,88px)/.88 'Cosmic Solace','Times New Roman',serif!important;letter-spacing:-.035em;color:#f3e5d4;margin:0 0 18px;white-space:nowrap}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .workflow-intro h2{font:400 clamp(22px,1.9vw,30px)/1.35 var(--headingCJK)!important;letter-spacing:0;color:#f3e5d4!important;margin:0 0 10px}
+#chapter-workflows .workflow-intro .demo-description{font:400 13px/1.8 var(--headingCJK);margin:0;max-width:27em;letter-spacing:.02em;color:#e6d7c7c9}
+#chapter-workflows .workflow-cases-stage{background:transparent}
+#chapter-workflows .workflow-scene-background{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent);-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent)}
+#chapter-workflows .workflow-scene-background>div{position:absolute;inset:0;opacity:0;transition:opacity .75s ease;will-change:opacity}
+#chapter-workflows .workflow-scene-background>div.is-active{opacity:1}
+#chapter-workflows .workflow-scene-background img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:var(--scene-position,50% 50%);opacity:1;filter:none;border:0}
+#chapter-workflows .workflow-scene-background::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 360px 430px at center,#100e0c99,transparent 100%)}
+/* Same restrained row light and text roll used by the preceding chapters.
+   Scope this exception to workflow controls; keep site-wide behavior intact. */
+:root[data-display-mode=dynamic] :is(#chapter-workflows,#workflow-case-dialog) :is(button,a,summary){background-image:none!important;background-size:auto!important;transition:color .25s var(--lando-expo),border-color .25s var(--lando-expo),box-shadow .25s var(--lando-expo),background-color .25s var(--lando-expo);transform:none}
+:root[data-display-mode=dynamic] :is(#chapter-workflows,#workflow-case-dialog) :is(button,a,summary)::before,:root[data-display-mode=dynamic] :is(#chapter-workflows,#workflow-case-dialog) :is(button,a,summary)::after{content:none!important}
+:root[data-display-mode=dynamic] #workflow-case-dialog :is(button,a,summary):is(:hover,:focus-visible,:active){color:#f3e5d4!important;border-color:#d2b89d80!important;box-shadow:none;background-color:transparent}
+:root[data-display-mode=dynamic] #workflow-case-dialog .workflow-case-timeline button:is(:hover,:focus-visible,:active){background-color:#f3e5d40a;box-shadow:inset 2px 0 #e87a3d80,inset 0 1px #f3e5d424,inset 0 -1px #f3e5d424}
+:root[data-display-mode=dynamic] #workflow-case-dialog .workflow-case-next button:is(:hover,:focus-visible,:active){box-shadow:inset 0 -1px #e87a3d88}
+:root[data-display-mode=dynamic] #workflow-case-dialog .workflow-case-file-actions button:is(:hover,:focus-visible,:active){color:#e87a3d!important}
+#workflow-case-dialog :is(button,a,summary):focus-visible{outline:1px solid #e87a3d;outline-offset:4px}
+#workflow-case-dialog .workflow-case-scroll{background:radial-gradient(ellipse at 100% 0%,rgb(153 86 43 / calc(var(--case-open)*.14)),transparent 55%),rgba(23,19,15,var(--case-open))}
+#workflow-case-dialog:is([data-phase=opening],[data-phase=closing]) .workflow-case-scroll{background:transparent}
+@media(max-width:760px){
+ #chapter-workflows .workflow-intro{min-height:100svh;align-items:flex-end;padding:80px 24px 90px}
+ #chapter-workflows .workflow-intro-copy{width:100%}
+ #chapter-workflows .workflow-intro-desert{object-position:44% center}
+ #chapter-workflows .workflow-intro::before{background:linear-gradient(0deg,#100e0cf5 8%,#100e0cbb 30%,transparent 60%)}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows .workflow-intro .demo-eyebrow{font-size:11px;letter-spacing:.12em;margin-bottom:16px}
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows .workflow-intro .demo-english{font-size:clamp(48px,11vw,78px)!important;line-height:.88!important}
+ #chapter-workflows .workflow-intro .demo-description{font-size:13px;max-width:27em}
+ #chapter-workflows .workflow-scene-background::after{background:radial-gradient(ellipse 190px 300px at center,#100e0c88,transparent 100%)}
+}
+:root[data-reduced-motion=true] #chapter-workflows .workflow-scene-background>div{transition:none}
+
+/* The long source is cropped by its frame, never stretched or repainted. */
+.workflow-case-gallery{padding-top:54px}
+.workflow-case-gallery h3{font-size:15px;font-weight:500;margin:0 0 20px;color:#f3e5d4}
+.workflow-case-gallery>div{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.workflow-case-gallery figure{margin:0;aspect-ratio:3/2;border:1px solid #f3e5d424;border-radius:12px;overflow:hidden;background:#100e0c}
+.workflow-case-gallery img{display:block;width:100%;height:100%;object-fit:contain;filter:none}
+.workflow-case-gallery .workflow-case-scene-crop img{object-fit:cover;object-position:50% 29.4%}
+@media(max-width:760px){.workflow-case-gallery>div{grid-template-columns:1fr;gap:16px}}
+@media(min-width:761px) and (max-width:1100px){:root[data-display-mode=dynamic] #route-view #chapter-workflows .workflow-intro .demo-english{font-size:60px!important}}
+@media(min-width:1101px) and (max-height:800px){:root[data-display-mode=dynamic] #route-view #chapter-workflows .workflow-intro .demo-english{font-size:clamp(55px,4.9vw,77px)!important}}
+@media(prefers-reduced-motion:reduce){#chapter-workflows .workflow-scene-background>div{transition:none}}
