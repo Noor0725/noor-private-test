@@ -1,6 +1,7 @@
 // Compile the supplied engine, with explicit DOM-host/lifecycle adaptations.
 // vendor/infinite-vertical-loop is the unchanged reference. Motion equations,
-// PHYSICS, CADRE_MAX and COPIES are never rewritten.
+// PHYSICS and CADRE_MAX are never rewritten. COPIES remains the minimum;
+// short lists repeat enough times to cover the viewport at every wrap position.
 import fs from 'node:fs';
 import path from 'node:path';
 import {build} from 'esbuild';
@@ -15,6 +16,7 @@ adapt('  destroy: () => void;',`  destroy: () => void;
   position: () => number;
   select: (index: number) => void;`);
 adapt('  let currentPosition = 0;',`  let currentPosition = els.initialPosition || 0;
+  let copies = COPIES;
   let destroyed = false;
   let imageRequest = 0;
   let measureFrame = 0;
@@ -26,6 +28,28 @@ adapt('  function updateDimensions() {',`  function updateDimensions() {
     const rect = container.getBoundingClientRect();
     viewport = {top: rect.top, bottom: rect.bottom, height: rect.height};
     geometry = links.map(link => ({top: link.offsetTop, height: link.offsetHeight}));`);
+// Only the number of repeated sets changes for short lists; the motion period
+// stays one original set, so wrapping preserves the supplied movement equations.
+adapt('content.scrollHeight / COPIES', 'content.scrollHeight / copies');
+adapt('for (let i = 0; i < COPIES; i++)', 'for (let i = 0; i < copies; i++)');
+adapt('      singleCopyHeight = content.scrollHeight / copies;\n    }\n  }',`      singleCopyHeight = content.scrollHeight / copies;
+    }
+    if (count && singleCopyHeight > 0) {
+      const needed = Math.max(COPIES, Math.ceil(viewport.height / singleCopyHeight) + 2);
+      if (needed !== copies) {
+        copies = needed;
+        currentActiveLink = null;
+        generateContent();
+        geometry = links.map(link => ({top: link.offsetTop, height: link.offsetHeight}));
+      }
+    }
+  }`);
+adapt('  generateContent();\n  preloadImportantImages();', '  generateContent();\n  updateDimensions();\n  preloadImportantImages();');
+adapt('        const text = escapeHTML(link.text);',`        const text = escapeHTML(link.text);
+        const split = /^(.*?)(\\.[a-zA-Z0-9]{1,12})$/.exec(link.text);
+        const title = '<span class="vloop__basename">' + escapeHTML(split ? split[1] : link.text) + '</span>' + (split ? '<span class="vloop__extension">' + escapeHTML(split[2]) + '</span>' : '');`);
+adapt('<span class="vloop__title">' + '${text}</span>', '<span class="vloop__title">' + '${title}</span>');
+adapt('<a href="' + '${href}" target=', '<a id="library-loop-item-' + '${i * originalLinks.length + index}" title="${text}" aria-label="${text}" aria-selected="false" href="${href}" target=');
 adapt('    return new Promise((resolve, reject) => {',`    const pending = pendingImages.get(url);
     if (pending) return pending;
     const promise = new Promise<CachedImage>((resolve, reject) => {`);
@@ -44,7 +68,7 @@ adapt('    } catch {\n      cadre.style.backgroundImage',`    } catch {
       cadre.style.backgroundImage`);
 adapt('      cadre.classList.remove("loading");','      if (!destroyed && request === imageRequest) cadre.classList.remove("loading");');
 adapt('target="_blank" rel="noopener noreferrer"','tabindex="-1" role="option"');
-adapt('    requestAnimationFrame(() => updateDimensions());','    measureFrame = requestAnimationFrame(() => { if (!destroyed) updateDimensions(); });');
+adapt('    requestAnimationFrame(() => updateDimensions());','    cancelAnimationFrame(measureFrame);\n    measureFrame = requestAnimationFrame(() => { if (!destroyed) updateDimensions(); });');
 adapt('    const centerY = window.innerHeight / 2;','    const centerY = viewport.top + viewport.height / 2;');
 adapt('      const rect = link.getBoundingClientRect();\n      if (rect.bottom >= 0 && rect.top <= window.innerHeight) {',`      const box = geometry[i];
       if (!box) continue;
@@ -53,8 +77,8 @@ adapt('      const rect = link.getBoundingClientRect();\n      if (rect.bottom >
       if (rect.bottom >= viewport.top && rect.top <= viewport.bottom) {`);
 adapt('      currentActiveLink = closestLink;',`      currentActiveLink = closestLink;
       els.onActive?.(closestLink);`);
-// Touch devices synthesize mouseenter on tap; it must not freeze center tracking.
-adapt('      const onEnter = () => {','      const onEnter = () => {\n        if (isMobile) return;');
+// Center tracking owns the highlight and preview; native title exposes the full name on hover.
+adapt('  setupHoverEffects();', '');
 adapt('  resizeObserver.observe(content);','  resizeObserver.observe(content);\n  resizeObserver.observe(container);');
 adapt('  return {\n    destroy() {',`  return {
     position: () => currentPosition,

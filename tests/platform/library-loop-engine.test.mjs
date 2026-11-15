@@ -6,20 +6,20 @@ import {createVerticalLoop as adapted} from '../../public/js/library-loop-engine
 const compiled=await build({entryPoints:['vendor/infinite-vertical-loop/engine.ts'],bundle:true,write:false,format:'esm',target:'es2022'});
 const {createVerticalLoop:reference}=await import('data:text/javascript;base64,'+Buffer.from(compiled.outputFiles[0].text).toString('base64'));
 function rig(mobile){
- let now=0,serial=0,frame=new Map(),timers=new Map(),links=[];const events=new Map();
+ let viewportHeight=900,now=0,serial=0,frame=new Map(),timers=new Map(),links=[];const events=new Map();
  const cl=()=>{const set=new Set();return {add:(...v)=>v.forEach(x=>set.add(x)),remove:(...v)=>v.forEach(x=>set.delete(x)),contains:x=>set.has(x)}};
  const eventNode=()=>({style:{},classList:cl(),addEventListener:(k,f)=>events.set(k,f),removeEventListener:k=>events.delete(k)});
- const cadre=eventNode(),container={...eventNode(),getBoundingClientRect:()=>({top:0,bottom:900,height:900})};
+ const cadre=eventNode(),container={...eventNode(),getBoundingClientRect:()=>({top:0,bottom:viewportHeight,height:viewportHeight})};
  const content={style:{},get scrollHeight(){return links.reduce((s,l)=>s+l.offsetHeight,0)},querySelectorAll:()=>links};
  Object.defineProperty(content,'innerHTML',{set(html){let top=0;links=[...html.matchAll(/data-set="(\d+)" data-index="(\d+)"/g)].map(([,set,index])=>{const height=120+Number(index)%3*14,offset=top;top+=height;return {offsetTop:offset,offsetHeight:height,classList:cl(),getAttribute:k=>k==='data-img'?'image-'+index:null,addEventListener(){},removeEventListener(){},getBoundingClientRect(){const y=Number(/translate3d\(0, ([-.\d]+)px/.exec(content.style.transform||'')?.[1]||0);return {top:offset+y,bottom:offset+y+height,height}}};});}});
  const saved=new Map(),set=(k,v)=>{saved.set(k,Object.getOwnPropertyDescriptor(globalThis,k));Object.defineProperty(globalThis,k,{value:v,writable:true,configurable:true});};
- set('window',{innerWidth:mobile?390:1440,innerHeight:900,addEventListener(){},removeEventListener(){},...(mobile?{ontouchstart:null}:{})});set('navigator',{maxTouchPoints:mobile?1:0});
+ set('window',{innerWidth:mobile?390:1440,innerHeight:900,addEventListener:(k,f)=>events.set('window:'+k,f),removeEventListener:k=>events.delete('window:'+k),...(mobile?{ontouchstart:null}:{})});set('navigator',{maxTouchPoints:mobile?1:0});
  set('Image',class{naturalWidth=800;naturalHeight=600;set src(v){Promise.resolve().then(()=>this.onload?.());}});
  set('ResizeObserver',class{observe(){}disconnect(){}});
  set('requestAnimationFrame',f=>{const id=++serial;frame.set(id,f);return id});set('cancelAnimationFrame',id=>frame.delete(id));
  set('setTimeout',(f,delay)=>{const id=++serial;timers.set(id,{f,at:now+delay});return id});set('clearTimeout',id=>timers.delete(id));
  const dateNow=Date.now;Date.now=()=>now;
- return {container,content,cadre,emit:(name,e)=>events.get(name)?.(e),tick(ms=16){now+=ms;for(const [id,t]of timers)if(t.at<=now){timers.delete(id);t.f();}const next=frame;frame=new Map();for(const f of next.values())f();},sample:()=>[content.style.transform,links.findIndex(l=>l.classList.contains(mobile?'active-touch':'active-auto'))],pending:()=>frame.size,restore(){Date.now=dateNow;for(const [k,v]of saved)v?Object.defineProperty(globalThis,k,v):delete globalThis[k];}};
+ return {container,content,cadre,coverage:()=>({top:links[0]?.getBoundingClientRect().top,bottom:links.at(-1)?.getBoundingClientRect().bottom,active:links.filter(l=>l.classList.contains(mobile?'active-touch':'active-auto')).length,height:viewportHeight}),resize:h=>{viewportHeight=h;events.get('window:resize')?.();},emit:(name,e)=>events.get(name)?.(e),tick(ms=16){now+=ms;for(const [id,t]of timers)if(t.at<=now){timers.delete(id);t.f();}const next=frame;frame=new Map();for(const f of next.values())f();},sample:()=>[content.style.transform,links.findIndex(l=>l.classList.contains(mobile?'active-touch':'active-auto'))],pending:()=>frame.size,restore(){Date.now=dateNow;for(const [k,v]of saved)v?Object.defineProperty(globalThis,k,v):delete globalThis[k];}};
 }
 async function simulate(create,mobile){
  const env=rig(mobile),items=Array.from({length:8},(_,i)=>({text:'Item '+i,subtitle:'Metadata',img:'image-'+i,link:'#/library?selected='+i}));
@@ -39,4 +39,16 @@ test('reference constants and runtime bundle retain the supplied values without 
  const data=fs.readFileSync('vendor/infinite-vertical-loop/data.ts','utf8'),runtime=fs.readFileSync('public/js/library-loop-engine.js','utf8');
  for(const source of [data,runtime])for(const pair of ['friction: 0.95','friction: 0.9','maxSpeed: 35','maxSpeed: 20','speedLerp: 0.1','wheelScale: 0.8','touchVelocityScale: 16','desktop: 600','tablet: 200','mobile: 150','small: 110'])assert.ok(source.includes(pair),pair);
  assert.match(runtime,/COPIES = 3/);assert.doesNotMatch(runtime,/Retro Military|Surreal Nature/);
+});
+
+for(const count of [1,2])test(`${count} record(s) cover the viewport through forward/reverse wraps and resizing`,async()=>{
+ const env=rig(true),items=Array.from({length:count},(_,i)=>({text:'Single line '+i+'.md',subtitle:'Metadata',img:'image-'+i,link:'#/library?selected='+i}));
+ const api=adapted({...env,items});
+ try{
+  for(let frame=0;frame<1000;frame++){
+   if(frame%30===0)env.emit('wheel',{deltaY:frame<500?600:-600,preventDefault(){}});
+   if(frame===300)env.resize(1600);if(frame===700)env.resize(500);
+   env.tick();const view=env.coverage();assert.ok(view.top<=0.01);assert.ok(view.bottom>=view.height);assert.equal(view.active,1);
+  }
+ }finally{await Promise.resolve();api.destroy();assert.equal(env.pending(),0);env.restore();}
 });
