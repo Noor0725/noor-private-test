@@ -16,7 +16,7 @@ const copy={
  settings:[['MAKE','IT YOURS'],'设置','PREFERENCES','此刻，调整属于你的节奏。下一次，继续出发。']
 };
 export function workflowIntroMarkup(){
- return '<header class="workflow-intro" data-workflow-intro><h2 id="stream-title-workflows" tabindex="-1">工作流</h2></header>';
+ return '<div class="workflow-ambience" aria-hidden="true"><img src="/assets/workflow/mars-backlight.jpg" alt="" loading="lazy" decoding="async"></div><header class="workflow-intro" data-workflow-intro><p class="workflow-restart">世界在此重启</p><h2 id="stream-title-workflows" tabindex="-1">工作流</h2></header>';
 }
 export function demoHeading(id,index){
  const c=copy[id];if(!c)return '';
