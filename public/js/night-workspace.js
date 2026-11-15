@@ -1,3 +1,4 @@
+import {libraryLoopEligible,renderLibraryLoop} from './library-loop-view.js';
 import {libraryPage} from './library-index.js';
 import {TEMPLATES,materialVersion,runForProject} from './workspace-model.js';
 
@@ -39,6 +40,7 @@ function renderLibrary(d,q,ui){
  const materials=d.workspace.materials;
  const counts={all:materials.length,text:materials.filter(m=>m.type==='text').length,image:materials.filter(m=>m.type==='image').length,documents:materials.filter(m=>['pdf','restricted'].includes(m.type)).length};
  if(categories)return renderLibraryAtlas(d,params,counts,ui);
+ if(libraryLoopEligible(d,q,paging))return renderLibraryLoop(d,q,paging,ui);
  const groups=[['','全部资料',counts.all],['text','文字资料',counts.text],['image','图片素材',counts.image],['documents','文档与附件',counts.documents]];
  const heading=categories?'资料目录':typeNames[type]||'全部资料';
  const rows=paging.items.map((m,index)=>{
