@@ -21,7 +21,7 @@ function render(d,query='project=ppt'){
  const html=renderPage(d,['workflows'],new URLSearchParams(query));
  const templates=[...html.matchAll(/<template data-workflow-drawer>([\s\S]*?)<\/template>/g)];
  assert.equal(templates.length,1,'one inert payload is available for the node drawer');
- return {html,main:html.replace(templates[0][0],''),drawer:templates[0][1]};
+ return {html,main:html.replace(templates[0][0],'').replace(/<template data-workflow-case>[\s\S]*?<\/template>/g,''),drawer:templates[0][1]};
 }
 const form=(html,attribute)=>{
  const match=html.match(new RegExp(`<form\\b[^>]*${attribute}[^>]*>([\\s\\S]*?)<\\/form>`));
@@ -39,7 +39,7 @@ test('real workflow renders six canonical dialog links per project and no visibl
  for(const link of nodes){
   const {path,q}=route(link);
   assert.equal(path,'workflows');assert.equal(q.get('project'),'ppt');assert.equal(q.get('step'),link['data-workflow-step']);
-  assert.equal(link['aria-haspopup'],'dialog');assert.equal(link['aria-controls'],'detail-dialog');
+  assert.equal(link['aria-haspopup'],'dialog');assert.equal(link['aria-controls'],'workflow-case-dialog');
   assert.equal(link['aria-expanded'],String(link['data-workflow-step']==='draft-review'));
   assert.ok(link.id,'the opener remains addressable after a rerender');
  }
@@ -164,9 +164,9 @@ test('parallel workflow rows grow with real project data without a fixed row lim
  }
 });
 
-test('the workflow opening has one title and the requested handwritten phrase',()=>{
+test('workflow opening uses approvals typography with complete framed photographs',()=>{
  const html=workflowIntroMarkup(fixture().projects);
- assert.match(html,/世界在此重启/);assert.match(html,/<h2 id="stream-title-workflows"/);
+ assert.doesNotMatch(html,/世界在此重启/);assert.match(html,/WORKFLOW PIPELINE/);assert.match(html,/workflow-intro-gallery/);assert.match(html,/<h2 id="stream-title-workflows"/);
  assert.equal((html.match(/<h2/g)||[]).length,1);
 });
 test('each project keeps its accessible current-node link and actual ordinal',()=>{

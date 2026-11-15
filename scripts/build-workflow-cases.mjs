@@ -1,6 +1,6 @@
-// The supplied source stays byte-for-byte in vendor/case-transitions.
-// Only host integration is injected here; shader text, easing, entry and curl
-// timelines are compiled verbatim. No framework or scrolling library is bundled.
+// Archive source is preserved in vendor/. The workflow shader variant removes
+// hover deformation and shimmer; native open/close uses original Track/easing.
+// No framework or scrolling library is bundled.
 import fs from 'node:fs';
 import path from 'node:path';
 import {build} from 'esbuild';
@@ -9,6 +9,7 @@ let source=fs.readFileSync(path.join(dir,'engine.ts'),'utf8');
 function inject(from,to){if(!source.includes(from))throw Error('Upstream bridge anchor missing: '+from);source=source.replace(from,to);}
 inject('  onReady: () => void;',`  onReady: () => void;
   nativeTrack?: boolean;
+  openRect?: () => {x:number;y:number;width:number;height:number};
   initialProgress?: number;
   planeHeight?: () => number;
   planeWidth?: () => number;
@@ -17,18 +18,19 @@ inject('  onReady: () => void;',`  onReady: () => void;
   onMotion?: (state: unknown) => void;
   onError?: (error: unknown) => void;
   pickImages?: string[];`);
-inject('{ projects, onFrame, onReady, onOpenChange, onCaseFrame }: Options,','{ projects, onFrame, onReady, onOpenChange, onCaseFrame, nativeTrack, initialProgress = 0, planeHeight, planeWidth, skipEntry, onSnap, onMotion, onError, pickImages }: Options,');
+inject('{ projects, onFrame, onReady, onOpenChange, onCaseFrame }: Options,','{ projects, onFrame, onReady, onOpenChange, onCaseFrame, nativeTrack, openRect, initialProgress = 0, planeHeight, planeWidth, skipEntry, onSnap, onMotion, onError, pickImages }: Options,');
 inject('  const gl =',`  const PROJECT_COUNT = projects.length;
   const PROJECTS = projects;
   let pickTextures: WebGLTexture[] = [];
+  let liftTextures: WebGLTexture[] = [];
   const gl =`);
-// The host supplies the portrait panel dimensions; upstream timing and GLSL
-// are untouched. Scroll events update a target, never the interpolated output.
+// The host supplies portrait dimensions; upstream timing remains unchanged. Scroll events update a target, never the interpolated output.
 inject('  let planePx = 1;', '  let planePx = 1;\n  let planeWide = 1;');
 inject('    planePx = vh * SLIDER.planeHeightRatio;', '    planePx = planeHeight?.() || vh * SLIDER.planeHeightRatio;\n    planeWide = planeWidth?.() || planePx;');
 inject('  let virtualY = 0;', `  let targetProgress = initialProgress;
   let progressSnapAt = 0;
   let velocity = 0;
+  let surfaceMix = 0;
   let virtualY = 0;`);
 source = source.replaceAll('clipW(planePx)', 'clipW(planeWide)');
 source = source.replaceAll('vw * 0.5 - planePx * 0.5', 'vw * 0.5 - planeWide * 0.5');
@@ -45,7 +47,7 @@ inject('        placeMesh(x, y, mesh);',`        if (nativeTrack) mesh.grayscale
         placeMesh(x, y, mesh);
         // Fit the complete fold inside the sticky viewport. Only the host
         // model matrix changes: the supplied arc and rotation shader stays exact.
-        if (nativeTrack && entry >= 1) {
+        if (nativeTrack && entry >= 1 && openPhase === "idle") {
           const distance = Math.abs(progress);
           const phaseStep = 2 * step / (vh + planePx);
           const t = clamp(distance / phaseStep, 0, 1);
@@ -74,7 +76,7 @@ inject('    const frames = layout();', `    if (nativeTrack && progressSnapAt &&
     }
     velocity = (outputY - previousOutput) / Math.max(hz, 0.001);
     const frames = layout();
-    onMotion?.({targetProgress, outputProgress: outputY / (planePx + vh * SLIDER.spacingRatio), velocity, entry, locked, width: planeWide, height: planePx, frames: frames.map((f,i)=>({...f, grayscale:items[i].sides[0].grayscale}))});`);
+    onMotion?.({openPhase, openIndex, surfaceMix, targetProgress, outputProgress: outputY / (planePx + vh * SLIDER.spacingRatio), velocity, entry, locked, width: planeWide, height: planePx, frames: frames.map((f,i)=>({...f, grayscale:items[i].sides[0].grayscale}))});`);
 inject('    if (snapAt && now >= snapAt', '    if (!nativeTrack && snapAt && now >= snapAt');
 inject('    gl.uniform2f(u.mousePos, mouseClip.x, mouseClip.y);', '    gl.uniform2f(u.mousePos, nativeTrack && Math.abs(mesh.progress) > 0.01 ? -10000 : mouseClip.x, mouseClip.y);');
 inject('    schedule();\n  };\n\n  const startEntry',`    if (inView && !document.hidden) schedule();
@@ -84,11 +86,14 @@ inject('    schedule();\n  };\n\n  const startEntry',`    if (inView && !documen
 inject('  Promise.all(projects.map((p) => loadTexture(gl, p.image)))',`  Promise.all([
     Promise.all(projects.map((p) => loadTexture(gl, p.image))),
     Promise.all((pickImages || []).map((src) => loadTexture(gl, src))),
+    Promise.all(projects.map(p => loadTexture(gl, p.liftImage || p.image))),
   ])`);
-inject('    .then((textures) => {',`    .then(([textures, picking]) => {
-      pickTextures = picking;`);
+inject('    .then((textures) => {',`    .then(([textures, picking, lifted]) => {
+      pickTextures = picking;
+      liftTextures = lifted;`);
 inject('        textures.forEach((t) => gl.deleteTexture(t));',`        textures.forEach((t) => gl.deleteTexture(t));
-        picking.forEach((t) => gl.deleteTexture(t));`);
+        picking.forEach((t) => gl.deleteTexture(t));
+        lifted.forEach((t) => gl.deleteTexture(t));`);
 inject('      ready = true;\n      layout();', `      ready = true;\n      if (skipEntry) {\n        entry = 1; locked = false; renderingLocked = false;\n        outputY = virtualY = targetProgress * (planePx + vh * SLIDER.spacingRatio);\n        items.forEach(item => item.sides.forEach(mesh => { mesh.hide = 0; }));\n      }\n      layout();`);
 inject('      console.warn(err);','      onError?.(err);');
 inject('    inView = entry?.isIntersecting ?? true;',`    inView = entry?.isIntersecting ?? true;
@@ -120,10 +125,51 @@ inject('  return {\n    addDelta:',`  return {
     addDelta:`);
 inject('      io.disconnect();',`      io.disconnect();
       document.removeEventListener('visibilitychange', wake);
-      pickTextures.forEach(texture => gl.deleteTexture(texture));`);
-source += '\nexport { SLIDER } from "./data";\n';
+      pickTextures.forEach(texture => gl.deleteTexture(texture));
+      liftTextures.forEach(texture => gl.deleteTexture(texture));`);
+
+inject('  const drawMesh = (mesh: Mesh, texture: WebGLTexture, time: number, extra?: { grayscale?: number }) => {',`  const drawMesh = (mesh: Mesh, texture: WebGLTexture, time: number, extra?: { grayscale?: number }) => {
+    if (nativeTrack && openIndex !== null && openPhase !== "idle" && !extra && liftTextures[openIndex]) texture = liftTextures[openIndex];`);
+
+// Rigid UI panels share the original open/close timing functions and easing.
+// Native DOM scroll owns the expanded content; no gallery/second scroll engine.
+inject('const isolateOpen = openIndex !== null && openPhase !== "closing";', 'const isolateOpen = openIndex !== null && (nativeTrack || openPhase !== "closing");');
+inject('    const target = caseTeaserRect(vw, vh);','    const target = nativeTrack && openRect ? openRect() : caseTeaserRect(vw, vh);');
+inject('        x: target.width / Math.max(planePx, 1) - 1,','        x: target.width / Math.max(planeWide, 1) - 1,');
+inject('    const zoom = zoomTarget(index);\n    applyItem(index, (mesh) => {',`    const zoom = zoomTarget(index);
+    if (nativeTrack) {
+      const t0 = performance.now();
+      progressSnapAt = 0;
+      animEndsAt = t0 + OPEN.zoomMs;
+      surfaceMix = 0;
+      tracks = [{t0, dur:OPEN.zoomMs, ease:easeInOutExpo, apply:(k)=>{
+        surfaceMix = k;
+        applyItem(index,mesh=>{mesh.progress=0;mesh.hide=0;mesh.transition=0;mesh.curviness=0;mesh.ripple=0;mesh.scaleProgress=0;mesh.offsetScale.x=zoom.scale.x*k;mesh.offsetScale.y=zoom.scale.y*k;mesh.offsetPos.x=zoom.position.x*k;mesh.offsetPos.y=zoom.position.y*k;});
+      }}];
+      setOpenPhase("opening",index);
+      return;
+    }
+    applyItem(index, (mesh) => {`);
+inject('  const beginHeaderClose = (index: number) => {',`  const beginHeaderClose = (index: number) => {
+    if (nativeTrack) {
+      const first=items[index].sides[0];
+      const scale={...first.offsetScale},pos={...first.offsetPos};
+      const t0=performance.now();animEndsAt=t0+OPEN.closeMs;
+      tracks=[{t0,dur:OPEN.closeMs,ease:easeOutExpo,apply:(k)=>{
+        surfaceMix=1-k;
+        applyItem(index,mesh=>{mesh.progress=0;mesh.hide=0;mesh.transition=0;mesh.curviness=0;mesh.ripple=0;mesh.scaleProgress=0;mesh.offsetScale.x=scale.x*(1-k);mesh.offsetScale.y=scale.y*(1-k);mesh.offsetPos.x=pos.x*(1-k);mesh.offsetPos.y=pos.y*(1-k);});
+      }}];return;
+    }`);
+inject('  const startCase = (index: number) => {','  const startCase = (index: number) => {\n    if (nativeTrack) {surfaceMix=1;return;}');
+inject('  const finishClose = () => {','  const finishClose = () => {\n    surfaceMix=0;');
+inject('    grayscale: loc(gl, program, "grayscale"),','    surfaceMix: loc(gl, program, "surfaceMix"),\n    grayscale: loc(gl, program, "grayscale"),');
+inject('    gl.uniform1f(u.scaleProgress, mesh.scaleProgress);','    gl.uniform1f(u.surfaceMix, nativeTrack ? Math.min(surfaceMix * 5,1) : 0);\n    gl.uniform1f(u.scaleProgress, nativeTrack ? 0 : mesh.scaleProgress);');
+inject('    gl.uniform1f(u.ripple, mesh.ripple);','    gl.uniform1f(u.ripple, nativeTrack ? 0 : mesh.ripple);');
+inject('    gl.uniform1f(u.transition, mesh.transition);','    gl.uniform1f(u.transition, nativeTrack ? 0 : mesh.transition);');
+inject('    gl.uniform1f(u.curviness, mesh.curviness);','    gl.uniform1f(u.curviness, nativeTrack && entry >= 1 ? mesh.curviness * 0.65 : mesh.curviness);');
+source += '\nexport { SLIDER, OPEN } from "./data";\n';
 await build({stdin:{contents:source,resolveDir:dir,sourcefile:'engine-native.ts',loader:'ts'},bundle:true,format:'esm',target:'es2020',outfile:'public/js/workflow-case-engine.js',legalComments:'inline',plugins:[{
- name:'workflow-real-projects-only',setup(bundler){bundler.onLoad({filter:/\/data\.ts$/},args=>({
+ name:'workflow-real-projects-only',setup(bundler){bundler.onLoad({filter:/\/shaders\.ts$/},()=>({contents:fs.readFileSync('src/workflow/shaders.ts','utf8'),loader:'ts'}));bundler.onLoad({filter:/\/data\.ts$/},args=>({
   // Keep the supplied data.ts on disk, including all animation parameters.
   // Exclude its unrelated demo-project factory from the shipped application.
   contents:fs.readFileSync(args.path,'utf8').replace('export const PROJECTS: Project[] = [1, 2, 3, 4, 5, 6, 7].map(look);','export const PROJECTS: Project[] = [];').replace('const LOOK_VIDEOS = Array.from({ length: 7 }, (_, i) => `/video/h-${i + 1}.mp4`);','const LOOK_VIDEOS: string[] = [];'),loader:'ts',

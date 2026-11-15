@@ -16,7 +16,7 @@ const copy={
  settings:[['MAKE','IT YOURS'],'设置','PREFERENCES','此刻，调整属于你的节奏。下一次，继续出发。']
 };
 export function workflowIntroMarkup(){
- return '<div class="workflow-ambience" aria-hidden="true"><img src="/assets/workflow/ref-09-desert-back.jpg" alt="" loading="lazy" decoding="async"><img class="workflow-intro-door" src="/assets/workflow/ref-02-light-door.jpg" alt="" loading="lazy" decoding="async"></div><header class="workflow-intro" data-workflow-intro><p class="workflow-restart">世界在此重启</p><h2 id="stream-title-workflows" tabindex="-1">工作流</h2></header>';
+ return `<header class="workflow-intro" data-workflow-intro><div class="workflow-intro-gallery"><figure class="workflow-intro-desert"><img src="/assets/workflow/ref-09-desert-back.jpg" alt="沙漠背影，原片色彩" loading="lazy"></figure><figure class="workflow-intro-door"><img src="/assets/workflow/ref-02-light-door-native-v4.jpg" alt="完整竖直光门与人物" loading="lazy"></figure><figure class="workflow-intro-cabin"><img src="/assets/workflow/ref-07-cabin-backlight.jpg" alt="舱内逆光与宇航服" loading="lazy"></figure></div><div class="workflow-intro-copy"><p class="demo-eyebrow">02 / 09 — WORKFLOW PIPELINE</p><p class="demo-english chapter-display-title" aria-hidden="true">WORKFLOW</p><h2 id="stream-title-workflows" tabindex="-1">工作流</h2><p class="demo-description">追踪节点进度，查看当前产出与执行状态。</p></div></header>`;
 }
 export function demoHeading(id,index){
  const c=copy[id];if(!c)return '';

@@ -1,39 +1,48 @@
 # Workflow Case Transitions
 
-The workflow chapter uses the supplied Case Transitions WebGL engine with a native DOM host. `vendor/case-transitions/` retains the archive bytes; `scripts/build-workflow-cases.mjs` applies explicit integration patches and produces `public/js/workflow-case-engine.js`. All four GLSL strings and SLIDER/OPEN/CASE parameter objects remain unchanged. Source digest tests enforce this boundary.
+The workflow uses the supplied Case Transitions WebGL engine with a native DOM host. `vendor/case-transitions/` retains the archive bytes; `scripts/build-workflow-cases.mjs` applies explicit integration patches and produces `public/js/workflow-case-engine.js`. SLIDER/OPEN/CASE parameter objects remain original. `src/workflow/shaders.ts` explicitly disables hover bulge and brightness dither, and adds a flat-surface handover for expansion. Digest tests distinguish these approved changes from the preserved archive.
 
 ## Scroll and rendering
 
-- A 480vh document track contains a 100vh sticky stage. Wheel and touch remain native and passive; the chapter adds no scrolling library.
-- Track progress updates `targetProgress` through `setProgress`. It never sets the rendered `outputY`. The engine's original 0.1 damping, frame-time normalization and interpolation precision produce the rendered position; its per-frame output delta is exposed as velocity for inspection.
-- The first entrance calls the original `playEntry`, with 1800ms duration, exponential easing and 129px entry start. Subsequent responsive rebuilds retain the entered state.
-- After 120ms without input, the native-track adapter rounds the target to the nearest real project. Original damping carries the rendered card to that target. The browser offset is synchronized once within the sticky interval, preventing the next gesture from jumping back to the fractional target. The original demo's 600ms snap remains unchanged in vendor data; 120ms is the explicitly requested host behavior.
-- Portrait planes are 440×540 CSS pixels at full desktop size. The host model matrix contains the complete folded path within the viewport and shrinks departing cards to zero before hiding them. Shader arc/rotation equations remain original. This viewport-fitting path intentionally differs from the full-screen infinite reference layout.
-- The original `grayscale` uniform follows the distance from the centered state and is exactly zero at rest. Hover bulge uses the original mouse damping, 0.2 strength and 0.9 radius on the centered card.
-- Actual DOM panels are rasterized at 2× resolution. The real title, stage, progress and six step links come from existing workflow data. A second texture encodes link IDs; GPU picking applies the same deformed mesh and GLSL before invoking the corresponding DOM link.
-- Texture snapshots flatten the site's pseudo-element text animation back to its source text and omit transient control focus paint. Live DOM controls retain their accessible names, focus rings and interaction. Regression acceptance includes opening/closing a node, toggling reduced motion off/on, and resizing before visually checking the rebuilt texture's current-node label.
-- Reduced-motion preferences and context loss show all semantic cards in normal document flow. Keyboard focus exposes the selected semantic card and its real links. Offscreen and hidden-page rendering pauses; textures and handlers are released on unmount.
+- A 480vh document track contains a 100vh sticky stage. Native wheel/touch update `targetProgress`, never the rendered position. Original frame-normalized 0.1 damping computes output and velocity. No React, GSAP, Lenis or second scrolling engine is added.
+- First entrance calls original `playEntry`: 1800ms, exponential easing, 129px start. Responsive rebuilds retain the entered state.
+- After 120ms without input, the native adapter rounds the target to the nearest real project. Damping settles it; the browser offset is synchronized inside the sticky interval. Centered progress, velocity and bending reach exactly zero.
+- Desktop planes are 440×540 CSS pixels. A host model matrix keeps the folded path in the viewport. Original cylindrical bend equations remain; post-entry curve strength is multiplied by 0.65. Grayscale follows distance from center and reaches zero at rest.
+- Stationary cards have zero mouse Z displacement, ripple and scale bulge. Hover only lights a separate CSS border, leaving texture pixels unchanged.
+- Real panels are rasterized at up to 2× resolution. Text-motion pseudo-elements are flattened to source text; transient focus paint is excluded. Picking replaces link ID rectangles instead of alpha-blending IDs over the full-card hit target. Title, current node, six stage links and blank card space are clickable.
+- Progress is `(currentIndex + 1) / 6`, including a visible 1/6 at stage one.
+- Reduced motion and lost WebGL context expose semantic cards in normal document flow. Keyboard focus exposes the selected semantic card and links. Hidden/offscreen rendering pauses; textures and listeners are released on disposal.
 
-## Reference assets
+## Expanded project stage
 
-All nine supplied references are stored under `public/assets/workflow/` with explicit names:
+`workflow-case-stage.js` replaces the React shell. Original engine Track machinery drives the native branch of `startOpenTimeline` (OPEN.zoomMs, 1000ms, easeInOutExpo) and `beginHeaderClose` (OPEN.closeMs, 1500ms, easeOutExpo). The selected WebGL plane scales from its portrait rectangle to a centered stage; other planes stay hidden until close completes. A lifted texture omits title/stage lettering while those live elements FLIP to the expanded header, preventing duplicate glyphs.
+
+A native modal dialog supplies focus containment, Esc handling and ordinary overflow scrolling. The circular scroll dial transforms into the close control. Closing restores the same project, browser scroll position and trigger focus. Reduced motion opens/closes immediately. NXT PROJ follows the existing project order.
+
+`workflow-case-content.js` reads the workspace model: owner, actor, state, description, six stages, referenced input versions, output versions and handoffs. Preview/download reuse existing handlers and exact file/version identifiers. No project data or backend operations are introduced. The detail-inspector bridge intercepts workflow routes only while this host is mounted; other chapters and the static fallback retain their handlers.
+
+## Photos and typography
+
+Base: #0B1016. Text: #DCE8F2. The entrance uses the approvals chapter's Cosmic Solace typeface, monospace eyebrow and system Chinese type. Three framed photos retain their aspect ratios without cropping. Orange #E87A3D is confined to card progress, active node and current-node link.
+
+All nine references remain under `public/assets/workflow/`:
 
 | Reference | File | Placement |
 | --- | --- | --- |
-| 1 | ref-01-red-desert.jpg | Card 1: red watercolor desert |
-| 2 | ref-02-light-door.jpg | Entrance overlay and card 2: vertical light door |
-| 3 | ref-03-cabin-film.jpg | Card 3: monochrome cabin astronaut |
-| 4 | ref-04-mars-scenes.jpg | Card 3 paired Mars scenes |
-| 5 | ref-05-film-portrait.jpg | Card 4: monochrome film portrait |
-| 6 | ref-06-cabin-portrait.jpg | Card 5 paired warm cabin portrait |
-| 7 | ref-07-cabin-backlight.jpg | Card 5 warm backlight |
-| 8 | ref-08-industrial-door.jpg | Card 6: industrial door detail |
-| 9 | ref-09-desert-back.jpg | Chapter entrance: subtitle-free desert back view |
+| 1 | ref-01-red-desert.jpg | Project 1 watercolor desert |
+| 2 | ref-02-light-door-native-v4.jpg | Entrance and project 2 light door |
+| 3 | ref-03-cabin-film.jpg | Project 3 cabin astronaut |
+| 4 | ref-04-mars-scenes.jpg | Project 3 paired Mars scenes |
+| 5 | ref-05-film-portrait.jpg | Project 4 monochrome portrait |
+| 6 | ref-06-cabin-portrait.jpg | Project 5 cabin portrait |
+| 7 | ref-07-cabin-backlight.jpg | Entrance and project 5 backlight |
+| 8 | ref-08-industrial-door.jpg | Project 6 industrial door |
+| 9 | ref-09-desert-back.jpg | Entrance desert back view |
 
-References 1, 2 and 5–7 were edited with the built-in imagegen tool to remove bottom credits/watermarks; the door's cyan light was changed to warm amber. Reference 9 reuses the previously cleaned supplied MV frame. References 3, 4 and 8 contain no such overlay and are web-encoded from the supplied originals. Originals remain untouched. Prompts requested only the specified crops/cleanup and, for reference 2, warm lighting; generated edits are derivative assets.
-
-Scene layers crossfade with the rendered active project over 750ms. Image layers use 16–18% opacity, warm toning, grain and amber edge light. The six-character entrance phrase uses a self-hosted Ma Shan Zheng handwriting subset, distributed under its included SIL OFL license: https://fonts.google.com/specimen/Ma+Shan+Zheng.
+Cleaned references are derivative assets; originals are untouched. Reference 2 was re-edited from the supplied original, removing lettering while retaining native cyan/orange lighting and the complete door/people composition. The old warm-toned URL is not overwritten. Other cleaned images retain existing URLs. Photos render at full opacity with no CSS tint, sepia or grain overlay. Scene layers crossfade over 750ms; gradient edge masks merge into the common black base and a small central vignette supports card readability.
 
 ## Validation
 
-Run the source/shader digest tests, workflow drawer renderer/history tests, and native-scroll tests. Browser acceptance additionally covers fractional-position snaps in both directions, all real node links, 1440×900 desktop and 390×844 WebKit, reduced motion, keyboard access, context loss, all nine image loads, hover response and edge containment during motion. Compare against the supplied demo in a synchronized recording. Physical iPhone/iPad performance still requires device hardware; WebKit emulation is reported separately.
+Run source/shader digests, real-content rendering, drawer-history and native-scroll tests. Cloudflare preview acceptance uses 1440×900 Chrome and 390×844 WebKit before merge: stable hover pixels, GPU targets, intermediate opening frames, all six timeline stages, exact-version preview/download, next project, close/return, reduced motion, resize and nine image loads. Physical iPhone/iPad hardware performance is a separate check from WebKit emulation.
+
+Pre-v4 production rollback target: `27da1156-e1c5-44d1-a46e-150d030b04af` (base commit `814a8423d90e6c03a709b911a29f7ba47cdfce29`).

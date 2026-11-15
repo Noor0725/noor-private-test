@@ -9,6 +9,10 @@ export function mountDetailInspector({doc=document,dialog,render,show,close,navi
  function open(href,trigger,{historyEntry=true,remember=true,animate=true}={}){
   const route=internalRoute(href);if(!isInspectorRoute(route))return false;
   const workflow=workflowInspectorRoute(route);
+  if(workflow&&doc.querySelector('#workflow-case-dialog')){
+   const request=new win.CustomEvent('noor:workflow-case',{cancelable:true,detail:{href,trigger,html:render(route)}});
+   if(!doc.dispatchEvent(request))return true;
+  }
   if(workflow&&historyEntry&&navigate){
    if(win.history.state?.noorInspector&&href===win.location.hash)win.history.back();
    else navigate(href);
