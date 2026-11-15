@@ -120,7 +120,9 @@ inject('  return {\n    addDelta:',`  return {
       gl.enable(gl.BLEND);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       items.forEach(item => item.sides.forEach(mesh => drawMesh(mesh, item.textures[0], performance.now() / 1000)));
-      return pixel[3];
+      // WebKit may quantize a sampled alpha one unit below the PNG byte.
+      // Spaced codes keep every real link distinct through that conversion.
+      return Math.round(pixel[3] / Math.max(1,Math.floor(240/(PROJECT_COUNT*8))));
     },
     addDelta:`);
 inject('      io.disconnect();',`      io.disconnect();

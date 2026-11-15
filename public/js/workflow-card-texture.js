@@ -7,6 +7,7 @@ function inlineStyles(source,target){
  [...source.children].forEach((child,i)=>inlineStyles(child,target.children[i]));
 }
 export async function workflowCardTexture(card,index,count,firstLinkId){
+ const pickStride=Math.max(1,Math.floor(240/(count*8)));
  const bounds=card.getBoundingClientRect(),width=Math.ceil(bounds.width),height=Math.ceil(bounds.height);
  const clone=card.cloneNode(true);inlineStyles(card,clone);
  // The site's text-motion enhancer hides source text and paints glyphs with
@@ -48,10 +49,10 @@ export async function workflowCardTexture(card,index,count,firstLinkId){
  // the top-edge progress light.
  const scale=width/440,progress=parseFloat(cardStyle.getPropertyValue('--workflow-progress'))||0;
  ctx.fillStyle='#e87a3d';ctx.fillRect(30*scale,0,(24+110*progress)*scale,2*scale);
- const pick=document.createElement('canvas');pick.width=width;pick.height=height;const p=pick.getContext('2d'),links=[];p.fillStyle=`rgba(255,255,255,${firstLinkId/255})`;p.beginPath();p.roundRect(0,0,width,height,parseFloat(cardStyle.borderRadius)||0);p.fill();
+ const pick=document.createElement('canvas');pick.width=width;pick.height=height;const p=pick.getContext('2d'),links=[];p.fillStyle=`rgba(255,255,255,${firstLinkId*pickStride/255})`;p.beginPath();p.roundRect(0,0,width,height,parseFloat(cardStyle.borderRadius)||0);p.fill();
  // Alpha encodes an integer ID. Replace each hit rectangle instead of blending
  // it with the whole-card hit area, which would add the two IDs together.
- const hit=link=>{if(!link)return;const id=firstLinkId+links.length,r=link.getBoundingClientRect(),x=r.left-bounds.left,y=r.top-bounds.top;p.clearRect(x,y,r.width,r.height);p.fillStyle=`rgba(255,255,255,${id/255})`;p.fillRect(x,y,r.width,r.height);links.push({id,link});};
+ const hit=link=>{if(!link)return;const id=firstLinkId+links.length,r=link.getBoundingClientRect(),x=r.left-bounds.left,y=r.top-bounds.top;p.clearRect(x,y,r.width,r.height);p.fillStyle=`rgba(255,255,255,${id*pickStride/255})`;p.fillRect(x,y,r.width,r.height);links.push({id,link});};
  hit(card.querySelector('.workflow-order-link'));hit(card.querySelector('.workflow-current-link'));
  card.querySelectorAll('.workflow-card-node').forEach(hit);
  const [texture,pickImage]=await Promise.all([blob(canvas),blob(pick)]);

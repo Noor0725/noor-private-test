@@ -9,7 +9,7 @@ The workflow uses the supplied Case Transitions WebGL engine with a native DOM h
 - After 120ms without input, the native adapter rounds the target to the nearest real project. Damping settles it; the browser offset is synchronized inside the sticky interval. Centered progress, velocity and bending reach exactly zero.
 - Desktop planes are 440×540 CSS pixels. A host model matrix keeps the folded path in the viewport. Original cylindrical bend equations remain; post-entry curve strength is multiplied by 0.65. Grayscale follows distance from center and reaches zero at rest.
 - Stationary cards have zero mouse Z displacement, ripple and scale bulge. Hover only lights a separate CSS border, leaving texture pixels unchanged.
-- Real panels are rasterized at up to 2× resolution. Text-motion pseudo-elements are flattened to source text; transient focus paint is excluded. Picking replaces link ID rectangles instead of alpha-blending IDs over the full-card hit target. Title, current node, six stage links and blank card space are clickable.
+- Real panels are rasterized at up to 2× resolution. Text-motion pseudo-elements are flattened to source text; transient focus paint is excluded. Picking replaces link ID rectangles instead of alpha-blending IDs over the full-card hit target, and spaces alpha codes to tolerate WebKit's one-byte sampling quantization. Title, current node, six stage links and blank card space are clickable.
 - Progress is `(currentIndex + 1) / 6`, including a visible 1/6 at stage one.
 - Reduced motion and lost WebGL context expose semantic cards in normal document flow. Keyboard focus exposes the selected semantic card and links. Hidden/offscreen rendering pauses; textures and listeners are released on disposal.
 

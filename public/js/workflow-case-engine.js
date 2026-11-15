@@ -1565,7 +1565,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
       gl.enable(gl.BLEND);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       items.forEach((item) => item.sides.forEach((mesh) => drawMesh(mesh, item.textures[0], performance.now() / 1e3)));
-      return pixel[3];
+      return Math.round(pixel[3] / Math.max(1, Math.floor(240 / (PROJECT_COUNT3 * 8))));
     },
     addDelta: (x, y) => {
       if (openPhase === "open") {
