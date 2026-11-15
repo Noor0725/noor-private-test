@@ -9,6 +9,7 @@ import {revealDialog,cancelDialogMotion} from './interaction-motion.js';
 import {mountDetailInspector} from './detail-inspector.js';
 import {readRoute,detailPresentation,readingTransition,mountDetailNavigation,plainRouteClick} from './detail-navigation.js';
 import {mountReferencePageTransition} from './reference-page-transition.js';
+import {mountLibraryLoop} from './library-loop.js';
 import {detailPageMarkup} from './detail-page.js';
 import {quickActionsMarkup,mountQuickActions} from './quick-actions.js';
 import {presentationReady} from './boot.js';
@@ -70,6 +71,7 @@ const themePreviewBar=document.createElement('aside');themePreviewBar.className=
 let pendingRestore=null,cloudRevision=0,cloudSaving=false,cloudUploading=false;
 let cleanupAgentStatus=()=>{},cleanupDetailVideos=()=>{};
 let cleanupQuickActions=()=>{};
+let cleanupLibraryLoop=()=>{};
 let renderGeneration=0,lastPath='',decisionBusyUntil=0,workspaceSeed=null,storageSnapshot=null;
 async function readWorkspaceSeed(){if(!workspaceSeed){const res=await fetch('./data/workspace-v1.json',{cache:'no-store'});if(!res.ok)throw new Error('资料库示例读取失败');workspaceSeed=await res.json();}return workspaceSeed;}
 const uuid=prefix=>`${prefix}-${crypto.randomUUID()}`;
@@ -234,6 +236,7 @@ function render(){
  return renderView();
 }
 function renderView(){
+ cleanupLibraryLoop();cleanupLibraryLoop=()=>{};
  const wasDetail=!!document.documentElement.dataset.detailPage;
  if(!wasDetail)captureStream();
  if(['local','demo'].includes(state.scope)&&state.hasLoaded){const safe=localProjectRoute(state.data,route());if(safe.hash!==(location.hash||'#/overview')){resetProjectSourceContexts(stream);replaceProjectLocation(safe.hash);}}
@@ -282,6 +285,7 @@ function renderView(){
  const reviewId=document.querySelector('[data-review]')?.dataset.review;if(reviewId&&$('#review-comment'))$('#review-comment').value=drafts.read('review-comment',{aid:reviewId})?.comment||'';
  mountDisplayMode(render);
  if(!fullPage)mountStream(render,state.hasLoaded);else if(section==='agents')cleanupDetailVideos=stream.mountAgentDetailVideo(detailPage);
+ if(fullPage&&section==='library'&&!q.get('selected'))cleanupLibraryLoop=mountLibraryLoop(detailPage,d,q,render);
  const restored=navigation.afterRender({ready:state.hasLoaded||!!state.error,fullPage});
  if(state.hasLoaded)inspector.sync();
  if(state.scope==='local')disableUnsupportedLocal(dialog);

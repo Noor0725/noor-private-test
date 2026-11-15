@@ -1,5 +1,6 @@
 import fs from 'node:fs';import {createHash} from 'node:crypto';
 import './build-theme-split.mjs';
+import './build-library-loop.mjs';
 import {buildVisualRelease} from './build-visual-cache.mjs';
 import {PAGE_THEMES,THEME_STYLES} from '../public/js/page-theme-config.js';
 const themes=JSON.stringify(PAGE_THEMES),styles=JSON.stringify(Object.keys(THEME_STYLES));

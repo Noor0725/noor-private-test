@@ -16,5 +16,5 @@ export function libraryPage(d,q){
  const selectedIndex=filtered.findIndex(m=>m.id===q.get('selected'));
  if(!explicit&&selectedIndex>=0)page=Math.floor(selectedIndex/50)+1;
  const items=filtered.slice((page-1)*50,page*50),selected=items.find(m=>m.id===q.get('selected'))||items[0];
- return {index,items,selected,total:filtered.length,page,pages};
+ return {index,items,selected,total:filtered.length,page,pages,filtered};
 }
