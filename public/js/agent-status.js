@@ -26,14 +26,15 @@ export function renderEntrySummary(r){return r?`<span class="agent-entry-status"
 export function renderAgentCards(d,q=new URLSearchParams(),{editorial=false}={}){
  if(q.get('agent')==='GENSPARK'){q=new URLSearchParams(q);q.delete('agent');}
  const reserved=RESERVED_AGENT_ROLES.find(role=>role.id===q.get('agent'));
- if(reserved)return `<div class="section-heading agent-detail-heading"><h3>${e(reserved.name)}</h3>${link('agents','← 返回智能体')}</div><section class="panel page-panel" aria-label="${e(reserved.name)} 预留席位"><h4>${e(reserved.role)}</h4><p class="notice">预留席位 · 尚未接入</p><p>此处只保留角色与展示位置，不提供实时状态、任务上报或自动执行。</p></section>`;
+ if(reserved)return `<div class="section-heading agent-detail-heading"><h3>${e(reserved.name)}</h3>${link('agents','← 返回智能体')}</div><section class="panel page-panel" aria-label="${e(reserved.name)} 预留席位"><h4>${e(reserved.role)}</h4><p class="notice">预留席位 · 尚未接入</p><p>此处只保留角色与展示位置，不提供实时状态、任务上报或自动执行。</p>${reserved.externalUrl?`<a class="outline-button" href="${e(reserved.externalUrl)}" target="_blank" rel="noopener noreferrer">打开 ${e(reserved.name)} 官网 ↗</a><p>外部网站，不会自动发送任务。</p>`:''}</section>`;
  if(d.isDemo){
   const id=q.get('agent')||'';
   if(id){const role=CURRENT_AGENT_ROLES.find(item=>item.id===id);return `<div class="section-heading agent-detail-heading"><h3>${e(role?.name||id)}</h3>${link('agents','← 返回智能体')}</div><section class="panel page-panel"><h4>${e(role?.role||'历史记录')}</h4><p class="notice">公开展示版仅展示角色；真实任务、状态和产物尚未接通。</p></section>`;}
-  return agentEntry.renderAgentEntry(d,{e,url,agentEntryRecords,latestEntryRecord,renderEntrySummary})
+  const cards=agentEntry.renderAgentEntry(d,{e,url,agentEntryRecords,latestEntryRecord,renderEntrySummary})
    .replace('正在读取 HERMES / CODEX 来源状态；先显示已读取的记录。','公开展示版：真实智能体状态与任务尚未接通。')
    .replace('HERMES / CODEX 的最近记录不代表实时在线；点开查看任务、进展与产物。','角色与画面仅供展示，不代表智能体在线或正在执行。')
    .replaceAll('查看任务与产物','查看角色');
+  return cards.includes('真实智能体状态与任务尚未接通')?cards:cards+'<p class="notice">公开展示版：真实智能体状态与任务尚未接通。登录后可在本人云端保存任务登记；实时来源状态仍未开放。</p>';
  }
  const all=jobs(d),requested=q.get('agent')||all.find(j=>j.id===q.get('selected'))?.agent||'',filter=[...CURRENT_AGENT_ROLES.map(a=>a.id),'GROK BOT'].includes(requested)?requested:'',project=q.get('project')||'',status=q.get('status')||'';
  if(!filter)return agentEntry.renderAgentEntry(d,{e,url,agentEntryRecords,latestEntryRecord,renderEntrySummary});

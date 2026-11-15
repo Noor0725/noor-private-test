@@ -64,9 +64,10 @@ test('Worker owner session enforces same-origin CSRF and persists synthetic inpu
 test('legacy APIs stay closed, pages.dev cannot access private routes, logout revokes the current session',async()=>{
  const f=fixture();try{
   const session=await f.login();
-  for(const path of ['/api/noor/state','/api/noor/command','/api/noor/files','/api/noor/maintenance-backup']){
-   const response=await f.send(path,{headers:{cookie:session.cookie}});assert.equal(response.status,503,path);
+  for(const path of ['/api/noor/maintenance-backup','/api/noor/public/files','/api/noor/agent/v1/input','/api/status-report','/api/status-report/view']){
+   const response=await f.send(path,{method:'POST',headers:{cookie:session.cookie,origin:CONNECT_ORIGIN,'content-type':'application/json','x-noor-request':'1','x-noor-csrf':session.csrf},body:{}});assert.equal(response.status,503,path);
   }
+  assert.equal((await f.send('/api/noor/state')).status,401);
   assert.equal((await f.send('/api/noor/connect/v1/state',{origin:'https://noor.pages.dev',headers:{cookie:session.cookie}})).status,403);
   assert.equal((await f.send('/api/noor/auth/session',{origin:'https://noor.pages.dev',headers:{cookie:session.cookie}})).status,400);
   const gone=await f.send('/api/noor/auth/logout',post(session,{}));assert.equal(gone.status,200);

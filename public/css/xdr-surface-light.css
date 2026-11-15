@@ -1,12 +1,16 @@
 /* Preserve the settled board material; moving light belongs to each card. */
 :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-collage > .panel,
 :root[data-display-mode=dynamic] #route-view :is(#chapter-projects,#chapter-approvals,#chapter-artifacts,#chapter-activity) .night-business,
-:root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-entry,
 :root[data-display-mode=dynamic] #route-view #chapter-settings .dynamic-setting-card {
  position:relative;isolation:isolate;border-radius:14px;
  border-color:rgba(255,255,255,.1);
  background:linear-gradient(180deg,rgb(var(--polish-panel-rgb,24 24 28) / .88),color-mix(in srgb,var(--xdr-ground,#101216) 65%,rgb(5 5 7 / .95)))!important;
  box-shadow:0 20px 50px rgb(0 0 0 / .55),inset 0 1px 0 rgb(255 255 255 / .28);
+}
+/* The library entries sit directly on the chapter background. */
+:root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-entry,
+:root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-entry:is(:hover,:focus-visible){
+ background:transparent!important;box-shadow:none;
 }
 /* Image frames retain their material, geometry and open surrounding layout. */
 :root[data-display-mode=dynamic] #route-view #chapter-workflows .workflow-scene-frame,

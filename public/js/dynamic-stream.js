@@ -74,7 +74,7 @@ export function streamMarkup(d,path,q,renderPage,overview,{loading=false,readFai
  const c=contexts.get(id)||{path:[id],q:new URLSearchParams()},scene=scenes[id];
   return `<section class="dynamic-chapter ${['projects','approvals','artifacts','activity'].includes(id)?'study-target':''} stream-layout-${id} ${id!=='overview'?'demo-chapter':''}" id="chapter-${id}" data-chapter="${id}" data-study-variant="${studyVariantFor(id)}" data-context="${encodeURIComponent(c.path.join('/')+'?'+c.q.toString())}" ${nightSceneHeading(id,i)?'data-night-layout="true"':''} data-chapter-theme="${scene.theme}" data-stream-palette="${scene.palette}" aria-labelledby="stream-title-${id}">
   ${id==='workflows'?workflowIntroMarkup(d.projects)+'<div class="workflow-scroll-space" data-workflow-scroll><div class="workflow-pin-stage" data-workflow-pin>':''}${id==='overview'?openingMarkup(v):chapterHeading(id,label,i)}
-  <div class="stream-chapter-body"${id==='settings'?' id="settings-content"':''}>${id==='overview'?'':loading?`<p class="subtle" role="status" data-stream-loading>${readFailed?'记录暂不可读取，请重新加载；影像仍可浏览。':'正在读取已保存记录…'}</p>`:renderPage(d,c.path,c.q).replaceAll('id="page-title"',`id="chapter-title-${id}"`)}</div>${id==='workflows'?'</div></div>':''}</section>`;
+  <div class="stream-chapter-body"${id==='settings'?' id="settings-content"':''}>${id==='overview'?'':loading?`<p class="subtle" role="status" data-stream-loading${readFailed?'':' hidden'}>${readFailed?'记录暂不可读取，请重新加载；影像仍可浏览。':''}</p>`:renderPage(d,c.path,c.q).replaceAll('id="page-title"',`id="chapter-title-${id}"`)}</div>${id==='workflows'?'</div></div>':''}</section>`;
  }).join('')+settingsOverlayMarkup(renderPage(d,['settings'],contexts.get('settings')?.q||new URLSearchParams()).replaceAll('id="page-title"','id="chapter-title-settings"'),chapterHeading('settings','设置',8)));
 }
 // Only business bodies and live overview counts change on a read/filter/write.
@@ -133,7 +133,7 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
   // Restore a deep link before choosing its first visible movie: no hidden
   // overview download when the user opens another chapter directly.
   scrollClock=mountDynamicScroll(root,{ticker});
-  const stopWorkflow=mountWorkflowCanvas(root,scrollClock,{onProject:id=>{const q=new URLSearchParams({project:id});contexts.set('workflows',{path:['workflows'],q});interactionChapter='workflows';history.replaceState(history.state,'',chapterURL('#/workflows?'+q));lastRoute=location.hash;window.dispatchEvent(new Event('noor:route-context'));}});
+  const stopWorkflow=mountWorkflowCanvas(root,scrollClock,{onProject:id=>{if(settings.isOpen||location.hash.startsWith('#/settings'))return;const q=new URLSearchParams({project:id});contexts.set('workflows',{path:['workflows'],q});interactionChapter='workflows';history.replaceState(history.state,'',chapterURL('#/workflows?'+q));lastRoute=location.hash;window.dispatchEvent(new Event('noor:route-context'));}});
   const stopChapterCover=mountReferenceChapterCover(root,scrollClock);
   if(videoRoot!==root){stopVideos();videoRoot=root;stopVideos=mountChapterVideos(root);}
   else root.dispatchEvent?.(new Event('noor:content-update'));

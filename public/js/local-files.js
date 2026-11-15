@@ -4,7 +4,8 @@ export const MAX_CLOUD_PDF_BYTES=50*1024*1024,MAX_CLOUD_FILES_BYTES=100*1024*102
 export const RESTRICTED_MIME='application/octet-stream';
 export function restrictedOffice(name){return typeof name==='string'&&/\.(pptx|docx)$/i.test(name);}
 export const FILE_LIMIT_NOTE='上传范围：PDF、受限 PPTX/DOCX ≤50 MiB（5 MiB 分片）；TXT/MD、PNG/JPEG/WebP ≤5 MiB；待完成上传与全部历史文件合计 ≤100 MiB，旧本地文件仍 ≤20 MiB，结构化记录 ≤1 MiB。PDF 仅下载，受限附件未经恶意软件扫描，不解析/预览。旧 PPT/DOC 及宏格式不支持。以上为应用限制，非套餐额度。';
-const ensure=(yes,msg)=>{if(!yes)throw Error(msg);};
+export class FileValidationError extends Error{constructor(message){super(message);this.name='FileValidationError';}}
+const ensure=(yes,msg)=>{if(!yes)throw new FileValidationError(msg);};
 export const byteLength=s=>new TextEncoder().encode(s).length;
 export function encodeBytes(bytes){const chunks=[];for(let i=0;i<bytes.length;i+=8192)chunks.push(String.fromCharCode(...bytes.subarray(i,i+8192)));return btoa(chunks.join(''));}
 export function decodeBytes(base64){ensure(typeof base64==='string'&&base64.length<=Math.ceil(MAX_FILE_BYTES/3)*4&&base64.length%4===0&&/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(base64),'文件编码无效或超限');let raw=atob(base64);ensure(btoa(raw)===base64,'文件编码不规范');return Uint8Array.from(raw,c=>c.charCodeAt(0));}
@@ -28,19 +29,22 @@ function inspect(bytes,mime){
   const s=ascii(bytes),decoded=s.replace(/#([a-fA-F0-9]{2})/g,(_,h)=>String.fromCharCode(parseInt(h,16)));
   ensure(/^%PDF-1\.[0-7][\r\n ]/.test(s)&&/%%EOF\s*$/.test(s)&&/startxref\s+\d+\s+%%EOF\s*$/.test(s)&&/\/Type\s*\/Catalog\b/.test(s),'PDF 损坏或不属于当前支持的普通 PDF 结构');
   ensure(!/\/(?:JavaScript|JS|OpenAction|AA|Launch|URI|EmbeddedFile|RichMedia|XFA|AcroForm|Encrypt|ObjStm)\b/.test(decoded),'此 PDF 含交互、外链、附件、加密或不支持的对象结构，未入库');
+ }else if(mime===RESTRICTED_MIME){
+  ensure(n>=22&&ascii(bytes,0,4)==='PK\x03\x04'&&ascii(bytes,Math.max(0,n-65557),n).includes('PK\x05\x06'),'Office 文件容器无效或不完整');
  }else if(mime==='text/plain'){
-  let s;try{s=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch{throw Error('文字文件必须是 UTF-8 编码');}
+  let s;try{s=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch{throw new FileValidationError('文字文件必须是 UTF-8 编码');}
   ensure(s.trim()&&s.length<=30000&&!/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(s),'文字为空、超过 30000 字或含二进制控制字符');
   ensure(!/<\s*(?:!doctype|html\b|svg\b|script\b)/i.test(s),'不接收 HTML、SVG 或脚本型文档，请使用纯文字资料');return s;
- }else throw Error('不支持此文件类型');
+ }else throw new FileValidationError('不支持此文件类型');
 }
-export function validateFileBytes(name,declaredMime,bytes){
+export function validateFileBytes(name,declaredMime,bytes,{allowOffice=false}={}){
  ensure(typeof name==='string'&&name.length<=160&&!/[\\/\x00-\x1f]/.test(name),'文件名无效');ensure(bytes instanceof Uint8Array&&bytes.length>0&&bytes.length<=MAX_FILE_BYTES,'文件为空或超过 5 MiB');
- const ext=name.split('.').pop().toLowerCase(),mime=({png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',pdf:'application/pdf',txt:'text/plain',md:'text/plain'})[ext];ensure(mime,'不支持此扩展名；仅接受 TXT/MD、PNG/JPEG/WebP、PDF');
- const allowed=mime==='text/plain'?['','text/plain','text/markdown']:['',mime];ensure(allowed.includes(declaredMime),'文件类型与扩展名不符');
+ const ext=name.split('.').pop().toLowerCase(),mime=({png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',pdf:'application/pdf',txt:'text/plain',md:'text/plain',docx:RESTRICTED_MIME,pptx:RESTRICTED_MIME})[ext];ensure(mime&&(mime!==RESTRICTED_MIME||allowOffice),'不支持此扩展名');
+ const office=ext==='docx'?'application/vnd.openxmlformats-officedocument.wordprocessingml.document':'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+ const allowed=mime==='text/plain'?['','text/plain','text/markdown']:mime===RESTRICTED_MIME?['',mime,office]:['',mime];ensure(allowed.includes(declaredMime),'文件类型与扩展名不符');
  const content=inspect(bytes,mime);return {name,mime,size:bytes.length,...(content===undefined?{}:{content})};
 }
-export function attachmentFromBytes(name,mime,bytes){return {...validateFileBytes(name,mime,bytes),base64:encodeBytes(bytes)};}
+export function attachmentFromBytes(name,mime,bytes){return {...validateFileBytes(name,mime,bytes,{allowOffice:true}),base64:encodeBytes(bytes)};}
 export async function decodeImageBytes(bytes,mime){if(!mime.startsWith('image/'))return;let bitmap;try{bitmap=await createImageBitmap(new Blob([bytes],{type:mime}));dimensions(bitmap.width,bitmap.height);}catch{throw Error('图片无法解码或尺寸不受支持');}finally{bitmap?.close();}}
 export function validateAttachment(a){
  if(a?.fileId){ensure(Object.keys(a).every(k=>['fileId','name','mime','size','sha256'].includes(k))&&/^f_[a-f0-9-]{36}$/.test(a.fileId)&&/^[a-f0-9]{64}$/.test(a.sha256)&&typeof a.name==='string'&&a.name.length<=160&&!/[\\/\x00-\x1f]/.test(a.name)&&['text/plain','image/png','image/jpeg','image/webp','application/pdf',RESTRICTED_MIME].includes(a.mime)&&(a.mime!==RESTRICTED_MIME||restrictedOffice(a.name))&&Number.isSafeInteger(a.size)&&a.size>0&&a.size<=(['application/pdf',RESTRICTED_MIME].includes(a.mime)?MAX_CLOUD_PDF_BYTES:MAX_FILE_BYTES),'云端文件引用无效');return a;}

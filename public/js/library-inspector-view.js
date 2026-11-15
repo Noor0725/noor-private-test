@@ -26,13 +26,13 @@ export function renderLibraryInspector(d,q=new URLSearchParams(),helpers={}){
  return `<section class="night-workspace night-library night-library-list library-inspector-list" aria-label="资料列表">
   <div class="library-inspector-tools">
    <label class="library-inspector-search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><span class="sr-only">搜索资料</span><input type="search" name="q" data-library-search value="${e(keyword)}" placeholder="搜索名称、来源或关键词…" aria-label="搜索资料" autocomplete="off"></label>
-   <button type="button" class="library-inspector-upload" disabled aria-label="上传尚未接通" title="上传尚未接通"><span aria-hidden="true">↑</span></button>
+${d.isDemo?'<button type="button" class="library-inspector-upload outline-button" data-action="library-open-local" aria-label="添加资料" title="添加资料"><span aria-hidden="true">↑</span></button>':'<button type="button" class="library-inspector-upload outline-button" data-action="file-source" aria-label="上传文件到云端" title="上传文件到本人云端"><span aria-hidden="true">↑</span></button>'}
   </div>
   <div class="library-inspector-filters">
    <div class="library-type-pills" role="group" aria-label="资料类型">${categories.map(([id,label])=>`<button type="button" class="library-type-pill" data-library-type="${id}" aria-pressed="${String(type===id||(id==='documents'&&['pdf','restricted'].includes(type)))}"><span>${label}</span><span class="library-type-count" data-library-count>${counts[id]}</span></button>`).join('')}</div>
    <details class="library-project-picker"><summary>项目：${e(projectLabel)} <span aria-hidden="true">▾</span></summary><div class="library-project-popover" role="group" aria-label="项目筛选">${projectOption('','全部项目')}${d.projects.map(p=>projectOption(p.id,p.name)).join('')}</div></details>
   </div>
-  <div class="night-list-caption"><span role="status" aria-live="polite">${paging.total} 份${d.isDemo?' · 本地示例资料':''}</span><span>名称 / 来源 / 当前版本</span></div>
+  <div class="night-list-caption"><span role="status" aria-live="polite">${paging.total} 份</span><span>名称 / 来源 / 当前版本</span></div>
   <ul class="night-file-list">${paging.items.map(m=>{
    const refs=paging.index.references.get(m.id)||[],version=paging.index.versions.get(m.id)?.get(m.currentVersionId);
    return `<li><button type="button" class="night-file-row" data-noor-route="${e(url('library',{...params,selected:m.id}))}"><span class="night-file-copy"><strong>${e(m.name)}</strong><span>${e(m.source)}</span><small>${e(refs.map(r=>paging.index.projectNames.get(r.projectId)||'未找到项目').join(' / ')||'尚未关联项目')}</small></span><span class="night-file-meta"><span>${e(names[m.type]||m.type)}</span><span>${e(version?.label||'版本缺失')}</span></span></button></li>`;

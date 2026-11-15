@@ -10,6 +10,8 @@ export function mountNarrativeMotion(root,onChapter,clock){
  const stopCinematic=mountCinematicAtmosphere(root,clock);
  const chapters=[...root.querySelectorAll('.dynamic-chapter')];
  const opening=root.querySelector('[data-narrative-opening]');
+ const openingStage=opening?.querySelector('.narrative-opening-sticky');
+ const speed=opening?.querySelector('[data-opening-velocity]'),counter=opening?.querySelector('[data-opening-frame]');
  const statement=root.querySelector('[data-narrative-statement]');
  const lines=[...root.querySelectorAll('[data-statement-line],.demo-english > span,.narrative-backtype > .chapter-hero-title,.narrative-chapter-word.chapter-hero-title')];
  const collage=root.querySelector('[data-narrative-collage]');
@@ -41,7 +43,7 @@ export function mountNarrativeMotion(root,onChapter,clock){
    const rect=geometry.rect(opening,scrollY);
    // The compact sticky stage uses svh, so browser toolbar resizing must not
    // change the distance of an already-started opening gesture.
-   const stageHeight=compact.matches?(opening.querySelector('.narrative-opening-sticky')?.offsetHeight||height):height;
+   const stageHeight=compact.matches?(openingStage?.offsetHeight||height):height;
    const scrollDistance=rect.height>stageHeight+1?rect.height-stageHeight:compact.matches?stageHeight*.65:1;
    const progress=noMotion?0:ease(clamp(-rect.top/Math.max(1,scrollDistance)));
    // One shared clock drives decoration, including a real scroll-speed readout.
@@ -57,12 +59,11 @@ export function mountNarrativeMotion(root,onChapter,clock){
    for(const [key,value] of Object.entries(values)){
     if(!held||noMotion||key==='--opening-control-x'||key==='--opening-archive-x')batch.set(opening,key,value);
    }
-   const speed=opening.querySelector('[data-opening-velocity]'),counter=opening.querySelector('[data-opening-frame]');
    const speedText=`SCROLL // ${velocity.toFixed(1).padStart(5,'0')} PX/S`;
    const countText=`SCROLL FRAME // ${String(Math.round(1+progress*83)).padStart(3,'0')}—084`;
    if(speed&&speed.textContent!==speedText)textUpdates.push([speed,speedText]);
    if(counter&&counter.textContent!==countText)textUpdates.push([counter,countText]);
-   if(visible&&!noMotion&&velocity>.2)clock?.request();
+   if(speed&&visible&&!noMotion&&velocity>.2)clock?.request();
   }
   // Existing complete line nodes are the animation unit: no split text,
   // masks, per-character spans or font-dependent character measurements.

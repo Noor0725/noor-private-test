@@ -19,6 +19,6 @@ export function detailPageMarkup({doc=document,route,html,returnHref,data,scope,
  if(heading){heading.id='detail-page-title';heading.tabIndex=-1;}
  const notice='<p role="status">当前结果中未找到这条记录。请返回列表重新选择。</p>';
  const workspace=page==='agents'&&['local','demo'].includes(scope)&&!loading&&!unavailable;
- const body=workspace?agentWorkspaceMarkup(data,route.q.get('agent'),scope):loading?'<p role="status">正在读取已保存记录…</p>':(detail?(missing?notice:'')+detail.outerHTML:notice);
+ const body=workspace?agentWorkspaceMarkup(data,route.q.get('agent'),scope):loading?'':(detail?(missing?notice:'')+detail.outerHTML:notice);
  return internalActionMarkup(`<nav class="noor-detail-nav" aria-label="详情导航"><a class="text-link" href="${escape(returnHref)}" data-detail-return>← 返回${route.path[0]==='library'&&!route.q.get('selected')?'资料分类':'上一页'}</a><span class="noor-detail-kind">${escape(labels[page])}</span></nav><div class="noor-detail-body">${heading||workspace?'':`<h2 id="detail-page-title" tabindex="-1">${escape(title)}</h2>`}${body}</div>`);
 }
