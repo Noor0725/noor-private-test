@@ -55,12 +55,13 @@ export async function workflowCardTexture(card,index,count,firstLinkId){
  const hit=link=>{if(!link)return;const id=firstLinkId+links.length,r=link.getBoundingClientRect(),x=r.left-bounds.left,y=r.top-bounds.top;p.clearRect(x,y,r.width,r.height);p.fillStyle=`rgba(255,255,255,${id*pickStride/255})`;p.fillRect(x,y,r.width,r.height);links.push({id,link});};
  hit(card.querySelector('.workflow-order-link'));hit(card.querySelector('.workflow-current-link'));
  card.querySelectorAll('.workflow-card-node').forEach(hit);
+ const grain=()=>{let seed=7351;ctx.save();ctx.fillStyle='#f3e5d4';for(let n=0;n<width*height/22;n++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const x=seed%width;seed=(Math.imul(seed,1664525)+1013904223)>>>0;ctx.globalAlpha=.018;ctx.fillRect(x,seed%height,.55,.55)}ctx.restore()};grain();
  const [texture,pickImage]=await Promise.all([blob(canvas),blob(pick)]);
  // The title and stage move as live FLIP text during expansion. A second
  // raster keeps the rest of the panel identical without duplicate text ghosts.
  for(const el of clone.querySelectorAll('.workflow-order-copy h3,.workflow-order-copy h3 *,.workflow-order-status>p,.workflow-order-status>p *'))el.style.setProperty('visibility','hidden','important');
  const lift=new Image();lift.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><foreignObject width="100%" height="100%">${new XMLSerializer().serializeToString(clone)}</foreignObject></svg>`);await lift.decode();
  ctx.clearRect(0,0,width,height);ctx.drawImage(lift,0,0,width,height);ctx.fillStyle='#e87a3d';ctx.fillRect(30*scale,0,(24+110*progress)*scale,2*scale);
- const liftImage=await blob(canvas);
+ grain();const liftImage=await blob(canvas);
  return {image:texture,liftImage,pickImage,links,imageSize:{width:canvas.width,height:canvas.height}};
 }

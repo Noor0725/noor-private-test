@@ -46,7 +46,7 @@ inject('      const progress = mapRange(y, vh, -step + spacing, -1, 1);', `     
 inject('        placeMesh(x, y, mesh);',`        if (nativeTrack) mesh.grayscale = clamp(Math.abs(progress) / 0.65, 0, 1);
         placeMesh(x, y, mesh);
         // Fit the complete fold inside the sticky viewport. Only the host
-        // model matrix changes: the supplied arc and rotation shader stays exact.
+        // model matrix contains the fold; the workflow shader removes Z rotation.
         if (nativeTrack && entry >= 1 && openPhase === "idle") {
           const distance = Math.abs(progress);
           const phaseStep = 2 * step / (vh + planePx);
@@ -55,6 +55,9 @@ inject('        placeMesh(x, y, mesh);',`        if (nativeTrack) mesh.grayscale
           const centerX = vw / 2 - Math.sign(progress) * Math.min(vw * 0.09, 90) * t;
           const centerY = vh / 2 - Math.sign(progress) * vh * 0.22 * t;
           mesh.model[0] = scale; mesh.model[5] = scale;
+          // Each front mesh occupies a disjoint depth band. The shader bounds
+          // its local curve to ±0.2; neighboring bands stay 0.55 apart.
+          mesh.model[14] = -(i - outputY / step) * 0.55;
           mesh.model[12] = clipX(centerX - planeWide * scale / 2);
           mesh.model[13] = clipY(centerY - planePx * scale / 2);
           if (t >= 0.99999) mesh.hide = 1;
@@ -76,7 +79,7 @@ inject('    const frames = layout();', `    if (nativeTrack && progressSnapAt &&
     }
     velocity = (outputY - previousOutput) / Math.max(hz, 0.001);
     const frames = layout();
-    onMotion?.({openPhase, openIndex, surfaceMix, targetProgress, outputProgress: outputY / (planePx + vh * SLIDER.spacingRatio), velocity, entry, locked, width: planeWide, height: planePx, frames: frames.map((f,i)=>({...f, grayscale:items[i].sides[0].grayscale}))});`);
+    onMotion?.({openPhase, openIndex, surfaceMix, targetProgress, outputProgress: outputY / (planePx + vh * SLIDER.spacingRatio), velocity, entry, locked, width: planeWide, height: planePx, frames: frames.map((f,i)=>({...f, grayscale:items[i].sides[0].grayscale, depth:items[i].sides[0].model[14], meshCount:items[i].sides.length}))});`);
 inject('    if (snapAt && now >= snapAt', '    if (!nativeTrack && snapAt && now >= snapAt');
 inject('    gl.uniform2f(u.mousePos, mouseClip.x, mouseClip.y);', '    gl.uniform2f(u.mousePos, nativeTrack && Math.abs(mesh.progress) > 0.01 ? -10000 : mouseClip.x, mouseClip.y);');
 inject('    schedule();\n  };\n\n  const startEntry',`    if (inView && !document.hidden) schedule();
@@ -108,7 +111,7 @@ inject('  return {\n    addDelta:',`  return {
     setProgress: (value: number, snap = true) => {
       targetProgress = clamp(value, 0, PROJECT_COUNT - 1);
       if (!locked) virtualY = targetProgress * (planePx + vh * SLIDER.spacingRatio);
-      progressSnapAt = snap ? performance.now() + 120 : 0;
+      progressSnapAt = snap ? performance.now() + 100 : 0;
     },
     hitTest: (x: number, y: number) => {
       if (!ready || locked || !pickTextures.length) return 0;
@@ -164,6 +167,8 @@ inject('  const beginHeaderClose = (index: number) => {',`  const beginHeaderClo
     }`);
 inject('  const startCase = (index: number) => {','  const startCase = (index: number) => {\n    if (nativeTrack) {surfaceMix=1;return;}');
 inject('  const finishClose = () => {','  const finishClose = () => {\n    surfaceMix=0;');
+inject('    sides: [Mesh, Mesh];', '    sides: Mesh[];');
+inject('          sides: [makeMesh(false, project.imageSize), makeMesh(true, project.imageSize)],', '          sides: nativeTrack ? [makeMesh(false, project.imageSize)] : [makeMesh(false, project.imageSize), makeMesh(true, project.imageSize)],');
 inject('    grayscale: loc(gl, program, "grayscale"),','    surfaceMix: loc(gl, program, "surfaceMix"),\n    grayscale: loc(gl, program, "grayscale"),');
 inject('    gl.uniform1f(u.scaleProgress, mesh.scaleProgress);','    gl.uniform1f(u.surfaceMix, nativeTrack ? Math.min(surfaceMix * 5,1) : 0);\n    gl.uniform1f(u.scaleProgress, nativeTrack ? 0 : mesh.scaleProgress);');
 inject('    gl.uniform1f(u.ripple, mesh.ripple);','    gl.uniform1f(u.ripple, nativeTrack ? 0 : mesh.ripple);');

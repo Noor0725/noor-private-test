@@ -2,12 +2,11 @@ import {mountWorkflowCaseStage} from './workflow-case-stage.js';
 import {createSlider} from './workflow-case-engine.js';
 import {workflowCardTexture} from './workflow-card-texture.js';
 
-// Each reference has an explicit place. Paired frames cover eight references
-// across six real projects; the ninth remains the chapter's opening image.
+// One original photo per background slot. References 2 and 4 live only
+// in the expanded reference gallery; reference 9 leads the chapter.
 export const WORKFLOW_BACKGROUNDS=[
- ['ref-01-red-desert.jpg'],['ref-02-light-door-native-v4.jpg'],
- ['ref-03-cabin-film.jpg','ref-04-mars-scenes.jpg'],['ref-05-film-portrait.jpg'],
- ['ref-06-cabin-portrait.jpg','ref-07-cabin-backlight.jpg'],['ref-08-industrial-door.jpg'],
+ 'ref-01-red-desert.jpg','ref-03-cabin-film.jpg','ref-05-film-portrait.jpg',
+ 'ref-06-cabin-portrait.jpg','ref-07-cabin-backlight.jpg','ref-08-industrial-door.jpg',
 ];
 export function trackProgress(scroll,top,span,count){return Math.max(0,Math.min(count-1,(scroll-top)/Math.max(span,1)*(count-1)));}
 export function mountWorkflowCanvas(root,_clock,{onProject=()=>{}}={}){
@@ -19,7 +18,7 @@ export function mountWorkflowCanvas(root,_clock,{onProject=()=>{}}={}){
  const reduced=win.matchMedia('(prefers-reduced-motion: reduce)');
  const canvas=doc.createElement('canvas');canvas.className='workflow-case-canvas';canvas.setAttribute('aria-hidden','true');canvas.hidden=true;
  const backgrounds=doc.createElement('div');backgrounds.className='workflow-scene-background';backgrounds.setAttribute('aria-hidden','true');
- backgrounds.innerHTML=WORKFLOW_BACKGROUNDS.map((images,i)=>`<div data-scene="${i}"${i===0?' class="is-active"':''}>${images.map(src=>`<img src="/assets/workflow/${src}" alt="" decoding="async" loading="lazy">`).join('')}</div>`).join('');
+ backgrounds.innerHTML=WORKFLOW_BACKGROUNDS.map((src,i)=>`<div data-scene="${i}"${i===0?' class="is-active"':''}><img src="/assets/workflow/${src}" alt="" decoding="async" loading="lazy"></div>`).join('');
  const grain=doc.createElement('div');grain.className='workflow-stage-grain';grain.setAttribute('aria-hidden','true');
  const hover=doc.createElement('div');hover.className='workflow-card-hover';stage.prepend(backgrounds);stage.append(canvas,grain,hover);
  let caseStage=null;

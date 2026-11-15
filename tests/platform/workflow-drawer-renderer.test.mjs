@@ -164,9 +164,9 @@ test('parallel workflow rows grow with real project data without a fixed row lim
  }
 });
 
-test('workflow opening uses approvals typography with complete framed photographs',()=>{
+test('workflow opening uses the shared hero type and full-width photo background',()=>{
  const html=workflowIntroMarkup(fixture().projects);
- assert.doesNotMatch(html,/世界在此重启/);assert.match(html,/WORKFLOW PIPELINE/);assert.match(html,/workflow-intro-gallery/);assert.match(html,/<h2 id="stream-title-workflows"/);
+ assert.doesNotMatch(html,/世界在此重启/);assert.match(html,/WORKFLOW PIPELINE/);assert.match(html,/workflow-intro-background/);assert.match(html,/<h2 id="stream-title-workflows"/);
  assert.equal((html.match(/<h2/g)||[]).length,1);
 });
 test('each project keeps its accessible current-node link and actual ordinal',()=>{
