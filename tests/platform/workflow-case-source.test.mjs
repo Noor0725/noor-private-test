@@ -14,8 +14,8 @@ const originals={
 test('supplied Case Transitions sources retain their archive SHA-256 digests',()=>{
  for(const [name,digest] of Object.entries(originals))assert.equal(createHash('sha256').update(read('vendor/case-transitions/'+name)).digest('hex'),digest,name);
 });
-test('all four GLSL programs reach the production bundle unchanged',()=>{
- const original=read('vendor/case-transitions/shaders.ts'),bundle=read('public/js/workflow-case-engine.js');
+test('workflow shader variant reaches production and preserves original entry timing',()=>{
+ const original=read('src/workflow/shaders.ts'),bundle=read('public/js/workflow-case-engine.js');
  for(const name of ['vertexShader','fragmentShader','galleryVertexShader','galleryFragmentShader']){
   const pattern=new RegExp('(?:const|var) '+name+' =\\s*(`[^`]*`)');
   assert.equal(bundle.match(pattern)?.[1],original.match(pattern)?.[1],name);
@@ -25,4 +25,10 @@ test('all four GLSL programs reach the production bundle unchanged',()=>{
 test('the shipped workflow engine excludes the unrelated reference demo project data',()=>{
  const bundle=read('public/js/workflow-case-engine.js');
  assert.doesNotMatch(bundle,/BG_LOOKS|LOOK_VIDEOS|assets\/stills\/bg-|Retro Military|Surreal Nature/);
+});
+
+test('rigid shader variant changes only hover, shimmer and the open surface handover',()=>{
+ const source=read('vendor/case-transitions/shaders.ts');
+ const expected=source.replace('float bulgeAmount=.2;','float bulgeAmount=0.0;').replace('color.rgb+dither*brightness','color.rgb+0.0*brightness').replace('uniform float grayscale;','uniform float grayscale;uniform float surfaceMix;').replace('gl_FragColor=texture;','gl_FragColor=mix(texture,vec4(0.043137,0.062745,0.086275,texture.a),surfaceMix);');
+ assert.equal(read('src/workflow/shaders.ts').split('\n').slice(1).join('\n'),expected);
 });
