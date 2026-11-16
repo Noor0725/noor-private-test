@@ -14,6 +14,12 @@ export function detailPageMarkup({doc=document,route,html,returnHref,data,scope,
   detail=doc.createElement('section');detail.append(...template.content.childNodes);
  }
  if(detail)for(const back of detail.querySelectorAll('.night-detail-back,.night-material-breadcrumb,.agent-detail-heading a'))back.remove();
+ // The library loop is a full-viewport canvas with its own compact search.
+ // Keep a named focus destination without adding visible detail-page chrome.
+ if(page==='library'&&!route.q.get('selected')&&detail?.matches('.library-loop')){
+  detail.id='detail-page-title';detail.tabIndex=-1;
+  return internalActionMarkup(`<div class="noor-detail-body">${detail.outerHTML}</div>`);
+ }
  const heading=detail?.querySelector('.detail-intro h3,.night-material-heading h3,.agent-detail-heading h3,.night-library-top h3,h3');
  const title=heading?.textContent||labels[page];
  if(heading){heading.id='detail-page-title';heading.tabIndex=-1;}

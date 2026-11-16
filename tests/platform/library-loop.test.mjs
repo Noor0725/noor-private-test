@@ -17,7 +17,7 @@ test('every nonempty result loops regardless of motion preferences; empty result
 test('all filtered records loop beyond the old page boundary; detail URLs resolve exact versions',()=>{
  const d=fixture(57),before=JSON.stringify(d),items=libraryLoopItems(d,q);assert.equal(items.length,57);
  for(let i=0;i<items.length;i++){const params=new URLSearchParams(items[i].link.split('?')[1]);assert.equal(params.has('page'),false);const page=libraryPage(d,params);assert.equal(page.selected.id,'test-'+i);assert.equal(page.selected.currentVersionId,seed.materials[0].currentVersionId+'-test'+i);}
- assert.match(items[0].subtitle,/文字资料 \/ Project \/ 未记录日期/);assert.equal(JSON.stringify(d),before);
+ assert.equal('subtitle' in items[0],false);assert.equal(JSON.stringify(d),before);
 });
 test('images retain authenticated endpoints and original bytes; documents use covers or existing thumbnails',()=>{
  const image={name:'photo.png',type:'image'};

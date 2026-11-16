@@ -133,7 +133,9 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
   // Restore a deep link before choosing its first visible movie: no hidden
   // overview download when the user opens another chapter directly.
   scrollClock=mountDynamicScroll(root,{ticker});
-  const stopWorkflow=mountWorkflowCanvas(root,scrollClock,{onProject:id=>{if(settings.isOpen||location.hash.startsWith('#/settings'))return;const q=new URLSearchParams({project:id});contexts.set('workflows',{path:['workflows'],q});interactionChapter='workflows';history.replaceState(history.state,'',chapterURL('#/workflows?'+q));lastRoute=location.hash;window.dispatchEvent(new Event('noor:route-context'));}});
+  // A background canvas may finish loading while a library route is active.
+  // Preserve that category/history entry instead of claiming its hash.
+  const stopWorkflow=mountWorkflowCanvas(root,scrollClock,{onProject:id=>{if(settings.isOpen||location.hash.startsWith('#/settings')||location.hash.startsWith('#/library'))return;const q=new URLSearchParams({project:id});contexts.set('workflows',{path:['workflows'],q});interactionChapter='workflows';history.replaceState(history.state,'',chapterURL('#/workflows?'+q));lastRoute=location.hash;window.dispatchEvent(new Event('noor:route-context'));}});
   const stopChapterCover=mountReferenceChapterCover(root,scrollClock);
   if(videoRoot!==root){stopVideos();videoRoot=root;stopVideos=mountChapterVideos(root);}
   else root.dispatchEvent?.(new Event('noor:content-update'));

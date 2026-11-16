@@ -27,7 +27,22 @@ adapt('  let currentPosition = 0;',`  let currentPosition = els.initialPosition 
 adapt('  function updateDimensions() {',`  function updateDimensions() {
     const rect = container.getBoundingClientRect();
     viewport = {top: rect.top, bottom: rect.bottom, height: rect.height};
-    geometry = links.map(link => ({top: link.offsetTop, height: link.offsetHeight}));`);
+    measureGeometry();`);
+// Hover scales each anchor. Measure its untransformed CSS box (including
+// fractional pixels), so hover/curtain transforms cannot change the loop period.
+adapt('  function updateDimensions() {', `  function measureGeometry() {
+    let top = 0;
+    geometry = links.map(link => {
+      const style = link.ownerDocument?.defaultView?.getComputedStyle(link);
+      const height = parseFloat(style?.height || '') || link.offsetHeight;
+      const box = {top, height};
+      top += height;
+      return box;
+    });
+  }
+  function updateDimensions() {`);
+adapt('      const top1 = firstSetFirstLink.getBoundingClientRect().top;','      const top1 = geometry[0].top;');
+adapt('      const top2 = secondSetFirstLink.getBoundingClientRect().top;','      const top2 = geometry[count].top;');
 // Only the number of repeated sets changes for short lists; the motion period
 // stays one original set, so wrapping preserves the supplied movement equations.
 adapt('content.scrollHeight / COPIES', 'content.scrollHeight / copies');
@@ -40,7 +55,7 @@ adapt('      singleCopyHeight = content.scrollHeight / copies;\n    }\n  }',`   
         copies = needed;
         currentActiveLink = null;
         generateContent();
-        geometry = links.map(link => ({top: link.offsetTop, height: link.offsetHeight}));
+        measureGeometry();
       }
     }
   }`);
@@ -49,6 +64,8 @@ adapt('        const text = escapeHTML(link.text);',`        const text = escape
         const split = /^(.*?)(\\.[a-zA-Z0-9]{1,12})$/.exec(link.text);
         const title = '<span class="vloop__basename">' + escapeHTML(split ? split[1] : link.text) + '</span>' + (split ? '<span class="vloop__extension">' + escapeHTML(split[2]) + '</span>' : '');`);
 adapt('<span class="vloop__title">' + '${text}</span>', '<span class="vloop__title">' + '${title}</span>');
+adapt('        const subtitle = escapeHTML(link.subtitle);', '');
+adapt('<span class="vloop__subtitle">' + '${subtitle}</span>', '');
 adapt('<a href="' + '${href}" target=', '<a id="library-loop-item-' + '${i * originalLinks.length + index}" title="${text}" aria-label="${text}" aria-selected="false" href="${href}" target=');
 adapt('    return new Promise((resolve, reject) => {',`    const pending = pendingImages.get(url);
     if (pending) return pending;
@@ -77,8 +94,10 @@ adapt('      const rect = link.getBoundingClientRect();\n      if (rect.bottom >
       if (rect.bottom >= viewport.top && rect.top <= viewport.bottom) {`);
 adapt('      currentActiveLink = closestLink;',`      currentActiveLink = closestLink;
       els.onActive?.(closestLink);`);
-// Center tracking owns the highlight and preview; native title exposes the full name on hover.
-adapt('  setupHoverEffects();', '');
+// Keep the supplied hover behavior, also when a resize regenerates the copies.
+adapt('    content.innerHTML = html;', '    hoverCleanups.forEach(fn => fn());\n    hoverCleanups.length = 0;\n    content.innerHTML = html;');
+adapt('    links = Array.from(content.querySelectorAll("a"));', '    links = Array.from(content.querySelectorAll("a"));\n    setupHoverEffects();');
+adapt('  preloadImportantImages();\n  setupHoverEffects();', '  preloadImportantImages();');
 adapt('  resizeObserver.observe(content);','  resizeObserver.observe(content);\n  resizeObserver.observe(container);');
 adapt('  return {\n    destroy() {',`  return {
     position: () => currentPosition,
