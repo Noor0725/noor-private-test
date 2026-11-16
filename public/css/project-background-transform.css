@@ -29,6 +29,7 @@
   opacity: 1;
   transform: scale(1);
 }
+#chapter-projects .bt-home-bg .bt-home-base {object-position:center center;}
 
 #chapter-projects .bt-home-bg-veil {
   position: absolute;
@@ -189,10 +190,10 @@ html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) > .s
  #chapter-projects .bt-hover-band {display:none;}
 }
 @media(max-width:767px) {
+ #chapter-projects .bt-home-bg .bt-home-base {object-position:70% center;}
  html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) {--bt-list-title-size:clamp(46px,12vw,80px);}
 }
 @media(max-width:560px) {
- #chapter-projects .bt-home-bg .bt-home-base {object-position:left top;}
  #chapter-projects .bt-projects {gap:28px;}
  #chapter-projects .bt-project {grid-template-columns:1fr;gap:4px;}
  #chapter-projects .bt-project-industry {grid-column:auto;}

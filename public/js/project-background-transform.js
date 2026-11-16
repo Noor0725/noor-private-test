@@ -1,22 +1,12 @@
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Adapted from the supplied LiamHome.tsx. See vendor/bg-transform/PORT.md.
-export const PROJECT_DEFAULT_BACKGROUND='/assets/motion/projects-source-hq-20261028.jpg';
-// Keep the ten existing photographs and assignment order from the approved
-// project preview, independent of later changes to the workflow gallery.
-const PROJECT_BG_POOL=Object.freeze(Array.from({length:10},(_,i)=>`/assets/workflow/bg-${String(i+1).padStart(2,'0')}.webp`));
-// Only visually verified photography belongs here. Image MIME/extension does not
-// distinguish a photograph from a diagram, slide or document preview.
-const photographs=new Set([PROJECT_DEFAULT_BACKGROUND,...PROJECT_BG_POOL]);
+export const PROJECT_BG_POOL=Object.freeze(['/assets/projects/revelation/scene-02.jpg',...Array.from({length:14},(_,i)=>`/assets/projects/revelation/${String(i+1).padStart(2,'0')}.jpg`),'/assets/projects/revelation/scene-03.jpg']);
+export const PROJECT_DEFAULT_BACKGROUND='/assets/projects/revelation/scene-03.jpg';
+// Assign the selected artwork in stable order; do not use old project previews
+// or arbitrary attachments as full-screen backgrounds.
 export function projectBackground(project,data){
  const index=Math.max(0,data.projects.findIndex(p=>p.id===project.id));
  const fallback=PROJECT_BG_POOL[index%PROJECT_BG_POOL.length];
- for(const value of [project.cover,project.coverImage,project.backgroundImage,project.customBg]){
-  const src=typeof value==='string'?value:value?.src;
-  if(!src)continue;
-  try{const url=new URL(src,'https://ethansilas.com');
-   if(url.origin==='https://ethansilas.com'&&!url.search&&!url.hash&&photographs.has(url.pathname))return {src:url.pathname,fallback};
-  }catch{}
- }
  return {src:fallback,fallback};
 }
 export function projectBackgroundMarkup({d,list,params={}}){
