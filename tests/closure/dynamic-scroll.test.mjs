@@ -87,12 +87,12 @@ for(const [surface,type,event] of [
  assert.equal(h.win.scrollY,position);assert.equal(h.scrolls.length,count);assert.equal(arrived,0);assert.equal(h.pending.size,0);
 });
 
-test('dialog and menu locks preserve prior overflow until both close, including disposal',t=>{
+test('dialog locks restore overflow while navigation keeps the sticky scroll ancestor unchanged',t=>{
  const h=harness(t);h.html.style.overflow='clip';
  let arrived=0;h.c.scrollTo(5000,{onComplete:()=>arrived++});h.flush(0);
  h.setDialog(true);assert.equal(h.html.style.overflow,'hidden');assert.equal(h.html.dataset.scrollLocked,'true');
  assert.equal(h.html.dataset.chapterJump,undefined);h.flush(1000);assert.equal(arrived,0);
- h.setMenu(true);h.setDialog(false);assert.equal(h.html.style.overflow,'hidden');
+ h.setMenu(true);h.setDialog(false);assert.equal(h.html.style.overflow,'clip');
  h.setMenu(false);assert.equal(h.html.style.overflow,'clip');assert.equal(h.html.dataset.scrollLocked,undefined);
  h.setDialog(true);h.c.dispose();assert.equal(h.html.style.overflow,'clip');assert.equal(h.html.dataset.scrollLocked,undefined);
 });
@@ -136,4 +136,13 @@ test('a supplied ticker owns the frame clock, uses seconds for navigation, and d
 test('chapter easing is monotonic with exact endpoints',()=>{
  assert.equal(chapterEase(0),0);assert.equal(chapterEase(1),1);let last=0;
  for(let i=1;i<=100;i++){const value=chapterEase(i/100);assert.ok(value>=last&&value<=1);last=value;}
+});
+
+test('navigation blocks page wheel, touch and scrolling keys while allowing its own panel to scroll',t=>{
+ const h=harness(t);let blocked=0;const outside={cancelable:true,target:{closest:()=>null},preventDefault(){blocked++;}};
+ h.setMenu(true);assert.equal(h.html.style.overflow,'auto');
+ for(const type of ['wheel','touchmove','keydown'])h.doc.emit(type,{...outside,type,key:'PageDown'});
+ assert.equal(blocked,3);assert.equal(h.win.scrollY,120);
+ h.doc.emit('wheel',{...outside,type:'wheel',target:{closest:()=>({})}});assert.equal(blocked,3);
+ h.setMenu(false);h.doc.emit('wheel',{...outside,type:'wheel'});assert.equal(blocked,3);
 });

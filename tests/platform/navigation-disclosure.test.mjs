@@ -15,10 +15,10 @@ function fixture({reduced=false}={}){
    focus:()=>{document.activeElement=element;},contains:node=>members.has(node)};
   members.add(element);return element;
  };
- const window={matchMedia:()=>({matches:reduced}),
+ const window={CustomEvent:class{constructor(type,init){this.type=type;this.detail=init.detail;}},matchMedia:()=>({matches:reduced}),
   requestAnimationFrame:fn=>{const id=++sequence;frames.set(id,fn);return id;},cancelAnimationFrame:id=>frames.delete(id),
   setTimeout:fn=>{const id=++sequence;timers.set(id,fn);return id;},clearTimeout:id=>timers.delete(id)};
- const document=target();document.defaultView=window;document.documentElement={dataset:{}};
+ const document=target();document.dispatchEvent=e=>document.listeners.get(e.type)?.(e);document.defaultView=window;document.documentElement={dataset:{}};
  const nav=target(),menu=target(),toggle=target(),current=target(),error=target();
  const buttons=[target({streamJump:'overview'}),target({streamJump:'projects'}),target()];buttons[2].attrs.set('data-stream-static','');
  current.textContent='总览';menu.hidden=true;error.hidden=true;
@@ -61,4 +61,12 @@ test('reduced motion closes immediately and disposal cancels pending transitions
  f.control.close();assert.equal(f.menu.hidden,true);f.control.dispose();
  const pending=fixture();pending.fire(pending.nav,'click',{target:pending.toggle});pending.control.dispose();pending.paint();pending.paint();
  assert.notEqual(pending.menu.dataset.menuOpen,'true');
+});
+
+test('workflow receives close before a chapter jump and before the disclosure layout changes',()=>{
+ const f=fixture(),seen=[];
+ f.document.addEventListener('noor:navigation-toggle',event=>seen.push({open:event.detail.open,expanded:f.toggle.attrs.get('aria-expanded'),jumps:f.jumps.length}));
+ f.fire(f.nav,'click',{target:f.toggle});f.fire(f.nav,'click',{target:f.buttons[1]});
+ assert.deepEqual(seen,[{open:true,expanded:undefined,jumps:0},{open:false,expanded:'true',jumps:0}]);
+ assert.deepEqual(f.jumps,['projects']);f.control.dispose();
 });

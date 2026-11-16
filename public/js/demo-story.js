@@ -1,3 +1,4 @@
+import {WORKFLOW_HEADER_BG,focalStyle} from './workflow-backgrounds.js';
 import {studyHeading,STUDY_CHAPTERS,editorialHeading} from './study-layout.js';
 import {gsap} from './vendor/gsap-3.12.5/index.js';
 import {ScrollTrigger} from './vendor/gsap-3.12.5/ScrollTrigger.js';
@@ -16,7 +17,7 @@ const copy={
  settings:[['MAKE','IT YOURS'],'设置','PREFERENCES','此刻，调整属于你的节奏。下一次，继续出发。']
 };
 export function workflowIntroMarkup(){
- return `<header class="workflow-intro" data-workflow-intro><div class="workflow-intro-background" aria-hidden="true"><img class="workflow-intro-desert" src="/assets/workflow/ref-09-desert-back.jpg" alt="" loading="lazy"></div><div class="workflow-intro-copy demo-title"><p class="demo-eyebrow">02 / 09 — WORKFLOW PIPELINE</p><p class="demo-english chapter-display-title chapter-hero-title" aria-hidden="true">WORKFLOW</p><h2 id="stream-title-workflows" tabindex="-1">工作流</h2><p class="demo-description">追踪节点进度，查看当前产出与执行状态。</p></div></header>`;
+ return `<header class="workflow-intro" data-workflow-intro><div class="workflow-intro-background" aria-hidden="true"><img class="workflow-intro-desert" src="${WORKFLOW_HEADER_BG.src}" style="${focalStyle(WORKFLOW_HEADER_BG.focalPoint)}" alt="" loading="lazy"></div><div class="workflow-intro-copy demo-title"><p class="demo-eyebrow">02 / 09 — WORKFLOW PIPELINE</p><p class="demo-english chapter-display-title chapter-hero-title" aria-hidden="true">WORKFLOW</p><h2 id="stream-title-workflows" tabindex="-1">工作流</h2><p class="demo-description">追踪节点进度，查看当前产出与执行状态。</p></div></header>`;
 }
 export function demoHeading(id,index){
  const c=copy[id];if(!c)return '';

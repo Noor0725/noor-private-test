@@ -27,6 +27,9 @@ export function mountChapterNavigation(nav,{jump,toStatic}) {
  const setOpen=(next,{restoreFocus=false}={})=>{
   if(disposed)return;
   const wasHidden=menu.hidden;
+  // Notify before scroll-lock observers or layout can react.
+  document.dispatchEvent(new window.CustomEvent('noor:navigation-toggle',{detail:{open:next}}));
+  document.documentElement.dataset.navigationOpen=String(next);
   opened=next;clearPending();
   toggle.setAttribute('aria-expanded',String(next));
   toggle.setAttribute('aria-label',`${next?'关闭':'打开'}章节目录，当前${currentLabel}`);
@@ -55,7 +58,7 @@ export function mountChapterNavigation(nav,{jump,toStatic}) {
   const button=e.target.closest('button');
   if(!button||!nav.contains(button))return;
   if(button===toggle){setOpen(!opened);return;}
-  if(button.dataset.streamJump){jump(button.dataset.streamJump);close();return;}
+  if(button.dataset.streamJump){close();jump(button.dataset.streamJump);return;}
   if(button.hasAttribute('data-stream-static')){
    try{toStatic();}catch{error.hidden=false;error.textContent='显示偏好未能保存，请重试。';}
   }
@@ -96,6 +99,8 @@ export function mountChapterNavigation(nav,{jump,toStatic}) {
     {duration:220,easing:'cubic-bezier(.2,.65,.3,1)'});
   },
   dispose(){
+   if(opened)setOpen(false);
+   delete document.documentElement.dataset.navigationOpen;
    disposed=true;clearPending();labelAnimation?.cancel();
    nav.removeEventListener('click',click);nav.removeEventListener('focusout',focusOut);
    menu.removeEventListener('transitionend',onTransition);

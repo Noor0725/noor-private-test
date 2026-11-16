@@ -27,7 +27,9 @@ inject('  const gl =',`  const PROJECT_COUNT = projects.length;
 // The host supplies portrait dimensions; upstream timing remains unchanged. Scroll events update a target, never the interpolated output.
 inject('  let planePx = 1;', '  let planePx = 1;\n  let planeWide = 1;');
 inject('    planePx = vh * SLIDER.planeHeightRatio;', '    planePx = planeHeight?.() || vh * SLIDER.planeHeightRatio;\n    planeWide = planeWidth?.() || planePx;');
-inject('  let virtualY = 0;', `  let targetProgress = initialProgress;
+inject('  let virtualY = 0;', `  let navigationHeld = false;
+  let navigationHeldAt = 0;
+  let targetProgress = initialProgress;
   let progressSnapAt = 0;
   let velocity = 0;
   let surfaceMix = 0;
@@ -65,6 +67,16 @@ inject('        placeMesh(x, y, mesh);',`        if (nativeTrack) mesh.grayscale
 inject('    locked = true;\n    renderingLocked = true;\n    entryFrom =', '    if (nativeTrack) outputY = virtualY = 0;\n    locked = true;\n    renderingLocked = true;\n    entryFrom =');
 inject('    const dt = Math.min(now - last, 48);\n    last = now;\n    const hz = (dt * SLIDER.deltaBaseHz) / 1000;',`    const dt = Math.min(now - last, 48);
     last = now;
+    // Keep drawing the exact last meshes while navigation owns input. The
+    // animation clock resumes from the same entry/lerp/snap state on close.
+    if (navigationHeld) {
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      items.flatMap(item=>item.sides.map(mesh=>({mesh,texture:item.textures[0]})))
+        .sort((a,b)=>b.mesh.model[14]-a.mesh.model[14])
+        .forEach(({mesh,texture})=>drawMesh(mesh,texture,now/1000));
+      schedule();
+      return;
+    }
     const previousOutput = outputY;
     const hz = (dt * SLIDER.deltaBaseHz) / 1000;`);
 inject('        locked = false;\n        renderingLocked = false;',`        locked = false;
@@ -99,8 +111,8 @@ inject('        textures.forEach((t) => gl.deleteTexture(t));',`        textures
         lifted.forEach((t) => gl.deleteTexture(t));`);
 inject('      ready = true;\n      layout();', `      ready = true;\n      if (skipEntry) {\n        entry = 1; locked = false; renderingLocked = false;\n        outputY = virtualY = targetProgress * (planePx + vh * SLIDER.spacingRatio);\n        items.forEach(item => item.sides.forEach(mesh => { mesh.hide = 0; }));\n      }\n      layout();`);
 inject('      console.warn(err);','      onError?.(err);');
-inject('    inView = entry?.isIntersecting ?? true;',`    inView = entry?.isIntersecting ?? true;
-    if (inView) { last = performance.now(); schedule(); }`);
+inject('    inView = entry?.isIntersecting ?? true;',`    if (!navigationHeld) inView = entry?.isIntersecting ?? true;
+    if (inView || navigationHeld) { last = performance.now(); schedule(); }`);
 inject('  io.observe(canvas);',`  io.observe(canvas);
   const wake = () => { if (!document.hidden && inView) { last = performance.now(); schedule(); } };
   document.addEventListener('visibilitychange', wake);`);
@@ -108,7 +120,16 @@ inject('  io.observe(canvas);',`  io.observe(canvas);
 // Link IDs are stored in texture alpha, which the original fragment shader
 // preserves. Blending is disabled only for this immediate offscreen readback.
 inject('  return {\n    addDelta:',`  return {
+    setNavigationHold: (held: boolean) => {
+      if (held === navigationHeld) return;
+      const now = performance.now();
+      if (held) navigationHeldAt = now;
+      else if (progressSnapAt) progressSnapAt += now-navigationHeldAt;
+      navigationHeld = held; last = now;
+      if (held || inView) schedule();
+    },
     setProgress: (value: number, snap = true) => {
+      if (navigationHeld) return;
       targetProgress = clamp(value, 0, PROJECT_COUNT - 1);
       if (!locked) virtualY = targetProgress * (planePx + vh * SLIDER.spacingRatio);
       progressSnapAt = snap ? performance.now() + 100 : 0;
