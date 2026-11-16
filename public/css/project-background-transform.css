@@ -139,11 +139,10 @@ html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) {
  min-height:100dvh; height:auto;
 }
 html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) > .demo-heading {
- /* Origin is provisional until the requested demo title can be measured.
-    These coordinates are viewport coordinates, unaffected by the list tracks. */
- position:fixed!important; top:var(--bt-title-top,0px)!important; left:var(--bt-title-left,0px)!important;
+ /* The title belongs to this chapter and scrolls away with it. */
+ position:absolute!important; top:0!important; left:0!important;
  right:auto!important; bottom:auto!important; z-index:3;
- display:block!important; width:max-content!important; max-width:calc(100vw - 54px - var(--bt-title-left,0px))!important;
+ display:block!important; width:max-content!important; max-width:calc(100vw - 54px)!important;
  height:auto!important; min-height:0!important; padding:0!important; margin:0!important;
  transform:none!important;
 }
@@ -157,12 +156,12 @@ html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) > .d
 html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) > .demo-heading .demo-english {
  line-height:.82!important; margin:-.04em 0 0!important; padding:0!important;
 }
-html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) .editorial-film {display:none;}
 html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) > .stream-chapter-body {
  position:static; isolation:auto!important; transform:none!important; padding:0!important; margin:0!important; width:100%; max-width:none;border:0;
  grid-column:1!important; grid-row:2!important; align-self:center;
 }
 #chapter-projects .bt-home {z-index:2;font-weight:500;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;}
+#chapter-projects[data-projects-loading] .bt-home > [role=status] {visibility:hidden;}
 #chapter-projects .bt-home *,#chapter-projects .bt-home *::before,#chapter-projects .bt-home *::after {box-sizing:border-box;}
 #chapter-projects .bt-projects {margin:0;}
 #chapter-projects .bt-project {width:100%;padding-inline:clamp(16px,2.2vw,24px);border:0;border-radius:0;background:none;box-shadow:none;appearance:none;font-family:inherit;font-weight:inherit;text-transform:none;text-align:left;letter-spacing:normal;color:#fff;cursor:pointer;}

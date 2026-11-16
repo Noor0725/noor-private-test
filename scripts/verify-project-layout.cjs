@@ -25,7 +25,7 @@ const close=(actual,expected,label)=>assert(Math.abs(actual-expected)<1,`${label
      const header=section.querySelector('.demo-heading'),english=section.querySelector('.demo-english'),type=getComputedStyle(english);
      return {section:rect(section),heading:rect(header),title:rect(section.querySelector('.demo-title')),list:rect(section.querySelector('.bt-projects')),nav:rect(document.querySelector('.stream-nav')),display:style.display,pad:parseFloat(style.paddingLeft),bottomPad:parseFloat(style.paddingBottom),headingPosition:getComputedStyle(header).position,headingPadding:getComputedStyle(header).padding,headingMargin:getComputedStyle(header).margin,lineHeight:parseFloat(type.lineHeight)/parseFloat(type.fontSize),titleMargin:parseFloat(type.marginTop),overflow:document.documentElement.scrollWidth>innerWidth};
     });
-    assert.equal(m.display,'grid');assert.equal(m.headingPosition,'fixed');close(m.title.x,0,'provisional viewport left');close(m.title.y,0,'provisional viewport top');
+    assert.equal(m.display,'grid');assert.equal(m.headingPosition,'absolute');close(m.title.x,0,'provisional viewport left');close(m.title.y,m.section.y,'chapter top');
     assert.equal(m.pad,0);assert.equal(m.bottomPad,0);assert.equal(m.headingPadding,'0px');assert.equal(m.headingMargin,'0px');
     assert(m.lineHeight>=.8&&m.lineHeight<=.85);assert(m.titleMargin<0);
     close(m.nav.y,8,'unchanged navigation top');close(m.nav.height,38,'unchanged navigation height');close(m.nav.x,width-46,'unchanged navigation right');
@@ -39,8 +39,8 @@ const close=(actual,expected,label)=>assert(Math.abs(actual-expected)<1,`${label
    }
   }
   await page.evaluate(()=>window.scrollBy({top:40,behavior:'instant'}));await page.waitForTimeout(250);
-  close(await page.locator('#chapter-projects .demo-heading').evaluate(el=>el.getBoundingClientRect().top),0,'fixed title while scrolling');
-  assert.equal(await page.locator('#chapter-projects .demo-heading').isVisible(),true);
+  const scrolled=await page.locator('#chapter-projects').evaluate(el=>({section:el.getBoundingClientRect().top,title:el.querySelector('.demo-heading').getBoundingClientRect().top}));
+  close(scrolled.title,scrolled.section,'title scrolls with chapter');
   await context.close();
  }
  assert.deepEqual(result.errors,[]);fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(`${dir}/layout-${safari?'webkit':'chromium'}.json`,JSON.stringify(result,null,2));

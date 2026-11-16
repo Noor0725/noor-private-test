@@ -15,3 +15,5 @@ User-directed adaptations (latest revision supersedes initial port):
 - Fixed layers are clipped at project chapter edges and cleared/hidden on leaving the chapter or unmounting. Project text opts out of unrelated site-wide text animation. Other chapters and the original detail view remain intact.
 
 Preview evidence: [validation](../../docs/project-background-transform-validation.md). Do not merge PR #15 into `cf-public-showcase` until Ethan explicitly approves.
+
+Latest revision: the project title is positioned absolutely at the project section origin and scrolls with the section. While workspace data is loading, the project chapter renders the same Background Transform shell and title without the former editorial frame or title reveal animation. Project records are still loaded asynchronously; this does not yet provide project rows in the initial server HTML.
