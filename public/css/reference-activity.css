@@ -295,3 +295,5 @@
 :root[data-reduced-motion=true] #route-view #chapter-activity .activity-timeline .timeline-stage{transition:none}
 
 #route-view #chapter-activity .activity-timeline-heading .night-tools summary{width:auto;min-width:44px;white-space:nowrap}
+/* Keep the leading date readable at the viewport edge (especially on iPhone). */
+#route-view #chapter-activity .activity-timeline .timeline-sticks__lbl{transform:none;padding-left:4px}
