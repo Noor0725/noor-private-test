@@ -2,12 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {projectBackground,projectBackgroundMarkup} from '../../public/js/project-background-transform.js';
 
-test('project cover takes precedence over an attached image; current version is used',()=>{
- const project={id:'custom',cover:'/cover.webp'};
- const d={projects:[project],files:[{projectId:'custom',type:'image',currentVersionId:'current',versions:[{id:'current',url:'/current.png'},{id:'old',url:'/old.png'}]}]};
- assert.equal(projectBackground(project,d).src,'/cover.webp');
- delete project.cover;
- assert.equal(projectBackground(project,d).src,'/current.png');
+test('only verified photographs can override the ordered pool; attached images are never backgrounds',()=>{
+ const project={id:'custom',cover:'/assets/workflow/bg-08.webp'};
+ const d={projects:[project],files:[{projectId:'custom',type:'image',currentVersionId:'current',versions:[{id:'current',url:'/diagram.jpg',previewImage:'/slide.png'}]}]};
+ assert.equal(projectBackground(project,d).src,'/assets/workflow/bg-08.webp');
+ for(const cover of ['/diagram.jpg','/deck.webp','https://unverified.example/photo.jpg','/assets/samples/prototype-v1.png',null]){
+  project.cover=cover;
+  assert.equal(projectBackground(project,d).src,'/assets/workflow/bg-01.webp');
+ }
 });
 test('missing covers stay distinct and stable when the displayed list is filtered',()=>{
  const d={projects:Array.from({length:6},(_,i)=>({id:String(i),name:'项目 '+i})),files:[]};
