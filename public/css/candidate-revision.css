@@ -264,11 +264,11 @@ button[data-noor-route]{font:inherit;color:inherit;text-align:inherit;cursor:poi
  overflow-x:clip;overflow-y:visible;
 }
 :root[data-display-mode=dynamic] #route-view #chapter-overview [data-narrative-opening] .opening-type-loop {
- display:flex;width:200%;animation:overview-type-loop 60s linear infinite;
- animation-play-state:var(--overview-loop-state,paused);will-change:transform;
+ display:flex;width:200%;animation:overview-type-loop 60s linear infinite!important;
+ animation-play-state:var(--overview-loop-state,paused)!important;will-change:transform;
 }
 :root[data-display-mode=dynamic] #route-view #chapter-overview [data-narrative-opening] .opening-type-archive .opening-type-loop {
- animation-direction:reverse;
+ animation-direction:reverse!important;
 }
 :root[data-display-mode=dynamic] #route-view #chapter-overview [data-narrative-opening] .opening-type-loop > i {
  display:block;flex:0 0 50%;width:50%;box-sizing:border-box;padding:0;text-align:center;
