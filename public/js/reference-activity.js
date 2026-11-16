@@ -18,7 +18,7 @@ export function renderReferenceActivity({d,q,list,parts}){
  const filters=`<details class="night-tools"><summary aria-label="筛选活动记录">筛选</summary><div class="night-tools-content">${parts.filters}</div></details>`;
  const heading=`<header class="activity-timeline-heading"><div><p class="activity-timeline-kicker" data-scramble>WORK IN TIME / ${records.length}</p><h2 id="stream-title-activity" tabindex="-1" data-scramble>活动记录</h2></div>${filters}</header>`;
  if(!records.length)return `<div class="night-business reference-activity activity-timeline-empty">${heading}<p class="night-empty" role="status">暂无符合条件的活动记录。</p></div>`;
- const labels=records.map((item,index)=>({index:index*9,text:item.at.slice(0,10).replaceAll('-','.') }));
+ const labels=records.map((item,index)=>({index:index*9,text:item.at.slice(0,10).replaceAll('-','.') })).filter((label,index,all)=>index===0||label.text!==all[index-1].text);
  const cards=records.map((item,index)=>{
   const image=activityImage(d,item),project=d.projects.find(p=>p.id===item.projectId)?.name||'—';
   const target=image?href('artifacts',{selected:item.fileId,...(item.versionId?{version:item.versionId}:{})}):href('activity',{...params,selected:item.id});

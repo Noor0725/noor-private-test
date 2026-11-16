@@ -63,6 +63,7 @@ function artwork(id){
 }
 function openingMarkup(v){return editorialOpening(v);}
 function chapterHeading(id,label,i){
+ if(id==='activity')return ''; // The timeline owns its compact heading.
  const night=demoHeading(id,i);if(night)return night;
  const [en,headline,description]=chapterCopy[id];
  return `<header class="stream-chapter-heading narrative-chapter-heading"><div class="stream-heading-copy"><p class="stream-kicker"><span>${String(i+1).padStart(2,'0')} / 09</span><span>${en}</span></p><h2 id="stream-title-${id}" tabindex="-1">${label}</h2><p class="stream-headline">${headline}</p><p class="stream-description">${description}</p></div><div class="stream-chapter-art" data-stream-scene="${id}">${artwork(id)}</div><span class="narrative-chapter-word chapter-display-title chapter-hero-title" aria-hidden="true">${({projects:'PROJECTS',approvals:'MY DECISION',artifacts:'COLLECTION',workflows:'STEP BY STEP',library:'SOURCE BOOK',agents:'TOGETHER',activity:'IN TIME',settings:'NOOR'})[id]}</span></header>`;
@@ -154,7 +155,15 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
   if(disposed||location.hash!==lastRoute)return;
   // An internal focus/jump may have replaced the route without a new render.
   if(location.hash===route)action();
+  const settleActivity=route.startsWith('#/activity')&&location.hash===route;
+  if(settleActivity)interactionChapter='activity';
   startMotion();
+  // The activity chapter follows a measured card deck. Settle its deep link
+  // after that deck/font layout, without changing any other chapter's routing.
+  if(settleActivity){
+   const settle=()=>{if(disposed||location.hash!==route)return;const section=root.querySelector('#chapter-activity');(section?.querySelector('.activity-record-detail')||section)?.scrollIntoView({behavior:'instant',block:'start'});interactionChapter=null;};
+   document.fonts.ready.then(()=>{if(!disposed)restoreFrame=requestAnimationFrame(()=>{restoreFrame=requestAnimationFrame(settle);});});
+  }
  });
  if(route!==lastRoute){const id=route.replace(/^#\//,'').split(/[/?]/)[0],prior=lastRoute.replace(/^#\//,'').split(/[/?]/)[0];restoreFrame=restore(()=>{if(id===prior&&id!=='overview'&&id!=='settings'){const section=document.getElementById('chapter-'+id);const detail=section?.querySelector('.night-review-detail,.night-file-detail,.night-detail-view,.night-material-view,.night-event.is-open');(detail||section?.querySelector('.stream-chapter-body'))?.scrollIntoView({behavior:'instant',block:'start'});}else jump(id||'overview');});lastRoute=route;}else if(viewportAnchor){const anchor=viewportAnchor;restoreFrame=restore(()=>{const section=document.getElementById(anchor.id);if(section)window.scrollBy(0,section.getBoundingClientRect().top-anchor.top);});}else startMotion();
  dispose=()=>{stopActivityTimeline();settings.dispose();stopFlowSurfaces();stopSettingsMotion();disposed=true;cancelAnimationFrame(restoreFrame);motionCleanup();nightCleanup();stopRefinements();stopProjects();scrollClock?.dispose();navigation.dispose();window.removeEventListener('wheel',releaseContext);window.removeEventListener('touchmove',releaseContext);window.removeEventListener('keydown',releaseContext);root.removeEventListener('pointerdown',context,true);root.removeEventListener('focusin',context,true);root.removeEventListener('click',click);};
