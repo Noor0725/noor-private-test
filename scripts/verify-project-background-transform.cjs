@@ -43,6 +43,17 @@ fs.mkdirSync(dir,{recursive:true});
   assert(metrics.images.slice(1).every((i,n)=>i.src===`/assets/workflow/bg-${String(n+1).padStart(2,'0')}.webp`));assert.equal(await page.locator('.project-transform-tools').count(),0);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   result.sizes.push({width,height,...metrics});await shot('idle');
   await activate(0);assert.equal(await page.locator('.bt-project.is-hovered').getAttribute('data-project-id'),await page.locator('.bt-project').first().getAttribute('data-project-id'));assert.equal(new URL(page.url()).hash,'#/projects');await shot('warm');
+  if(!mobile){
+   const rect=await page.locator('.bt-project').first().boundingBox(),x=rect.x+rect.width-3,y=rect.y+rect.height/2;
+   const initial=await page.locator('.bt-project').first().getAttribute('data-project-id');
+   for(const delta of [10,10,10,10,10,10,10,5]){await page.mouse.wheel(0,delta);await page.waitForTimeout(45);assert.equal(await page.locator('.bt-home-bg img[data-bg-project].is-active').getAttribute('data-bg-project'),initial,'stationary pointer must not switch during scrolling');}
+   await page.waitForTimeout(400);
+   const underPointer=await page.evaluate(({x,y})=>document.elementFromPoint(x,y)?.closest('.bt-project')?.dataset.projectId||null,{x,y});
+   const current=await page.locator('.bt-home-bg img[data-bg-project].is-active').count()?await page.locator('.bt-home-bg img[data-bg-project].is-active').getAttribute('data-bg-project'):null;
+   assert.equal(current,underPointer,'scroll end selects the row under the pointer');
+   await page.locator('.bt-project').nth(1).hover();assert.equal(await page.locator('.bt-home-bg img[data-bg-project].is-active').getAttribute('data-bg-project'),await page.locator('.bt-project').nth(1).getAttribute('data-project-id'),'moving the mouse updates immediately');
+   await go();
+  }
   await activate(1);assert.equal(await page.locator('.bt-home-bg img[data-bg-project].is-active').getAttribute('src'),'/assets/workflow/bg-02.webp');await shot('cool');
   await blank();await restored();await shot('reset');
   await activate(0);const destination=await page.locator('.bt-project').first().getAttribute('data-noor-route');

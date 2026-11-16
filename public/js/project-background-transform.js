@@ -29,7 +29,8 @@ export function mountProjectBackgroundTransform(root){
  const rows=[...home.querySelectorAll('.bt-project')],images=[...bg.querySelectorAll('[data-bg-project]')],base=bg.querySelector('.bt-home-base');
  section.prepend(bg,band);
  const stopTools=mountProjectMenuTools(section,root);
- let active=null,mode=null,lastPointer='',wheelScrolling=false;
+ let active=null,mode=null,lastPointer='',lastMouse=null,lastScroll=-Infinity,scrollTimer=0;
+ const scrolling=()=>win.performance.now()-lastScroll<150;
  function position(){
   const bounds=section.getBoundingClientRect();
   // A fixed viewport layer is clipped at chapter edges, so neighbouring chapters stay intact.
@@ -39,7 +40,7 @@ export function mountProjectBackgroundTransform(root){
   bg.style.clipPath=clip;
   if(!active)return;
   const rect=active.getBoundingClientRect(),bandHeight=18;
-  if(mode==='hover'&&(rect.bottom<=0||rect.top>=win.innerHeight)){setActive(null);return;}
+  if(mode==='hover'&&!scrolling()&&(rect.bottom<=0||rect.top>=win.innerHeight)){setActive(null);return;}
   band.style.height=`${bandHeight}px`;
   band.style.transform=`translate3d(0, ${rect.top+(rect.height-bandHeight)/2}px, 0)`;
  }
@@ -49,10 +50,17 @@ export function mountProjectBackgroundTransform(root){
   for(const image of images)image.classList.toggle('is-active',image.dataset.bgProject===row?.dataset.projectId);
   band.style.opacity=row?'1':'0';position();
  }
- const enter=e=>{if(!wheelScrolling&&e.pointerType==='mouse'&&win.matchMedia('(any-hover: hover)').matches)setActive(e.currentTarget,'hover');};
- const leave=e=>{if(!wheelScrolling&&e.pointerType==='mouse'&&mode==='hover')setActive(null);};
- const wheel=()=>{wheelScrolling=true;};
- const move=e=>{if(!wheelScrolling||e.pointerType!=='mouse'||(!e.movementX&&!e.movementY))return;wheelScrolling=false;const row=e.target.closest('.bt-project');if(row&&home.contains(row))setActive(row,'hover');else if(mode==='hover')setActive(null);};
+ const enter=e=>{if(e.pointerType!=='mouse')return;if(!lastMouse)lastMouse={x:e.clientX,y:e.clientY};if(!scrolling()&&win.matchMedia('(any-hover: hover)').matches)setActive(e.currentTarget,'hover');};
+ const leave=e=>{if(!scrolling()&&e.pointerType==='mouse'&&mode==='hover')setActive(null);};
+ const move=e=>{if(e.pointerType!=='mouse')return;const moved=!lastMouse||lastMouse.x!==e.clientX||lastMouse.y!==e.clientY;lastMouse={x:e.clientX,y:e.clientY};if(!moved)return;lastPointer='mouse';const row=e.target.closest('.bt-project');if(row&&home.contains(row))setActive(row,'hover');else if(mode==='hover')setActive(null);};
+ const scroll=()=>{
+  lastScroll=win.performance.now();position();win.clearTimeout(scrollTimer);
+  scrollTimer=win.setTimeout(()=>{
+   if(!lastMouse||lastPointer==='touch'||lastPointer==='pen')return;
+   const target=doc.elementFromPoint(lastMouse.x,lastMouse.y),row=target?.closest('.bt-project');
+   if(row&&home.contains(row))setActive(row,'hover');else if(mode==='hover')setActive(null);
+  },150);
+ };
  const down=e=>{lastPointer=e.pointerType;};
  const click=e=>{
   const row=e.target.closest('.bt-project');
@@ -76,10 +84,10 @@ export function mountProjectBackgroundTransform(root){
  // The shared router listens on document capture; consume a first touch before
  // it reaches that handler, without changing navigation for any other chapter.
  win.addEventListener('click',click,true);
- doc.addEventListener('pointerdown',outside);doc.addEventListener('keydown',key);win.addEventListener('wheel',wheel,{passive:true});doc.addEventListener('pointermove',move);
+ doc.addEventListener('pointerdown',outside);doc.addEventListener('keydown',key);doc.addEventListener('pointermove',move);
  position();
- win.addEventListener('scroll',position,{passive:true});win.addEventListener('resize',position);win.addEventListener('hashchange',route);win.addEventListener('noor:route-context',route);
- return()=>{stopTools();bg.remove();band.remove();setActive(null);errors.forEach(stop=>stop());for(const row of rows){row.removeEventListener('pointerenter',enter);row.removeEventListener('pointerleave',leave);row.removeEventListener('focusin',focus);row.removeEventListener('focusout',blur);}home.removeEventListener('pointerdown',down);win.removeEventListener('click',click,true);doc.removeEventListener('pointerdown',outside);doc.removeEventListener('keydown',key);win.removeEventListener('wheel',wheel);doc.removeEventListener('pointermove',move);win.removeEventListener('scroll',position);win.removeEventListener('resize',position);win.removeEventListener('hashchange',route);win.removeEventListener('noor:route-context',route);};
+ win.addEventListener('scroll',scroll,{passive:true});win.addEventListener('resize',position);win.addEventListener('hashchange',route);win.addEventListener('noor:route-context',route);
+ return()=>{stopTools();bg.remove();band.remove();setActive(null);win.clearTimeout(scrollTimer);errors.forEach(stop=>stop());for(const row of rows){row.removeEventListener('pointerenter',enter);row.removeEventListener('pointerleave',leave);row.removeEventListener('focusin',focus);row.removeEventListener('focusout',blur);}home.removeEventListener('pointerdown',down);win.removeEventListener('click',click,true);doc.removeEventListener('pointerdown',outside);doc.removeEventListener('keydown',key);doc.removeEventListener('pointermove',move);win.removeEventListener('scroll',scroll);win.removeEventListener('resize',position);win.removeEventListener('hashchange',route);win.removeEventListener('noor:route-context',route);};
 }
 
 // Project controls live in the existing top navigation panel and use its buttons.
