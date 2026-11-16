@@ -90,7 +90,7 @@ html[data-display-mode="dynamic"][data-reduced-motion="true"] #route-view #chapt
 :root[data-display-mode=dynamic] #route-view #chapter-activity .reference-activity-film video{width:100%!important;height:100%!important;object-fit:contain!important;transform:none!important}
 :root[data-display-mode=dynamic] #route-view #chapter-activity .reference-activity-film .chapter-video-controls{position:absolute;inset:auto 20px 16px;background:transparent}
 :root[data-display-mode=dynamic] #route-view #chapter-activity .reference-activity-title{position:relative!important;inset:auto!important;display:block!important;transform:none!important;padding:88px var(--gutter) 52px!important;max-width:none;width:auto;opacity:1!important}
-:root[data-display-mode=dynamic] #route-view #chapter-activity:has(.reference-activity-opening)>.stream-chapter-body{margin:0!important;padding:0 var(--gutter)!important}
+:root[data-display-mode=dynamic] #route-view #chapter-activity:has(.reference-activity-opening)>.stream-chapter-body{margin:0!important;padding:0 var(--gutter)!important;border-top:0}
 @media(max-width:600px){:root[data-display-mode=dynamic] #route-view #chapter-activity .reference-activity-film{height:68dvh}:root[data-display-mode=dynamic] #route-view #chapter-activity .reference-activity-title{padding-top:56px!important}}
 @media(min-width:901px){
  :root[data-display-mode=dynamic] #route-view #chapter-activity .reference-activity-title{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);column-gap:8vw}
