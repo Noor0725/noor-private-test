@@ -26,10 +26,20 @@ test('touch scroll moves the opening, toolbar height changes do not reset it, an
  chapter.dataset.chapter='overview';opening.querySelector=q=>q==='.narrative-opening-sticky'?stage:null;
  let tick;stop=mountNarrativeMotion(root,()=>{},{request(){},subscribe(fn){tick=fn;return()=>{};}});
  const before=opening.style.values.get('--opening-progress');assert.equal(before,'0.5000');
+ assert.equal(opening.dataset.signatureComplete,undefined);
+ assert.equal(opening.style.values.get('--overview-loop-state'),'paused','type waits until the signature is fully drawn');
  win.innerHeight=644;win.emit('resize');tick();assert.equal(opening.style.values.get('--opening-progress'),before);
  root.emit('pointerdown',{pointerType:'touch',target:{closest:()=>({})}});win.scrollY=200;tick();
  assert.ok(Number(opening.style.values.get('--opening-progress'))>.5,'a touch on the film must not hold a scroll gesture');
+ assert.equal(opening.dataset.signatureComplete,'true');
+ assert.equal(opening.style.values.get('--overview-loop-state'),'running');
+ win.scrollY=0;tick();
+ assert.equal(opening.dataset.signatureComplete,'true','scrolling back preserves the completed signature');
+ assert.equal(opening.style.values.get('--overview-loop-state'),'running','scrolling back does not restart the loop');
+ win.scrollY=1200;tick();assert.equal(opening.style.values.get('--overview-loop-state'),'paused','offscreen animation pauses without losing completion');
+ win.scrollY=0;
  reduced.matches=true;tick();assert.equal(opening.style.values.get('--opening-progress'),'0.0000');
+ assert.equal(opening.style.values.get('--overview-loop-state'),'running','overview marquee remains active under reduced motion');
  reduced.matches=false;doc.documentElement.dataset.reducedMotion='true';tick();assert.equal(opening.style.values.get('--opening-scale'),'1.0000');
 });
 

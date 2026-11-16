@@ -22,8 +22,8 @@ test('unsafe/offsite image URLs cannot become an image source',()=>{
 test('existing selected record fields and raw-log detail remain accessible',()=>{
  const item=d.activities[0],html=render([item],'selected='+item.id);assert.match(html,/activity-record-detail/);assert.match(html,/本条记录详情/);assert.match(html,/查看项目/);assert.match(html,/查看绑定版本/);
 });
-test('timeline only replaces records below the existing activity count row',()=>{
- const html=render(d.activities);assert.match(html,/<div class="night-list-heading"><h3>活动记录 <small>6<\/small><\/h3>/);
- assert.doesNotMatch(html,/stream-title-activity|activity-timeline-heading|WORK IN TIME/);
- assert.ok(html.indexOf('night-list-heading')<html.indexOf('data-activity-timeline'));
+test('timeline omits the count row and visible operation hint',()=>{
+ const html=render(d.activities);
+ assert.doesNotMatch(html,/night-list-heading|night-tools|activity-timeline-hint|左右拖动 · 滚轮浏览|stream-title-activity|activity-timeline-heading|WORK IN TIME/);
+ assert.match(html,/data-activity-timeline/);
 });

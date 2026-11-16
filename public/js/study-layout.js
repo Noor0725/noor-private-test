@@ -18,7 +18,7 @@ const selectedShots={
 };
 const shotAlts={'approvals-hand.jpg':'幽蓝原片中的白衣人物与手腕装置','approvals-device.jpg':'幽蓝原片中的手腕装置特写','artifacts-neon.jpg':'AFTERLAND 人物与霓虹招牌近景','artifacts-portrait.jpg':'AFTERLAND 原片中的人物正面近景'};
 export function studyHeading(id,index,copy){
- if(id==='activity')return `<header class="demo-heading reference-activity-opening" data-demo-heading="activity"><figure class="reference-activity-film" data-stream-scene="activity">${chapterVideoMarkup('activity')}</figure><div class="demo-title reference-activity-title"><p class="demo-eyebrow">${String(index+1).padStart(2,'0')} / 09 — ${copy[2]}</p><p class="demo-english chapter-display-title chapter-hero-title" aria-hidden="true">${copy[0].map(line=>`<span>${line}</span>`).join('')}</p><h2 id="stream-title-activity" tabindex="-1">${copy[1]}</h2><p class="demo-description">${copy[3]}</p></div></header>`;
+ if(id==='activity')return `<header class="demo-heading reference-activity-opening" data-demo-heading="activity"><figure class="reference-activity-film" data-stream-scene="activity">${chapterVideoMarkup('activity')}</figure><div class="demo-title reference-activity-title"><p class="demo-eyebrow">${String(index+1).padStart(2,'0')} / 09 — ${copy[2]}</p><p class="demo-english chapter-display-title chapter-hero-title" aria-hidden="true">${copy[0].map(line=>`<span>${line}</span>`).join('')}</p><h2 id="stream-title-activity" tabindex="-1">${copy[1]}</h2></div></header>`;
 
  const images=variant==='selected'?selectedShots[id]:shots[id]?.map(frame=>`${id}-${frame}.jpg`);if(!images)return '';
  const classes=['primary','secondary','tertiary'];

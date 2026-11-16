@@ -1,4 +1,4 @@
-import {WORKFLOW_BG_POOL} from './workflow-backgrounds.js';
+import {WORKFLOW_GALLERY_POOL} from './workflow-backgrounds.js';
 import {runForProject,materialVersion} from './workspace-model.js';
 const e=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function documentCard(file,version,scope){
@@ -21,6 +21,6 @@ export function renderWorkflowCase(d,pid,stepId){
  <section class="workflow-case-files"><h3>文档与产出</h3>${outputs||'<p class="workflow-case-empty">当前项目尚无已保存产出。</p>'}</section>
  <section class="workflow-case-files"><h3>输入材料</h3>${inputs||'<p class="workflow-case-empty">当前项目尚未引用输入材料。</p>'}</section>
  ${run.handoffs.length?`<section class="workflow-case-files"><h3>交接记录</h3>${run.handoffs.map(h=>`<article class="workflow-case-document"><h4>${e(h.recipient)}</h4><time>${e(h.at)}</time><p>${e(h.note)}</p></article>`).join('')}</section>`:''}
- <section class="workflow-case-gallery" aria-label="参考画廊"><h3>参考画廊</h3><div>${[6+index%4,6+(index+1)%4].map(i=>`<figure><img src="${WORKFLOW_BG_POOL[i].src}" alt="《自由的你》参考照片" loading="lazy"></figure>`).join('')}</div></section>
+ <section class="workflow-case-gallery" aria-label="参考画廊"><h3>参考画廊</h3><div>${[index%WORKFLOW_GALLERY_POOL.length,(index+1)%WORKFLOW_GALLERY_POOL.length].map(i=>`<figure><img src="${WORKFLOW_GALLERY_POOL[i].src}" alt="《自由的你》参考照片" loading="lazy"></figure>`).join('')}</div></section>
  <footer class="workflow-case-next"><button type="button" data-case-next><span>NXT PROJ</span><strong>${e(next?.name||project.name)}</strong><i aria-hidden="true">↗</i></button></footer></div></article></template>`;
 }
