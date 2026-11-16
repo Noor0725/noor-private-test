@@ -1,0 +1,39 @@
+{
+  "base": "https://deaf4390.noor-private-test.pages.dev",
+  "report": [
+    {
+      "width": 1440,
+      "height": 900,
+      "checks": [
+        "direct-link",
+        "drag",
+        "inertia",
+        "canvas-redraw",
+        "no-navigation-on-drag",
+        "wheel",
+        "keyboard",
+        "single-record-loop",
+        "image-click-existing-detail",
+        "empty-state"
+      ],
+      "errors": []
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "checks": [
+        "direct-link",
+        "drag",
+        "inertia",
+        "canvas-redraw",
+        "no-navigation-on-drag",
+        "wheel",
+        "keyboard",
+        "single-record-loop",
+        "image-click-existing-detail",
+        "empty-state"
+      ],
+      "errors": []
+    }
+  ]
+}
