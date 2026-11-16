@@ -1,13 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {WORKFLOW_BG_POOL,WORKFLOW_HEADER_BG,workflowBackground,focalStyle} from '../../public/js/workflow-backgrounds.js';
-test('ten original-photo slots repeat in project list order and keep the entrance separate',()=>{
- assert.equal(WORKFLOW_BG_POOL.length,10);
- assert.equal(new Set(WORKFLOW_BG_POOL.map(b=>b.src)).size,10);
+import {WORKFLOW_IMAGES,WORKFLOW_BG_POOL,WORKFLOW_GALLERY_POOL,WORKFLOW_HEADER_BG,workflowBackground,focalStyle} from '../../public/js/workflow-backgrounds.js';
+test('ten catalog photos retain eight full-screen sources >=1600px and gallery-only greenhouse images',()=>{
+ assert.equal(WORKFLOW_IMAGES.length,10);
+ assert.equal(WORKFLOW_BG_POOL.length,8);
+ assert.ok(WORKFLOW_BG_POOL.every(b=>b.width>=1600));
+ assert.deepEqual(WORKFLOW_IMAGES.filter(b=>b.width<1600).map(b=>b.id),['bg-08','bg-09']);
+ assert.ok(WORKFLOW_GALLERY_POOL.some(b=>b.id==='bg-08'));
+ assert.ok(WORKFLOW_GALLERY_POOL.some(b=>b.id==='bg-09'));
+ assert.equal(WORKFLOW_HEADER_BG.src,'/assets/workflow/ref-09-desert-back.jpg');
+ assert.deepEqual([WORKFLOW_HEADER_BG.width,WORKFLOW_HEADER_BG.height],[1800,828]);
+ assert.equal(new Set(WORKFLOW_BG_POOL.map(b=>b.src)).size,8);
  const assigned=Array.from({length:23},(_,i)=>workflowBackground({},i));
- assert.deepEqual(assigned.slice(0,10),WORKFLOW_BG_POOL);
- assert.equal(assigned[10],assigned[0]);assert.equal(assigned[22],assigned[2]);
+ assert.deepEqual(assigned.slice(0,8),WORKFLOW_BG_POOL);
+ assert.equal(assigned[8],assigned[0]);assert.equal(assigned[18],assigned[2]);
  assert.notEqual(WORKFLOW_HEADER_BG.src,assigned[0].src);
  for(const b of WORKFLOW_BG_POOL)assert.ok(fs.existsSync(new URL('../../public'+b.src,import.meta.url)));
 });
