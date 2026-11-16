@@ -1,0 +1,50 @@
+{
+  "base": "https://5b02685b.noor-private-test.pages.dev/",
+  "checks": [
+    "mobile first activation",
+    "touch same item resets",
+    "mobile switch project",
+    "mobile blank/leave resets",
+    "mobile images loaded and distinct",
+    "mobile detail navigation and cleanup"
+  ],
+  "errors": [],
+  "mobile": {
+    "font": "13px",
+    "rect": {
+      "x": 16,
+      "y": 180,
+      "width": 358,
+      "height": 78.75,
+      "top": 180,
+      "right": 374,
+      "bottom": 258.75,
+      "left": 16
+    },
+    "columns": "358px",
+    "bg": {
+      "x": 0,
+      "y": 0,
+      "width": 390,
+      "height": 844,
+      "top": 0,
+      "right": 390,
+      "bottom": 844,
+      "left": 0
+    }
+  },
+  "original-mobile": {
+    "font": "13px",
+    "rect": {
+      "x": 16,
+      "y": 180,
+      "width": 358,
+      "height": 78.75,
+      "top": 180,
+      "right": 374,
+      "bottom": 258.75,
+      "left": 16
+    },
+    "afterInteractionURL": "http://127.0.0.1:4174/collection/fountain-container"
+  }
+}

@@ -1,0 +1,185 @@
+{
+  "base": "https://92deda42.noor-private-test.pages.dev/",
+  "engine": "chromium",
+  "checks": [
+    {
+      "width": 1440,
+      "height": 900,
+      "m": {
+        "section": {
+          "x": 0,
+          "y": 0,
+          "width": 1440,
+          "height": 900,
+          "top": 0,
+          "right": 1440,
+          "bottom": 900,
+          "left": 0
+        },
+        "heading": {
+          "x": 0,
+          "y": 0,
+          "width": 298.65625,
+          "height": 84.96875,
+          "top": 0,
+          "right": 298.65625,
+          "bottom": 84.96875,
+          "left": 0
+        },
+        "title": {
+          "x": 0,
+          "y": 0,
+          "width": 298.65625,
+          "height": 68.46875,
+          "top": 0,
+          "right": 298.65625,
+          "bottom": 68.46875,
+          "left": 0
+        },
+        "eyebrow": {
+          "x": 0,
+          "y": 68.46875,
+          "width": 298.65625,
+          "height": 16.5,
+          "top": 68.46875,
+          "right": 298.65625,
+          "bottom": 84.96875,
+          "left": 0
+        },
+        "list": {
+          "x": 0,
+          "y": 313,
+          "width": 1440,
+          "height": 274,
+          "top": 313,
+          "right": 1440,
+          "bottom": 587,
+          "left": 0
+        },
+        "position": "absolute",
+        "order": [
+          "demo-english chapter-display-title chapter-hero-title",
+          "demo-eyebrow"
+        ],
+        "frame": false
+      },
+      "frames": [
+        {
+          "t": 254,
+          "heading": "PROJECTS02 / 09 PROJECTS FOR A BIGGER TOMORROW",
+          "kind": "preboot",
+          "old": false
+        },
+        {
+          "t": 272,
+          "heading": "PROJECTS02 / 09 PROJECTS FOR A BIGGER TOMORROW",
+          "kind": "preboot",
+          "old": false
+        },
+        {
+          "t": 285,
+          "heading": "PROJECTS02 / 09 PROJECTS FOR A BIGGER TOMORROW",
+          "kind": "preboot",
+          "old": false
+        },
+        {
+          "t": 302,
+          "heading": "PROJECTS02 / 09 PROJECTS FOR A BIGGER TOMORROW",
+          "kind": "preboot",
+          "old": false
+        }
+      ],
+      "noOldFrames": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "m": {
+        "section": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844,
+          "top": 0,
+          "right": 390,
+          "bottom": 844,
+          "left": 0
+        },
+        "heading": {
+          "x": 0,
+          "y": 0,
+          "width": 294.78125,
+          "height": 54.859375,
+          "top": 0,
+          "right": 294.78125,
+          "bottom": 54.859375,
+          "left": 0
+        },
+        "title": {
+          "x": 0,
+          "y": 0,
+          "width": 294.78125,
+          "height": 38.359375,
+          "top": 0,
+          "right": 294.78125,
+          "bottom": 38.359375,
+          "left": 0
+        },
+        "eyebrow": {
+          "x": 0,
+          "y": 38.359375,
+          "width": 294.78125,
+          "height": 16.5,
+          "top": 38.359375,
+          "right": 294.78125,
+          "bottom": 54.859375,
+          "left": 0
+        },
+        "list": {
+          "x": 0,
+          "y": 178.265625,
+          "width": 390,
+          "height": 628.75,
+          "top": 178.265625,
+          "right": 390,
+          "bottom": 807.015625,
+          "left": 0
+        },
+        "position": "absolute",
+        "order": [
+          "demo-english chapter-display-title chapter-hero-title",
+          "demo-eyebrow"
+        ],
+        "frame": false
+      },
+      "frames": [
+        {
+          "t": 240,
+          "heading": "PROJECTS02 / 09 PROJECTS FOR A BIGGER TOMORROW",
+          "kind": "preboot",
+          "old": false
+        },
+        {
+          "t": 254,
+          "heading": "PROJECTS02 / 09 PROJECTS FOR A BIGGER TOMORROW",
+          "kind": "preboot",
+          "old": false
+        },
+        {
+          "t": 266,
+          "heading": "PROJECTS02 / 09 PROJECTS FOR A BIGGER TOMORROW",
+          "kind": "preboot",
+          "old": false
+        },
+        {
+          "t": 281,
+          "heading": "PROJECTS02 / 09 PROJECTS FOR A BIGGER TOMORROW",
+          "kind": "preboot",
+          "old": false
+        }
+      ],
+      "noOldFrames": true
+    }
+  ],
+  "errors": []
+}

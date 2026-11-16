@@ -1,0 +1,212 @@
+/* Source: vendor/bg-transform/Liam.scss; original layout and transition values. */
+#chapter-projects .bt-home {
+  position: relative;
+  z-index: 1;
+}
+
+#chapter-projects .bt-home-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: transparent;
+  overflow: hidden;
+}
+
+#chapter-projects .bt-home-bg img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  opacity: 0;
+  transform: scale(1.045);
+  transition: opacity 0.4s ease, transform 0.85s ease;
+}
+
+#chapter-projects .bt-home-bg img.is-active {
+  opacity: 1;
+  transform: scale(1);
+}
+#chapter-projects .bt-home-bg .bt-home-base {object-position:center center;}
+
+#chapter-projects .bt-home-bg-veil {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.16);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+#chapter-projects .bt-home-bg.is-active .bt-home-bg-veil {
+  opacity: 1;
+}
+
+#chapter-projects .bt-hover-band {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 18px;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  background: rgb(255 255 255 / .12);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15) brightness(1.2);
+  backdrop-filter: blur(14px) saturate(1.15) brightness(1.2);
+  transition: opacity 0.18s ease;
+  will-change: transform, opacity;
+}
+
+#chapter-projects .bt-projects {
+  position: relative;
+  z-index: 2;
+  margin-block:0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+#chapter-projects .bt-project {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px 24px;
+  align-items: center;
+  min-height: 44px;
+  padding: 11px 0;
+  font-size: clamp(13px, 1.05vw, 15px);
+  line-height: 1.25;
+  color: var(--study-ink, #eee9dd);
+  text-shadow: 0 1px 4px rgb(0 0 0 / .55);
+  transition: color 0.25s ease;
+}
+
+#chapter-projects .bt-home.is-active .bt-project.is-hovered {
+  color: var(--study-ink, #eee9dd);
+}
+
+#chapter-projects .bt-project-title,
+#chapter-projects .bt-project-client,
+#chapter-projects .bt-project-industry {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+#chapter-projects .bt-project-industry {
+  opacity: 0.55;
+  transition: opacity 0.25s ease;
+  text-align: right;
+}
+
+#chapter-projects .bt-home.is-active .bt-project-industry {
+  opacity: 0.9;
+}
+
+#chapter-projects .bt-home.is-active .bt-project.is-hovered .bt-project-industry {
+  opacity: 1;
+}
+
+#chapter-projects .bt-fade-in {
+  animation: bt-fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes bt-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+
+/* Project-only integration; use the existing production heading and font rules. */
+html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) {
+ --bt-pad:clamp(16px,2.2vw,24px);
+ /* Preserve the approved list tracks independently of the fixed title. */
+ --bt-list-title-size:clamp(54px,5.8vw,106px);
+ --bt-list-clearance:calc(94.5px + var(--bt-list-title-size) + var(--bt-pad));
+ display:grid!important; position:relative; isolation:isolate; overflow:visible!important;
+ grid-template-columns:minmax(0,1fr)!important;
+ grid-template-rows:minmax(var(--bt-list-clearance),1fr) auto minmax(0,1fr);
+ gap:0!important; padding:0!important;
+ min-height:100dvh; height:auto;
+}
+html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) > .demo-heading {
+ /* The title belongs to this chapter and scrolls away with it. */
+ position:absolute!important; top:16px!important; left:clamp(16px,2.2vw,32px)!important;
+ right:auto!important; bottom:auto!important; z-index:3;
+ display:block!important; width:max-content!important; max-width:calc(100vw - 54px - clamp(16px,2.2vw,32px))!important;
+ height:auto!important; min-height:0!important; padding:0!important; margin:0!important;
+ transform:none!important;
+}
+html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) > .demo-heading .demo-title {
+ position:static!important; inset:auto!important; width:auto!important; max-width:none!important;
+ padding:0!important; margin:0!important; transform:none!important;
+}
+html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) > .demo-heading .demo-eyebrow {
+ padding:0!important; margin:0!important;
+}
+html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) > .demo-heading .demo-english {
+ line-height:.82!important; margin:0!important; padding:0!important;
+}
+html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) > .stream-chapter-body {
+ position:static; isolation:auto!important; transform:none!important; padding:0!important; margin:0!important; width:100%; max-width:none;border:0;
+ grid-column:1!important; grid-row:2!important; align-self:center;
+}
+#chapter-projects .bt-home {z-index:2;font-weight:500;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;}
+#chapter-projects[data-projects-loading] .bt-home > [role=status] {visibility:hidden;}
+#chapter-projects .bt-home *,#chapter-projects .bt-home *::before,#chapter-projects .bt-home *::after {box-sizing:border-box;}
+#chapter-projects .bt-projects {margin:0;}
+#chapter-projects .bt-project {width:100%;padding-inline:clamp(16px,2.2vw,24px);border:0;border-radius:0;background:none;box-shadow:none;appearance:none;font-family:inherit;font-weight:inherit;text-transform:none;text-align:left;letter-spacing:normal;color:#fff;cursor:pointer;}
+#chapter-projects .bt-home.is-active .bt-project.is-hovered {color:#fff;}
+#chapter-projects .bt-project:focus-visible {outline:1px solid currentColor;outline-offset:-1px;}
+#chapter-projects .bt-project span {overflow-wrap:anywhere;}
+#chapter-projects .bt-home-bg {transition:none;}
+#chapter-projects .bt-home-bg-veil {opacity:0;}
+/* Reuse the top menu's surface, button styles and color tokens, including its mobile panel. */
+#stream-menu [data-project-menu][hidden],#stream-menu [data-project-filter-panel][hidden] {display:none!important;}
+#stream-menu [data-project-filter-panel] {margin:4px 4px 12px;padding:12px 0 0;border-color:var(--nav-edge);}
+#stream-menu [data-project-filter-panel] .filters {display:grid;gap:12px;margin:0;padding:0;border:0;background:transparent;}
+#stream-menu [data-project-filter-panel] .filter-field {min-width:0;width:100%;}
+#stream-menu [data-project-filter-panel] :is(input,select) {width:100%;min-width:0;max-width:100%;background:transparent;color:inherit;border:1px solid var(--nav-edge);border-radius:4px;font:inherit;font-size:13px;}
+#stream-menu [data-project-filter-panel] label {color:inherit;}
+#stream-menu [data-project-filter-panel] label>span {font-size:12px;color:inherit;opacity:.7;}
+@media(max-width:900px) {
+ /* Keep the approved type/row spacing on touch layouts. Center in the usable
+    space below the heading; longer lists extend the chapter instead of clipping. */
+ html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) {
+  grid-template-rows:var(--bt-list-clearance) minmax(0,1fr) var(--bt-pad);
+ }
+ #chapter-projects .bt-project {grid-template-columns:1fr 1fr;gap:6px 16px;}
+ #chapter-projects .bt-project-industry {grid-column:1 / -1;}
+ #chapter-projects .bt-hover-band {display:none;}
+}
+@media(max-width:767px) {
+ #chapter-projects .bt-home-bg .bt-home-base {object-position:70% center;}
+ html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) {--bt-list-title-size:clamp(46px,12vw,80px);}
+}
+@media(max-width:560px) {
+ #chapter-projects .bt-projects {gap:28px;}
+ #chapter-projects .bt-project {grid-template-columns:1fr;gap:4px;}
+ #chapter-projects .bt-project-industry {grid-column:auto;}
+}
+@media(prefers-reduced-motion:reduce) {
+ #chapter-projects :is(.bt-home-bg img,.bt-home-bg-veil,.bt-hover-band,.bt-project) {transition:none;}
+ #chapter-projects .bt-fade-in {animation:none;}
+}
+html[data-reduced-motion=true] #chapter-projects :is(.bt-home-bg img,.bt-home-bg-veil,.bt-hover-band,.bt-project) {transition:none;}
+html[data-reduced-motion=true] #chapter-projects .bt-fade-in {animation:none;}
+/* Compensate only this chapter for the existing desktop 20px scroll padding. */
+html[data-display-mode=dynamic] #route-view #chapter-projects {scroll-margin-top:-20px;}
+html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) > .stream-chapter-body::before,
+html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) > .stream-chapter-body::after {display:none!important;}
+html[data-display-mode=dynamic] #chapter-projects .bt-project:is(:hover,:focus-visible,:active) {color:#fff!important;background:none!important;box-shadow:none!important;}
+@media(max-width:767px) {html[data-display-mode=dynamic] #route-view #chapter-projects {scroll-margin-top:0;}}

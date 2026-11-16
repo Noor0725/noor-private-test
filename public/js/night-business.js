@@ -1,3 +1,4 @@
+import {projectBackgroundMarkup} from './project-background-transform.js';
 import {currentReviews,projectState,fileVersion,fileState,approvalLabel} from './workflow-model.js';
 import {renderReferenceActivity} from './reference-activity.js';
 import {renderNightBusiness as renderLegacyBusiness} from './legacy/night-business-list.js';
@@ -51,11 +52,9 @@ export function renderNightMarkdown(value){
 }
 
 function projects({d,q,list,selected,selectedId,parts}){
- const params=paramsWithout(q),actions='<button class="primary-button" data-action="new-project">＋ 新建项目</button>';
+ const params=paramsWithout(q);
  if(selected)return `<div class="night-business night-projects night-detail-view">${back('projects',params,'全部项目')}${parts.detail}</div>`;
- const rowMarkup=items=>items.map(p=>{const pending=currentReviews(d,p.id).filter(r=>r.status==='pending').length;return `<a class="night-project-row" role="listitem" href="${escape(route('projects/'+p.id,params))}"><span class="night-project-name"><strong>${escape(p.name)}</strong><small>${escape(p.description)}</small></span><span class="night-project-stage"><span>${escape(p.category)}</span><small>${escape(p.stage)}</small></span><span class="night-project-status">${escape(projectState(d,p))}${pending?`<small>${pending} 项待审批</small>`:''}</span><span class="night-project-owner">${escape(p.owner)}</span><time class="night-project-deadline">${escape(p.deadline||'未设置')}</time><span class="night-row-action">查看详情</span></a>`;}).join('');
- const initial=list.slice(0,2),extra=list.slice(2);
- return `<div class="night-business night-projects">${heading('全部项目',list.length,parts.filters,actions)}${missingSelection(selectedId,selected)}<div class="night-project-ledger" role="list" aria-label="项目列表"><div class="night-project-columns" aria-hidden="true"><span>项目名称</span><span>类型 / 阶段</span><span>状态</span><span>负责人</span><span>截止日期</span><span>操作</span></div>${rowMarkup(initial)||noResults('暂无符合条件的项目。')}${extra.length?`<div class="night-project-extra" id="projects-extra" inert aria-hidden="true"><div class="night-project-extra-inner">${rowMarkup(extra)}</div></div>`:''}</div>${extra.length?`<div class="night-project-expand-controls"><button type="button" class="text-link" data-projects-toggle data-total="${list.length}" data-extra="${extra.length}" aria-expanded="false" aria-controls="projects-extra">展开全部${list.length}个项目（还有${extra.length}项）</button></div>`:''}</div>`;
+ return `<template data-project-tools><div data-project-menu><button type="button" data-project-filter-toggle aria-expanded="false" aria-controls="project-menu-filters"><strong>筛选项目</strong></button><div id="project-menu-filters" class="local-sidebar" data-project-filter-panel hidden inert>${parts.filters}<button type="button" data-action="new-project">＋ 新建项目</button></div></div></template>${missingSelection(selectedId,selected)}${projectBackgroundMarkup({d,list,params})}`;
 }
 function approvals({d,q,list,selected,parts}){
  const params=paramsWithout(q),detail=selected?`<section class="night-review-detail review-detail" aria-label="审批详情">${back('approvals',params,'审批列表')}${parts.detail}</section>`:'';

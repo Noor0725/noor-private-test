@@ -61,18 +61,13 @@
 :root[data-display-mode=dynamic] #route-view #chapter-projects .demo-english{font-size:clamp(54px,5.8vw,106px)!important;line-height:1;letter-spacing:-.035em;white-space:nowrap}
 :root[data-display-mode=dynamic] #route-view #chapter-projects .editorial-heading h2{position:static;width:auto;height:auto;clip-path:none;overflow:visible;margin:22px 0 14px;font-size:28px;font-weight:400}
 :root[data-display-mode=dynamic] #route-view #chapter-projects .demo-description{font-size:17px;line-height:1.8}
-:root[data-display-mode=dynamic] #route-view #chapter-projects .editorial-film{display:block;position:relative;grid-column:2;grid-row:1;inset:auto;width:100%;height:auto;margin:0;aspect-ratio:auto;border:1px solid var(--polish-edge);border-radius:4px;overflow:hidden;clip-path:none;box-shadow:0 16px 40px #0003;filter:none}
-:root[data-display-mode=dynamic] #route-view #chapter-projects .editorial-film .chapter-video{position:relative;inset:auto;width:100%;height:auto;max-width:none;margin:0;background:none}
-:root[data-display-mode=dynamic] #route-view #chapter-projects .editorial-film :is(.chapter-video-stage,video){position:relative;inset:auto;width:100%!important;height:auto!important;aspect-ratio:auto!important;object-fit:contain!important;object-position:center;clip-path:none!important;border:0;border-radius:0;filter:none!important;transform:none!important;box-shadow:none}
 :root[data-display-mode=dynamic] #route-view #chapter-projects>.stream-chapter-body{width:100%;margin:0!important;padding:0!important}
 @media(max-width:767px){
  :root[data-display-mode=dynamic] #route-view #chapter-projects{display:block!important;padding-top:90px!important}
  :root[data-display-mode=dynamic] #route-view #chapter-projects .editorial-heading{grid-template-columns:1fr;gap:28px}
  :root[data-display-mode=dynamic] #route-view #chapter-projects .editorial-heading .demo-title{grid-column:1;grid-row:1}
  :root[data-display-mode=dynamic] #route-view #chapter-projects .demo-english{font-size:clamp(46px,12vw,80px)!important}
- :root[data-display-mode=dynamic] #route-view #chapter-projects .editorial-film{grid-column:1;grid-row:2}
  :root[data-display-mode=dynamic] #route-view #chapter-projects .demo-description{font-size:15px}
 }
 @media(prefers-reduced-motion:reduce){
- :root[data-display-mode=dynamic] #route-view #chapter-projects .editorial-film{transform:none}
 }
