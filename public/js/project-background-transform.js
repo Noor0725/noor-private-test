@@ -1,6 +1,23 @@
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Adapted from the supplied LiamHome.tsx. See vendor/bg-transform/PORT.md.
-export const PROJECT_BG_POOL=Object.freeze(['/assets/projects/revelation/scene-02.jpg',...Array.from({length:14},(_,i)=>`/assets/projects/revelation/${String(i+1).padStart(2,'0')}.jpg`),'/assets/projects/revelation/scene-03.jpg']);
+export const PROJECT_BG_POOL=Object.freeze([
+ '/assets/projects/revelation/clean-01.png',
+ '/assets/projects/revelation/clean-02.jpg',
+ '/assets/projects/revelation/clean-03.jpg',
+ '/assets/projects/revelation/clean-04.png',
+ '/assets/projects/revelation/clean-05.png',
+ '/assets/projects/revelation/clean-06.png',
+ '/assets/projects/revelation/clean-07.jpg',
+ '/assets/projects/revelation/clean-08.png',
+ '/assets/projects/revelation/clean-09.png',
+ '/assets/projects/revelation/10.jpg',
+ '/assets/projects/revelation/clean-11.png',
+ '/assets/projects/revelation/clean-12.png',
+ '/assets/projects/revelation/clean-13.jpg',
+ '/assets/projects/revelation/scene-02.jpg',
+ '/assets/projects/revelation/14.jpg',
+ '/assets/projects/revelation/scene-03.jpg'
+]);
 export const PROJECT_DEFAULT_BACKGROUND='/assets/projects/revelation/scene-03.jpg';
 // Assign the selected artwork in stable order; do not use old project previews
 // or arbitrary attachments as full-screen backgrounds.

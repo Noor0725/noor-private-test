@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {existsSync} from 'node:fs';
 import {projectBackground,projectBackgroundMarkup,PROJECT_BG_POOL,PROJECT_DEFAULT_BACKGROUND} from '../../public/js/project-background-transform.js';
 
 test('the selected artworks replace old covers and arbitrary attachments',()=>{
@@ -12,6 +13,11 @@ test('the selected artworks replace old covers and arbitrary attachments',()=>{
   project.cover=cover;
   assert.equal(projectBackground(project,d).src,PROJECT_BG_POOL[0]);
  }
+});
+test('album tracks precede the selected additional scene and all image files exist',()=>{
+ assert.deepEqual(PROJECT_BG_POOL.slice(0,13).map(path=>Number(path.match(/(\d{2})\.(?:png|jpg)$/)[1])),Array.from({length:13},(_,i)=>i+1));
+ assert.ok(PROJECT_BG_POOL[13].endsWith('/scene-02.jpg'));
+ for(const path of PROJECT_BG_POOL)assert.ok(existsSync(new URL(`../../public${path}`,import.meta.url)),path);
 });
 test('project backgrounds use all selected artworks in stable order and then cycle',()=>{
  const d={projects:Array.from({length:17},(_,i)=>({id:String(i),name:'项目 '+i}))};

@@ -40,7 +40,7 @@ fs.mkdirSync(dir,{recursive:true});
   const bounds=await page.locator('.bt-project').first().boundingBox();assert(Math.abs(bounds.x)<1);assert(Math.abs(bounds.width-width)<1);
   assert.equal(metrics.rowFont,mobile?'13px':'15px');assert.equal(metrics.band.blend,'normal');assert.equal(metrics.band.height,'18px');assert.equal(metrics.band.transition,'0.18s');assert(metrics.band.filter.includes('blur(14px)'));assert(metrics.band.color.includes('0.12'));assert.equal(metrics.veil,'rgba(0, 0, 0, 0.16)');assert.equal(metrics.band.display==='none',mobile);
   assert.equal(metrics.background.width,width);assert.equal(metrics.background.height,height);assert(metrics.images.every(i=>i.loaded));assert.equal(metrics.images[0].src,'/assets/projects/revelation/scene-03.jpg');
-  assert.equal(metrics.images[1].src,'/assets/projects/revelation/scene-02.jpg');assert(metrics.images.slice(2).every((i,n)=>i.src===`/assets/projects/revelation/${String(n+1).padStart(2,'0')}.jpg`));assert.equal(await page.locator('.project-transform-tools').count(),0);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  assert.deepEqual(metrics.images.slice(1).map(i=>i.src),['/assets/projects/revelation/clean-01.png','/assets/projects/revelation/clean-02.jpg','/assets/projects/revelation/clean-03.jpg','/assets/projects/revelation/clean-04.png','/assets/projects/revelation/clean-05.png','/assets/projects/revelation/clean-06.png']);assert.equal(await page.locator('.project-transform-tools').count(),0);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   result.sizes.push({width,height,...metrics});await shot('idle');
   await activate(0);assert.equal(await page.locator('.bt-project.is-hovered').getAttribute('data-project-id'),await page.locator('.bt-project').first().getAttribute('data-project-id'));assert.equal(new URL(page.url()).hash,'#/projects');await shot('warm');
   if(!mobile){
@@ -54,7 +54,7 @@ fs.mkdirSync(dir,{recursive:true});
    await page.locator('.bt-project').nth(1).hover();assert.equal(await page.locator('.bt-home-bg img[data-bg-project].is-active').getAttribute('data-bg-project'),await page.locator('.bt-project').nth(1).getAttribute('data-project-id'),'moving the mouse updates immediately');
    await go();
   }
-  await activate(1);assert.equal(await page.locator('.bt-home-bg img[data-bg-project].is-active').getAttribute('src'),'/assets/projects/revelation/01.jpg');await shot('cool');
+  await activate(1);assert.equal(await page.locator('.bt-home-bg img[data-bg-project].is-active').getAttribute('src'),'/assets/projects/revelation/clean-02.jpg');await shot('cool');
   await blank();await restored();await shot('reset');
   await activate(0);const destination=await page.locator('.bt-project').first().getAttribute('data-noor-route');
   const edge=await rowEdge(0);await (mobile?edge.row.tap({position:edge.position}):edge.row.click({position:edge.position}));
