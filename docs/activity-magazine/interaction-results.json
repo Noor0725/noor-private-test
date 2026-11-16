@@ -1,11 +1,11 @@
 {
-  "base": "https://deaf4390.noor-private-test.pages.dev",
+  "base": "https://017afb74.noor-private-test.pages.dev",
   "report": [
     {
       "width": 1440,
       "height": 900,
       "checks": [
-        "direct-link",
+        "existing-heading-retained",
         "drag",
         "inertia",
         "canvas-redraw",
@@ -22,7 +22,7 @@
       "width": 390,
       "height": 844,
       "checks": [
-        "direct-link",
+        "existing-heading-retained",
         "drag",
         "inertia",
         "canvas-redraw",
