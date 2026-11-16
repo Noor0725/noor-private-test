@@ -154,7 +154,7 @@ html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) > .d
  padding:0!important; margin:0!important;
 }
 html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) > .demo-heading .demo-english {
- line-height:.82!important; margin:-.04em 0 0!important; padding:0!important;
+ line-height:.82!important; margin:0!important; padding:0!important;
 }
 html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) > .stream-chapter-body {
  position:static; isolation:auto!important; transform:none!important; padding:0!important; margin:0!important; width:100%; max-width:none;border:0;

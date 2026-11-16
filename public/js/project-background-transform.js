@@ -1,13 +1,15 @@
-import {WORKFLOW_BG_POOL} from './workflow-backgrounds.js';
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Adapted from the supplied LiamHome.tsx. See vendor/bg-transform/PORT.md.
 export const PROJECT_DEFAULT_BACKGROUND='/assets/motion/projects-source-hq-20261028.jpg';
+// Keep the ten existing photographs and assignment order from the approved
+// project preview, independent of later changes to the workflow gallery.
+const PROJECT_BG_POOL=Object.freeze(Array.from({length:10},(_,i)=>`/assets/workflow/bg-${String(i+1).padStart(2,'0')}.webp`));
 // Only visually verified photography belongs here. Image MIME/extension does not
 // distinguish a photograph from a diagram, slide or document preview.
-const photographs=new Set([PROJECT_DEFAULT_BACKGROUND,...WORKFLOW_BG_POOL.map(photo=>photo.src)]);
+const photographs=new Set([PROJECT_DEFAULT_BACKGROUND,...PROJECT_BG_POOL]);
 export function projectBackground(project,data){
  const index=Math.max(0,data.projects.findIndex(p=>p.id===project.id));
- const fallback=WORKFLOW_BG_POOL[index%WORKFLOW_BG_POOL.length].src;
+ const fallback=PROJECT_BG_POOL[index%PROJECT_BG_POOL.length];
  for(const value of [project.cover,project.coverImage,project.backgroundImage,project.customBg]){
   const src=typeof value==='string'?value:value?.src;
   if(!src)continue;

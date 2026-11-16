@@ -34,7 +34,7 @@ fs.mkdirSync(dir,{recursive:true});
   assert.equal(metrics.heading.text,'PROJECTS');assert(Math.abs(parseFloat(metrics.heading.size)-(mobile?46.8:83.52))<0.001);assert(metrics.heading.family.includes('Cosmic Solace'));
   const heading=page.locator('#chapter-projects > .demo-heading');
   assert.deepEqual(await heading.locator('.demo-eyebrow span').allTextContents(),['02 / 09','PROJECTS FOR A BIGGER TOMORROW']);
-  assert.equal(await heading.locator('.demo-title > *').count(),2);assert.equal(await heading.locator('h2,.demo-description').count(),0);
+  assert.deepEqual(await heading.locator('.demo-title > *').evaluateAll(items=>items.map(n=>n.classList.contains('demo-english')?'title':'eyebrow')),['title','eyebrow']);assert.equal(await heading.locator('.demo-title > *').count(),2);assert.equal(await heading.locator('h2,.demo-description').count(),0);
   assert.equal(await page.locator('#stream-title-projects').getAttribute('role'),'heading');
   assert.equal(await page.locator('.bt-project a,.bt-project button,.bt-project svg,.bt-project-trigger').count(),0);assert(!(await page.locator('.bt-projects').textContent()).includes('↗'));
   const bounds=await page.locator('.bt-project').first().boundingBox();assert(Math.abs(bounds.x)<1);assert(Math.abs(bounds.width-width)<1);

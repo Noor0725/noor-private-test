@@ -27,7 +27,7 @@ const close=(actual,expected,label)=>assert(Math.abs(actual-expected)<1,`${label
     });
     assert.equal(m.display,'grid');assert.equal(m.headingPosition,'absolute');close(m.title.x,0,'provisional viewport left');close(m.title.y,m.section.y,'chapter top');
     assert.equal(m.pad,0);assert.equal(m.bottomPad,0);assert.equal(m.headingPadding,'0px');assert.equal(m.headingMargin,'0px');
-    assert(m.lineHeight>=.8&&m.lineHeight<=.85);assert(m.titleMargin<0);
+    assert(m.lineHeight>=.8&&m.lineHeight<=.85);assert.equal(m.titleMargin,0);
     close(m.nav.y,8,'unchanged navigation top');close(m.nav.height,38,'unchanged navigation height');close(m.nav.x,width-46,'unchanged navigation right');
     assert(m.heading.right<=m.nav.left);assert(m.list.top>=m.title.bottom);assert(!m.overflow);
     const center=(m.list.top+m.list.bottom)/2;
