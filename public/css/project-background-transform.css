@@ -61,7 +61,7 @@
 #chapter-projects .bt-projects {
   position: relative;
   z-index: 2;
-  margin-top:40px;
+  margin-block:0;
   padding: 0;
   list-style: none;
   display: flex;
@@ -128,20 +128,29 @@
 
 /* Project-only integration; use the existing production heading and font rules. */
 html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) {
- display:block!important; position:relative; isolation:isolate; overflow:visible!important;
- padding:100px clamp(16px,2.2vw,24px) 80px!important;
+ --bt-pad:clamp(16px,2.2vw,24px);
+ display:grid!important; position:relative; isolation:isolate; overflow:visible!important;
+ grid-template-columns:minmax(0,1fr)!important;
+ /* Equal flexible tracks center the whole list independently of its row count.
+    The heading's intrinsic minimum prevents overlap on short/tall-content views. */
+ grid-template-rows:minmax(max-content,1fr) auto minmax(0,1fr);
+ gap:0!important; padding:0 var(--bt-pad)!important;
  min-height:100dvh; height:auto;
 }
 html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) > .demo-heading {
  position:relative!important; z-index:3; margin:0!important; min-height:0!important;
+ grid-column:1!important; grid-row:1!important; align-self:start;
+ /* Existing navigation is 8px from the top and 38px tall; leave 8px below it. */
+ padding:54px 0 var(--bt-pad)!important;
 }
 html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) .editorial-film {display:none;}
 html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) > .stream-chapter-body {
  position:static; isolation:auto!important; transform:none!important; padding:0!important; margin:0!important; width:100%; max-width:none;border:0;
+ grid-column:1!important; grid-row:2!important; align-self:center;
 }
 #chapter-projects .bt-home {z-index:2;font-weight:500;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;}
 #chapter-projects .bt-home *,#chapter-projects .bt-home *::before,#chapter-projects .bt-home *::after {box-sizing:border-box;}
-#chapter-projects .bt-projects {margin-bottom:1em;margin-inline:calc(-1 * clamp(16px,2.2vw,24px));}
+#chapter-projects .bt-projects {margin-block:0;margin-inline:calc(-1 * var(--bt-pad));}
 #chapter-projects .bt-project {width:100%;padding-inline:clamp(16px,2.2vw,24px);border:0;border-radius:0;background:none;box-shadow:none;appearance:none;font-family:inherit;font-weight:inherit;text-transform:none;text-align:left;letter-spacing:normal;color:#fff;cursor:pointer;}
 #chapter-projects .bt-home.is-active .bt-project.is-hovered {color:#fff;}
 #chapter-projects .bt-project:focus-visible {outline:1px solid currentColor;outline-offset:-1px;}
@@ -157,7 +166,12 @@ html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) > .s
 #stream-menu [data-project-filter-panel] label {color:inherit;}
 #stream-menu [data-project-filter-panel] label>span {font-size:12px;color:inherit;opacity:.7;}
 @media(max-width:900px) {
- html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) {padding-top:70px!important;}
+ /* Keep the approved type/row spacing on touch layouts. Center in the usable
+    space below the heading; longer lists extend the chapter instead of clipping. */
+ html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) {
+  grid-template-rows:auto minmax(0,1fr);
+  padding-bottom:var(--bt-pad)!important;
+ }
  #chapter-projects .bt-project {grid-template-columns:1fr 1fr;gap:6px 16px;}
  #chapter-projects .bt-project-industry {grid-column:1 / -1;}
  #chapter-projects .bt-hover-band {display:none;}
