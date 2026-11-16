@@ -1,14 +1,14 @@
 // Original photo pixels, lossless encoding, and watermark/subtitle crops only.
 // A slot has one photo; at rest the other crossfade layers are fully transparent.
 export const WORKFLOW_BG_POOL=Object.freeze([
- {id:'bg-01',src:'/assets/workflow/bg-01.webp',focalPoint:{x:50,y:50,mobile:{x:34,y:50}}},
+ {id:'bg-01',src:'/assets/workflow/bg-01.webp',focalPoint:{x:50,y:50,mobile:{x:30,y:50}}},
  {id:'bg-02',src:'/assets/workflow/bg-02.webp',focalPoint:{x:50,y:55,mobile:{x:58,y:50}}},
  {id:'bg-03',src:'/assets/workflow/bg-03.webp',focalPoint:{x:50,y:50,mobile:{x:54,y:50}}},
  {id:'bg-04',src:'/assets/workflow/bg-04.webp',focalPoint:{x:50,y:50,mobile:{x:55,y:50}}},
  {id:'bg-05',src:'/assets/workflow/bg-05.webp',focalPoint:{x:50,y:50,mobile:{x:48,y:50}}},
  {id:'bg-06',src:'/assets/workflow/bg-06.webp',focalPoint:{x:50,y:50,mobile:{x:56,y:50}}},
  {id:'bg-07',src:'/assets/workflow/bg-07.webp',focalPoint:{x:50,y:50,mobile:{x:39,y:50}}},
- {id:'bg-08',src:'/assets/workflow/bg-08.webp',focalPoint:{x:50,y:50,mobile:{x:67,y:50}}},
+ {id:'bg-08',src:'/assets/workflow/bg-08.webp',focalPoint:{x:50,y:50,mobile:{x:73,y:50}}},
  {id:'bg-09',src:'/assets/workflow/bg-09.webp',focalPoint:{x:50,y:50,mobile:{x:71,y:50}}},
  {id:'bg-10',src:'/assets/workflow/bg-10.webp',focalPoint:{x:50,y:50,mobile:{x:49,y:50}}},
 ]);
