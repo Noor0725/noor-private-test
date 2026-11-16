@@ -1,50 +1,26 @@
-# PR #15 · 固定贴角标题预览（demo 坐标待核对）
+# PR #15 · 项目标题随章节滚动与加载检查
 
-新预览：**https://46dbc96b.noor-private-test.pages.dev/#/projects**
+预览：**https://a8681bca.noor-private-test.pages.dev/#/projects**。当前 PR 保持草稿，未合并；待修复首帧项目数据与 Ethan 明确同意。
 
-实现提交：`9a10163`。PR：https://github.com/Noor0725/noor-private-test/pull/15 。**未合并，等待 Ethan 明确同意。**
+## 已完成
 
-**尚未完成的验收项：官方 demo 标题坐标与 ≤2px 误差。** 已重新在 1440×900、390×844 访问官方 `#/bg-transform`，均跳转至 `#/` 首页，页面中没有 Background Transform 标题。附件原版也没有左上标题元素。不能把首页 logo、页面容器或原版 padding 当成所要求标题的 getBoundingClientRect() 值。已请求提供有效 demo 链接或两组实际坐标。
+- 项目区是相对定位，标题块 `position:absolute; top:0; left:0`，跟随章节滚动；相邻「待我审批」中看不到项目标题。标题字形、贴角坐标、菜单、列表中心及行距保留。
+- 旧项目画框 HTML 已从项目标题模板移除，旧标题擦入动画 JS、项目专用相关 CSS 删除；加载数据期间项目区也生成 Background Transform 结构，不先生成旧项目版式。空数据读取期间不显示“暂无符合条件”误提示。
+- 在初始 HTML 加入项目专用首屏标题和照片，避免脚本加载期间出现旧的“项目”小标题或浅色空页面；保留现有 Cosmic Solace 字体 preload。初始画面仅对动态项目路由启用。
+- 保留鼠标悬停、触屏点按、原图背景和详情入口。浏览器测试覆盖项目列表区域与相邻章节；Chromium 18 组、WebKit 9 组布局对比通过；32 项相关测试、本地构建和 Pages 构建通过。
 
-当前 `(0,0)` 是“贴死左上角”的候选定位，**不是照抄官方实测值**。它作为待核对预览保留在同一个草稿 PR 中。
+## 未完成的验收项
 
-## 本轮实现
+**初始 HTML 尚不包含真实项目列表。** 现有初始 HTML 与工作区数据分离；数据从示例 JSON 或当前用户的本地/云端工作区异步读取。现在首屏可显示标题与背景，列表在读取后显示。不能宣称“首帧即含真实三列项目行”或“四种入口均完全无闪烁”；同时首屏的字体在慢网络下仍可能有字体替换，尚未证明完全消除。
 
-- 整个标题块改为 `position:fixed`，候选 `top:0; left:0`，不再依赖章节 Grid 的位置。
-- 标题及其父容器的 padding、margin 清零；章节左右和底部 padding 清零，无导航避让或 safe-area 偏移。项目文字仍使用原行内边距，列表整体位置不变。
-- PROJECTS 行高为 `0.82`，`margin-top:-0.04em`，取消小字下方原 24px 间距；字号、字体和颜色不变。
-- 菜单按钮仍为 `(left:1394, top:8)` / `(left:344, top:8)`、38×38px，标题宽度限制在菜单左侧，不重叠。
-- 将原先控制列表位置的 Grid 轨道与标题高度解耦，保留上一预览的列表中心、宽度、高度与行距。移动标题不移动列表。
-- 固定标题只在项目章节内显示，滚动离开项目章节后隐藏，避免覆盖首页其它区块或资料库。
+为避免把示例数据写入本人工作区首屏，不能把固定示例列表伪装成当前用户项目。要满足该项，需要继续设计与验证按当前工作区提供真实首屏数据的方式，且保持权限和指定后端资源不变。
 
-## getBoundingClientRect() 实测对照
+## 预览截图
 
-测量对象是整个标题块 `#chapter-projects > .demo-heading`，同时核对内部 `.demo-title`；每项均来自浏览器 DOM 测量。
+- [1440×900 项目区](project-background-transform/first-frame/1440-project.png) / [1440×900 相邻板块](project-background-transform/first-frame/1440-neighbor.png)
+- [390×844 项目区](project-background-transform/first-frame/390-project.png) / [390×844 相邻板块](project-background-transform/first-frame/390-neighbor.png)
+- 刷新后过程：[0](project-background-transform/first-frame/1440-0.png)、[约 0.5s](project-background-transform/first-frame/1440-500.png)、[约 1s](project-background-transform/first-frame/1440-1000.png)、[约 2s](project-background-transform/first-frame/1440-2000.png)、[加载后](project-background-transform/first-frame/1440-project.png)。测试对工作区数据请求额外延迟 2 秒，以暴露加载中的状态；截图操作与等待会造成时间偏差，[实际采样时刻](project-background-transform/first-frame/snapshots.json)记录在案，不能把文件名当成精确秒表。
 
-| 视口 | 官方 demo 标题 top / left | 当前预览标题 top / left | 与 demo 的误差 |
-| --- | --- | --- | --- |
-| 1440×900 | 无法测量，路由跳回首页 | 0px / 0px | 无法验证 |
-| 390×844 | 无法测量，路由跳回首页 | 0px / 0px | 无法验证 |
+截图为 Chromium 浏览器仿真，非实体 iPhone。项目区和相邻区截图在数据加载完成后截取。
 
-不能把此表解释为已满足 ≤2px。取得有效参考后，只需校准独立的标题坐标，不必再移动列表。
-
-## 截图
-
-| 视口 | 初始背景 | 悬停 / 手机首次点按 |
-| --- | --- | --- |
-| 1440×900 | [桌面标题贴角](project-background-transform/fixed-title/1440-idle.png) | [桌面悬停](project-background-transform/fixed-title/1440-warm.png) |
-| 390×844 | [手机标题贴角](project-background-transform/fixed-title/390-idle.png) | [手机点按](project-background-transform/fixed-title/390-warm.png) |
-
-[WebKit 390×844 点按截图](project-background-transform/fixed-title/webkit-390-warm.png)。所有截图来自新预览，尺寸未缩放或裁切。
-
-## 已通过的检查
-
-- Chromium 18 组、WebKit 9 组「窗口高度 × 1/2/6 行」与上一预览记录逐项对比：列表 top、left、width、height、中心坐标偏差均小于 1px。标题固定坐标为 `(0,0)`，滚动时保持不变。
-- 导航位置/尺寸不变，标题不与菜单或列表重叠；标题与章节 padding/margin 为 0，行高/负 margin 正确，无横向溢出。
-- 新预览的 Chromium 桌面/手机、WebKit 手机触摸仿真通过既有交互检查：悬停、整行点击、首次预览/再次进入、点空白恢复、筛选/搜索、新建原只读提示、返回与离开章节清理。固定标题离开项目区后隐藏。非实体 iPhone 真机测试。
-- 本地与 Cloudflare Pages 构建成功；32 项相关单元/边界/缓存检查通过。
-- 产品变更仅项目 CSS 和项目组件中固定标题的显示/清理逻辑。没有修改其它首页区块、资料库、工作流、上传/备份、worker、D1、R2 或权限。
-
-记录：[Chromium 坐标](project-background-transform/fixed-title/layout-chromium.json)、[WebKit 坐标](project-background-transform/fixed-title/layout-webkit.json)、[Chromium 交互](project-background-transform/fixed-title/chromium-verification.json)、[WebKit 交互](project-background-transform/fixed-title/webkit-verification.json)、[demo 桌面访问结果](project-background-transform/fixed-title/demo-1440.json)、[demo 手机访问结果](project-background-transform/fixed-title/demo-390.json)。
-
-复现：设置 `PREVIEW_URL=https://46dbc96b.noor-private-test.pages.dev/`，运行 `node scripts/verify-project-layout.cjs` 与 `node scripts/verify-project-background-transform.cjs`。通过 `BROWSER=webkit` 切换引擎；可设置 `PLAYWRIGHT_MODULE` 和 `BROWSER_EXECUTABLE` 指向本机安装位置。
+本轮未改其它首页区块、资料库、工作流、上传/备份、worker、D1、R2 或权限。
