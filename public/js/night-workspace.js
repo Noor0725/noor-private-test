@@ -1,3 +1,4 @@
+import {workflowBackground,focalStyle} from './workflow-backgrounds.js';
 import {renderWorkflowCase} from './workflow-case-content.js';
 import {renderLibraryLoop} from './library-loop-view.js';
 import {libraryPage} from './library-index.js';
@@ -81,7 +82,8 @@ function renderWorkflow(d,q,ui){
   // Position in the six-stage pipeline, including the requested 1/6 first tick.
   // Actual approval/completion state stays explicit in the stage labels.
   const progress=complete?1:(currentIndex+1)/r.steps.length;
-  return `<article class="workflow-journey-card" style="--workflow-progress:${progress}" data-workflow-card="${e(p.id)}" data-workflow-current="${p.id===pid}" aria-label="${e(p.name)} · 工作流">
+  const background=workflowBackground(p,d.projects.indexOf(p));
+  return `<article class="workflow-journey-card" style="--workflow-progress:${progress}" data-workflow-card="${e(p.id)}" data-workflow-bg-src="${e(background.src)}" data-workflow-bg-focal="${e(focalStyle(background.focalPoint))}" data-workflow-current="${p.id===pid}" aria-label="${e(p.name)} · 工作流">
    <div class="workflow-journey-card-surface"><span class="workflow-card-number">${i+1} / ${runs.length}</span>
     <header class="workflow-order-heading"><div class="workflow-order-mark" aria-hidden="true"><svg viewBox="0 0 64 72" fill="none"><path d="M14 4h24l14 14v50H14z"/><path d="M38 4v16h14M23 34h20M23 44h20M23 54h12"/></svg><span>${String(i+1).padStart(2,'0')}</span></div><div class="workflow-order-copy"><h3><a class="workflow-order-link" aria-haspopup="dialog" aria-controls="workflow-case-dialog" href="${e(url('workflows',{project:p.id,step:r.current.id}))}" aria-label="查看${e(p.name)}项目详情">${e(p.name)}</a></h3>${p.deadline?`<p>${e(p.deadline)}</p>`:''}</div></header>
     <div class="workflow-order-status"><p>${e(r.current.name)}</p><h4>${e(r.current.state)}</h4><a class="workflow-current-link" href="${e(url('workflows',{project:p.id,step:r.current.id}))}" aria-haspopup="dialog" aria-controls="workflow-case-dialog">查看当前节点 <span aria-hidden="true">↗</span></a></div>

@@ -157,7 +157,7 @@
 #chapter-workflows .workflow-intro{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:flex-end;min-height:100svh;padding:clamp(80px,5.5vw,112px) clamp(24px,3.25vw,64px) 90px;box-sizing:border-box;background:#100e0c}
 #chapter-workflows .workflow-intro-background{position:absolute;inset:0;z-index:-2;overflow:hidden;mask-image:linear-gradient(transparent,#000 12%,#000 82%,transparent);-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 82%,transparent)}
 #chapter-workflows .workflow-intro-background img{position:absolute;filter:none;opacity:1;border:0;border-radius:0;box-shadow:none;max-width:none}
-#chapter-workflows .workflow-intro-desert{inset:0;width:100%;height:100%;object-fit:cover;object-position:48% center}
+#chapter-workflows .workflow-intro-desert{inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--scene-position,50% 50%)}
 #chapter-workflows .workflow-intro::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,transparent 45%,#100e0cbb 72%,#100e0cdd)}
 #chapter-workflows .workflow-intro-copy{width:43%;max-width:none!important;margin:0!important;pointer-events:auto}
 :root[data-display-mode=dynamic] #route-view #chapter-workflows .workflow-intro .demo-eyebrow{font:11px/1.5 var(--operational-mono,ui-monospace,monospace);letter-spacing:.12em;color:#c8b39e;margin:0 0 23px}
@@ -184,7 +184,7 @@
 @media(max-width:760px){
  #chapter-workflows .workflow-intro{min-height:100svh;align-items:flex-end;padding:80px 24px 90px}
  #chapter-workflows .workflow-intro-copy{width:100%}
- #chapter-workflows .workflow-intro-desert{object-position:44% center}
+ #chapter-workflows .workflow-intro-desert{object-position:var(--scene-mobile-position,50% 50%)}
  #chapter-workflows .workflow-intro::before{background:linear-gradient(0deg,#100e0cf5 8%,#100e0cbb 30%,transparent 60%)}
  :root[data-display-mode=dynamic] #route-view #chapter-workflows .workflow-intro .demo-eyebrow{font-size:11px;letter-spacing:.12em;margin-bottom:16px}
  :root[data-display-mode=dynamic] #route-view #chapter-workflows .workflow-intro .demo-english{font-size:clamp(48px,11vw,78px)!important;line-height:.88!important}
@@ -210,3 +210,13 @@
 
 :root[data-display-mode=dynamic] #route-view #chapter-workflows{z-index:1}
 :root[data-display-mode=dynamic] #route-view #chapter-workflows::after{display:block!important;content:'';position:absolute;inset:calc(100% - 1px) 0 auto;width:100%;height:96px;z-index:6;opacity:1;transform:none;pointer-events:none;background:linear-gradient(#0b131a,transparent)}
+
+/* Navigation is above every chapter control without relocating the sticky stage. */
+:root[data-display-mode=dynamic] .stream-nav{z-index:1000!important}
+#chapter-workflows[data-workflow-nav-held=true] .workflow-dial{visibility:hidden}
+#chapter-workflows .workflow-cases-stage::after{content:'';position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 25% 50%,transparent 35%,#0003);transition:opacity .25s}
+#chapter-workflows[data-workflow-nav-held=true] .workflow-cases-stage::after{opacity:1}
+.workflow-dial:not(.is-close) .workflow-dial-x{display:none}
+@media(max-width:700px){.workflow-case-dialog .workflow-dial.is-close{top:64px;right:12px;translate:0 0}}
+
+@media(max-width:700px){#chapter-workflows .workflow-scene-background img{object-position:var(--scene-mobile-position,var(--scene-position,50% 50%))}}

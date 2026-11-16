@@ -5,7 +5,7 @@ export function mountDynamicScroll(root,{ticker=null}={}){
  const win=root.ownerDocument.defaultView,doc=root.ownerDocument,html=doc.documentElement;
  const reduced=win.matchMedia('(prefers-reduced-motion: reduce)'),touch=win.matchMedia('(pointer: coarse)');
  const subscribers=new Set(),cleanups=[];
- let frame=0,disposed=false,locked=false,previousOverflow='',journey=null;
+ let frame=0,disposed=false,locked=false,menuLocked=false,previousOverflow='',journey=null;
  const quiet=()=>reduced.matches||html.dataset.reducedMotion==='true';
  const listen=(target,type,fn,opts)=>{target.addEventListener(type,fn,opts);cleanups.push(()=>target.removeEventListener(type,fn,opts));};
  function tick(time){
@@ -33,13 +33,25 @@ export function mountDynamicScroll(root,{ticker=null}={}){
   request();
  }
  function syncLock(){
-  const next=Boolean(doc.querySelector('dialog[open],.stream-nav [data-stream-menu][aria-expanded=true],[data-reference-settings][data-settings-open="true"]'));
+  const menuNext=Boolean(doc.querySelector('.stream-nav [data-stream-menu][aria-expanded=true]'));
+  if(menuNext!==menuLocked){menuLocked=menuNext;cancelMomentum();}
+  // A disclosure must not change the sticky viewport's scroll ancestor.
+  // Modal dialogs retain their existing overflow lock; navigation blocks input.
+  const next=Boolean(doc.querySelector('dialog[open],[data-reference-settings][data-settings-open="true"]')); 
   if(next===locked)return;
   cancelMomentum();locked=next;
   if(next){previousOverflow=html.style.overflow;html.style.overflow='hidden';html.dataset.scrollLocked='true';}
   else{html.style.overflow=previousOverflow;delete html.dataset.scrollLocked;}
   request();
  }
+ const blockMenuScroll=e=>{
+  if(!menuLocked||e.target?.closest?.('#stream-menu'))return;
+  if(e.type==='keydown'&&!['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(e.key))return;
+  if(e.cancelable)e.preventDefault();
+ };
+ listen(doc,'wheel',blockMenuScroll,{passive:false});
+ listen(doc,'touchmove',blockMenuScroll,{passive:false});
+ listen(doc,'keydown',blockMenuScroll);
  const prefs=new MutationObserver(configure);prefs.observe(html,{attributes:true,attributeFilter:['data-reduced-motion']});
  const locks=new MutationObserver(syncLock);locks.observe(root,{attributes:true,subtree:true,attributeFilter:['aria-expanded','data-settings-open']});
  for(const dialog of doc.querySelectorAll('dialog'))locks.observe(dialog,{attributes:true,attributeFilter:['open']});

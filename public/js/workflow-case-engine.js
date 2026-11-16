@@ -547,6 +547,8 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
   let planeWide = 1;
   let proj = identity();
   let vs = { width: 1, height: 1 };
+  let navigationHeld = false;
+  let navigationHeldAt = 0;
   let targetProgress = initialProgress;
   let progressSnapAt = 0;
   let velocity = 0;
@@ -1358,6 +1360,12 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
     lastTickAt = now;
     const dt = Math.min(now - last, 48);
     last = now;
+    if (navigationHeld) {
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      items.flatMap((item) => item.sides.map((mesh) => ({ mesh, texture: item.textures[0] }))).sort((a, b) => b.mesh.model[14] - a.mesh.model[14]).forEach(({ mesh, texture }) => drawMesh(mesh, texture, now / 1e3));
+      schedule();
+      return;
+    }
     const previousOutput = outputY;
     const hz = dt * SLIDER.deltaBaseHz / 1e3;
     const damp = SLIDER.lerpDamping * hz;
@@ -1536,8 +1544,8 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
     console.warn(err);
   });
   const io = new IntersectionObserver(([entry2]) => {
-    inView = entry2?.isIntersecting ?? true;
-    if (inView) {
+    if (!navigationHeld) inView = entry2?.isIntersecting ?? true;
+    if (inView || navigationHeld) {
       last = performance.now();
       schedule();
     }
@@ -1551,7 +1559,17 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
   };
   document.addEventListener("visibilitychange", wake);
   return {
+    setNavigationHold: (held) => {
+      if (held === navigationHeld) return;
+      const now = performance.now();
+      if (held) navigationHeldAt = now;
+      else if (progressSnapAt) progressSnapAt += now - navigationHeldAt;
+      navigationHeld = held;
+      last = now;
+      if (held || inView) schedule();
+    },
     setProgress: (value, snap = true) => {
+      if (navigationHeld) return;
       targetProgress = clamp(value, 0, PROJECT_COUNT3 - 1);
       if (!locked) virtualY = targetProgress * (planePx + vh * SLIDER.spacingRatio);
       progressSnapAt = snap ? performance.now() + 100 : 0;
