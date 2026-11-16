@@ -2,7 +2,7 @@
 
 PR: https://github.com/Noor0725/noor-private-test/pull/15
 
-已验证的不可变预览（实现提交 `def382a`）：https://4ca41168.noor-private-test.pages.dev/#/projects
+已验证的不可变预览（实现提交 `fa88f76`）：https://5b02685b.noor-private-test.pages.dev/#/projects
 
 分支预览：https://feat-projects-background-tra.noor-private-test.pages.dev/#/projects
 
@@ -54,6 +54,7 @@ PR: https://github.com/Noor0725/noor-private-test/pull/15
 
 - Chromium 1440×900：悬停首项、切换项目、离开恢复；背景尺寸等于视口，15px 字号、无横向溢出。
 - Chromium 与 WebKit 390×844、`isMobile:true`、`hasTouch:true`：通过 touchscreen tap 点按首项、同项恢复、切换另一项、点空白恢复；13px 字号，无横向溢出。
+- 桌面和触摸滚动离开项目区进入资料库/工作流：项目背景透明度归零，其它板块可见。
 - 两种引擎：六个背景全部加载成功且互不重复；Escape 清除；详情入口可用、打开时背景清除；零页面 JS 异常。
 - 手机验证为浏览器触摸仿真和 WebKit 引擎，非实体 iPhone 真机测试。
 - `npm run build:showcase` 通过；Cloudflare Pages 构建成功。
@@ -62,4 +63,4 @@ PR: https://github.com/Noor0725/noor-private-test/pull/15
 
 机器记录：[Chromium](project-background-transform/chromium-verification.json)、[WebKit](project-background-transform/webkit-verification.json)。
 
-复现：在附件工程启动 `npm run dev -- --port 4174`，安装可用的 Playwright/Chromium 后运行 `PREVIEW_URL=https://4ca41168.noor-private-test.pages.dev/ REFERENCE_URL=http://127.0.0.1:4174/ node scripts/verify-project-background-transform.cjs`。自定义浏览器路径可通过 `CHROMIUM_PATH` 指定；输出默认在忽略的 `qa/project-background-transform`。
+复现：在附件工程启动 `npm run dev -- --port 4174`，安装可用的 Playwright/Chromium 后运行 `PREVIEW_URL=https://5b02685b.noor-private-test.pages.dev/ REFERENCE_URL=http://127.0.0.1:4174/ node scripts/verify-project-background-transform.cjs`。自定义浏览器路径可通过 `CHROMIUM_PATH` 指定；输出默认在忽略的 `qa/project-background-transform`。

@@ -1,5 +1,5 @@
 {
-  "base": "https://4ca41168.noor-private-test.pages.dev/",
+  "base": "https://5b02685b.noor-private-test.pages.dev/",
   "checks": [
     "desktop first activation",
     "desktop switch project",
@@ -18,12 +18,12 @@
     "font": "15px",
     "rect": {
       "x": 24,
-      "y": 380,
+      "y": 360,
       "width": 1392,
       "height": 44,
-      "top": 380,
+      "top": 360,
       "right": 1416,
-      "bottom": 424,
+      "bottom": 404,
       "left": 24
     },
     "columns": "490.656px 426.672px 426.656px",
