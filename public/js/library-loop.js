@@ -4,16 +4,14 @@ import {libraryLoopItems,libraryLoopEligible} from './library-loop-view.js';
 // View state only. Workspace records and file access stay with the existing app.
 const positions=new Map();
 export function mountLibraryLoop(root,d,q){
- // Category back has an explicit destination. The legacy route sanitizer can
- // discard a history parent when it removes an empty project filter.
- const back=root.querySelector('.noor-detail-nav [data-detail-return]');
- if(back){back.removeAttribute('data-detail-return');back.dataset.noorRoute='#/library';}
  const host=root.querySelector('.library-loop');
  if(!host)return ()=>{};
  root.classList.add('has-library-loop');
  if(!libraryLoopEligible(d,q))return ()=>root.classList.remove('has-library-loop');
  const container=host.querySelector('.vloop__scrolling-container'),content=host.querySelector('.vloop__scrolling-content'),cadre=host.querySelector('.vloop__cadre');
- const items=libraryLoopItems(d,q),key=JSON.stringify([document.documentElement.dataset.projectSource,q.get('type'),q.get('project'),q.get('q'),items.map(x=>x.link)]);
+ const theme=getComputedStyle(root),token=name=>theme.getPropertyValue(name).trim();
+ const palette={ground:token('--business-ground'),surface:'rgb('+token('--business-inner-rgb')+')',ink:token('--business-accent'),edge:'rgb('+token('--business-rgb')+')'};
+ const items=libraryLoopItems(d,q,undefined,palette),key=JSON.stringify([document.documentElement.dataset.projectSource,q.get('type'),q.get('project'),q.get('q'),items.map(x=>x.link)]);
  let api=null,active=null,index=0,disposed=false,startY=0,moved=false;
  const start=()=>{
   if(disposed||api||document.hidden)return;

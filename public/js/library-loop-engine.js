@@ -139,16 +139,26 @@ function createVerticalLoop(els) {
     const entry = imageCache.get(currentCadreUrl);
     if (entry) applyCadreSize(entry.width, entry.height);
   }
+  function measureGeometry() {
+    let top = 0;
+    geometry = links.map((link) => {
+      const style = link.ownerDocument?.defaultView?.getComputedStyle(link);
+      const height = parseFloat(style?.height || "") || link.offsetHeight;
+      const box = { top, height };
+      top += height;
+      return box;
+    });
+  }
   function updateDimensions() {
     const rect = container.getBoundingClientRect();
     viewport = { top: rect.top, bottom: rect.bottom, height: rect.height };
-    geometry = links.map((link) => ({ top: link.offsetTop, height: link.offsetHeight }));
+    measureGeometry();
     const count = originalLinks.length;
     if (links.length >= count * 2) {
       const firstSetFirstLink = links[0];
       const secondSetFirstLink = links[count];
-      const top1 = firstSetFirstLink.getBoundingClientRect().top;
-      const top2 = secondSetFirstLink.getBoundingClientRect().top;
+      const top1 = geometry[0].top;
+      const top2 = geometry[count].top;
       singleCopyHeight = top2 - top1;
     } else {
       singleCopyHeight = content.scrollHeight / copies;
@@ -159,7 +169,7 @@ function createVerticalLoop(els) {
         copies = needed;
         currentActiveLink = null;
         generateContent();
-        geometry = links.map((link) => ({ top: link.offsetTop, height: link.offsetHeight }));
+        measureGeometry();
       }
     }
   }
@@ -171,13 +181,15 @@ function createVerticalLoop(els) {
         const text = escapeHTML(link.text);
         const split = /^(.*?)(\.[a-zA-Z0-9]{1,12})$/.exec(link.text);
         const title = '<span class="vloop__basename">' + escapeHTML(split ? split[1] : link.text) + "</span>" + (split ? '<span class="vloop__extension">' + escapeHTML(split[2]) + "</span>" : "");
-        const subtitle = escapeHTML(link.subtitle);
         const img = escapeHTML(link.img);
-        html += `<a id="library-loop-item-${i * originalLinks.length + index}" title="${text}" aria-label="${text}" aria-selected="false" href="${href}" tabindex="-1" role="option" data-img="${img}" data-set="${i}" data-index="${index}"><span class="vloop__title">${title}</span><span class="vloop__subtitle">${subtitle}</span></a>`;
+        html += `<a id="library-loop-item-${i * originalLinks.length + index}" title="${text}" aria-label="${text}" aria-selected="false" href="${href}" tabindex="-1" role="option" data-img="${img}" data-set="${i}" data-index="${index}"><span class="vloop__title">${title}</span></a>`;
       });
     }
+    hoverCleanups.forEach((fn) => fn());
+    hoverCleanups.length = 0;
     content.innerHTML = html;
     links = Array.from(content.querySelectorAll("a"));
+    setupHoverEffects();
     cancelAnimationFrame(measureFrame);
     measureFrame = requestAnimationFrame(() => {
       if (!destroyed) updateDimensions();

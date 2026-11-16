@@ -34,7 +34,7 @@ function renderLibraryAtlas(d,params,counts,ui){
 function renderLibrary(d,q,ui){
  const {e,url,a,select}=ui;
  const type=q.get('type')||'',project=q.get('project')||'',keyword=q.get('q')||'';
- const paging=libraryPage(d,q),params={view:'files',type,project,q:keyword,page:paging.page};
+ const paging=libraryPage(d,q),params=Object.fromEntries(Object.entries({view:'files',type,project,q:keyword,page:paging.page}).filter(([,value])=>String(value).trim()));
  const categories=q.get('view')==='categories'||!['type','project','q','page','selected'].some(key=>q.get(key))&&q.get('view')!=='files';
  const categoryParams={view:'categories',project,q:keyword};
  const requested=q.get('selected'),material=requested&&paging.selected?.id===requested?paging.selected:null;
