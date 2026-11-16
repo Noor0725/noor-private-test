@@ -19,7 +19,7 @@ export function mountNarrativeMotion(root,onChapter,clock){
  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
  const coarse=window.matchMedia('(pointer: coarse)');
  const compact=window.matchMedia('(max-width: 999px), (max-height: 699px), (pointer: coarse)');
- let frame=0,disposed=false,held=false,lastTop=null,lastTime=0,velocity=0;const makeBatch=createMotionStyleBatch();
+ let frame=0,disposed=false,held=false,lastTop=null,lastTime=0,velocity=0,signatureComplete=false;const makeBatch=createMotionStyleBatch();
  const lineStarts=new Map(),lineGroups=new Map();
  for(const line of lines){const group=line.parentElement||line;if(!lineGroups.has(group))lineGroups.set(group,[]);lineGroups.get(group).push(line);}
  const geometry=createScrollGeometry([...chapters,...lines,opening,statement,collage,water],{request:schedule});
@@ -50,6 +50,14 @@ export function mountNarrativeMotion(root,onChapter,clock){
    // Focus / pointer interaction holds media geometry while it is being used.
    const now=performance.now(),visible=rect.bottom>0&&rect.top<height;
    batch.set(opening,'--opening-marquee-state',visible&&!noMotion?'running':'paused');
+   // The signature's existing scroll mask finishes at .78. Latch completion
+   // so scrolling back never erases it or restarts the continuous type loop.
+   // Reduced motion already paints the full signature; the requested overview
+   // marquee still runs, independently of other chapters' motion preferences.
+   if(!signatureComplete&&((!held&&progress>=.78)||noMotion)){
+    signatureComplete=true;opening.dataset.signatureComplete='true';
+   }
+   batch.set(opening,'--overview-loop-state',signatureComplete&&visible?'running':'paused');
    const delta=lastTop===null?0:Math.abs(rect.top-lastTop),dt=Math.max(8,now-lastTime);
    velocity=visible&&!noMotion?(velocity*.7+Math.min(9999,delta*1000/dt)*.3):0;
    lastTop=rect.top;lastTime=now;
