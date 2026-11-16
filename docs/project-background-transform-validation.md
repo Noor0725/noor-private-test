@@ -1,46 +1,50 @@
-# PR #15 · 项目标题与列表位置验收
+# PR #15 · 固定贴角标题预览（demo 坐标待核对）
 
-已验证预览：**https://ec5705c5.noor-private-test.pages.dev/#/projects**
+新预览：**https://46dbc96b.noor-private-test.pages.dev/#/projects**
 
-实现提交：`bfd0d61`。后续提交仅更新截图和验收记录。PR：https://github.com/Noor0725/noor-private-test/pull/15 。**未合并，不启用自动合并；等待 Ethan 明确同意。**
+实现提交：`9a10163`。PR：https://github.com/Noor0725/noor-private-test/pull/15 。**未合并，等待 Ethan 明确同意。**
 
-## 本轮只调整两处位置
+**尚未完成的验收项：官方 demo 标题坐标与 ≤2px 误差。** 已重新在 1440×900、390×844 访问官方 `#/bg-transform`，均跳转至 `#/` 首页，页面中没有 Background Transform 标题。附件原版也没有左上标题元素。不能把首页 logo、页面容器或原版 padding 当成所要求标题的 getBoundingClientRect() 值。已请求提供有效 demo 链接或两组实际坐标。
 
-1. **左上标题块**：使用附件原版 `--bt-pad: clamp(16px, 2.2vw, 24px)`，1440px 下左边距 24px，390px 下为 16px。顶部状态栏原样保留（top 8px、高 38px）；标题从其底部下方 8px 开始，即 y=54px，替代此前桌面 y=100px / 手机 y=70px。小字、大字、字体、字号、颜色和两行之间的间距均未改动。
-2. **项目列表居中**：移除原列表固定的 40px 上间距和 16px 下间距，使用 Grid 自适应布局。桌面两侧等分弹性轨道使整组列表在视口垂直居中，与项目数量无关。手机在标题下方的可用高度居中，保留当前字号与行距；列表过长时页面自然延展，可继续滚动，不裁切项目。
+当前 `(0,0)` 是“贴死左上角”的候选定位，**不是照抄官方实测值**。它作为待核对预览保留在同一个草稿 PR 中。
 
-手机方案说明：390×844 中现有六行高约 629px，按整个视口几何居中会与保留的标题发生重叠。用户将方案选择交由我处理，因此采用标题下方可用空间居中，未压缩行距、字号或标题内部间距。
+## 本轮实现
 
-Chromium 目标尺寸实测：
+- 整个标题块改为 `position:fixed`，候选 `top:0; left:0`，不再依赖章节 Grid 的位置。
+- 标题及其父容器的 padding、margin 清零；章节左右和底部 padding 清零，无导航避让或 safe-area 偏移。项目文字仍使用原行内边距，列表整体位置不变。
+- PROJECTS 行高为 `0.82`，`margin-top:-0.04em`，取消小字下方原 24px 间距；字号、字体和颜色不变。
+- 菜单按钮仍为 `(left:1394, top:8)` / `(left:344, top:8)`、38×38px，标题宽度限制在菜单左侧，不重叠。
+- 将原先控制列表位置的 Grid 轨道与标题高度解耦，保留上一预览的列表中心、宽度、高度与行距。移动标题不移动列表。
+- 固定标题只在项目章节内显示，滚动离开项目章节后隐藏，避免覆盖首页其它区块或资料库。
 
-| 尺寸 | 标题左 / 上 | 列表上 / 下 | 居中基准 |
+## getBoundingClientRect() 实测对照
+
+测量对象是整个标题块 `#chapter-projects > .demo-heading`，同时核对内部 `.demo-title`；每项均来自浏览器 DOM 测量。
+
+| 视口 | 官方 demo 标题 top / left | 当前预览标题 top / left | 与 demo 的误差 |
 | --- | --- | --- | --- |
-| 1440×900 | 24px / 54px | 313px / 587px | 视口中心 y=450px |
-| 390×844 | 16px / 54px | 约 178.27px / 807.02px | 标题下方可用区域中心 y≈492.65px |
+| 1440×900 | 无法测量，路由跳回首页 | 0px / 0px | 无法验证 |
+| 390×844 | 无法测量，路由跳回首页 | 0px / 0px | 无法验证 |
 
-## 同尺寸截图与原版对比
+不能把此表解释为已满足 ≤2px。取得有效参考后，只需校准独立的标题坐标，不必再移动列表。
 
-单幅截图均为 **1440×900 或 390×844**，直接截取，无缩放、无裁切；并排图仅增加 44px 标签栏。
+## 截图
 
-| 尺寸 | 当前预览 | 附件原版 | 并排对比 |
-| --- | --- | --- | --- |
-| 1440×900 初始布局 | [预览](project-background-transform/layout/1440-idle.png) | [demo](project-background-transform/layout/demo-1440-idle.png) | [桌面对比](project-background-transform/layout/comparison-1440-idle.png) |
-| 390×844 初始布局 | [预览](project-background-transform/layout/390-idle.png) | [demo](project-background-transform/layout/demo-390-idle.png) | [手机对比](project-background-transform/layout/comparison-390-idle.png) |
-| 1440×900 悬停 | [预览](project-background-transform/layout/1440-warm.png) | [demo](project-background-transform/layout/demo-1440-active.png) | [悬停对比](project-background-transform/layout/comparison-1440-active.png) |
-| 390×844 首次点按 | [预览](project-background-transform/layout/390-warm.png) | [demo](project-background-transform/layout/demo-390-active.png) | [点按对比](project-background-transform/layout/comparison-390-active.png) |
+| 视口 | 初始背景 | 悬停 / 手机首次点按 |
+| --- | --- | --- |
+| 1440×900 | [桌面标题贴角](project-background-transform/fixed-title/1440-idle.png) | [桌面悬停](project-background-transform/fixed-title/1440-warm.png) |
+| 390×844 | [手机标题贴角](project-background-transform/fixed-title/390-idle.png) | [手机点按](project-background-transform/fixed-title/390-warm.png) |
 
-[WebKit 390×844 点按截图](project-background-transform/layout/webkit-390-warm.png)。
+[WebKit 390×844 点按截图](project-background-transform/fixed-title/webkit-390-warm.png)。所有截图来自新预览，尺寸未缩放或裁切。
 
-**参考来源说明：**本次访问 `https://createmategroup.com/#/bg-transform` 会跳回官网首页，无法取得该路由的有效 demo 截图。因此以上 demo 使用用户附件原版源码在本地运行后重新截图，未改动原版布局或数据。附件自身没有本站的 PROJECTS 标题，并使用 clamped main padding 放置列表；本轮 Grid 居中是用户的新要求，不能声称附件原 CSS 就采用居中布局。附件手机首次点按直接进入详情，当前预览则按已确认需求先切换背景，第二次才进入；两侧截图如实展示各自的点按结果。
+## 已通过的检查
 
-## 验证结果与范围
+- Chromium 18 组、WebKit 9 组「窗口高度 × 1/2/6 行」与上一预览记录逐项对比：列表 top、left、width、height、中心坐标偏差均小于 1px。标题固定坐标为 `(0,0)`，滚动时保持不变。
+- 导航位置/尺寸不变，标题不与菜单或列表重叠；标题与章节 padding/margin 为 0，行高/负 margin 正确，无横向溢出。
+- 新预览的 Chromium 桌面/手机、WebKit 手机触摸仿真通过既有交互检查：悬停、整行点击、首次预览/再次进入、点空白恢复、筛选/搜索、新建原只读提示、返回与离开章节清理。固定标题离开项目区后隐藏。非实体 iPhone 真机测试。
+- 本地与 Cloudflare Pages 构建成功；32 项相关单元/边界/缓存检查通过。
+- 产品变更仅项目 CSS 和项目组件中固定标题的显示/清理逻辑。没有修改其它首页区块、资料库、工作流、上传/备份、worker、D1、R2 或权限。
 
-- **布局**：Chromium 18 组、WebKit 9 组「窗口高度 × 项目数量」检查通过。覆盖桌面高度 700/900/1100、手机高度 667/844/1000，以及 1/2/6 行；检查 Grid 居中、标题边距、导航位置不变、无标题重叠、长列表不裁切、无横向溢出。
-- **交互回归**：上述新预览的 Chromium 1440×900 / 390×844 和 WebKit 390×844 触摸仿真通过。悬停换图/离开恢复、整行点击、首次点按预览/再次进入、点空白恢复、返回、键盘、筛选/搜索、新建项目原匿名只读提示和离开章节清理均正常；零页面脚本异常。非实体 iPhone 测试。
-- **保留原设计**：摄影池和初始照片、标题与项目字号、项目行距、磨砂横条滤镜/颜色/高度/过渡、手机隐藏横条、顶部菜单均与上一预览一致。
-- **检查**：本地及 Cloudflare Pages 构建成功，32 项相关单元/展示边界/缓存检查通过。
-- **范围**：相对上一预览代码 `8ec2b61`，产品代码仅改 `public/css/project-background-transform.css` 的项目布局规则。其余改动为布局验收脚本、来源说明与截图。没有修改其它首页区块、资料库、工作流、上传/备份、worker、D1、R2、权限或任何业务 JS。
+记录：[Chromium 坐标](project-background-transform/fixed-title/layout-chromium.json)、[WebKit 坐标](project-background-transform/fixed-title/layout-webkit.json)、[Chromium 交互](project-background-transform/fixed-title/chromium-verification.json)、[WebKit 交互](project-background-transform/fixed-title/webkit-verification.json)、[demo 桌面访问结果](project-background-transform/fixed-title/demo-1440.json)、[demo 手机访问结果](project-background-transform/fixed-title/demo-390.json)。
 
-原始记录：[Chromium 交互](project-background-transform/layout/chromium-verification.json)、[WebKit 交互](project-background-transform/layout/webkit-verification.json)、[Chromium 布局](project-background-transform/layout/layout-chromium.json)、[WebKit 布局](project-background-transform/layout/layout-webkit.json)、[demo 桌面尺寸](project-background-transform/layout/demo-1440.json)、[demo 手机尺寸](project-background-transform/layout/demo-390.json)。
-
-复现：安装 Playwright 与浏览器后，设置 `PREVIEW_URL=https://ec5705c5.noor-private-test.pages.dev/`，分别运行 `node scripts/verify-project-layout.cjs` 和 `node scripts/verify-project-background-transform.cjs`。已有浏览器可设 `BROWSER_EXECUTABLE`，WebKit 通过 `BROWSER=webkit` 选择；默认输出为 `qa/project-background-transform`。此前各轮证据保留，以本页 `layout/` 证据为准。
+复现：设置 `PREVIEW_URL=https://46dbc96b.noor-private-test.pages.dev/`，运行 `node scripts/verify-project-layout.cjs` 与 `node scripts/verify-project-background-transform.cjs`。通过 `BROWSER=webkit` 切换引擎；可设置 `PLAYWRIGHT_MODULE` 和 `BROWSER_EXECUTABLE` 指向本机安装位置。

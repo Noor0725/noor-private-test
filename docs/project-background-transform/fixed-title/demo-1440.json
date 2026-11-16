@@ -1,0 +1,11 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "requestedURL": "https://createmategroup.com/#/bg-transform",
+  "resolvedURL": "https://createmategroup.com/#/",
+  "backgroundTransformElementCount": 0,
+  "demoTitleRect": null,
+  "status": "unavailable: route redirects to homepage; no demo title to measure"
+}
