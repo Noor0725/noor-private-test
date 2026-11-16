@@ -243,7 +243,7 @@ button[data-noor-route]{font:inherit;color:inherit;text-align:inherit;cursor:poi
  :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-backtype > .chapter-hero-title {font-size:clamp(32px,11vw,64px);line-height:1;letter-spacing:-.035em}
  :root[data-display-mode=dynamic] #route-view #chapter-overview :is(.narrative-now,.narrative-opening-note) {bottom:max(28px,env(safe-area-inset-bottom,0px));width:150px;font-size:11px}
  :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-now {left:20px}
- :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-opening-note {right:20px}
+ :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-opening-note {right:20px;width:calc(50% - 24px)}
  :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-now :is(strong,b),
  :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-opening-note > span {font-size:28px}
  :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-now :is(a,button[data-noor-route]) > span,
