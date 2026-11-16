@@ -1,0 +1,202 @@
+{
+  "url": "http://127.0.0.1:4174/",
+  "title": "BG Transform",
+  "body": "MENU\nFountain Container\nHarrow Lane Studio\nFilm & Photography\nPaper Moon\nVelvet Signal\nArts & Culture\nField Notes\nCedar & Salt\nEcology & Place\nSoft Power\nKino North\nFilm & Television\nCommon Thread\nLoom & Ash\nFashion & Retail\nSignal / Noise\nAxiom Press\nResearch & Data\nMild Weather\nSunday Oven\nFood & Hospitality\nQuiet Atlas\nNorthfold Capital\nTechnology & Venture\nThe Listening Room\nLowlight Audio\nMusic & Audio\nOpen Water\nTideform Lab\nClimate & Science",
+  "items": [
+    {
+      "selector": ".bt",
+      "tag": "DIV",
+      "classes": "bt",
+      "text": "menucloseIndexAboutContactFountain ContainerHarrow Lane StudioFilm & PhotographyPaper MoonVelvet Sig",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 914,
+        "top": 0,
+        "right": 1440,
+        "bottom": 914,
+        "left": 0
+      },
+      "padding": "0px",
+      "margin": "0px",
+      "position": "static",
+      "display": "block",
+      "alignItems": "normal",
+      "justifyContent": "normal",
+      "height": "914px",
+      "minHeight": "900px"
+    },
+    {
+      "selector": ".bt-shell",
+      "tag": "DIV",
+      "classes": "bt-shell",
+      "text": "menucloseIndexAboutContactFountain ContainerHarrow Lane StudioFilm & PhotographyPaper MoonVelvet Sig",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 914,
+        "top": 0,
+        "right": 1440,
+        "bottom": 914,
+        "left": 0
+      },
+      "padding": "0px",
+      "margin": "0px",
+      "position": "relative",
+      "display": "block",
+      "alignItems": "normal",
+      "justifyContent": "normal",
+      "height": "914px",
+      "minHeight": "900px"
+    },
+    {
+      "selector": ".bt-main",
+      "tag": "MAIN",
+      "classes": "bt-main ",
+      "text": "Fountain ContainerHarrow Lane StudioFilm & PhotographyPaper MoonVelvet SignalArts & CultureField Not",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 914,
+        "top": 0,
+        "right": 1440,
+        "bottom": 914,
+        "left": 0
+      },
+      "padding": "320px 24px 80px",
+      "margin": "0px",
+      "position": "static",
+      "display": "block",
+      "alignItems": "normal",
+      "justifyContent": "normal",
+      "height": "914px",
+      "minHeight": "0px"
+    },
+    {
+      "selector": ".bt-home",
+      "tag": "DIV",
+      "classes": "bt-home ",
+      "text": "Fountain ContainerHarrow Lane StudioFilm & PhotographyPaper MoonVelvet SignalArts & CultureField Not",
+      "rect": {
+        "x": 24,
+        "y": 360,
+        "width": 1392,
+        "height": 458,
+        "top": 360,
+        "right": 1416,
+        "bottom": 818,
+        "left": 24
+      },
+      "padding": "0px",
+      "margin": "0px",
+      "position": "relative",
+      "display": "block",
+      "alignItems": "normal",
+      "justifyContent": "normal",
+      "height": "458px",
+      "minHeight": "0px"
+    },
+    {
+      "selector": ".bt-projects",
+      "tag": "UL",
+      "classes": "bt-projects bt-fade-in",
+      "text": "Fountain ContainerHarrow Lane StudioFilm & PhotographyPaper MoonVelvet SignalArts & CultureField Not",
+      "rect": {
+        "x": 24,
+        "y": 360,
+        "width": 1392,
+        "height": 458,
+        "top": 360,
+        "right": 1416,
+        "bottom": 818,
+        "left": 24
+      },
+      "padding": "0px",
+      "margin": "40px 0px 16px",
+      "position": "relative",
+      "display": "flex",
+      "alignItems": "normal",
+      "justifyContent": "normal",
+      "height": "458px",
+      "minHeight": "0px"
+    },
+    {
+      "selector": ".bt-project",
+      "tag": "A",
+      "classes": "bt-project ",
+      "text": "Fountain ContainerHarrow Lane StudioFilm & Photography",
+      "rect": {
+        "x": 24,
+        "y": 360,
+        "width": 1392,
+        "height": 44,
+        "top": 360,
+        "right": 1416,
+        "bottom": 404,
+        "left": 24
+      },
+      "padding": "11px 0px",
+      "margin": "0px",
+      "position": "relative",
+      "display": "grid",
+      "alignItems": "center",
+      "justifyContent": "normal",
+      "height": "44px",
+      "minHeight": "44px"
+    },
+    {
+      "selector": ".bt-menu-btn",
+      "tag": "BUTTON",
+      "classes": "bt-menu-btn",
+      "text": "menu",
+      "rect": {
+        "x": 1354.703125,
+        "y": 34,
+        "width": 45.296875,
+        "height": 20,
+        "top": 34,
+        "right": 1400,
+        "bottom": 54,
+        "left": 1354.703125
+      },
+      "padding": "1px 6px",
+      "margin": "0px",
+      "position": "fixed",
+      "display": "block",
+      "alignItems": "normal",
+      "justifyContent": "normal",
+      "height": "20px",
+      "minHeight": "0px"
+    },
+    {
+      "selector": "header"
+    },
+    {
+      "selector": "#chapter-projects"
+    },
+    {
+      "selector": "#chapter-projects > .demo-heading"
+    },
+    {
+      "selector": "#chapter-projects .demo-title"
+    },
+    {
+      "selector": "#chapter-projects .demo-eyebrow"
+    },
+    {
+      "selector": "#chapter-projects .demo-english"
+    },
+    {
+      "selector": "#chapter-projects > .stream-chapter-body"
+    },
+    {
+      "selector": ".stream-nav"
+    },
+    {
+      "selector": ".stream-nav-toggle"
+    }
+  ]
+}

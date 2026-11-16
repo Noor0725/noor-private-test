@@ -1,0 +1,82 @@
+{
+  "base": "https://ec5705c5.noor-private-test.pages.dev/",
+  "engine": "WebKit",
+  "checks": [
+    "390: only eyebrow/PROJECTS title, no arrows or nested actions, viewport-wide row hit area, first tap previews / second tap opens (edge, name and description), blank restores, back navigation, unchanged photo/band styling",
+    "390: business type, status and search filters work; new-project action retains the existing anonymous read-only guard",
+    "390: detail navigation and leaving the project chapter clear the preview and project-only controls"
+  ],
+  "errors": [],
+  "sizes": [
+    {
+      "width": 390,
+      "height": 844,
+      "heading": {
+        "text": "PROJECTS",
+        "size": "46.799999px",
+        "family": "Cosmic Solace, Times New Roman, serif",
+        "color": "rgb(241, 208, 162)",
+        "rect": {
+          "x": 16,
+          "y": 94.5,
+          "width": 358,
+          "height": 46.796875,
+          "top": 94.5,
+          "right": 374,
+          "bottom": 141.296875,
+          "left": 16
+        }
+      },
+      "rowFont": "13px",
+      "band": {
+        "height": "18px",
+        "display": "none",
+        "blend": "normal",
+        "filter": "blur(14px) saturate(1.15) brightness(1.2)",
+        "color": "rgba(255, 255, 255, 0.12)",
+        "transition": "0.18s"
+      },
+      "background": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "top": 0,
+        "right": 390,
+        "bottom": 844,
+        "left": 0
+      },
+      "images": [
+        {
+          "src": "/assets/motion/projects-source-hq-20261028.jpg",
+          "loaded": true
+        },
+        {
+          "src": "/assets/workflow/bg-01.webp",
+          "loaded": true
+        },
+        {
+          "src": "/assets/workflow/bg-02.webp",
+          "loaded": true
+        },
+        {
+          "src": "/assets/workflow/bg-03.webp",
+          "loaded": true
+        },
+        {
+          "src": "/assets/workflow/bg-04.webp",
+          "loaded": true
+        },
+        {
+          "src": "/assets/workflow/bg-05.webp",
+          "loaded": true
+        },
+        {
+          "src": "/assets/workflow/bg-06.webp",
+          "loaded": true
+        }
+      ],
+      "veil": "rgba(0, 0, 0, 0.16)"
+    }
+  ]
+}
