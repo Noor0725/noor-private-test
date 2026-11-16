@@ -23,13 +23,16 @@ export function projectBackgroundMarkup({d,list,params={}}){
 export function mountProjectBackgroundTransform(root){
  const section=root.querySelector('#chapter-projects'),home=section?.querySelector('.bt-home');
  if(!home)return()=>{};
- const doc=root.ownerDocument,win=doc.defaultView,band=home.querySelector('.bt-hover-band'),bg=home.querySelector('.bt-home-bg');
+ const doc=root.ownerDocument,win=doc.defaultView,band=home.querySelector('.bt-hover-band'),bg=home.querySelector('.bt-home-bg'),heading=section.querySelector(':scope > .demo-heading');
  const rows=[...home.querySelectorAll('.bt-project')],images=[...bg.querySelectorAll('[data-bg-project]')],base=bg.querySelector('.bt-home-base');
  section.prepend(bg,band);
  const stopTools=mountProjectMenuTools(section,root);
  let active=null,mode=null,lastPointer='';
  function position(){
   const bounds=section.getBoundingClientRect();
+  // Keep the viewport-fixed title inside this chapter, including while scrolling
+  // between chapters. A hidden title still has measurable fixed coordinates.
+  if(heading){const titleBounds=heading.getBoundingClientRect();heading.style.visibility=bounds.top>titleBounds.top+1||bounds.bottom<titleBounds.bottom?'hidden':'';}
   // A fixed viewport layer is clipped at chapter edges, so neighbouring chapters stay intact.
   if(bounds.bottom<=0||bounds.top>=win.innerHeight){bg.style.visibility='hidden';band.style.visibility='hidden';if(active)setActive(null);return;}
   bg.style.visibility='';band.style.visibility='';
@@ -75,7 +78,7 @@ export function mountProjectBackgroundTransform(root){
  doc.addEventListener('pointerdown',outside);doc.addEventListener('keydown',key);
  position();
  win.addEventListener('scroll',position,{passive:true});win.addEventListener('resize',position);win.addEventListener('hashchange',route);win.addEventListener('noor:route-context',route);
- return()=>{stopTools();bg.remove();band.remove();setActive(null);errors.forEach(stop=>stop());for(const row of rows){row.removeEventListener('pointerenter',enter);row.removeEventListener('pointerleave',leave);row.removeEventListener('focusin',focus);row.removeEventListener('focusout',blur);}home.removeEventListener('pointerdown',down);win.removeEventListener('click',click,true);doc.removeEventListener('pointerdown',outside);doc.removeEventListener('keydown',key);win.removeEventListener('scroll',position);win.removeEventListener('resize',position);win.removeEventListener('hashchange',route);win.removeEventListener('noor:route-context',route);};
+ return()=>{stopTools();bg.remove();band.remove();setActive(null);heading?.style.removeProperty('visibility');errors.forEach(stop=>stop());for(const row of rows){row.removeEventListener('pointerenter',enter);row.removeEventListener('pointerleave',leave);row.removeEventListener('focusin',focus);row.removeEventListener('focusout',blur);}home.removeEventListener('pointerdown',down);win.removeEventListener('click',click,true);doc.removeEventListener('pointerdown',outside);doc.removeEventListener('keydown',key);win.removeEventListener('scroll',position);win.removeEventListener('resize',position);win.removeEventListener('hashchange',route);win.removeEventListener('noor:route-context',route);};
 }
 
 // Project controls live in the existing top navigation panel and use its buttons.

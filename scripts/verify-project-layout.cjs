@@ -5,6 +5,7 @@ const fs=require('node:fs');
 const base=process.env.PREVIEW_URL||'http://127.0.0.1:4173/';
 const dir=process.env.EVIDENCE_DIR||'qa/project-background-transform';
 const safari=process.env.BROWSER==='webkit';
+const baseline=JSON.parse(fs.readFileSync(require('node:path').join(__dirname,`../docs/project-background-transform/layout/layout-${safari?'webkit':'chromium'}.json`),'utf8'));
 const close=(actual,expected,label)=>assert(Math.abs(actual-expected)<1,`${label}: ${actual} != ${expected}`);
 (async()=>{
  const browser=await(safari?webkit:chromium).launch({executablePath:process.env.BROWSER_EXECUTABLE||undefined});
@@ -21,18 +22,25 @@ const close=(actual,expected,label)=>assert(Math.abs(actual-expected)<1,`${label
     await page.locator('#chapter-projects').evaluate(section=>section.scrollIntoView({block:'start',behavior:'instant'}));await page.waitForTimeout(350);
     const m=await page.locator('#chapter-projects').evaluate(section=>{
      const rect=node=>node.getBoundingClientRect().toJSON(),style=getComputedStyle(section);
-     return {section:rect(section),heading:rect(section.querySelector('.demo-heading')),title:rect(section.querySelector('.demo-title')),list:rect(section.querySelector('.bt-projects')),nav:rect(document.querySelector('.stream-nav')),display:style.display,pad:parseFloat(style.paddingLeft),bottomPad:parseFloat(style.paddingBottom),overflow:document.documentElement.scrollWidth>innerWidth};
+     const header=section.querySelector('.demo-heading'),english=section.querySelector('.demo-english'),type=getComputedStyle(english);
+     return {section:rect(section),heading:rect(header),title:rect(section.querySelector('.demo-title')),list:rect(section.querySelector('.bt-projects')),nav:rect(document.querySelector('.stream-nav')),display:style.display,pad:parseFloat(style.paddingLeft),bottomPad:parseFloat(style.paddingBottom),headingPosition:getComputedStyle(header).position,headingPadding:getComputedStyle(header).padding,headingMargin:getComputedStyle(header).margin,lineHeight:parseFloat(type.lineHeight)/parseFloat(type.fontSize),titleMargin:parseFloat(type.marginTop),overflow:document.documentElement.scrollWidth>innerWidth};
     });
-    assert.equal(m.display,'grid');close(m.title.x,mobile?16:24,'source left padding');close(m.title.y-m.section.y,54,'heading top');
+    assert.equal(m.display,'grid');assert.equal(m.headingPosition,'fixed');close(m.title.x,0,'provisional viewport left');close(m.title.y,0,'provisional viewport top');
+    assert.equal(m.pad,0);assert.equal(m.bottomPad,0);assert.equal(m.headingPadding,'0px');assert.equal(m.headingMargin,'0px');
+    assert(m.lineHeight>=.8&&m.lineHeight<=.85);assert(m.titleMargin<0);
     close(m.nav.y,8,'unchanged navigation top');close(m.nav.height,38,'unchanged navigation height');close(m.nav.x,width-46,'unchanged navigation right');
-    assert(m.title.y>=m.nav.bottom);assert(m.list.top>=m.title.bottom+m.pad-1);assert(!m.overflow);
+    assert(m.heading.right<=m.nav.left);assert(m.list.top>=m.title.bottom);assert(!m.overflow);
     const center=(m.list.top+m.list.bottom)/2;
-    const expected=mobile?(m.heading.bottom+m.section.bottom-m.bottomPad)/2:(m.section.top+m.section.bottom)/2;
-    close(center,expected,mobile?'center below heading':'viewport center');
+    const previous=baseline.cases.find(c=>c.width===width&&c.height===height&&c.count===count),expected=previous.center;
+    close(center,expected,'unchanged list center');
+    for(const key of ['top','left','width','height'])close(m.list[key],previous.list[key],`unchanged list ${key}`);
     assert(m.list.bottom<=m.section.bottom+1);assert(m.section.height>=height-1);
     result.cases.push({width,height,count,center,expected,...m});
    }
   }
+  await page.evaluate(()=>window.scrollBy({top:40,behavior:'instant'}));await page.waitForTimeout(250);
+  close(await page.locator('#chapter-projects .demo-heading').evaluate(el=>el.getBoundingClientRect().top),0,'fixed title while scrolling');
+  assert.equal(await page.locator('#chapter-projects .demo-heading').isVisible(),true);
   await context.close();
  }
  assert.deepEqual(result.errors,[]);fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(`${dir}/layout-${safari?'webkit':'chromium'}.json`,JSON.stringify(result,null,2));

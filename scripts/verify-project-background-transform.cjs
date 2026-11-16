@@ -62,6 +62,7 @@ fs.mkdirSync(dir,{recursive:true});
   await go();await openFilters();await page.locator('[data-project-filter-panel] [data-action=new-project]').click();await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('示例项目只读'));assert.equal(await page.locator('dialog[open]').count(),0);
   result.checks.push(`${width}: business type, status and search filters work; new-project action retains the existing anonymous read-only guard`);
   await go();await activate(0);await page.locator('#chapter-library').evaluate(n=>n.scrollIntoView({block:'start'}));await page.waitForTimeout(700);assert.equal(await page.locator('.bt-home.is-active').count(),0);assert.equal(await page.locator('.bt-home-bg').evaluate(n=>getComputedStyle(n).visibility),'hidden');assert.equal(await page.locator('[data-project-menu]').isVisible(),false);
+  assert.equal(await page.locator('#chapter-projects > .demo-heading').isVisible(),false);
   result.checks.push(`${width}: detail navigation and leaving the project chapter clear the preview and project-only controls`);
   await context.close();
  }
