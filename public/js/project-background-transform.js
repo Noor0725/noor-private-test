@@ -18,7 +18,7 @@ export function projectBackground(project,data){
  return {src:fallback,fallback};
 }
 export function projectBackgroundMarkup({d,list,params={}}){
- return `<div class="bt-home" data-reference-text-motion="off"><div class="bt-home-bg" aria-hidden="true"><img class="bt-home-base is-active" src="${PROJECT_DEFAULT_BACKGROUND}" alt="" draggable="false">${list.map(p=>{const {src,fallback}=projectBackground(p,d);return `<img data-bg-project="${escape(p.id)}" src="${escape(src)}" data-bg-fallback="${escape(fallback)}" alt="" draggable="false">`;}).join('')}<div class="bt-home-bg-veil"></div></div><div class="bt-hover-band" aria-hidden="true"></div><ul class="bt-projects bt-fade-in" aria-label="项目列表">${list.map(p=>`<li><div class="bt-project" data-project-id="${escape(p.id)}"><button type="button" class="bt-project-trigger" aria-pressed="false" aria-label="切换 ${escape(p.name)} 背景"><span class="bt-project-title">${escape(p.name)}</span><span class="bt-project-client">${escape(p.description)}</span></button><span class="bt-project-industry"><a href="${escape('#/projects/'+p.id+(Object.keys(params).length?'?'+new URLSearchParams(params):''))}" aria-label="查看 ${escape(p.name)} 详情">${escape(p.category||p.stage||'查看详情')} ↗</a></span></div></li>`).join('')}</ul>${list.length?'':'<p role="status">暂无符合条件的项目。</p>'}</div>`;
+ return `<div class="bt-home" data-reference-text-motion="off"><div class="bt-home-bg" aria-hidden="true"><img class="bt-home-base is-active" src="${PROJECT_DEFAULT_BACKGROUND}" alt="" draggable="false">${list.map(p=>{const {src,fallback}=projectBackground(p,d);return `<img data-bg-project="${escape(p.id)}" src="${escape(src)}" data-bg-fallback="${escape(fallback)}" alt="" draggable="false">`;}).join('')}<div class="bt-home-bg-veil"></div></div><div class="bt-hover-band" aria-hidden="true"></div><ul class="bt-projects bt-fade-in" aria-label="项目列表">${list.map(p=>`<li><button type="button" class="bt-project" data-project-id="${escape(p.id)}" data-noor-route="${escape('#/projects/'+p.id+(Object.keys(params).length?'?'+new URLSearchParams(params):''))}" aria-label="查看 ${escape(p.name)} 详情"><span class="bt-project-title">${escape(p.name)}</span><span class="bt-project-client">${escape(p.description)}</span><span class="bt-project-industry">${escape(p.category||p.stage||'')}</span></button></li>`).join('')}</ul>${list.length?'':'<p role="status">暂无符合条件的项目。</p>'}</div>`;
 }
 export function mountProjectBackgroundTransform(root){
  const section=root.querySelector('#chapter-projects'),home=section?.querySelector('.bt-home');
@@ -43,7 +43,7 @@ export function mountProjectBackgroundTransform(root){
  }
  function setActive(row,source=null){
   active=row;mode=source;home.classList.toggle('is-active',!!row);bg.classList.toggle('is-active',!!row);base.classList.toggle('is-active',!row);
-  for(const item of rows){const selected=item===row;item.classList.toggle('is-hovered',selected);item.querySelector('.bt-project-trigger').setAttribute('aria-pressed',String(selected));}
+  for(const item of rows)item.classList.toggle('is-hovered',item===row);
   for(const image of images)image.classList.toggle('is-active',image.dataset.bgProject===row?.dataset.projectId);
   band.style.opacity=row?'1':'0';position();
  }
@@ -52,11 +52,13 @@ export function mountProjectBackgroundTransform(root){
  const down=e=>{lastPointer=e.pointerType;};
  const click=e=>{
   const row=e.target.closest('.bt-project');
-  if(!row||!home.contains(row)||e.target.closest('[data-noor-route],a'))return;
-  e.preventDefault();e.stopPropagation();
-  // Pointer events avoid the emulated mouseenter/click pair on iOS.
-  if(lastPointer==='mouse'&&win.matchMedia('(hover: hover)').matches&&e.detail!==0)return;
-  setActive(active===row?null:row,'toggle');
+  if(!row||!home.contains(row)||e.defaultPrevented)return;
+  // Let the existing delegated route handler own mouse/keyboard navigation.
+  // Touch/pen consumes only the first tap; the second tap on this row opens it.
+  // WebKit can label the compatibility click as mouse after a touch pointerdown.
+  const pointer=lastPointer||e.pointerType;
+  if(e.detail===0||!['touch','pen'].includes(pointer)||active===row&&mode==='touch')return;
+  e.preventDefault();e.stopPropagation();setActive(row,'touch');
  };
  const outside=e=>{if(!e.target.closest('.bt-project')||!home.contains(e.target))setActive(null);};
  const key=e=>{if(e.key==='Escape')setActive(null);};
@@ -66,11 +68,14 @@ export function mountProjectBackgroundTransform(root){
  const errors=[];
  for(const image of images){const fallback=()=>{if(image.getAttribute('src')!==image.dataset.bgFallback)image.src=image.dataset.bgFallback;};image.addEventListener('error',fallback);errors.push(()=>image.removeEventListener('error',fallback));if(image.complete&&!image.naturalWidth)fallback();}
  for(const row of rows){row.addEventListener('pointerenter',enter);row.addEventListener('pointerleave',leave);row.addEventListener('focusin',focus);row.addEventListener('focusout',blur);}
- home.addEventListener('pointerdown',down);home.addEventListener('click',click);
+ home.addEventListener('pointerdown',down);
+ // The shared router listens on document capture; consume a first touch before
+ // it reaches that handler, without changing navigation for any other chapter.
+ win.addEventListener('click',click,true);
  doc.addEventListener('pointerdown',outside);doc.addEventListener('keydown',key);
  position();
  win.addEventListener('scroll',position,{passive:true});win.addEventListener('resize',position);win.addEventListener('hashchange',route);win.addEventListener('noor:route-context',route);
- return()=>{stopTools();bg.remove();band.remove();setActive(null);errors.forEach(stop=>stop());for(const row of rows){row.removeEventListener('pointerenter',enter);row.removeEventListener('pointerleave',leave);row.removeEventListener('focusin',focus);row.removeEventListener('focusout',blur);}home.removeEventListener('pointerdown',down);home.removeEventListener('click',click);doc.removeEventListener('pointerdown',outside);doc.removeEventListener('keydown',key);win.removeEventListener('scroll',position);win.removeEventListener('resize',position);win.removeEventListener('hashchange',route);win.removeEventListener('noor:route-context',route);};
+ return()=>{stopTools();bg.remove();band.remove();setActive(null);errors.forEach(stop=>stop());for(const row of rows){row.removeEventListener('pointerenter',enter);row.removeEventListener('pointerleave',leave);row.removeEventListener('focusin',focus);row.removeEventListener('focusout',blur);}home.removeEventListener('pointerdown',down);win.removeEventListener('click',click,true);doc.removeEventListener('pointerdown',outside);doc.removeEventListener('keydown',key);win.removeEventListener('scroll',position);win.removeEventListener('resize',position);win.removeEventListener('hashchange',route);win.removeEventListener('noor:route-context',route);};
 }
 
 // Project controls live in the existing top navigation panel and use its buttons.
