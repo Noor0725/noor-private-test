@@ -165,7 +165,7 @@ html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) > .s
  #chapter-projects .bt-hover-band {display:none;}
 }
 @media(max-width:560px) {
- #chapter-projects .bt-home-base {object-position:left top;}
+ #chapter-projects .bt-home-bg .bt-home-base {object-position:left top;}
  #chapter-projects .bt-projects {gap:28px;}
  #chapter-projects .bt-project {grid-template-columns:1fr;gap:4px;}
  #chapter-projects .bt-project-industry {grid-column:auto;}
