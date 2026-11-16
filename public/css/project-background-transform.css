@@ -165,3 +165,9 @@ html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) > .s
 }
 html[data-reduced-motion=true] #chapter-projects .bt-home :is(img,.bt-home-bg-veil,.bt-hover-band,.bt-project) {transition:none;}
 html[data-reduced-motion=true] #chapter-projects .bt-fade-in {animation:none;}
+/* Apply before data hydration too, avoiding the former chapter's -20px anchor. */
+html[data-display-mode=dynamic] #route-view #chapter-projects {scroll-margin-top:0;}
+html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) > .stream-chapter-body {border:0;}
+html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) > .stream-chapter-body::before,
+html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) > .stream-chapter-body::after {display:none!important;}
+html[data-display-mode=dynamic] #chapter-projects .bt-project-trigger:is(:hover,:focus-visible,:active) {color:inherit!important;background:none!important;box-shadow:none!important;}
