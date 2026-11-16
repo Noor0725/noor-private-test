@@ -7,7 +7,7 @@
   <meta name="color-scheme" content="dark">
   <title>NOOR</title>
   <!-- THEME_HEAD_BOOTSTRAP -->
-  <style id="dynamic-loading-canvas">:root[data-display-mode=dynamic],:root[data-display-mode=dynamic] body{background:#14120e}</style>
+  <style id="dynamic-loading-canvas">:root[data-display-mode=dynamic],:root[data-display-mode=dynamic] body{background:#14120e}[data-project-preboot]{display:none}:root[data-display-mode=dynamic][data-route=projects] [data-project-preboot]{display:block;position:fixed;inset:0;z-index:4;background:#14120e url('./assets/motion/projects-source-hq-20261028.jpg') center top/cover no-repeat;color:#e3c477;pointer-events:none}:root[data-display-mode=dynamic][data-route=projects] [data-project-preboot] p{margin:0}:root[data-display-mode=dynamic][data-route=projects] [data-project-preboot] .preboot-eyebrow{font:11px/1.5 'JetBrains Mono',monospace;letter-spacing:.08em}:root[data-display-mode=dynamic][data-route=projects] [data-project-preboot] .preboot-title{font:400 clamp(54px,5.8vw,106px)/.82 'Cosmic Solace','Times New Roman',serif;letter-spacing:-.035em;margin-top:-.04em}@media(max-width:767px){:root[data-display-mode=dynamic][data-route=projects] [data-project-preboot]{background-position:left top}:root[data-display-mode=dynamic][data-route=projects] [data-project-preboot] .preboot-title{font-size:clamp(46px,12vw,80px)}}</style>
   <link rel="icon" href="data:,">
   <link rel="preload" href="./assets/fonts/JetBrainsMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/CosmicSolace-Regular.otf" as="font" type="font/otf" crossorigin>
@@ -152,7 +152,7 @@
         </section>
       </div>
     </div>
-    <div id="route-view" hidden></div>
+    <div id="route-view" hidden><section data-project-preboot aria-label="项目正在加载"><p class="preboot-eyebrow">02 / 09&nbsp;&nbsp; PROJECTS FOR A BIGGER TOMORROW</p><p class="preboot-title">PROJECTS</p></section></div>
     
   </main>
 
