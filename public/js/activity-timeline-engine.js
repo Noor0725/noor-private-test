@@ -306,11 +306,11 @@ function createTimelineCarousel(root, options) {
     activePointer = null;
   }
   function onClick(e) {
-    if (moved) {
+    if (moved && stage.contains(e.target)) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      moved = false;
     }
+    moved = false;
   }
   function onWheel(e) {
     if (!enabled || e.ctrlKey || e.target.closest(".night-tools")) return;
@@ -341,7 +341,7 @@ function createTimelineCarousel(root, options) {
   listen(window, "pointermove", onMove, { passive: false });
   listen(window, "pointerup", onUp);
   listen(window, "pointercancel", onUp);
-  listen(stage, "click", onClick, true);
+  listen(window, "click", onClick, true);
   listen(stage, "wheel", onWheel, { passive: false });
   listen(stage, "keydown", onKey);
   listen(cv, "mouseenter", () => {

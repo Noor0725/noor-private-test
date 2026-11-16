@@ -42,7 +42,8 @@ source=source.slice(0,begin)+`  function onDown(e: PointerEvent) {
     activePointer = null;
   }
   function onClick(e: MouseEvent) {
-    if (moved) { e.preventDefault(); e.stopImmediatePropagation(); moved = false; }
+    if (moved && stage.contains(e.target as Node)) { e.preventDefault(); e.stopImmediatePropagation(); }
+    moved = false;
   }
 `+source.slice(end);
 adapt('if (!enabled) return;\n    e.preventDefault();\n    x += e.deltaY + e.deltaX;',`if (!enabled || e.ctrlKey || (e.target as Element).closest('.night-tools')) return;
@@ -58,7 +59,7 @@ source=source.slice(0,bindStart)+`  const listeners: (() => void)[] = [];
   listen(stage, 'pointerdown', onDown);
   listen(window, 'pointermove', onMove, {passive:false});
   listen(window, 'pointerup', onUp); listen(window, 'pointercancel', onUp);
-  listen(stage, 'click', onClick, true);
+  listen(window, 'click', onClick, true);
   listen(stage, 'wheel', onWheel, {passive:false});
   listen(stage, 'keydown', onKey);
   listen(cv, 'mouseenter', () => {stick.hover=true;});
