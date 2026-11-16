@@ -191,7 +191,7 @@ button[data-noor-route]{font:inherit;color:inherit;text-align:inherit;cursor:poi
 }
 :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-backtype > .chapter-hero-title {
  display:block;margin:0;font-family:'Cosmic Solace','Times New Roman',serif!important;
- font-size:clamp(64px,11vw,180px);font-weight:400;line-height:.96;letter-spacing:-.035em;
+ font-size:clamp(40px,7.7vw,128px);font-weight:400;line-height:.96;letter-spacing:-.035em;
  color:#f5e3bd!important;-webkit-text-stroke:0;text-shadow:0 2px 24px #25180f55!important;
  transform:translateY(calc((1 - var(--opening-progress,0))*18px));
  white-space:nowrap;will-change:auto;
@@ -240,7 +240,7 @@ button[data-noor-route]{font:inherit;color:inherit;text-align:inherit;cursor:poi
 :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-scroll-note {bottom:18px;z-index:3}
 @media(max-width:599px) {
  :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-backtype {left:16px;right:16px;top:40%}
- :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-backtype > .chapter-hero-title {font-size:clamp(32px,11vw,64px);line-height:1;letter-spacing:-.035em}
+ :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-backtype > .chapter-hero-title {font-size:clamp(28px,8.4vw,48px);line-height:1;letter-spacing:-.035em}
  :root[data-display-mode=dynamic] #route-view #chapter-overview :is(.narrative-now,.narrative-opening-note) {bottom:max(28px,env(safe-area-inset-bottom,0px));width:150px;font-size:11px}
  :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-now {left:20px}
  :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-opening-note {right:20px;width:calc(50% - 24px)}
@@ -257,3 +257,26 @@ button[data-noor-route]{font:inherit;color:inherit;text-align:inherit;cursor:poi
  :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-hero-film {margin:0}
  :root[data-display-mode=dynamic] #route-view #chapter-overview .opening-gesture {display:none!important}
 }
+
+/* The overview signature completes once; its two equal-width text copies then
+   move on the compositor. The paused first frame matches the centered title. */
+:root[data-display-mode=dynamic] #route-view #chapter-overview [data-narrative-opening] .narrative-backtype {
+ overflow-x:clip;overflow-y:visible;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-overview [data-narrative-opening] .opening-type-loop {
+ display:flex;width:200%;animation:overview-type-loop 60s linear infinite;
+ animation-play-state:var(--overview-loop-state,paused);will-change:transform;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-overview [data-narrative-opening] .opening-type-archive .opening-type-loop {
+ animation-direction:reverse;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-overview [data-narrative-opening] .opening-type-loop > i {
+ display:block;flex:0 0 50%;width:50%;box-sizing:border-box;padding:0;text-align:center;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-overview [data-signature-complete=true] .opening-gesture {
+ display:block!important;opacity:.92!important;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-overview [data-signature-complete=true] .personal-signature-trace {
+ stroke-dashoffset:0!important;
+}
+@keyframes overview-type-loop {from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
