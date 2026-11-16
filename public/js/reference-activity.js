@@ -1,16 +1,51 @@
-// The record, routes and raw log remain the original data. Only presentation changes.
+// Magazine Timeline DOM adapter. Motion and scramble come from the supplied source.
 import {fileVersion} from './workflow-model.js';
+import {createTimelineCarousel,scrambleTo} from './activity-timeline-engine.js';
 const e=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const prose=value=>String(value??'').replace(/([。；，：、])(?:\s*\1)+/g,'$1');
 const href=(page,params={})=>'#/'+page+(Object.keys(params).length?'?'+new URLSearchParams(params):'');
 const link=(page,label,params={})=>`<a class="night-text-link" href="${e(href(page,params))}">${e(label)}</a>`;
+// Only use a record's actual, same-origin bound image; no demo artwork fallback.
+export function activityImage(d,item){
+ const f=d.files.find(f=>f.id===item.fileId),v=f&&fileVersion(d,f.id,item.versionId);
+ const src=v?.previewImage||(f?.type==='image'?v?.url:'');
+ return typeof src==='string'&&/^(?:\.\/assets\/|\/assets\/|\/api\/)/.test(src)?src:'';
+}
 export function renderReferenceActivity({d,q,list,parts}){
  const params=Object.fromEntries(q);for(const key of ['selected','version','tab','page','view'])delete params[key];
- const selected=list.find(item=>item.id===q.get('selected'));
+ const records=[...list].sort((a,b)=>Date.parse(a.at)-Date.parse(b.at));
+ const selected=records.find(item=>item.id===q.get('selected'));
  const filters=`<details class="night-tools"><summary aria-label="筛选与功能" title="筛选与功能"><svg class="night-tools-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M9 4v6M15 14v6"/></svg></summary><div class="night-tools-content">${parts.filters}</div></details>`;
- return `<div class="night-business night-activity reference-activity" data-reference-activity><div class="night-list-heading"><h3>活动记录 <small>${list.length}</small></h3>${filters}</div>${q.get('selected')&&!selected?'<p class="night-empty" role="status">所选记录不在当前结果中，请调整筛选或重新选择。</p>':''}<div class="reference-activity-grid" role="list" aria-label="活动记录">${list.map((item,index)=>{
- const open=selected?.id===item.id,project=d.projects.find(p=>p.id===item.projectId)?.name||'—',source=item.source==='personal'?'个人记录':item.source==='sample'?'固定示例':'本地演示';
- const picture=[3,2,1][index%3];
- return `<article class="night-event reference-record ${open?'is-open':''}" role="listitem" data-event-id="${e(item.id)}" style="--record-column:${index%4}"><a class="reference-record-trigger" href="${e(href('activity',open?params:{...params,selected:item.id}))}" aria-expanded="${open}" aria-label="${open?'收起':'展开'}活动记录：${e(prose(item.title))}" aria-controls="night-event-${e(item.id)}"><div class="reference-record-visual"><span class="reference-record-index" aria-hidden="true">${String(index+1).padStart(2,'0')}</span><img class="reference-record-resting" src="/assets/study-media/activity-${picture}.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async"><div class="reference-record-quiet"><span>${e(project)}</span><p>${e(prose(item.result||source))}</p></div><div class="reference-record-reveal" aria-hidden="true"><img src="/assets/study-media/activity-${picture}.jpg" alt="" loading="lazy" decoding="async"></div></div><div class="reference-record-caption"><time datetime="${e(item.at)}">${e(parts.time(item.at))}</time><strong>${e(prose(item.title))}</strong><span class="reference-record-meta">${e(item.actor||source)}${open?'<span class="reference-record-icon" aria-hidden="true">−</span>':''}</span></div></a><div class="night-event-body reference-record-detail" id="night-event-${e(item.id)}" ${open?'':'hidden'}>${parts.rows([['项目',project],['执行者',item.actor],['结果',item.result],...(item.versionId?[['绑定版本',fileVersion(d,item.fileId,item.versionId)?.label||'—']]:[])])}<p class="night-event-description">${e(prose(item.detail))}</p><div class="button-row">${link('projects/'+item.projectId,'查看项目')}${item.fileId?link('artifacts','查看绑定版本',{selected:item.fileId,...(item.versionId?{version:item.versionId}:{})}):''}</div><details class="raw-log"><summary>本条记录详情</summary><pre>${e(JSON.stringify(item,null,2))}</pre></details></div></article>`;
- }).join('')||'<p class="night-empty" role="status">暂无符合条件的活动记录。</p>'}</div></div>`;
+ const heading=`<div class="night-list-heading"><h3>活动记录 <small>${list.length}</small></h3>${filters}</div>`;
+ if(!records.length)return `<div class="night-business night-activity reference-activity activity-timeline-empty">${heading}<p class="night-empty" role="status">暂无符合条件的活动记录。</p></div>`;
+ const labels=records.map((item,index)=>({index:index*9,text:item.at.slice(0,10).replaceAll('-','.') })).filter((label,index,all)=>index===0||label.text!==all[index-1].text);
+ const cards=records.map((item,index)=>{
+  const image=activityImage(d,item),project=d.projects.find(p=>p.id===item.projectId)?.name||'—';
+  const target=image?href('artifacts',{selected:item.fileId,...(item.versionId?{version:item.versionId}:{})}):href('activity',{...params,selected:item.id});
+  return `<article class="timeline-slide" data-event-id="${e(item.id)}" data-index="${index}"><div class="timeline-slide__content"><div class="timeline-slide__index"><span>${String(index+1).padStart(2,'0')} / ${e(project)}</span></div><a class="timeline-slide__media ${image?'':'timeline-slide__text'}" href="${e(target)}" aria-label="查看${image?'图片详情':'活动记录'}：${e(item.title)}" draggable="false" style="--aspect:${image?'.8':'1'}">${image?`<figure class="timeline-slide__fill is-loaded"><img src="${e(image)}" alt="${e(item.title)}" draggable="false" decoding="async"></figure>`:`<span class="activity-record-type">${e(item.type||'记录')}</span><strong data-scramble>${e(prose(item.title))}</strong><span>${e(prose(item.result||item.detail))}</span>`}</a><div class="timeline-slide__tag"><time datetime="${e(item.at)}">${e(parts.time(item.at))}</time>${image?`<strong data-scramble>${e(prose(item.title))}</strong><p>${e(prose(item.result||item.detail))}</p>`:''}</div></div></article>`;
+ }).join('');
+ const detail=selected?`<section class="night-event is-open activity-record-detail" data-event-id="${e(selected.id)}">${link('activity','返回时间轴',params)}<h3>${e(selected.title)}</h3>${parts.rows([['项目',d.projects.find(p=>p.id===selected.projectId)?.name||'—'],['执行者',selected.actor],['结果',selected.result],...(selected.versionId?[['绑定版本',fileVersion(d,selected.fileId,selected.versionId)?.label||'—']]:[])])}<p>${e(prose(selected.detail))}</p><div class="button-row">${link('projects/'+selected.projectId,'查看项目')}${selected.fileId?link('artifacts','查看绑定版本',{selected:selected.fileId,...(selected.versionId?{version:selected.versionId}:{})}):''}</div><details class="raw-log"><summary>本条记录详情</summary><pre>${e(JSON.stringify(selected,null,2))}</pre></details></section>`:'';
+ return `<div class="night-business night-activity reference-activity" data-reference-activity>${heading}${q.get('selected')&&!selected?'<p role="status">所选记录不在当前结果中，请调整筛选或重新选择。</p>':''}<div class="activity-timeline" data-activity-timeline data-count="${records.length}" data-labels="${e(JSON.stringify(labels))}" data-identity="${e(records.map(x=>x.id).join('|'))}" tabindex="0" role="region" aria-label="活动时间轴，可左右拖动、滚轮或方向键浏览"><div class="timeline-noise" aria-hidden="true"></div><div class="timeline-stage"><div class="timeline-carousel"><div class="timeline-slides">${cards}</div></div></div><div class="timeline-sticks is-on"><div class="timeline-sticks__host"><canvas class="timeline-sticks__canvas" aria-hidden="true"></canvas><div class="timeline-sticks__labels" aria-hidden="true"><div class="timeline-sticks__track"></div></div></div></div><p class="activity-timeline-hint">左右拖动 · 滚轮浏览 · 单击${records.some(x=>activityImage(d,x))?'图片':'记录'}查看详情</p></div>${detail}</div>`;
+}
+const positions=new Map();
+export function mountActivityTimeline(root){
+ const host=root.querySelector('[data-activity-timeline]');if(!host)return()=>{};
+ const track=host.querySelector('.timeline-slides'),count=Number(host.dataset.count),labels=JSON.parse(host.dataset.labels),identity=host.dataset.identity;
+ const originals=[...track.children];
+ // Repeat whole sets to fill even a one-record timeline at any wrap position.
+ let copies=1;
+ function fill(){
+  const width=originals.reduce((sum,node)=>sum+node.getBoundingClientRect().width+(parseFloat(getComputedStyle(node).marginRight)||0),0);
+  const needed=Math.max(2,Math.ceil(host.clientWidth/Math.max(1,width))+2);
+  while(copies<needed){for(const node of originals){const copy=node.cloneNode(true);copy.setAttribute('aria-hidden','true');copy.querySelectorAll('a,button').forEach(a=>a.tabIndex=-1);track.append(copy);}copies++;}
+  const labelWidth=count*9*11,labelTrack=host.querySelector('.timeline-sticks__track');
+  labelTrack.innerHTML=Array.from({length:Math.max(2,Math.ceil(host.clientWidth/labelWidth)+2)},(_,copy)=>`<div class="timeline-sticks__copy" style="left:${copy*labelWidth}px;width:${labelWidth}px">${labels.map(l=>`<span class="timeline-sticks__lbl" style="left:${l.index*11}px">${e(l.text)}</span>`).join('')}</div>`).join('');
+ }
+ fill();
+ const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.dataset.reducedMotion==='true';
+ let engine=createTimelineCarousel(host,{count,labels,quiet,initial:positions.get(identity)||0}),visible=false,entered=false,cancels=[];
+ const visibility=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;engine.setEnabled(visible);if(visible&&!entered){entered=true;if(!quiet)cancels=[...host.querySelectorAll('[data-scramble]')].map(el=>scrambleTo(el,el.textContent,.7));host.classList.add('has-entered');}},{threshold:.05});visibility.observe(host);
+ const resize=()=>{const old=copies;fill();if(copies!==old){const initial=engine.position();engine.destroy();engine=createTimelineCarousel(host,{count,labels,quiet,initial});engine.setEnabled(visible);}};
+ window.addEventListener('resize',resize);
+ return()=>{positions.set(identity,engine.position());if(positions.size>10)positions.delete(positions.keys().next().value);visibility.disconnect();window.removeEventListener('resize',resize);cancels.forEach(stop=>stop());engine.destroy();};
 }

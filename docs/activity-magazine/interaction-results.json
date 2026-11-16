@@ -1,0 +1,39 @@
+{
+  "base": "https://017afb74.noor-private-test.pages.dev",
+  "report": [
+    {
+      "width": 1440,
+      "height": 900,
+      "checks": [
+        "existing-heading-retained",
+        "drag",
+        "inertia",
+        "canvas-redraw",
+        "no-navigation-on-drag",
+        "wheel",
+        "keyboard",
+        "single-record-loop",
+        "image-click-existing-detail",
+        "empty-state"
+      ],
+      "errors": []
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "checks": [
+        "existing-heading-retained",
+        "drag",
+        "inertia",
+        "canvas-redraw",
+        "no-navigation-on-drag",
+        "wheel",
+        "keyboard",
+        "single-record-loop",
+        "image-click-existing-detail",
+        "empty-state"
+      ],
+      "errors": []
+    }
+  ]
+}
