@@ -13,7 +13,7 @@ import {mountLibraryLoop} from './library-loop.js';
 import {detailPageMarkup} from './detail-page.js';
 import {quickActionsMarkup,mountQuickActions} from './quick-actions.js';
 import {presentationReady} from './boot.js';
-import {readDisplayMode,navigateDisplayMode} from './display-mode.js';
+import {readDisplayMode,navigateDisplayMode,publicDynamicOnly} from './display-mode.js';
 import {mountDisplayMode} from './display-mode.js';
 import {parseManifestFile,requestStreamBackup} from './manifest-client.js';
 import {MAX_CONTAINER_BYTES} from './manifest-format.js';
@@ -378,6 +378,7 @@ document.addEventListener('click',async event=>{
  if(b.dataset.action?.startsWith('theme-')){
   try{
    if(b.dataset.action==='theme-preview'){
+    if(publicDynamicOnly())return;
     if(readDisplayMode()==='dynamic'){
      try{sessionStorage.setItem('noor.theme-preview-transfer',JSON.stringify({draft:themePreferences.draft,snapshot:themePreferences.snapshot,legacySnapshot:themePreferences.legacySnapshot,at:Date.now()}));
       const target=url(b.dataset.page,b.dataset.page==='settings'?{section:'appearance'}:{});navigateDisplayMode('static',target);

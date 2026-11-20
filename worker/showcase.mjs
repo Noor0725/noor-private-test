@@ -1,6 +1,7 @@
 import {handleConnectAuth,ownerSession,verifyOwnerCsrf,verifyOwnerWrite,CONNECT_OWNER_ID} from '../lib/noor/connect-auth.mjs';
 import {handleConnectText} from '../lib/noor/connect-text.mjs';
 import {handleNoor} from '../lib/noor/service.mjs';
+import {retiredStaticEntry,retiredStaticClient} from '../public/js/showcase-dynamic-only.js';
 // Anonymous visitors stay on the public demo. handleNoor trusts its owner
 // argument, so this worker is the only authentication boundary and always
 // passes the fixed business key below.
@@ -47,6 +48,12 @@ export default {
   }
   if(path==='/api'||path.startsWith('/api/'))return closed();
   if(!['GET','HEAD'].includes(request.method))return new Response('Method not allowed',{status:405,headers:{'Allow':'GET, HEAD','Cache-Control':'no-store'}});
+  if(retiredStaticClient(path))return new Response(null,{status:404,headers:{'Cache-Control':'no-store'}});
+  if(retiredStaticEntry(path)||((path==='/'||path==='/index.html')&&url.searchParams.get('display')==='static')){
+   url.searchParams.delete('display');
+   // An empty fragment on Location would replace a previous hash route.
+   return new Response(null,{status:308,headers:{Location:'/'+url.search,'Cache-Control':'no-store'}});
+  }
   if(path==='/connect')return new Response(null,{status:308,headers:{Location:'/connect/','Cache-Control':'no-store'}});
   if(path==='/connect/'||path==='/connect/index.html'){
    const response=await env.ASSETS.fetch(request),headers=new Headers(response.headers);

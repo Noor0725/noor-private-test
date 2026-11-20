@@ -1,8 +1,9 @@
 import {PAGE_THEMES,THEME_STYLES} from './page-theme-config.js';
 import {themePreferences} from './theme-preferences.js';
-import {readDisplayMode} from './display-mode.js';
+import {readDisplayMode,publicDynamicOnly} from './display-mode.js';
 export function themeStatus(){return themePreferences.error||(themePreferences.dirty?'有未保存的更改；预览不会保存。':themePreferences.preview?'正在预览；尚未写入本浏览器设置。':themePreferences.snapshot===null&&themePreferences.legacySnapshot===null?'当前使用默认页面风格。':'已按本浏览器保存的设置显示。')}
 export function renderThemeEditor(){
+ if(publicDynamicOnly())return '';
  const dynamic=readDisplayMode()==='dynamic';
  return `<section class="theme-editor" aria-labelledby="page-style-heading"><div class="setting-row"><div><h3 id="page-style-heading">${dynamic?'静态版页面风格':'页面风格'}</h3><p>${dynamic?'以下设置用于静态版。动态版使用独立章节构图；点击预览会切到静态版。':'本浏览器设置 · 每页独立选择，刷新后保留；不跨设备同步。'}</p></div></div><div class="theme-edit-list">${Object.entries(PAGE_THEMES).map(([page,base])=>`<div class="theme-edit-row"><label for="theme-${page}">${base.label}</label><select id="theme-${page}" data-page-theme="${page}" aria-label="${base.label}页面风格">${Object.entries(THEME_STYLES).map(([id,t])=>`<option value="${id}" ${themePreferences.draft[page]===id?'selected':''}>${t.name}${t.spare?'（备用）':''}</option>`).join('')}</select><button type="button" class="outline-button" data-action="theme-preview" data-page="${page}">${dynamic?'静态预览':'预览'}<span class="sr-only">${base.label}</span></button></div>`).join('')}</div><p class="subtle" id="theme-edit-status" role="status">${themeStatus()}</p><div class="theme-edit-actions"><button type="button" class="primary-button" data-action="theme-save">保存页面风格</button><button type="button" class="outline-button" data-action="theme-cancel">取消更改</button><button type="button" class="outline-button" data-action="theme-defaults">恢复默认</button></div><p class="subtle">恢复默认先填回推荐风格，点击保存后生效。仅调整外观，项目、审批、指针与减少动态设置不受影响。</p></section>`;
 }

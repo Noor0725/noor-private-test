@@ -1,10 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
+import {retiredStaticClient} from '../public/js/showcase-dynamic-only.js';
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const mime=file=>({js:'text/javascript',mjs:'text/javascript',css:'text/css',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',svg:'image/svg+xml',webp:'image/webp',gif:'image/gif',avif:'image/avif',mp4:'video/mp4',otf:'font/otf',ttf:'font/ttf',woff:'font/woff',woff2:'font/woff2'})[file.split('.').at(-1).toLowerCase()];
 function files(directory){return fs.existsSync(directory)?fs.readdirSync(directory,{withFileTypes:true}).flatMap(e=>e.isDirectory()?files(path.join(directory,e.name)):[path.join(directory,e.name)]):[];}
-export function buildVisualRelease({root=process.cwd()}={}){
+export function buildVisualRelease({root=process.cwd(),dynamicOnly=false}={}){
  const pub=path.join(root,'public'),lockPath=path.join(root,'scripts/visual-assets-lock.json');
  const prior=fs.existsSync(lockPath)?JSON.parse(fs.readFileSync(lockPath,'utf8')):{};
  const assets=files(path.join(pub,'assets')).filter(file=>/\.(?:jpe?g|png|svg|webp|gif|avif|mp4|otf|ttf|woff2?)$/i.test(file)).sort().map(file=>{
@@ -12,7 +13,7 @@ export function buildVisualRelease({root=process.cwd()}={}){
   if(prior[resource]&&prior[resource]!==hash)throw Error(`Public visual bytes changed under an existing filename: ${resource}. Keep the original and use a new versioned filename; do not mix cached releases.`);
   return {path:resource,size:bytes.length,sha256:hash,type:mime(file)};
  });
- const sources=['js','css'].flatMap(directory=>files(path.join(pub,directory))).filter(file=>/\.(?:js|mjs|css)$/.test(file)).sort().map(file=>({path:path.relative(pub,file).split(path.sep).join('/'),body:fs.readFileSync(file,'utf8').replaceAll('../assets/','/assets/'),type:mime(file)}));
+ const sources=['js','css'].flatMap(directory=>files(path.join(pub,directory))).filter(file=>/\.(?:js|mjs|css)$/.test(file)).filter(file=>!dynamicOnly||!retiredStaticClient(path.relative(pub,file).split(path.sep).join('/'))).sort().map(file=>({path:path.relative(pub,file).split(path.sep).join('/'),body:fs.readFileSync(file,'utf8').replaceAll('../assets/','/assets/'),type:mime(file)}));
  const release=sha(JSON.stringify({sources,assets})).slice(0,24),prefix='/noor-visual/'+release+'/';
  const directory=path.join(pub,'noor-visual',release),core=[];
  for(const source of sources){const target=path.join(directory,source.path);fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target,source.body);core.push({path:prefix+source.path,size:Buffer.byteLength(source.body),sha256:sha(source.body),type:source.type});}
