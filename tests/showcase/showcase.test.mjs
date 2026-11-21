@@ -36,5 +36,14 @@ test('public submission cannot be mistaken for working upload',()=>{const html=f
 
 test('normal display assets are delegated to the hosting platform',async()=>{const result=await worker.fetch(new Request('https://example.test/'),{ASSETS:{fetch:async()=>new Response('asset',{status:200})}});assert.equal(await result.text(),'asset');assert.equal((await worker.fetch(new Request('https://example.test/',{method:'POST'}),{})).status,405);});
 
-test('showcase renders original agent cards without claiming a live connection',async()=>{const {renderAgentCards}=await import('../../public/js/agent-status.js');const data={isDemo:true,projects:[],workspace:{materials:[]}};const html=renderAgentCards(data);for(const name of ['HERMES','CODEX','GENSPARK'])assert.match(html,new RegExp(name));assert.match(html,/真实智能体状态与任务尚未接通/);assert.doesNotMatch(html,/正在读取 HERMES/);assert.match(renderAgentCards(data,new URLSearchParams('agent=HERMES')),/真实任务、状态和产物尚未接通/);});
+test('showcase keeps agent cards and detail caveats without the retired directory banner',async()=>{
+ const {renderAgentCards}=await import('../../public/js/agent-status.js');
+ const data={isDemo:true,projects:[],workspace:{materials:[]}};
+ const html=renderAgentCards(data);
+ for(const id of ['CODEX','KIMI','HERMES','GENSPARK','GEMINI','DEEPSEEK','GROK','LOVABLE'])assert.match(html,new RegExp('data-agent-entry="'+id+'"'));
+ assert.doesNotMatch(html,/登录后可在本人云端保存任务登记；实时来源状态仍未开放/);
+ assert.doesNotMatch(html,/正在读取 HERMES|实时在线|正在执行任务/);
+ assert.match(html,/不提供连接或自动调度/);
+ assert.match(renderAgentCards(data,new URLSearchParams('agent=HERMES')),/真实任务、状态和产物尚未接通/);
+});
 test('built showcase worker loads without node:crypto',async()=>{const source=fs.readFileSync('dist-showcase/_worker.js','utf8');assert.doesNotMatch(source,/node:crypto/);assert.match(source,/github:298165262#business|BUSINESS_OWNER_ID/);const bundled=await import('../../dist-showcase/_worker.js');const res=await bundled.default.fetch(new Request('https://ethansilas.com/api/noor/command',{method:'POST',body:'{}'}));assert.equal(res.status,401);assert.equal((await bundled.default.fetch(new Request('https://ethansilas.com/api/status-report'))).status,503);});

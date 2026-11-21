@@ -34,7 +34,7 @@ export function renderAgentCards(d,q=new URLSearchParams(),{editorial=false}={})
    .replace('正在读取 HERMES / CODEX 来源状态；先显示已读取的记录。','公开展示版：真实智能体状态与任务尚未接通。')
    .replace('HERMES / CODEX 的最近记录不代表实时在线；点开查看任务、进展与产物。','角色与画面仅供展示，不代表智能体在线或正在执行。')
    .replaceAll('查看任务与产物','查看角色');
-  return cards.includes('真实智能体状态与任务尚未接通')?cards:cards+'<p class="notice">公开展示版：真实智能体状态与任务尚未接通。登录后可在本人云端保存任务登记；实时来源状态仍未开放。</p>';
+  return cards;
  }
  const all=jobs(d),requested=q.get('agent')||all.find(j=>j.id===q.get('selected'))?.agent||'',filter=[...CURRENT_AGENT_ROLES.map(a=>a.id),'GROK BOT'].includes(requested)?requested:'',project=q.get('project')||'',status=q.get('status')||'';
  if(!filter)return agentEntry.renderAgentEntry(d,{e,url,agentEntryRecords,latestEntryRecord,renderEntrySummary});
