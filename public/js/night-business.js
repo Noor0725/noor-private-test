@@ -54,7 +54,8 @@ export function renderNightMarkdown(value){
 function projects({d,q,list,selected,selectedId,parts}){
  const params=paramsWithout(q);
  if(selected)return `<div class="night-business night-projects night-detail-view">${back('projects',params,'全部项目')}${parts.detail}</div>`;
- return `<template data-project-tools><div data-project-menu><button type="button" data-project-filter-toggle aria-expanded="false" aria-controls="project-menu-filters"><strong>筛选项目</strong></button><div id="project-menu-filters" class="local-sidebar" data-project-filter-panel hidden inert>${parts.filters}<button type="button" data-action="new-project">＋ 新建项目</button></div></div></template>${missingSelection(selectedId,selected)}${projectBackgroundMarkup({d,list,params})}`;
+ const create='<button type="button" class="outline-button" data-action="new-project">＋ 新建项目</button>';
+ return `<template data-project-tools><div data-project-menu><button type="button" data-project-filter-toggle aria-expanded="false" aria-controls="project-menu-filters"><strong>筛选项目</strong></button><div id="project-menu-filters" class="local-sidebar" data-project-filter-panel hidden inert>${parts.filters}${parts.showCreate?'':create}</div></div></template>${parts.showCreate?`<div class="button-row">${create}</div>`:''}${missingSelection(selectedId,selected)}${projectBackgroundMarkup({d,list,params})}`;
 }
 function approvals({d,q,list,selected,parts}){
  const params=paramsWithout(q),detail=selected?`<section class="night-review-detail review-detail" aria-label="审批详情">${back('approvals',params,'审批列表')}${parts.detail}</section>`:'';

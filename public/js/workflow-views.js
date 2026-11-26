@@ -49,11 +49,11 @@ export function overview(d) {
  files:d.files.slice(0,4).map(f=>`<li class="artifact-item"><a class="artifact-button" href="${url('artifacts',{selected:f.id})}"><span class="file-icon" aria-hidden="true"></span><span class="artifact-copy"><span class="artifact-name">${e(f.name)}</span><span class="artifact-meta">${e(fileVersion(d,f.id).label)} · ${e(pName(d,f.projectId))}</span></span><span class="artifact-state">${e(fileState(d,f))}</span></a></li>`).join('')||empty('暂无项目文件')};
 }
 const staticUi={e,url,a,empty,badge,select,search,head,title,time,rows,projectOptions,projectState,currentReviews,CATEGORIES,filesTable,fileVersion,fileState,approvalLabel,pName,projectDetail};
-function projects(d,q,selectedId) {
+function projects(d,q,selectedId,sharedCloud) {
  const category=q.get('category')||'',status=q.get('status')||'',keyword=(q.get('q')||'').toLowerCase();
  const list=d.projects.filter(p=>(!category||p.category===category)&&(!status||projectState(d,p)===status)&&`${p.name} ${p.description} ${p.owner}`.toLowerCase().includes(keyword));
  const selected=list.find(p=>p.id===selectedId)||(readDisplayMode()==='dynamic'?undefined:list[0]);const params=Object.fromEntries(q);delete params.tab;
- if(readDisplayMode()==='dynamic')return renderNightBusiness({page:'projects',d,q,list,selected,selectedId,parts:{filters:`<form class="filters" data-filter="projects">${select('category','业务类型',[['','全部类型'],...CATEGORIES.map(x=>[x,x])],category)}${select('status','项目状态',[['','全部状态'],...['进行中','待我处理','已完成','已归档'].map(x=>[x,x+' · '+d.projects.filter(p=>projectState(d,p)===x).length])],status)}${search(q.get('q'))}</form>`,detail:selected?projectDetail(d,selected.id,q,true):''}});
+ if(readDisplayMode()==='dynamic')return renderNightBusiness({page:'projects',d,q,list,selected,selectedId,parts:{showCreate:sharedCloud&&!d.isDemo,filters:`<form class="filters" data-filter="projects">${select('category','业务类型',[['','全部类型'],...CATEGORIES.map(x=>[x,x])],category)}${select('status','项目状态',[['','全部状态'],...['进行中','待我处理','已完成','已归档'].map(x=>[x,x+' · '+d.projects.filter(p=>projectState(d,p)===x).length])],status)}${search(q.get('q'))}</form>`,detail:selected?projectDetail(d,selected.id,q,true):''}});
  return staticViews.projects({d,q,category,status,list,selected,params},staticUi);
 }
 function projectDetail(d,pid,q,embedded=false) {
@@ -133,7 +133,7 @@ function settings(d,q,mode,sharedCloud) {
 }
 export function renderPage(d,path,q,mode='normal',{sharedCloud=false}={}) {
  if(['library','workflows'].includes(path[0]))return renderWorkspacePage(d,path,q,{e,url,a,empty,badge,select,search,head,title,time,rows,tabs,preview});
- if(path[0]==='projects')return projects(d,q,path[1]);
+ if(path[0]==='projects')return projects(d,q,path[1],sharedCloud);
  if(path[0]==='approvals')return approvals(d,q);
  if(path[0]==='artifacts')return artifacts(d,q);
  if(path[0]==='agents')return agents(d,q);

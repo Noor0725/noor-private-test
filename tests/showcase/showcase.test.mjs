@@ -5,6 +5,7 @@ import worker,{BUSINESS_OWNER_ID} from '../../worker/showcase.mjs';
 import {openSqlite} from '../../lib/status/sqlite-db.mjs';
 import {CONNECT_AUTH_SCHEMA,CONNECT_ORIGIN,CONNECT_OWNER_ID} from '../../lib/noor/connect-auth.mjs';
 import {CONNECT_TEXT_SCHEMA} from '../../lib/noor/connect-text.mjs';
+import {renderNightBusiness} from '../../public/js/night-business.js';
 const SID='S'.repeat(43);
 async function hash(value){const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value));return [...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,'0')).join('');}
 function bucket(){const objects=new Map();return {objects,async put(key,body){objects.set(key,new Uint8Array(body));},async get(key){if(!objects.has(key))return null;const body=objects.get(key);return {body:new ReadableStream({start(c){c.enqueue(body);c.close();}})};},async delete(key){objects.delete(key);}};}
@@ -63,6 +64,12 @@ test('the business domain shares the existing cloud workspace without a login',a
  }finally{f.close();}
 });
 test('public submission cannot be mistaken for working upload',()=>{const html=fs.readFileSync('dist-showcase/public-submit.html','utf8');assert.match(html,/尚未接通/);assert.doesNotMatch(html,/<form/i);});
+
+test('an empty shared project list shows its create action outside the filter menu',()=>{
+ const markup=renderNightBusiness({page:'projects',d:{projects:[]},q:new URLSearchParams(),list:[],parts:{showCreate:true,filters:''}});
+ const visible=markup.replace(/<template[\s\S]*?<\/template>/g,'');
+ assert.match(visible,/data-action="new-project">＋ 新建项目/);
+});
 
 test('normal display assets are delegated to the hosting platform',async()=>{const result=await worker.fetch(new Request('https://example.test/'),{ASSETS:{fetch:async()=>new Response('asset',{status:200})}});assert.equal(await result.text(),'asset');assert.equal((await worker.fetch(new Request('https://example.test/',{method:'POST'}),{})).status,405);});
 
