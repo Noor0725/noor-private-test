@@ -13,3 +13,77 @@
 
 /* Keep current/restored column meaning visible in the mobile confirmation dialog. */
 @media(max-width:700px){#detail-content .restore-summary{display:table;table-layout:fixed;min-width:0}#detail-content .restore-summary thead{display:table-header-group;position:static;width:auto;height:auto;overflow:visible;clip-path:none}#detail-content .restore-summary tbody{display:table-row-group}#detail-content .restore-summary tr{display:table-row;border:0}#detail-content .restore-summary th,#detail-content .restore-summary td{display:table-cell;width:auto;font:13px/1.5 var(--bodyCJK);padding:8px 6px;height:auto}#detail-content .restore-summary th:first-child{width:48%}#detail-content .restore-summary td:before{display:none}}
+
+#detail-dialog.noor-inspector.workspace-form-drawer[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  max-height: 100dvh;
+}
+
+#detail-dialog.workspace-form-drawer > #detail-title {
+  margin: 14px 0 20px;
+}
+
+#detail-dialog.workspace-form-drawer > #detail-content,
+#detail-dialog.workspace-form-drawer #personal-project-form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+#detail-dialog.workspace-form-drawer > .dialog-actions {
+  display: none;
+}
+
+#personal-project-form .project-form-fields,
+#personal-project-form .project-form-meta {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
+}
+
+#personal-project-form .project-form-fields {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: 2px 6px 16px 2px;
+}
+
+#personal-project-form label {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+#personal-project-form :is(input, select, textarea) {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+#personal-project-form .project-form-actions {
+  flex: none;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+
+#personal-project-form .project-form-actions .button-row {
+  justify-content: flex-end;
+  margin-top: 0;
+}
+
+#personal-project-form .form-error:empty {
+  display: none;
+}
+
+@media (min-width: 540px) {
+  #personal-project-form .project-form-meta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

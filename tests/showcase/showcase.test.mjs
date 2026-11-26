@@ -68,7 +68,7 @@ test('public submission cannot be mistaken for working upload',()=>{const html=f
 test('an empty shared project list shows its create action outside the filter menu',()=>{
  const markup=renderNightBusiness({page:'projects',d:{projects:[]},q:new URLSearchParams(),list:[],parts:{showCreate:true,filters:''}});
  const visible=markup.replace(/<template[\s\S]*?<\/template>/g,'');
- assert.match(visible,/data-action="new-project">＋ 新建项目/);
+ assert.match(visible,/data-action="new-project">新建项目/);
 });
 
 test('normal display assets are delegated to the hosting platform',async()=>{const result=await worker.fetch(new Request('https://example.test/'),{ASSETS:{fetch:async()=>new Response('asset',{status:200})}});assert.equal(await result.text(),'asset');assert.equal((await worker.fetch(new Request('https://example.test/',{method:'POST'}),{})).status,405);});

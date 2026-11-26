@@ -280,3 +280,19 @@ button[data-noor-route]{font:inherit;color:inherit;text-align:inherit;cursor:poi
  stroke-dashoffset:0!important;
 }
 @keyframes overview-type-loop {from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
+
+[data-workspace-menu] > a {
+  align-items: center;
+  border-radius: 10px;
+  color: inherit;
+  display: flex;
+  font: inherit;
+  font-size: 14px;
+  min-height: 44px;
+  padding: 10px 12px;
+  text-decoration: none;
+}
+
+[data-workspace-menu] > a:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}

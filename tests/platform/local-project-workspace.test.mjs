@@ -140,7 +140,7 @@ test('only the local project form and create/edit actions are enabled; all cloud
  assert.match(app,/async function cloudMutate\(action,args\)\{if\(state\.scope!=='personal'\)throw/);
  const formBranch=app.slice(app.indexOf('async function saveLocalProjectForm'),app.indexOf('function mountLocalProjectControls'));
  assert.doesNotMatch(formBranch,/cloudCommand|cloudMutate|cloudForm|uploadFile|fetch\(/);
- assert.match(app,/mountLocalProjectPanel\(\)/);
+ assert.doesNotMatch(app,/mountLocalProjectPanel|local-project-panel/);
 });
 
 function retainedBusinessBody(){
@@ -180,7 +180,7 @@ test('retained business body updates project count, edited names, picker options
  assert.match(host.bar.html,/1 个示例项目/);assert.match(host.bar.html,/data-project-source="demo" aria-pressed="true"/);assert.doesNotMatch(host.bar.html,/已编辑名称|data-local-project-editor/);
  assert.equal(host.business,business);assert.equal(host.insertions,1);assert.equal(host.replacements,4);
  const app=fs.readFileSync(new URL('../../public/js/app.js',import.meta.url),'utf8');
- assert.match(app,/localSourceBar.hidden=true/);
+ assert.doesNotMatch(app,/local-project-source-bar/);
 });
 
 test('source changes drop every record route context even when an ID happens to exist in both sources',async()=>{
