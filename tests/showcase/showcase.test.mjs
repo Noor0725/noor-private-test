@@ -32,6 +32,27 @@ test('retired entry redirects without replacing the client-side route and retire
   assert.equal((await worker.fetch(new Request('https://ethansilas.com'+old))).status,404);
  }
 });
+test('the business domain never offers login or opens owner storage',async()=>{
+ const origin='https://business.ethansilas.com';
+ const env={get DB(){assert.fail('The business domain must not use the owner database');},
+  ASSETS:{fetch:async()=>new Response('public showcase')}};
+ assert.equal(await (await worker.fetch(new Request(origin+'/'),env)).text(),'public showcase');
+ for(const path of ['/connect','/connect/','/connect/index','/connect/index.html']){
+  const response=await worker.fetch(new Request(origin+path),env);
+  assert.equal(response.status,302);
+  assert.equal(response.headers.get('location'),'/#/agents?agent=HERMES');
+ }
+ const submit=await worker.fetch(new Request(origin+'/public-submit.html'),env);
+ assert.equal(submit.headers.get('location'),'/#/library');
+ assert.equal((await worker.fetch(new Request(origin+'/connect/connect.js'),env)).status,404);
+ for(const [path,method] of [['/api/noor/auth/github/start','GET'],['/api/noor/auth/session','GET'],
+  ['/api/noor/connect/v1/state','GET'],['/api/noor/state','GET'],['/api/noor/command','POST']]){
+  const request=new Request(origin+path,{method,headers:{cookie:'__Host-noor-session='+SID}});
+  const response=await worker.fetch(request,env);
+  assert.equal(response.status,404,path);
+  assert.equal(response.headers.get('location'),null,path);
+ }
+});
 test('public submission cannot be mistaken for working upload',()=>{const html=fs.readFileSync('dist-showcase/public-submit.html','utf8');assert.match(html,/尚未接通/);assert.doesNotMatch(html,/<form/i);});
 
 test('normal display assets are delegated to the hosting platform',async()=>{const result=await worker.fetch(new Request('https://example.test/'),{ASSETS:{fetch:async()=>new Response('asset',{status:200})}});assert.equal(await result.text(),'asset');assert.equal((await worker.fetch(new Request('https://example.test/',{method:'POST'}),{})).status,405);});

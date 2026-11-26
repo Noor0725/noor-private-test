@@ -1,4 +1,4 @@
-import {handleConnectAuth,isConnectOrigin,ownerSession,verifyOwnerCsrf,verifyOwnerWrite,CONNECT_OWNER_ID} from '../lib/noor/connect-auth.mjs';
+import {handleConnectAuth,ownerSession,verifyOwnerCsrf,verifyOwnerWrite,CONNECT_ORIGIN,CONNECT_OWNER_ID} from '../lib/noor/connect-auth.mjs';
 import {handleConnectText} from '../lib/noor/connect-text.mjs';
 import {handleNoor} from '../lib/noor/service.mjs';
 import {retiredStaticEntry,retiredStaticClient} from '../public/js/showcase-dynamic-only.js';
@@ -14,19 +14,30 @@ import {retiredStaticEntry,retiredStaticClient} from '../public/js/showcase-dyna
 // The business document therefore uses a different primary key in the same
 // table. No column is altered and the connect row is never updated here.
 export const BUSINESS_OWNER_ID=CONNECT_OWNER_ID+'#business';
+const BUSINESS_SITE_HOST='business.ethansilas.com';
 if(BUSINESS_OWNER_ID===CONNECT_OWNER_ID)throw Error('business_owner_collides_with_connect');
 const deny=(status,code,message)=>Response.json({error:{code,message}},{status,headers:{'Cache-Control':'private, no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
 const closed=()=>Response.json({error:'公开展示版尚未开放此接口。'},{status:503,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const closedPath=path=>path==='/api/status-report'||path.startsWith('/api/status-report/')||path.startsWith('/api/noor/public/')||path.startsWith('/api/noor/agent/')||path==='/api/noor/maintenance-backup';
 const businessPath=path=>path.startsWith('/api/noor/')&&!path.startsWith('/api/noor/auth/')&&!path.startsWith('/api/noor/connect/')&&!closedPath(path);
+const publicRedirect=location=>new Response(null,{status:302,headers:{Location:location,'Cache-Control':'no-store'}});
 export default {
  async fetch(request,env) {
   const url=new URL(request.url),path=url.pathname;
+  if(url.hostname===BUSINESS_SITE_HOST){
+   // Retire the login surface before any request can access owner storage.
+   if(path==='/api'||path.startsWith('/api/'))return deny(404,'not_found','此接口未开放');
+   if(request.method==='GET'||request.method==='HEAD'){
+    if(['/connect','/connect/','/connect/index','/connect/index.html'].includes(path))return publicRedirect('/#/agents?agent=HERMES');
+    if(path==='/public-submit'||path==='/public-submit.html')return publicRedirect('/#/library');
+   }
+   if(path.startsWith('/connect/'))return new Response(null,{status:404,headers:{'Cache-Control':'no-store'}});
+  }
   if(path.startsWith('/api/noor/auth/')){
    try{return await handleConnectAuth(request,env);}catch{return deny(503,'unavailable','本人登录暂不可用，请稍后重试');}
   }
   if(path.startsWith('/api/noor/connect/v1/')){
-   if(!isConnectOrigin(url.origin))return deny(403,'origin_required','请使用正式网站入口');
+   if(url.origin!==CONNECT_ORIGIN)return deny(403,'origin_required','请使用正式网站入口');
    try{
     const session=await ownerSession(request,env);
     if(!session)return deny(401,'not_authenticated','请先完成本人登录');
@@ -37,7 +48,7 @@ export default {
   }
   if(closedPath(path))return closed();
   if(businessPath(path)){
-   if(!isConnectOrigin(url.origin))return deny(403,'origin_required','请使用正式网站入口');
+   if(url.origin!==CONNECT_ORIGIN)return deny(403,'origin_required','请使用正式网站入口');
    if(!['GET','HEAD','POST'].includes(request.method))return deny(405,'method_not_allowed','接口方法无效');
    try{
     const session=await ownerSession(request,env);

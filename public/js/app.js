@@ -61,6 +61,10 @@ let dialogCloseRestoresFocus=true;
 const localDraftBases=new Map();
 const isMacWorkspace=['127.0.0.1','localhost'].includes(location.hostname);
 const isShowcase=document.documentElement.dataset.showcase==='true';
+const showcaseOwnerAccess=isShowcase&&location.hostname==='ethansilas.com';
+const readOnlyProjectHint=showcaseOwnerAccess
+ ?'示例项目只读。登录后可切换到本人云端工作区。'
+ :'示例项目只读。创建或编辑自己的项目，请打开“本地项目”。';
 const SHOWCASE_SCOPE_KEY='noor.showcase.workspace';
 let ownerCloud={authenticated:false,csrf:''};
 let initialScope=isMacWorkspace?readLocalProjectSource(localProjectStorage):'demo';
@@ -114,7 +118,7 @@ async function mutate(change){
 
 async function switchProjectSource(scope,trigger){
  if(scope==='local'&&!isMacWorkspace){show('打开本机项目','<p>真实项目保存在你的 Mac。先双击“启动新版.command”，再打开本机工作区。</p><p><a class="primary-button" href="http://127.0.0.1:8773/#/projects" target="_blank" rel="noopener">打开本机工作区 ↗</a></p>');applyDrawerTheme(dialog,trigger,route().path[0],true);return;}
- if(scope==='personal'&&!(isShowcase&&ownerCloud.authenticated)){show('本人云端工作区','<p>匿名访客继续看示例，不会读取云端记录。请先用 GitHub 登录本人账号，再切换到云端工作区。登录后仍可返回示例。</p><p><a class="primary-button" href="/api/noor/auth/github/start">登录本人账号</a></p>');applyDrawerTheme(dialog,trigger,route().path[0],true);return;}
+ if(scope==='personal'&&!ownerCloud.authenticated)return;
  if(!['demo','local','personal'].includes(scope)||state.loading||localSaving||cloudSaving||scope===state.scope)return;
  const chapterId=trigger?.closest('.dynamic-chapter')?.id;
  const cleanRoute=scope==='personal'?{hash:location.hash||'#/overview'}:localProjectRoute(state.data,route(),{reset:true});
@@ -184,7 +188,7 @@ function mountLocalProjectControls(){
  document.querySelectorAll('[data-project-source-bar]').forEach(node=>node.remove());
  document.querySelectorAll('[data-local-sidebar]').forEach(node=>node.remove());
  const menu=document.querySelector('.stream-menu-scroll')||document.querySelector('.sidebar-bottom');
- const showcaseCloud=isShowcase&&!isMacWorkspace?(ownerCloud.authenticated?`<button type="button" data-project-source="personal" aria-pressed="${state.scope==='personal'}">本人云端</button>`:'<a class="outline-button" href="/api/noor/auth/github/start">登录后使用云端</a>'):'';
+ const showcaseCloud=showcaseOwnerAccess?(ownerCloud.authenticated?`<button type="button" data-project-source="personal" aria-pressed="${state.scope==='personal'}">本人云端</button>`:'<a class="outline-button" href="/api/noor/auth/github/start">登录后使用云端</a>'):'';
  if(menu&&!menu.querySelector('[data-local-sidebar]'))menu.insertAdjacentHTML('beforeend',`<div data-local-sidebar class="local-sidebar"><span>工作区</span><button type="button" data-project-source="demo" aria-pressed="${state.scope==='demo'}">示例展示</button>${showcaseCloud}<button type="button" data-project-source="local" aria-pressed="${state.scope==='local'}">本地项目</button>${state.scope==='local'?'<button type="button" data-action="new-project">＋ 新建项目</button><button type="button" data-action="local-project-backup">导出备份</button><button type="button" data-action="local-project-import">导入备份</button><button type="button" data-action="local-project-refresh">刷新记录</button>':''}</div>`);
  if(state.scope==='local')document.querySelectorAll('[data-action="reclaim-uploads"]').forEach(node=>node.remove());
  const intro=document.querySelector('#chapter-projects .stream-chapter-body');
@@ -351,7 +355,7 @@ document.addEventListener('click',async event=>{
  if(b.dataset.projectSource){await switchProjectSource(b.dataset.projectSource,b);return;}
  if(b.dataset.action?.startsWith('local-project-')){await localProjectAction(b);return;}
  if(state.scope==='local'&&(['new-project','edit-project'].includes(b.dataset.action)||b.dataset.mode==='CREATE')){if(state.loading||state.error||!state.hasLoaded)return toast('请先刷新本地记录，再新建或编辑项目。');localProjectDialog(b.dataset.action==='edit-project'?b.dataset.project:undefined);return;}
- if(state.scope==='demo'&&(ownerActions.has(b.dataset.action)||b.dataset.decision||b.dataset.mode==='CREATE'||['reset','confirm-reset','export','reclaim-uploads','cancel-upload'].includes(b.dataset.action))){toast(isShowcase?'示例项目只读。登录本人账号后，切换到“本人云端”即可新建、上传、审批和备份。':'示例项目只读。请切换到“我的本地项目”后新建或编辑；上传和审批尚未开放。');return;}
+ if(state.scope==='demo'&&(ownerActions.has(b.dataset.action)||b.dataset.decision||b.dataset.mode==='CREATE'||['reset','confirm-reset','export','reclaim-uploads','cancel-upload'].includes(b.dataset.action))){toast(readOnlyProjectHint);return;}
  if(b.hasAttribute('data-noor-connect')){if(!isMacWorkspace){show('个人文字任务','<p>文字任务保存到你的 Mac，关联同一份项目、产物和活动记录。</p><a class="primary-button" href="http://127.0.0.1:8773/#/agents?textTasks=1" target="_blank" rel="noopener">打开本机文字任务 ↗</a>');applyDrawerTheme(dialog,b,'agents',true);return;}await switchProjectSource('local',b);if(!state.error)textTaskDialog();return;}
  if(b.dataset.textTask!==undefined){textTaskDialog(b.dataset.textTask);return;}
  if(b.dataset.action==='library-open-local'){show('打开本机资料库','<p>在这台 Mac 上打开工作区后，可添加文字、图片和 PDF 文件。</p><a class="outline-button" href="http://127.0.0.1:8773/#/library" target="_blank" rel="noopener">打开本机资料库 ↗</a>');return;}
@@ -362,7 +366,12 @@ document.addEventListener('click',async event=>{
   b.disabled=true;try{const response=await fetch('/local-api/hermes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({taskId:task.id,confirmed:true})});const value=await response.json();if(!response.ok)throw Error(value.error||'无法启动');void refreshHermes(task.id);}catch(error){b.disabled=false;toast(error.message);}return;
  }
  if(state.scope==='local'&&b.dataset.action?.startsWith('agent-')&&b.dataset.action!=='agent-info'){toast('智能体自动执行尚未连接。');return;}
- if(b.dataset.action==='connection-info'){show(state.scope==='personal'?'云端工作区范围':'展示版说明',state.scope==='personal'?'<p>本人云端工作区已接通。总览、项目、审批、产物、工作流、资料库、活动与设置读写 D1 中的本人记录；上传和备份/恢复使用 R2。智能体实时来源状态仍未开放，任务登记只保存在工作区，不会派发执行。</p><p><a class="outline-button" href="/connect/">打开文字交接页</a></p>':'<p>当前是公开展示示例，保存在这台浏览器，不会写入云端。登录本人账号后可切换到云端工作区。智能体实时来源状态仍未接通。匿名访客不能调用业务接口。</p>');return;}
+ if(b.dataset.action==='connection-info'){
+  const detail=state.scope==='personal'
+   ?'<p>本人云端工作区已接通。总览、项目、审批、产物、工作流、资料库、活动与设置读写 D1 中的本人记录；上传和备份/恢复使用 R2。智能体实时来源状态仍未开放，任务登记只保存在工作区，不会派发执行。</p><p><a class="outline-button" href="/connect/">打开文字交接页</a></p>'
+   :'<p>'+readOnlyProjectHint+'</p>';
+  show(state.scope==='personal'?'云端工作区范围':'展示版说明',detail);return;
+ }
  if(publicOwnerAction(b)){showOwnerAccess();return;}
  if(b.dataset.nav)return go(b.dataset.nav);
  if(b.dataset.mode)return b.dataset.mode==='CREATE'?projectDialog():go(b.dataset.mode==='REVIEW'?'approvals':'overview');
@@ -443,7 +452,7 @@ document.addEventListener('submit',async event=>{
  const form=event.target;if(!(form instanceof HTMLFormElement))return;event.preventDefault();
  if(form.dataset.filter){const params=Object.fromEntries([...new FormData(form)].filter(([,v])=>String(v).trim()));go(form.dataset.filter,params);return;}
  if(localProjectFormAllowed(state.scope,form.id)){await saveLocalProjectForm(form);return;}
- if(state.scope==='demo'){toast(isShowcase?'示例项目只读。登录后可切换到本人云端工作区。':'示例项目只读，请先切换到本地项目。');return;}
+ if(state.scope==='demo'){toast(readOnlyProjectHint);return;}
  if(state.scope!=='local'&&state.scope!=='personal'){toast('当前工作区不能保存此表单。');return;}
  const values=Object.fromEntries(new FormData(form)),button=form.querySelector('[type="submit"]');if(form.dataset.submitting==='true'||!button)return;form.dataset.submitting='true';button.disabled=true;
  try{
@@ -470,7 +479,7 @@ document.addEventListener('change',async event=>{
  const n=event.target;
  if(n.matches('[data-local-project-editor]')){const id=n.value;n.value='';if(id)localProjectDialog(id);return;}
  if(n.id==='restore-confirm'){const b=$('[data-action=apply-restore]');if(b)b.disabled=!(pendingRestore?.downloaded&&n.checked);return;}
- if(n.id==='workspace-scope'){if(!(isShowcase&&ownerCloud.authenticated&&n.value==='personal')){n.value='demo';toast(isShowcase?'公开展示默认仍是示例。登录后请使用“本人云端”切换。':'展示版仅提供合成示例。');return;}
+ if(n.id==='workspace-scope'){if(!(ownerCloud.authenticated&&n.value==='personal')){n.value='demo';toast(readOnlyProjectHint);return;}
   if(state.loading||cloudSaving||cloudUploading||!['personal','demo'].includes(n.value)){n.value=state.scope;return;}
   try{drafts.clear();discardPending();state.hasLoaded=false;state.lastReadAt=null;localStorage.setItem(WORKSPACE_SELECTION_KEY,n.value);close();state.scope=n.value;state.data=blank(state.scope);state.mode='normal';state.error='';lastPath='';void load();}catch{toast('无法保存工作区选择，原记录未改变。');render();}return;
  }
@@ -482,7 +491,7 @@ document.addEventListener('change',async event=>{
 });
 window.addEventListener('storage',event=>{if(state.scope==='local'&&(event.key===LOCAL_PROJECT_KEY||event.key===null)){state.error='另一个标签页已修改或清除了本地记录。当前内容与表单输入仍保留，请刷新并核对后再保存。';if(!dialog.open||!dialog.querySelector('#local-project-form'))render();else{dialog.querySelector('.form-error').textContent=state.error;addLocalRefreshButton(dialog.querySelector('#local-project-form'));}toast(state.error);}if(state.scope==='demo'&&(event.key===storageKey()||event.key===null))load();if([THEME_STORAGE_KEY,LEGACY_THEME_KEY,null].includes(event.key)){if(themePreferences.dirty){toast('另一标签页更新了页面风格；本页草稿保留，保存前请刷新核对。');return;}themePreferences.load();render();}});
 document.addEventListener('error',event=>{const n=event.target;if(n.matches?.('[data-preview-resource],.local-file-image')){n.hidden=true;const msg=n.closest('.file-preview')?.nextElementSibling;if(msg)msg.hidden=false;}},true);
-async function readOwnerCloud(){if(!isShowcase)return;try{const response=await fetch('/api/noor/auth/session',{credentials:'same-origin',cache:'no-store'});const body=await response.json();ownerCloud=body?.authenticated===true&&/^[a-f0-9]{64}$/.test(body.csrf||'')?{authenticated:true,csrf:body.csrf}:{authenticated:false,csrf:''};}catch{ownerCloud={authenticated:false,csrf:''};}setCloudWriteCsrf(ownerCloud.csrf);}
+async function readOwnerCloud(){if(!showcaseOwnerAccess)return;try{const response=await fetch('/api/noor/auth/session',{credentials:'same-origin',cache:'no-store'});const body=await response.json();ownerCloud=body?.authenticated===true&&/^[a-f0-9]{64}$/.test(body.csrf||'')?{authenticated:true,csrf:body.csrf}:{authenticated:false,csrf:''};}catch{ownerCloud={authenticated:false,csrf:''};}setCloudWriteCsrf(ownerCloud.csrf);}
 await presentationReady;
 await readOwnerCloud();
 if(isShowcase&&!isMacWorkspace&&ownerCloud.authenticated){try{if(sessionStorage.getItem(SHOWCASE_SCOPE_KEY)==='personal'){state.scope='personal';state.data=blank('personal');}}catch{}}

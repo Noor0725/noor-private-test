@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {openSqlite} from '../../lib/status/sqlite-db.mjs';
-import {BUSINESS_ORIGIN, CONNECT_AUTH_SCHEMA, CONNECT_ORIGIN, CONNECT_OWNER_ID, handleConnectAuth, ownerSession, verifyOwnerWrite} from '../../lib/noor/connect-auth.mjs';
+import {CONNECT_AUTH_SCHEMA, CONNECT_ORIGIN, CONNECT_OWNER_ID, handleConnectAuth, ownerSession, verifyOwnerWrite} from '../../lib/noor/connect-auth.mjs';
 
 const START = '/api/noor/auth/github/start', CALLBACK = '/api/noor/auth/github/callback';
 const SESSION = '/api/noor/auth/session', LOGOUT = '/api/noor/auth/logout';
@@ -50,31 +50,6 @@ test('owner authentication stays closed without configuration and rejects wrong 
   assert.equal((await f.invoke(req('/api/noor/auth/not-real'))).status, 404);
   assert.equal(f.calls.length, 0);
   assert.equal(count(f, 'noor_connect_oauth'), 0);
- } finally { f.close(); }
-});
-
-test('business login and writes stay on the business origin', async () => {
- const f = fixture();
- const business = (path, options) => new Request(BUSINESS_ORIGIN + path, options);
- try {
-  const started = await f.invoke(business(START));
-  assert.equal(started.status, 302);
-  const location = new URL(started.headers.get('location'));
-  assert.equal(location.searchParams.get('redirect_uri'), BUSINESS_ORIGIN + CALLBACK);
-  const callbackPath = CALLBACK + '?code=synthetic-code&state=' + location.searchParams.get('state');
-  const callbackOptions = {headers: {cookie: cookiePair(started)[0]}};
-  assert.equal((await f.invoke(req(callbackPath, callbackOptions))).status, 401);
-  const completed = await f.invoke(business(callbackPath, callbackOptions));
-  assert.equal(completed.status, 303);
-  assert.equal(f.calls[0].options.body.get('redirect_uri'), BUSINESS_ORIGIN + CALLBACK);
-  const cookie = sidPair(completed);
-  const session = await ownerSession(business(SESSION, {headers: {cookie}}), f.env, {now: NOW});
-  assert.equal(session?.ownerId, CONNECT_OWNER_ID);
-  assert.equal(await ownerSession(req(SESSION, {headers: {cookie}}), f.env, {now: NOW}), null);
-  const logout = origin => business(LOGOUT, {method: 'POST', headers: {cookie, origin, 'x-noor-csrf': session.csrf}});
-  assert.equal((await f.invoke(logout(CONNECT_ORIGIN))).status, 403);
-  assert.equal((await f.invoke(logout(BUSINESS_ORIGIN))).status, 200);
-  assert.equal(await ownerSession(business(SESSION, {headers: {cookie}}), f.env, {now: NOW}), null);
  } finally { f.close(); }
 });
 
