@@ -77,6 +77,27 @@ test('legacy APIs stay closed, pages.dev cannot access private routes, logout re
  }finally{f.close();}
 });
 
+test('business text handoff reads the same records and saves without a GitHub session',async()=>{
+ const f=fixture(),origin='https://business.ethansilas.com';
+ const send=(path,body)=>f.send('/api/noor/connect/v1/'+path,body?{origin,method:'POST',headers:{origin,'x-noor-request':'1','content-type':'application/json'},body}:{origin});
+ try{
+  const open=await f.send('/connect/',{origin});
+  assert.equal(open.status,200);
+  assert.equal((await send('state')).status,200);
+  const created=await send('jobs',{operationId:op(),expectedRevision:0,title:'共享交接测试',instruction:'合成测试文字'});
+  assert.equal(created.status,200);
+  const {jobs,revision}=await created.json();
+  const result=await send('jobs/'+jobs[0].id+'/result',{operationId:op(),expectedRevision:revision,name:'测试结果',content:'合成结果',summary:'测试摘要'});
+  assert.equal(result.status,200);
+  const submitted=await result.json();
+  const reviewed=await send('reviews/'+submitted.jobs[0].review.id,{operationId:op(),expectedRevision:submitted.revision,decision:'confirmed',comment:''});
+  assert.equal(reviewed.status,200);
+  const session=await f.login();
+  const original=await f.send('/api/noor/connect/v1/state',{headers:{cookie:session.cookie}});
+  assert.equal((await original.json()).jobs[0].status,'confirmed');
+ }finally{f.close();}
+});
+
 test('D1 faults fail closed and server-only configuration does not enter responses',async()=>{
  const f=fixture();try{
   const session=await f.login();

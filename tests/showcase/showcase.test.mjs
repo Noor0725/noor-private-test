@@ -32,26 +32,35 @@ test('retired entry redirects without replacing the client-side route and retire
   assert.equal((await worker.fetch(new Request('https://ethansilas.com'+old))).status,404);
  }
 });
-test('the business domain never offers login or opens owner storage',async()=>{
+test('the business domain shares the existing cloud workspace without a login',async()=>{
  const origin='https://business.ethansilas.com';
- const env={get DB(){assert.fail('The business domain must not use the owner database');},
-  ASSETS:{fetch:async()=>new Response('public showcase')}};
- assert.equal(await (await worker.fetch(new Request(origin+'/'),env)).text(),'public showcase');
- for(const path of ['/connect','/connect/','/connect/index','/connect/index.html']){
-  const response=await worker.fetch(new Request(origin+path),env);
-  assert.equal(response.status,302);
-  assert.equal(response.headers.get('location'),'/#/agents?agent=HERMES');
- }
- const submit=await worker.fetch(new Request(origin+'/public-submit.html'),env);
- assert.equal(submit.headers.get('location'),'/#/library');
- assert.equal((await worker.fetch(new Request(origin+'/connect/connect.js'),env)).status,404);
- for(const [path,method] of [['/api/noor/auth/github/start','GET'],['/api/noor/auth/session','GET'],
-  ['/api/noor/connect/v1/state','GET'],['/api/noor/state','GET'],['/api/noor/command','POST']]){
-  const request=new Request(origin+path,{method,headers:{cookie:'__Host-noor-session='+SID}});
-  const response=await worker.fetch(request,env);
-  assert.equal(response.status,404,path);
-  assert.equal(response.headers.get('location'),null,path);
- }
+ const f=fixture();
+ const send=(path,init)=>worker.fetch(new Request(origin+path,init),f.env);
+ const jsonPost=body=>({method:'POST',headers:{origin,'x-noor-request':'1','content-type':'application/json'},body:JSON.stringify(body)});
+ try{
+  assert.equal((await send('/api/noor/auth/github/start')).status,404);
+  assert.equal((await send('/api/noor/state')).status,200);
+  const input={operationId:crypto.randomUUID(),expectedRevision:0,action:'projectCreate',args:{name:'共享测试项目',category:'软件开发',owner:'测试'}};
+  const crossOrigin=jsonPost(input);
+  crossOrigin.headers.origin=CONNECT_ORIGIN;
+  assert.equal((await send('/api/noor/command',crossOrigin)).status,403);
+  const create=await send('/api/noor/command',jsonPost(input));
+  assert.equal(create.status,200);
+  const state=await create.json();
+  assert.equal(state.revision,1);
+  assert.equal(f.sql.prepare('SELECT revision FROM noor_workspaces WHERE owner_id=?').get(BUSINESS_OWNER_ID).revision,1);
+  const uploaded=await send('/api/noor/files',{method:'POST',headers:{origin,'x-noor-request':'1','x-upload-id':crypto.randomUUID(),'x-file-name':'sample.txt','content-type':'text/plain'},body:'shared sample'});
+  assert.equal(uploaded.status,200);
+  const {attachment}=await uploaded.json();
+  assert.equal(await (await send('/api/noor/files/'+attachment.fileId)).text(),'shared sample');
+  const backup=await send('/api/noor/backup',jsonPost({expectedRevision:1}));
+  assert.equal(backup.status,200);
+  const {receiptId}=await backup.json();
+  assert.equal((await send('/api/noor/backup-stream/'+receiptId)).status,200);
+  const restore=await send('/api/noor/restore',jsonPost({operationId:crypto.randomUUID(),expectedRevision:1,data:state.data,receiptId,confirmed:true}));
+  assert.equal(restore.status,200);
+  assert.equal((await restore.json()).revision,2);
+ }finally{f.close();}
 });
 test('public submission cannot be mistaken for working upload',()=>{const html=fs.readFileSync('dist-showcase/public-submit.html','utf8');assert.match(html,/尚未接通/);assert.doesNotMatch(html,/<form/i);});
 

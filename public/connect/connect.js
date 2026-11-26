@@ -32,7 +32,7 @@ export function createOperationCache(uuid=()=>crypto.randomUUID()){
  };
 }
 
-export function createApiClient({fetchImpl=fetch,csrf=null}={}){
+export function createApiClient({fetchImpl=fetch,csrf=null,shared=false}={}){
  let token=csrf;
  return {
   setCsrf(value){token=typeof value==='string'&&value.length<=512?value:null},
@@ -41,8 +41,9 @@ export function createApiClient({fetchImpl=fetch,csrf=null}={}){
    if(!path.startsWith('/api/noor/'))throw Error('无效的工作区入口。');
    const headers={Accept:'application/json'};
    if(method!=='GET'){
-    if(!token)throw Object.assign(Error('请先登录后再保存。'),{status:401});
-    headers['Content-Type']='application/json';headers['X-Noor-CSRF']=token;
+    if(!shared&&!token)throw Object.assign(Error('请先登录后再保存。'),{status:401});
+    headers['Content-Type']='application/json';
+    if(shared)headers['X-Noor-Request']='1';else headers['X-Noor-CSRF']=token;
    }
    const response=await fetchImpl(path,{method,headers,body,credentials:'same-origin',cache:'no-store',redirect:'error'});
    if(response.ok&&response.status===204)return null;
@@ -68,16 +69,22 @@ function details(label,content,open=false){const node=element('details','job-sec
 function copyBlock(value){const p=element('pre','body-copy',value||'');p.tabIndex=0;return p}
 
 export function mountConnect(doc=document){
- const get=id=>doc.getElementById(id),client=createApiClient(),operations=createOperationCache(),drafts=new Map();
+ const shared=doc.location?.origin==='https://business.ethansilas.com';
+ const get=id=>doc.getElementById(id),client=createApiClient({shared}),operations=createOperationCache(),drafts=new Map();
  const notice=get('notice'),workspace=get('workspace'),loginPanel=get('login-panel'),logout=get('logout'),jobsRoot=get('jobs'),createForm=get('create-job');
- let state=null,writing=false,reading=false,authenticated=false;
+ let state=null,writing=false,reading=false,ready=false;
+ if(shared){
+  doc.querySelector('.topbar-label').textContent='TEXT HANDOFF';
+  doc.querySelector('.intro .eyebrow').textContent='NOOR / 共享云端';
+  doc.querySelector('footer').textContent='NOOR / 文字交接';
+ }
  const inform=(message,tone='normal')=>{notice.textContent=message;notice.dataset.tone=tone};
  const lock=()=>{
-  authenticated=false;state=null;client.clear();operations.clear();drafts.clear();
-  jobsRoot.replaceChildren();createForm.reset();workspace.hidden=true;loginPanel.hidden=false;logout.hidden=true;
+  ready=false;state=null;client.clear();operations.clear();drafts.clear();
+  jobsRoot.replaceChildren();createForm.reset();workspace.hidden=true;loginPanel.hidden=shared;logout.hidden=true;
  };
  const handleError=error=>{
-  if(error.status===401){lock();inform('登录已过期，任务内容已从此页面清除。请重新登录。','error');return}
+  if(error.status===401&&!shared){lock();inform('登录已过期，任务内容已从此页面清除。请重新登录。','error');return}
   if(error.status===409){inform('记录已在其他会话变化。当前输入已保留，请先刷新记录，再核对并重试。','error');return}
   inform(error.message||'操作未完成，请保留内容后重试。','error');
  };
@@ -96,7 +103,7 @@ export function mountConnect(doc=document){
   jobsRoot.replaceChildren();const jobs=Array.isArray(next.jobs)?next.jobs:[];get('empty').hidden=jobs.length>0;
   jobs.forEach((job,index)=>{
    const article=element('article','glass job'),heading=element('div','job-heading'),status=element('span','status',statusLabel(job.status)),title=element('h3',null,job.title);status.dataset.status=job.status;article.dataset.jobId=job.id;title.tabIndex=-1;
-   heading.append(title,status);article.append(heading,element('p','provenance','合成任务 · 通过本人登录会话登记；不代表智能体身份已核验。'),element('code','job-id',job.id));
+   heading.append(title,status);article.append(heading,element('p','provenance',shared?'共享云端 · 文字任务登记':'合成任务 · 通过本人登录会话登记；不代表智能体身份已核验。'),element('code','job-id',job.id));
    if(job.input){
     const input=element('div');input.append(copyBlock(job.input.content),element('code','hash','SHA256 '+(job.input.sha256||'待核对')));
     const disclosure=details('输入文字 · '+(job.input.name||'指令'),input,drafts.get(job.id+':input-open')?.open??true);disclosure.dataset.openKey=job.id+':input-open';article.append(disclosure);
@@ -139,10 +146,10 @@ export function mountConnect(doc=document){
    }
    jobsRoot.append(article);
   });
-  workspace.hidden=false;loginPanel.hidden=true;logout.hidden=false;
+  workspace.hidden=false;loginPanel.hidden=true;logout.hidden=shared;
  };
  async function write(key,path,fields,onSuccess){
-  if(writing||!authenticated||!state)return;
+  if(writing||!ready||!state)return;
   const body=operations.prepare(key,fields,state.revision);
   if(!requestFits(body)){inform('本次提交的文字合计超过 32 KiB，请缩短正文或说明后重试。','error');return}
   const previousIds=new Set(state.jobs.map(job=>job.id));writing=true;disableWrites(true);inform('正在保存，请保留当前内容…');
@@ -151,8 +158,15 @@ export function mountConnect(doc=document){
  }
  async function refresh(){
   if(reading||writing)return;reading=true;get('refresh').disabled=true;
-  try{const session=await client.request('/api/noor/auth/session');if(session.authenticated!==true){lock();inform('请先用本人账号登录。');return}authenticated=true;client.setCsrf(session.csrf);const next=await client.request(API+'/state');render(next);inform('已读取已保存记录。审批仍须你本人确认。')}
-  catch(error){if(!authenticated)lock();handleError(error)}finally{reading=false;get('refresh').disabled=false}
+  try{
+   if(!shared){
+    const session=await client.request('/api/noor/auth/session');
+    if(session.authenticated!==true){lock();inform('请先用本人账号登录。');return}
+    client.setCsrf(session.csrf);
+   }
+   const next=await client.request(API+'/state');render(next);ready=true;
+   inform(shared?'已读取共享云端记录。':'已读取已保存记录。审批仍须你本人确认。');
+  }catch(error){if(!ready&&!shared)lock();handleError(error)}finally{reading=false;get('refresh').disabled=false}
  }
  get('back-display').addEventListener('click',()=>window.location.assign('/#/agents'));
  get('login').addEventListener('click',()=>window.location.assign('/api/noor/auth/github/start'));

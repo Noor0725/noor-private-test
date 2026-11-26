@@ -61,13 +61,21 @@ let dialogCloseRestoresFocus=true;
 const localDraftBases=new Map();
 const isMacWorkspace=['127.0.0.1','localhost'].includes(location.hostname);
 const isShowcase=document.documentElement.dataset.showcase==='true';
+const hostedShowcase=isShowcase&&!isMacWorkspace;
 const showcaseOwnerAccess=isShowcase&&location.hostname==='ethansilas.com';
-const readOnlyProjectHint=showcaseOwnerAccess
+const sharedCloud=isShowcase&&location.hostname==='business.ethansilas.com';
+const readOnlyProjectHint=sharedCloud
+ ?'示例项目只读。请在章节目录切换到“云端工作区”后编辑。'
+ :showcaseOwnerAccess
  ?'示例项目只读。登录后可切换到本人云端工作区。'
  :'示例项目只读。创建或编辑自己的项目，请打开“本地项目”。';
-const SHOWCASE_SCOPE_KEY='noor.showcase.workspace';
+const SHOWCASE_SCOPE_KEY=sharedCloud?'noor.business.cloud-view':'noor.showcase.workspace';
 let ownerCloud={authenticated:false,csrf:''};
 let initialScope=isMacWorkspace?readLocalProjectSource(localProjectStorage):'demo';
+if(sharedCloud){
+ initialScope='personal';
+ try{if(sessionStorage.getItem(SHOWCASE_SCOPE_KEY)==='demo')initialScope='demo';}catch{}
+}
 let state={scope:initialScope,data:blank(initialScope),mode:'normal',error:'',loading:false,hasLoaded:false,lastReadAt:null,opener:null,openerSelector:null,toastTimer:null};
 const storageKey=()=>state.scope==='local'?LOCAL_PROJECT_KEY:state.scope==='personal'?PERSONAL_STORAGE_KEY:STORAGE_KEY;
 const localSourceBar=document.createElement('div');localSourceBar.id='local-project-source-bar';$('#workspace-scope-bar').after(localSourceBar);
@@ -80,7 +88,7 @@ let renderGeneration=0,lastPath='',decisionBusyUntil=0,workspaceSeed=null,storag
 async function readWorkspaceSeed(){if(!workspaceSeed){const res=await fetch('./data/workspace-v1.json',{cache:'no-store'});if(!res.ok)throw new Error('资料库示例读取失败');workspaceSeed=await res.json();}return workspaceSeed;}
 const uuid=prefix=>`${prefix}-${crypto.randomUUID()}`;
 function route(){return readRoute(location.hash)||readRoute('#/overview');}
-function renderPage(data,path,q,mode){const safe=['local','demo'].includes(state.scope)?localProjectRoute(data,{path,q}):{path,q};return renderBusinessPage(data,safe.path,safe.q,mode);}
+function renderPage(data,path,q,mode){const safe=['local','demo'].includes(state.scope)?localProjectRoute(data,{path,q}):{path,q};return renderBusinessPage(data,safe.path,safe.q,mode,{sharedCloud});}
 function replaceProjectLocation(href){
  const historyState={...history.state,noorPage:{href,index:history.state?.noorPage?.index??0}};delete historyState.noorInspector;
  history.replaceState(historyState,'',location.pathname+location.search+href);window.dispatchEvent(new Event('noor:route-context'));
@@ -117,8 +125,8 @@ async function mutate(change){
 }
 
 async function switchProjectSource(scope,trigger){
- if(scope==='local'&&!isMacWorkspace){show('打开本机项目','<p>真实项目保存在你的 Mac。先双击“启动新版.command”，再打开本机工作区。</p><p><a class="primary-button" href="http://127.0.0.1:8773/#/projects" target="_blank" rel="noopener">打开本机工作区 ↗</a></p>');applyDrawerTheme(dialog,trigger,route().path[0],true);return;}
- if(scope==='personal'&&!ownerCloud.authenticated)return;
+ if(scope==='local'&&!isMacWorkspace)return;
+ if(scope==='personal'&&!sharedCloud&&!ownerCloud.authenticated)return;
  if(!['demo','local','personal'].includes(scope)||state.loading||localSaving||cloudSaving||scope===state.scope)return;
  const chapterId=trigger?.closest('.dynamic-chapter')?.id;
  const cleanRoute=scope==='personal'?{hash:location.hash||'#/overview'}:localProjectRoute(state.data,route(),{reset:true});
@@ -188,8 +196,12 @@ function mountLocalProjectControls(){
  document.querySelectorAll('[data-project-source-bar]').forEach(node=>node.remove());
  document.querySelectorAll('[data-local-sidebar]').forEach(node=>node.remove());
  const menu=document.querySelector('.stream-menu-scroll')||document.querySelector('.sidebar-bottom');
- const showcaseCloud=showcaseOwnerAccess?(ownerCloud.authenticated?`<button type="button" data-project-source="personal" aria-pressed="${state.scope==='personal'}">本人云端</button>`:'<a class="outline-button" href="/api/noor/auth/github/start">登录后使用云端</a>'):'';
- if(menu&&!menu.querySelector('[data-local-sidebar]'))menu.insertAdjacentHTML('beforeend',`<div data-local-sidebar class="local-sidebar"><span>工作区</span><button type="button" data-project-source="demo" aria-pressed="${state.scope==='demo'}">示例展示</button>${showcaseCloud}<button type="button" data-project-source="local" aria-pressed="${state.scope==='local'}">本地项目</button>${state.scope==='local'?'<button type="button" data-action="new-project">＋ 新建项目</button><button type="button" data-action="local-project-backup">导出备份</button><button type="button" data-action="local-project-import">导入备份</button><button type="button" data-action="local-project-refresh">刷新记录</button>':''}</div>`);
+ const cloudButton=label=>`<button type="button" data-project-source="personal" aria-pressed="${state.scope==='personal'}">${label}</button>`;
+ const showcaseCloud=sharedCloud
+  ?cloudButton('云端工作区')+'<a class="outline-button" href="/connect/">文字交接</a>'
+  :showcaseOwnerAccess?(ownerCloud.authenticated?cloudButton('本人云端'):'<a class="outline-button" href="/api/noor/auth/github/start">登录后使用云端</a>'):'';
+ const localButton=isMacWorkspace?`<button type="button" data-project-source="local" aria-pressed="${state.scope==='local'}">本地项目</button>`:'';
+ if(menu&&!menu.querySelector('[data-local-sidebar]'))menu.insertAdjacentHTML('beforeend',`<div data-local-sidebar class="local-sidebar"><span>工作区</span><button type="button" data-project-source="demo" aria-pressed="${state.scope==='demo'}">示例展示</button>${showcaseCloud}${localButton}${state.scope==='local'?'<button type="button" data-action="new-project">＋ 新建项目</button><button type="button" data-action="local-project-backup">导出备份</button><button type="button" data-action="local-project-import">导入备份</button><button type="button" data-action="local-project-refresh">刷新记录</button>':''}</div>`);
  if(state.scope==='local')document.querySelectorAll('[data-action="reclaim-uploads"]').forEach(node=>node.remove());
  const intro=document.querySelector('#chapter-projects .stream-chapter-body');
  if(state.scope==='local'&&intro&&!intro.querySelector('[data-local-tools]'))intro.insertAdjacentHTML('afterbegin','<div data-local-tools class="local-page-tools"><span>我的本地项目 · 保存到这台 Mac</span><button type="button" class="outline-button" data-action="new-project">＋ 新建项目</button></div>');
@@ -257,7 +269,7 @@ function renderView(){
  $('.dialog-eyebrow').textContent=state.scope==='local'?'NOOR / 我的本地项目':state.scope==='local'?'NOOR / 本机工作区':state.scope==='personal'?'NOOR':'NOOR';
  const approvalNote=$('.approval-note');if(approvalNote)approvalNote.textContent=state.scope==='personal'?'只确认指定版本，不启动 Agent、不发送或发布。':'仅模拟当前版本确认，不包含发布或对外交付。';
  const boundary=document.querySelector('#workspace>footer>span:last-child');
- if(boundary)boundary.innerHTML=state.scope==='local'?'我的本地项目 · 本机文件 · 无云端同步':state.scope==='personal'?'本人云端工作区 · 项目、审批、资料、上传与备份已接通 · 智能体实时来源仍未开放':section==='agents'?'最近提交不代表在线 · 自报与人工审核分别保存':isShowcase&&ownerCloud.authenticated?'公开展示示例 · 已登录，可切换到本人云端工作区':'公开展示版 · 所有状态、文件与审批均为示例' ;
+ if(boundary)boundary.textContent=state.scope==='local'?'我的本地项目 · 本机文件 · 无云端同步':state.scope==='personal'?(sharedCloud?'共享云端工作区':'本人云端工作区 · 项目、审批、资料、上传与备份已接通 · 智能体实时来源仍未开放'):section==='agents'?'最近提交不代表在线 · 自报与人工审核分别保存':isShowcase&&ownerCloud.authenticated?'公开展示示例 · 已登录，可切换到本人云端工作区':'公开展示版 · 所有状态、文件与审批均为示例';
  themePreviewBar.hidden=!themePreferences.preview;
  if(themePreferences.preview)themePreviewBar.innerHTML='<span>页面风格预览 · 尚未保存</span><button class="outline-button" data-action="theme-return">返回页面风格</button><button class="primary-button" data-action="theme-save">保存</button><button class="outline-button" data-action="theme-cancel">取消</button>';
  const d=state.mode==='normal'?state.data:{...blank(state.scope),preferences:state.data.preferences};
@@ -281,10 +293,11 @@ function renderView(){
   if(!wasDetail)stream.suspendStream();
   document.documentElement.dataset.detailPage=section;$('.stats').hidden=true;$('.workspace-grid').hidden=true;$('#route-view').hidden=true;
   const unavailable=section==='agents'&&q.get('selected')&&(d.isDemo||!jobs(d).some(j=>j.id===q.get('selected')&&(!q.get('agent')||j.agent===q.get('agent'))&&(!q.get('project')||j.projectId===q.get('project'))&&(!q.get('status')||agentJobState(d,j).key===q.get('status'))));
-  detailPage.innerHTML=detailPageMarkup({data:d,scope:state.scope,route:{path,q},html:renderPage(d,path,q,state.mode),returnHref:navigation.returnHref(),loading:state.loading&&!state.hasLoaded,unavailable});
+  detailPage.innerHTML=detailPageMarkup({data:d,scope:state.scope,route:{path,q},html:renderPage(d,path,q,state.mode),returnHref:navigation.returnHref(),loading:state.loading&&!state.hasLoaded,unavailable,hostedShowcase});
  }else{delete document.documentElement.dataset.detailPage;detailPage.replaceChildren();}
  if(state.scope==='personal'&&['projects','approvals','artifacts','library','workflows'].includes(section)){const related=jobs(d).filter(j=>section==='projects'?j.projectId===path[1]:section==='approvals'?j.deliveries.some(x=>x.approvalId===q.get('selected')):section==='artifacts'?j.deliveries.some(x=>x.fileId===q.get('selected')):section==='library'?j.inputs.some(x=>x.materialId===q.get('selected')):j.projectId===q.get('project'));if(related.length)(fullPage?detailPage.querySelector('.noor-detail-body'):$('#route-view')).insertAdjacentHTML('beforeend',`<section class="panel page-panel"><h3>关联的智能体任务登记</h3><div class="button-row">${related.map(j=>`<a class="outline-button" href="${e(url('agents',{selected:j.id}))}">${e(j.agent)} · ${e(j.title)} · ${e(agentJobState(d,j).label)}</a>`).join('')}</div><p class="subtle">来源见任务记录：人工登记、合成测试或未经核验的 Agent 自报；不代表后台已连接。</p></section>`);}
  mountLocalProjectControls({streaming,fullPage,section});
+ if(hostedShowcase)document.querySelectorAll('[data-action="library-open-local"]').forEach(button=>button.remove());
  // Agent status and private APIs are not connected in this showcase.
  const reviewId=document.querySelector('[data-review]')?.dataset.review;if(reviewId&&$('#review-comment'))$('#review-comment').value=drafts.read('review-comment',{aid:reviewId})?.comment||'';
  mountDisplayMode(render);
@@ -356,9 +369,9 @@ document.addEventListener('click',async event=>{
  if(b.dataset.action?.startsWith('local-project-')){await localProjectAction(b);return;}
  if(state.scope==='local'&&(['new-project','edit-project'].includes(b.dataset.action)||b.dataset.mode==='CREATE')){if(state.loading||state.error||!state.hasLoaded)return toast('请先刷新本地记录，再新建或编辑项目。');localProjectDialog(b.dataset.action==='edit-project'?b.dataset.project:undefined);return;}
  if(state.scope==='demo'&&(ownerActions.has(b.dataset.action)||b.dataset.decision||b.dataset.mode==='CREATE'||['reset','confirm-reset','export','reclaim-uploads','cancel-upload'].includes(b.dataset.action))){toast(readOnlyProjectHint);return;}
- if(b.hasAttribute('data-noor-connect')){if(!isMacWorkspace){show('个人文字任务','<p>文字任务保存到你的 Mac，关联同一份项目、产物和活动记录。</p><a class="primary-button" href="http://127.0.0.1:8773/#/agents?textTasks=1" target="_blank" rel="noopener">打开本机文字任务 ↗</a>');applyDrawerTheme(dialog,b,'agents',true);return;}await switchProjectSource('local',b);if(!state.error)textTaskDialog();return;}
+ if(b.hasAttribute('data-noor-connect')){if(!isMacWorkspace)return;await switchProjectSource('local',b);if(!state.error)textTaskDialog();return;}
  if(b.dataset.textTask!==undefined){textTaskDialog(b.dataset.textTask);return;}
- if(b.dataset.action==='library-open-local'){show('打开本机资料库','<p>在这台 Mac 上打开工作区后，可添加文字、图片和 PDF 文件。</p><a class="outline-button" href="http://127.0.0.1:8773/#/library" target="_blank" rel="noopener">打开本机资料库 ↗</a>');return;}
+ if(b.dataset.action==='library-open-local'){if(isMacWorkspace)await switchProjectSource('local',b);return;}
  if(b.dataset.action==='hermes-run'&&state.scope==='local'&&isMacWorkspace){
   const task=state.data.tasks.find(t=>t.id===b.dataset.task),file=task&&textFileForTask(state.data,task.id),saved=file?.versions.find(v=>v.id===file.currentVersionId)?.content,form=b.closest('form');
   if(!task||!saved)return toast('请先保存文字任务。');if(form?.elements.content.value!==saved)return toast('正文有未保存的修改，请先保存再交给 Hermes。');
@@ -479,7 +492,7 @@ document.addEventListener('change',async event=>{
  const n=event.target;
  if(n.matches('[data-local-project-editor]')){const id=n.value;n.value='';if(id)localProjectDialog(id);return;}
  if(n.id==='restore-confirm'){const b=$('[data-action=apply-restore]');if(b)b.disabled=!(pendingRestore?.downloaded&&n.checked);return;}
- if(n.id==='workspace-scope'){if(!(ownerCloud.authenticated&&n.value==='personal')){n.value='demo';toast(readOnlyProjectHint);return;}
+ if(n.id==='workspace-scope'){if(!((sharedCloud||ownerCloud.authenticated)&&n.value==='personal')){n.value='demo';toast(readOnlyProjectHint);return;}
   if(state.loading||cloudSaving||cloudUploading||!['personal','demo'].includes(n.value)){n.value=state.scope;return;}
   try{drafts.clear();discardPending();state.hasLoaded=false;state.lastReadAt=null;localStorage.setItem(WORKSPACE_SELECTION_KEY,n.value);close();state.scope=n.value;state.data=blank(state.scope);state.mode='normal';state.error='';lastPath='';void load();}catch{toast('无法保存工作区选择，原记录未改变。');render();}return;
  }
@@ -497,7 +510,7 @@ await readOwnerCloud();
 if(isShowcase&&!isMacWorkspace&&ownerCloud.authenticated){try{if(sessionStorage.getItem(SHOWCASE_SCOPE_KEY)==='personal'){state.scope='personal';state.data=blank('personal');}}catch{}}
 load();
 
-function fileSourceDialog(mid,jobId){if(!['personal','local'].includes(state.scope))return;if(state.scope==='local'){show('添加本机文件',`<form id="file-source-form"><label>资料名称<input name="name" required maxlength="160"></label><label>资料来源<input name="source" required value="本人提供" maxlength="200"></label><label>选择文件<input name="file" type="file" accept=".txt,.md,.png,.jpg,.jpeg,.webp,.pdf,.docx,.pptx" required></label><label>版本说明<textarea name="summary" required maxlength="1000">首次文件入库</textarea></label><p>保存到这台 Mac。支持 TXT/MD、PNG/JPEG/WebP、PDF、DOCX、PPTX；每份不超过 5 MiB，全部历史附件合计不超过 20 MiB。Office 文件仅保存和下载，不提供预览。</p><p class="form-error" role="alert"></p><button type="button" class="outline-button" data-action="close-dialog">取消</button><button type="submit" class="primary-button">保存到本机</button></form>`);return;}const m=state.data.workspace.materials.find(m=>m.id===mid);show(m?'选择文件创建来源新版':'选择文件保存到云端',`<form id="file-source-form" ${jobId?`data-job="${e(jobId)}"`:''} ${m?`data-material="${e(mid)}"`:''}>${jobId?`<p class="notice">上传后关联任务：${e(jobs(state.data).find(j=>j.id===jobId)?.title)}，并引用到其所属项目。</p>`:''}<label>资料名称<input name="name" required maxlength="160" ${m?'readonly':''} value="${e(m?.name||'')}"></label><label>资料来源<input name="source" required maxlength="200" ${m?'readonly':''} value="${e(m?.source||'本人提供')}"></label><label>选择文件<input type="file" name="file" required accept=".txt,.md,.png,.jpg,.jpeg,.webp,.pdf,.pptx,.docx"></label><label>上传并发<select name="concurrency"><option value="1">1 路 · 节省内存</option><option value="2">2 路 · 本地测试</option></select></label><p data-upload-progress role="status"></p><button type="button" data-action="cancel-upload" class="outline-button" hidden>取消上传并回收</button><label>版本说明<textarea name="summary" required maxlength="1000">${m?'':'首次文件入库'}</textarea></label><p class="notice">${e(FILE_LIMIT_NOTE)} ${isShowcase?'点击保存时，只上传本次选择的文件到本人云端。匿名访客不能读取这些文件。':'点击保存时，仅上传本次明确选择的文件到当前公开站点；资料和附件可免登录查看。'}不自动导入旧文件。新版保留原文件与各项目原引用，并要求重新核对。</p><p class="form-error" role="alert"></p><div class="button-row"><button type="button" data-action="close-dialog" class="outline-button">取消</button><button type="submit" class="primary-button">保存到当前云端</button></div></form>`);}
+function fileSourceDialog(mid,jobId){if(!['personal','local'].includes(state.scope))return;if(state.scope==='local'){show('添加本机文件',`<form id="file-source-form"><label>资料名称<input name="name" required maxlength="160"></label><label>资料来源<input name="source" required value="本人提供" maxlength="200"></label><label>选择文件<input name="file" type="file" accept=".txt,.md,.png,.jpg,.jpeg,.webp,.pdf,.docx,.pptx" required></label><label>版本说明<textarea name="summary" required maxlength="1000">首次文件入库</textarea></label><p>保存到这台 Mac。支持 TXT/MD、PNG/JPEG/WebP、PDF、DOCX、PPTX；每份不超过 5 MiB，全部历史附件合计不超过 20 MiB。Office 文件仅保存和下载，不提供预览。</p><p class="form-error" role="alert"></p><button type="button" class="outline-button" data-action="close-dialog">取消</button><button type="submit" class="primary-button">保存到本机</button></form>`);return;}const m=state.data.workspace.materials.find(m=>m.id===mid);show(m?'选择文件创建来源新版':'选择文件保存到云端',`<form id="file-source-form" ${jobId?`data-job="${e(jobId)}"`:''} ${m?`data-material="${e(mid)}"`:''}>${jobId?`<p class="notice">上传后关联任务：${e(jobs(state.data).find(j=>j.id===jobId)?.title)}，并引用到其所属项目。</p>`:''}<label>资料名称<input name="name" required maxlength="160" ${m?'readonly':''} value="${e(m?.name||'')}"></label><label>资料来源<input name="source" required maxlength="200" ${m?'readonly':''} value="${e(m?.source||'本人提供')}"></label><label>选择文件<input type="file" name="file" required accept=".txt,.md,.png,.jpg,.jpeg,.webp,.pdf,.pptx,.docx"></label><label>上传并发<select name="concurrency"><option value="1">1 路 · 节省内存</option><option value="2">2 路 · 本地测试</option></select></label><p data-upload-progress role="status"></p><button type="button" data-action="cancel-upload" class="outline-button" hidden>取消上传并回收</button><label>版本说明<textarea name="summary" required maxlength="1000">${m?'':'首次文件入库'}</textarea></label><p class="notice">${e(FILE_LIMIT_NOTE)} ${sharedCloud?'文件将保存到共享云端。打开业务站即可查看和下载。':isShowcase?'点击保存时，只上传本次选择的文件到本人云端。匿名访客不能读取这些文件。':'点击保存时，仅上传本次明确选择的文件到当前公开站点；资料和附件可免登录查看。'}不自动导入旧文件。新版保留原文件与各项目原引用，并要求重新核对。</p><p class="form-error" role="alert"></p><div class="button-row"><button type="button" data-action="close-dialog" class="outline-button">取消</button><button type="submit" class="primary-button">保存到当前云端</button></div></form>`);}
 function streamBackupDownload(backup){const a=document.createElement('a');a.href=backup.url;a.download=`NOOR-full-v2-r${backup.revision}.noor2`;document.body.append(a);a.click();a.remove();}
 function importDialog(){if(state.scope!=='personal'||state.error)return toast('请先进入有效个人工作区');pendingRestore=null;show('导入个人备份 · 先预览',`<form id="import-backup-form"><p data-restore-progress role="status"></p><label>选择完整备份（.noor2 或旧 .json）<input type="file" name="backup" accept=".noor2,.json,application/json,application/octet-stream" required></label><p class="notice">新版分文件备份最多 102 MiB，旧 JSON 最多 32 MiB。先逐文件校验并预览，保存当前完整备份、明确确认后才恢复。不会自动导入本机旧工作区，也不会解析 Office 内容。</p><p class="form-error" role="alert"></p><div class="button-row"><button type="button" class="outline-button" data-action="close-dialog">取消</button><button type="submit" class="primary-button">校验并预览</button></div></form>`);}
 const restoreLabels={agentJobs:'智能体任务登记',agentReports:'Agent 自报事件',projects:'项目',tasks:'任务',outputs:'产物',outputVersions:'产物版本',materials:'资料',sourceVersions:'来源版本',embeddedFiles:'内嵌文件',references:'项目引用',approvals:'审批',activities:'活动',handoffs:'交接记录'};
