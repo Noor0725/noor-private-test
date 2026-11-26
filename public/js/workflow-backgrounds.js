@@ -29,8 +29,10 @@ export function workflowBackground(project={},projectIndex=0){
  const custom=typeof project.customBg==='string'?{src:project.customBg}:project.customBg;
  if(!custom?.src||typeof custom.src!=='string')return fallback;
  try{
-  const url=new URL(custom.src,'https://ethansilas.com');
+  const currentOrigin=globalThis.location?.origin||'https://ethansilas.com';
+  const url=new URL(custom.src,currentOrigin);
   if(!['https:','http:'].includes(url.protocol)||url.username||url.password)return fallback;
+  if(currentOrigin==='https://business.ethansilas.com'&&url.origin==='https://ethansilas.com')url.hostname='business.ethansilas.com';
   return {id:'custom',src:url.href,focalPoint:custom.focalPoint||fallback.focalPoint};
  }catch{return fallback;}
 }

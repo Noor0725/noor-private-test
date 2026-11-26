@@ -1,4 +1,4 @@
-import {handleConnectAuth,ownerSession,verifyOwnerCsrf,verifyOwnerWrite,CONNECT_OWNER_ID} from '../lib/noor/connect-auth.mjs';
+import {handleConnectAuth,isConnectOrigin,ownerSession,verifyOwnerCsrf,verifyOwnerWrite,CONNECT_OWNER_ID} from '../lib/noor/connect-auth.mjs';
 import {handleConnectText} from '../lib/noor/connect-text.mjs';
 import {handleNoor} from '../lib/noor/service.mjs';
 import {retiredStaticEntry,retiredStaticClient} from '../public/js/showcase-dynamic-only.js';
@@ -26,7 +26,7 @@ export default {
    try{return await handleConnectAuth(request,env);}catch{return deny(503,'unavailable','本人登录暂不可用，请稍后重试');}
   }
   if(path.startsWith('/api/noor/connect/v1/')){
-   if(url.origin!=='https://ethansilas.com')return deny(403,'origin_required','请使用正式网站入口');
+   if(!isConnectOrigin(url.origin))return deny(403,'origin_required','请使用正式网站入口');
    try{
     const session=await ownerSession(request,env);
     if(!session)return deny(401,'not_authenticated','请先完成本人登录');
@@ -37,7 +37,7 @@ export default {
   }
   if(closedPath(path))return closed();
   if(businessPath(path)){
-   if(url.origin!=='https://ethansilas.com')return deny(403,'origin_required','请使用正式网站入口');
+   if(!isConnectOrigin(url.origin))return deny(403,'origin_required','请使用正式网站入口');
    if(!['GET','HEAD','POST'].includes(request.method))return deny(405,'method_not_allowed','接口方法无效');
    try{
     const session=await ownerSession(request,env);
