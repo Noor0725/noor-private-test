@@ -198,3 +198,16 @@ test('local ingress reads real workspace submissions; remote readers can sign in
  assert.match(detail(anonymous,'grok-bot'),/href="\/api\/noor\/auth\/github\/start" target="_blank"/);
  const allowed=detail({...anonymous,agentReads:{'grok-bot':{state:'empty',items:[]}}},'grok-bot');assert.match(allowed,/暂无提交记录/);assert.doesNotMatch(allowed,/需要所有者登录/);
 });
+
+
+test('only the agent with an active scoped read disables its retry, which returns on completion',()=>{
+ const render=(agentReads,globalState='ok')=>managerDeskMarkup(workspace,{hasLoaded:true,uploadActivity:{state:globalState,items:[]},agentReads});
+ const retry=(html,slug)=>html.match(new RegExp('<button[^>]*data-action="control-agent-retry" data-agent="'+slug+'"[^>]*>'))[0];
+ const pending=render({codex:{state:'loading',items:[]}});
+ assert.match(retry(pending,'codex'),/ disabled aria-busy="true"/);
+ assert.doesNotMatch(retry(pending,'grok-bot'),/disabled|aria-busy/);
+ assert.doesNotMatch(retry(render({},'loading'),'codex'),/disabled|aria-busy/);
+ for(const state of ['ok','empty','unauthorized','error','unconfigured']){
+  assert.doesNotMatch(retry(render({codex:{state,items:[]}}),'codex'),/disabled|aria-busy/);
+ }
+});

@@ -153,7 +153,7 @@ function connectionRecords(name,data,status){
    !['审批','任务','项目'].includes(row.type)&&(/^(上传|提交)/.test(row.title)||['上传','提交'].includes(row.type))).sort(byTime)[0];
  }
  const label=uploadReadLabels[state]||(success?'已有提交':failure?'有失败记录':'暂无提交记录');
- return {slug,name,upload,state,success,failure,label,tone:success?'green':failure?'red':'gray',source:cloudUpload?'云端上传活动':status.sourceLabel||(status.local?'本机工作区':'工作区活动')};
+ return {slug,name,upload,state,success,failure,label,reading:cloudUpload&&scoped?.state==='loading',tone:success?'green':failure?'red':'gray',source:cloudUpload?'云端上传活动':status.sourceLabel||(status.local?'本机工作区':'工作区活动')};
 }
 function uploadEndpoints(agent){
  if(!agent.upload)return '<dl class="cc-connection-events"><div class="cc-connection-row"><dt>上传接口</dt><dd>未开通</dd></div></dl>';
@@ -171,7 +171,7 @@ function agentConnections(data,status){
   const failed=a.failure;
   const failureLabel=failed&&(failureReports.has(failed.detail)&&failed.outcome==='error'?'失败上报':uploadResultNames[failed.outcome]);
   const failedTarget=failed&&uploadTargets[failed.target];
-  return `<template data-cc-template="${a.slug}"><section class="cc-connection" data-cc-agent-panel="${a.slug}" aria-label="${esc(a.name)}接入"><div class="cc-connection-top"><button type="button" data-cc-agent-back="${a.slug}">← 返回列表</button><button type="button" data-action="control-agent-retry" data-agent="${a.slug}">重新读取</button></div>
+  return `<template data-cc-template="${a.slug}"><section class="cc-connection" data-cc-agent-panel="${a.slug}" aria-label="${esc(a.name)}接入"><div class="cc-connection-top"><button type="button" data-cc-agent-back="${a.slug}">← 返回列表</button><button type="button" data-action="control-agent-retry" data-agent="${a.slug}"${a.reading?' disabled aria-busy="true"':''}>重新读取</button></div>
    <h3>${esc(a.name)}</h3><p class="cc-connection-state" role="status">${dot(a.tone)}${esc(a.label)}<small>${esc(a.source)}</small></p>${a.state==='unauthorized'?'<a class="cc-owner-login" href="/api/noor/auth/github/start" target="_blank" rel="noopener">所有者登录 ↗</a>':''}<dl class="cc-connection-events">${connectionRow('最近成功提交',a.success,uploadTargets[a.success?.target])}${connectionRow('最近失败',failed,[failureLabel,failedTarget].filter(Boolean).join(' · '))}</dl>${uploadEndpoints(a)}</section></template>`;
  }).join('');
  return `<div class="cc-matrix">${matrix}</div><div id="cc-agent-inspector" hidden></div>${panels}`;

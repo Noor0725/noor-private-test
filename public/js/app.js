@@ -99,6 +99,7 @@ async function readControlAgent(slug){
  if(!sharedCloud&&!showcaseOwnerAccess)return;
  const readings=agentReads;
  if(readings[slug]?.state==='loading')return;
+ const restoreRetryFocus=document.activeElement?.dataset.action==='control-agent-retry';
  readings[slug]={state:'loading',items:[]};
  updateControlScreen();
  const result=await fetchAgentActivity({agent:slug});
@@ -111,7 +112,12 @@ async function readControlAgent(slug){
   await refreshUploadActivity();
  }
  agentReads[slug]=uploadActivity.state==='unauthorized'?uploadActivity:result;
- if(!controlScreen.hidden)updateControlScreen();
+ if(!controlScreen.hidden){
+  updateControlScreen();
+  if(restoreRetryFocus&&document.activeElement===controlScreen&&controlScreen.dataset.ccSelectedAgent===slug){
+   controlScreen.querySelector('[data-action="control-agent-retry"]')?.focus({preventScroll:true});
+  }
+ }
 }
 const initialScope=isMacWorkspace?'local':'personal';
 let state={scope:initialScope,data:blank(initialScope),mode:'normal',error:'',loading:false,hasLoaded:false,lastReadAt:null,opener:null,openerSelector:null,toastTimer:null};
