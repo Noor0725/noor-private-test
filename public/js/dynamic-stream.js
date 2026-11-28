@@ -99,7 +99,7 @@ export function updateStreamMarkup(root,markup){
   if(counts&&newCounts)counts.replaceChildren(...newCounts.childNodes);
  }
 }
-export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mountDemoMotion}={}){
+export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mountDemoMotion,fromControl=false}={}){
  // Presentation is independent of the business request. Loading affects data
  // labels and context synchronization, never the videos or visual clock.
  if(readDisplayMode()!=='dynamic')return;
@@ -157,10 +157,18 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
  const restore=action=>requestAnimationFrame(()=>{
   if(disposed||location.hash!==lastRoute)return;
   // An internal focus/jump may have replaced the route without a new render.
-  if(location.hash===route)action();
+  if(location.hash===route){
+   action();
+   // The desk scrolls independently. Its first chapter measurement may still
+   // describe the old viewport. Keep the chosen route until the next gesture.
+   if(fromControl){
+    const chapter=chapters.find(([id])=>id===route.slice(2).split(/[/?]/)[0]);
+    if(chapter){interactionChapter=chapter[0];navigation.setCurrent(...chapter);}
+   }
+  }
   startMotion();
  });
  const activityReadyEntry=ready&&activityEntryPending&&activityEntry;if(activityReadyEntry)activityEntryPending=false;
- if(route!==lastRoute||activityReadyEntry){const id=route.replace(/^#\//,'').split(/[/?]/)[0],prior=lastRoute.replace(/^#\//,'').split(/[/?]/)[0];restoreFrame=restore(()=>{if(activityReadyEntry||(id==='activity'&&activityEntry)){jump('activity');if(ready){const detail=activitySelected&&root.querySelector('#chapter-activity .activity-record-detail');activityAnchor=anchorActivityEntry(root,detail||undefined);}}else if(id===prior&&id!=='overview'&&id!=='settings'){const section=document.getElementById('chapter-'+id);const detail=section?.querySelector('.night-review-detail,.night-file-detail,.night-detail-view,.night-material-view,.night-event.is-open');(detail||section?.querySelector('.stream-chapter-body'))?.scrollIntoView({behavior:'instant',block:'start'});}else jump(id||'overview');});lastRoute=route;}else if(viewportAnchor){const anchor=viewportAnchor;restoreFrame=restore(()=>{const section=document.getElementById(anchor.id);if(section)window.scrollBy(0,section.getBoundingClientRect().top-anchor.top);});}else startMotion();
+ if(fromControl||route!==lastRoute||activityReadyEntry){const id=route.replace(/^#\//,'').split(/[/?]/)[0],prior=lastRoute.replace(/^#\//,'').split(/[/?]/)[0];restoreFrame=restore(()=>{if(activityReadyEntry||(id==='activity'&&activityEntry)){jump('activity');if(ready){const detail=activitySelected&&root.querySelector('#chapter-activity .activity-record-detail');activityAnchor=anchorActivityEntry(root,detail||undefined);}}else if(id===prior&&id!=='overview'&&id!=='settings'){const section=document.getElementById('chapter-'+id);const detail=section?.querySelector('.night-review-detail,.night-file-detail,.night-detail-view,.night-material-view,.night-event.is-open');(detail||section?.querySelector('.stream-chapter-body'))?.scrollIntoView({behavior:'instant',block:'start'});}else jump(id||'overview');});lastRoute=route;}else if(viewportAnchor){const anchor=viewportAnchor;restoreFrame=restore(()=>{const section=document.getElementById(anchor.id);if(section)window.scrollBy(0,section.getBoundingClientRect().top-anchor.top);});}else startMotion();
  dispose=()=>{activityAnchor?.dispose();stopActivityTimeline();settings.dispose();stopFlowSurfaces();stopSettingsMotion();disposed=true;cancelAnimationFrame(restoreFrame);motionCleanup();nightCleanup();stopRefinements();stopProjects();scrollClock?.dispose();navigation.dispose();window.removeEventListener('wheel',releaseContext);window.removeEventListener('touchmove',releaseContext);window.removeEventListener('keydown',releaseContext);root.removeEventListener('pointerdown',context,true);root.removeEventListener('focusin',context,true);root.removeEventListener('click',click);};
 }

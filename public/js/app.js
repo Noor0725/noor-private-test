@@ -31,7 +31,7 @@ import {themePreferences,THEME_STORAGE_KEY,LEGACY_THEME_KEY} from './theme-prefe
 import {themeStatus} from './theme-editor.js';
 import {AGENTS,counts,fileVersion,decide} from './workflow-model.js';
 import {e,url,overview,renderPage as renderBusinessPage} from './workflow-views.js';
-import {managerDeskMarkup,nextPendingApproval,readTime} from './manager-desk.js';
+import {managerDeskMarkup,mountManagerDesk,nextPendingApproval,readTime} from './manager-desk.js';
 import {activityFeedMarkup,fetchAgentActivity,withUploadActivity} from './agent-activity-client.js';
 const stream=readDisplayMode()==='dynamic'?await import('./dynamic-stream.js'):null;
 const captureStream=()=>stream?.captureStream();
@@ -267,11 +267,12 @@ function renderView(){
   delete document.documentElement.dataset.detailPage;
   document.title='NOOR · 中控台';
   const active=controlScreen.contains(document.activeElement)?document.activeElement:null;
-  const key=active&&['data-action','data-noor-route','href','data-noor-connect','data-text-task'].find(attr=>active.hasAttribute(attr));
+  const key=active&&['data-cc-tab','data-action','data-noor-route','href','data-noor-connect','data-text-task'].find(attr=>active.hasAttribute(attr));
   controlScreen.innerHTML=internalActionMarkup(managerDeskMarkup(withUploadActivity(state.data,uploadActivity),{
-   textQueue,local:isMacWorkspace,sourceLabel:isMacWorkspace?'本机工作区':sharedCloud?'共享云端工作区':'云端工作区',
+   textQueue,uploadActivity,canWrite:!writeLocked(),local:isMacWorkspace,sourceLabel:isMacWorkspace?'本机工作区':'云端工作区',
    lastReadAt:state.lastReadAt,error:state.error,hasLoaded:state.hasLoaded,loading:state.loading
   }));
+  mountManagerDesk(controlScreen);
   if(key){[...controlScreen.querySelectorAll('a,button')].find(el=>el.getAttribute(key)===active.getAttribute(key))?.focus({preventScroll:true});}
   if(!wasControl){window.scrollTo({top:0,behavior:'instant'});$('#control-desk-title').focus({preventScroll:true});}
   applyWriteLock();viewRendered=true;displayedHref=location.hash;return navigation.afterRender({ready:state.hasLoaded||!!state.error});
@@ -319,7 +320,7 @@ function renderView(){
  // Agent status and private APIs are not connected in this showcase.
  const reviewId=document.querySelector('[data-review]')?.dataset.review;if(reviewId&&$('#review-comment'))$('#review-comment').value=drafts.read('review-comment',{aid:reviewId})?.comment||'';
  mountDisplayMode(render);
- if(!fullPage)mountStream(render,state.hasLoaded);else if(section==='agents')cleanupDetailVideos=stream.mountAgentDetailVideo(detailPage);
+ if(!fullPage)mountStream(render,state.hasLoaded,{fromControl:wasControl});else if(section==='agents')cleanupDetailVideos=stream.mountAgentDetailVideo(detailPage);
  if(fullPage&&section==='library'&&!q.get('selected'))cleanupLibraryLoop=mountLibraryLoop(detailPage,d,q);
  const restored=navigation.afterRender({ready:state.hasLoaded||!!state.error,fullPage});
  if(state.hasLoaded)inspector.sync();
@@ -385,7 +386,7 @@ document.addEventListener('click',async event=>{
 
  if(writeLocked()&&isWriteButton(b))return toast('请先重新加载工作区。');
  if(b.dataset.action?.startsWith('local-project-')){await localProjectAction(b);return;}
- if(b.dataset.action==='new-project'||b.dataset.mode==='CREATE')return;
+ if(b.dataset.action==='new-project'&&(!controlScreen.contains(b)||controlScreen.hidden)||b.dataset.mode==='CREATE')return;
  if(state.scope==='local'&&b.dataset.action==='edit-project'){localProjectDialog(b.dataset.project);return;}
 
  if(b.hasAttribute('data-noor-connect')){if(!isMacWorkspace)return;if(!state.error)textTaskDialog(undefined,b.dataset.project||'');return;}
@@ -444,6 +445,7 @@ document.addEventListener('click',async event=>{
   case 'activity-info':go('activity');break;
   case 'approval-info':go('approvals');break;
   case 'artifact-info':go('artifacts');break;
+  case 'new-project':show('新建项目',personalProjectForm(),b,{formDrawer:true});break;
   case 'edit-project':personalProjectDialog(b.dataset.project);break;
   case 'new-task':personalTaskDialog(b.dataset.project);break;
   case 'edit-task':personalTaskDialog(b.dataset.project,b.dataset.task);break;
@@ -541,7 +543,11 @@ async function cloudForm(form,values){
  case 'agent-retry-form':result=await cloudMutate('agentRetry',{jobId:form.dataset.job,...values});close();go('agents',{selected:result.id});break;
  case 'agent-attach-form':{const [materialId,versionId]=values.reference.split('|');result=await cloudMutate('agentAttach',{jobId:form.dataset.job,materialId,versionId});close();go('agents',{selected:result.id});break;}
  case 'agent-deliver-form':result=await cloudMutate('agentDeliver',{jobId:form.dataset.job,...values});close();go('agents',{selected:result.id});break;
- case 'personal-project-form':if(!form.dataset.project)throw Error('请选择已有项目');result=await cloudMutate('projectEdit',{projectId:form.dataset.project,values});close();go('projects/'+result.id);break;
+ case 'personal-project-form':
+  if(form.dataset.project)result=await cloudMutate('projectEdit',{projectId:form.dataset.project,values});
+  else if(!controlScreen.hidden)result=await cloudMutate('projectCreate',values);
+  else throw Error('请从中控台新建项目');
+  close();go('projects/'+result.id);break;
  case 'personal-task-form':await cloudMutate('taskSave',{...values,projectId:form.dataset.project,...(form.dataset.task?{id:form.dataset.task}:{})});close();go('projects/'+form.dataset.project,{tab:'tasks'});break;
  case 'personal-artifact-form':result=await cloudMutate('artifactCreate',values);close();go('artifacts',{selected:result.id,project:result.projectId});break;
  case 'personal-review-form':result=await cloudMutate('reviewSubmit',{...values,fileId:form.dataset.file,versionId:form.dataset.version});close();go('approvals',{selected:result.id,project:result.projectId});break;
