@@ -20,19 +20,14 @@ function libraryActions(d){
 function renderLibraryAtlas(d,params,counts,ui){
  const {e,url,a}=ui;
  const link=type=>e(url('library',{...params,view:'files',type,page:1}));
- const categories=[
-  {type:'text',title:typeNames.text,description:'文字与来源版本',art:'door'},
-  {type:'image',title:typeNames.image,description:'图像与项目引用',art:'butterfly'},
-  {type:'documents',title:typeNames.documents,description:'PDF 与受限附件',art:'vortex'}
- ];
+ const artwork=name=>`<span class="library-atlas-artwork" data-library-artwork="${name}" aria-hidden="true"><span class="library-atlas-artwork-crop"><img src="./assets/night-sketches/${name}.jpeg" alt="" width="707" height="1536" loading="lazy" decoding="async"></span></span>`;
  return `<section class="night-workspace night-library night-library-home library-catalog-page library-atlas-home" aria-label="资料分类">
   <div class="library-atlas-tools"><div>${a('library','全部资料 / 搜索',{...params,view:'files',type:'',page:1},'text-link library-atlas-search')}${libraryActions(d)}</div></div>
-  <div class="category-loop" data-reference-text-motion="off">
-   <div class="category-loop-list" role="listbox" aria-label="资料分类，上下方向键切换，回车进入" tabindex="0">
-    ${categories.map(({type,title,description})=>`<button type="button" class="category-loop-row" data-category-url="${link(type)}" data-category="${type}"><span class="category-loop-label"><strong>${title}</strong><small>${description}</small></span><span class="category-loop-count">${e(counts[type])} 份</span></button>`).join('')}
-   </div>
-   <div class="category-loop-art" aria-hidden="true">${categories.map(({art},index)=>`<img src="./assets/night-sketches/${art}.jpeg" alt="" width="707" height="1536" decoding="async"${index===0?' class="is-current"':''}>`).join('')}</div>
-  </div>
+  <nav class="library-atlas" aria-label="按资料类型浏览">
+   <a class="library-atlas-entry library-atlas-text" href="${link('text')}"><span class="library-atlas-index">01</span><span class="library-atlas-title"><strong>文字资料</strong><small>文字与来源版本</small></span><span class="library-atlas-count"><strong>${counts.text}</strong><small>份</small></span>${artwork('door')}</a>
+   <a class="library-atlas-entry library-atlas-image" href="${link('image')}"><span class="library-atlas-index">02</span><span class="library-atlas-title"><strong>图片素材</strong><small>图像与项目引用</small></span><span class="library-atlas-count"><strong>${counts.image}</strong><small>份</small></span>${artwork('butterfly')}</a>
+   <a class="library-atlas-entry library-atlas-documents${counts.documents?'':' is-empty'}" href="${link('documents')}"><span class="library-atlas-index">03</span><span class="library-atlas-title"><strong>文档与附件</strong><small>PDF 与受限附件</small></span><span class="library-atlas-count"><strong>${counts.documents}</strong><small>份</small></span>${artwork('vortex')}</a>
+  </nav>
  </section>`;
 }
 
