@@ -1,5 +1,6 @@
 // Manager desk: what needs handling now, data freshness, and agent access state.
 // Pure markup helpers; all actions reuse existing data-action / route handlers.
+import {uploadAgentRole} from './agent-roles.js';
 import {currentReviews,projectState} from './workflow-model.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const link=(path,params={})=>'#/'+path+(Object.keys(params).length?'?'+new URLSearchParams(params):'');
@@ -31,7 +32,6 @@ const projectStates = [
 ];
 const queueTabs = {reviews:'待我审批',text:'文字交接',projects:'活跃项目'};
 const textStates = {registered:'待结果',pending_review:'待审批',confirmed:'已确认',returned:'已退回',superseded:'需重提'};
-const agentIds = ['CLAUDE-CODE','CODEX','ANTIGRAVITY','DEEPSEEK','GROK','GEMINI','HERMES','LOVABLE'];
 const dash='—';
 const timestamp=value=>{const ms=Date.parse(value);return Number.isFinite(ms)?ms:0;};
 const two=value=>String(value).padStart(2,'0');
@@ -47,12 +47,14 @@ function action(body,href,attrs=''){
 }
 function dot(tone){return `<i class="cc-dot" data-tone="${tone}" aria-hidden="true"></i>`;}
 export function freshnessMarkup(status){
- const time=status.hasLoaded?localTime(status.lastReadAt,false):dash;
- const fault=status.error?(status.hasLoaded?'刷新失败 · 写操作已暂停':'读取失败 · 写操作已暂停'):'';
- return `<div class="cc-source" role="${status.error?'alert':'status'}" data-health="${status.error?'error':status.loading?'reading':'ready'}">
- ${dot(status.error?(status.hasLoaded?'amber':'red'):status.loading||!status.hasLoaded?'gray':'green')}<strong>${esc(status.sourceLabel)}</strong>
- <time datetime="${esc(status.lastReadAt||'')}">最后读取 ${time}</time>${fault?`<span class="cc-warning">${fault}</span>`:''}
- <button type="button" data-action="retry" aria-label="${status.error?'重新加载工作区':'刷新工作区'}" ${status.loading?'disabled':''}>${status.error?'重新加载':'刷新'}</button></div>`;
+ const readAt=status.hasLoaded?'最后读取 '+localTime(status.lastReadAt):'';
+ const label=status.error?'重新加载':status.loading?'读取中':'刷新';
+ const description=[status.sourceLabel,readAt].filter(Boolean).join(' · ');
+ const warning=status.error
+  ? `<span class="cc-warning" role="alert" data-tone="${status.hasLoaded?'amber':'red'}">${status.hasLoaded?'刷新失败 · '+readAt:'读取失败'} · 写操作已暂停</span>`
+  : '';
+ return `<div class="cc-source" data-health="${status.error?'error':status.loading?'reading':'ready'}">
+ <button type="button" data-action="retry" aria-label="${esc([label+'工作区',description].filter(Boolean).join(' · '))}" title="${esc(description)}" ${status.loading?'disabled':''}>${label}</button>${warning}</div>`;
 }
 
 export function activityWeek(events, options={}){
@@ -126,6 +128,75 @@ function queuePanel(tab,items,error){
  return `<div class="cc-queue-list" role="tabpanel" id="cc-panel-${tab}" aria-labelledby="cc-tab-${tab}" tabindex="0" data-cc-panel="${tab}" ${tab==='reviews'?'':'hidden'}>${body}</div>`;
 }
 
+const uploadResultNames={error:'保存失败',rejected:'提交被拒绝',unauthorized:'凭据不匹配'};
+const failureReports=new Set(['upload_failed','task_failed','source_unavailable','validation_failed','transfer_failed']);
+const uploadTargets={handoff:'文字交接',artifact:'项目产物',library:'资料库',status:'失败上报'};
+const uploadReadLabels={unauthorized:'需要所有者登录',error:'读取失败',unconfigured:'上传接口未启用',local:'云端记录未读取',loading:'读取中'};
+function connectionRecords(name,data,status){
+ const slug=name.toLowerCase().replaceAll(' ','-');
+ const upload=Boolean(uploadAgentRole(name));
+ const cloudUpload=upload&&!status.local;
+ const list=status.uploadActivity||{};
+ const scoped=status.agentReads?.[slug];
+ let state,success,failure;
+ if(cloudUpload){
+  state=scoped?.state||list.state||(status.local?'local':'loading');
+  if(state==='ok'||state==='empty'){
+   const matches=row=>norm(row.agent||row.agentLabel)===norm(name);
+   const rows=[...(scoped?.items||list.items||[]),...(list.latestSubmissions||[])].filter(matches).sort(byTime);
+   success=rows.find(row=>row.outcome==='saved');
+   failure=rows.find(row=>Object.hasOwn(uploadResultNames,row.outcome));
+  }
+ }else{
+  state=status.error?'error':status.hasLoaded?'ok':'loading';
+  if(state==='ok')success=(data.activities||[]).filter(row=>row.source!=='agent-upload'&&norm(row.actor)===norm(name)&&
+   !['审批','任务','项目'].includes(row.type)&&(/^(上传|提交)/.test(row.title)||['上传','提交'].includes(row.type))).sort(byTime)[0];
+ }
+ const label=uploadReadLabels[state]||(success?'已有提交':failure?'有失败记录':'暂无提交记录');
+ return {slug,name,upload,state,success,failure,label,tone:success?'green':failure?'red':'gray',source:cloudUpload?'云端上传活动':status.sourceLabel||(status.local?'本机工作区':'工作区活动')};
+}
+function uploadEndpoints(agent){
+ if(!agent.upload)return '<dl class="cc-connection-events"><div class="cc-connection-row"><dt>上传接口</dt><dd>未开通</dd></div></dl>';
+ const base='https://business.ethansilas.com/api/noor/agent-upload/v1/'+agent.slug+'/';
+ return `<details class="cc-endpoints"><summary>上传接口</summary><dl><dt>鉴权</dt><dd>Authorization: Bearer &lt;${esc(agent.name)} Token&gt;</dd>${Object.entries(uploadTargets).map(([key,name])=>`<dt>${name}</dt><dd><code>POST ${base}${key}</code></dd>`).join('')}</dl></details>`;
+}
+function connectionRow(label,row,meta){
+ if(!row)return '';
+ return `<div class="cc-connection-row"><dt>${label}</dt><dd>${row.title?`<strong>${esc(row.title)}</strong>`:''}${meta?`<span>${esc(meta)}</span>`:''}<time datetime="${esc(row.at||'')}">${esc(localTime(row.at))}</time></dd></div>`;
+}
+function agentConnections(data,status){
+ const agents=TARGET_AGENTS.map(name=>connectionRecords(name,data,status));
+ const matrix=agents.map(a=>`<button type="button" class="cc-agent" data-cc-agent="${a.slug}" data-signal="${a.success?'linked':a.failure?'failed':['ok','empty'].includes(a.state)?'idle':'unknown'}" aria-controls="cc-agent-inspector" aria-expanded="false" aria-label="${esc(a.name+' · '+a.label)}">${dot(a.tone)}<strong>${esc(a.name)}</strong><small>${a.success?esc(localTime(a.success.at)):esc(a.label)}</small></button>`).join('');
+ const panels=agents.map(a=>{
+  const failed=a.failure;
+  const failureLabel=failed&&(failureReports.has(failed.detail)&&failed.outcome==='error'?'失败上报':uploadResultNames[failed.outcome]);
+  const failedTarget=failed&&uploadTargets[failed.target];
+  return `<template data-cc-template="${a.slug}"><section class="cc-connection" data-cc-agent-panel="${a.slug}" aria-label="${esc(a.name)}接入"><div class="cc-connection-top"><button type="button" data-cc-agent-back="${a.slug}">← 返回列表</button><button type="button" data-action="control-agent-retry" data-agent="${a.slug}">重新读取</button></div>
+   <h3>${esc(a.name)}</h3><p class="cc-connection-state" role="status">${dot(a.tone)}${esc(a.label)}<small>${esc(a.source)}</small></p>${a.state==='unauthorized'?'<a class="cc-owner-login" href="/api/noor/auth/github/start" target="_blank" rel="noopener">所有者登录 ↗</a>':''}<dl class="cc-connection-events">${connectionRow('最近成功提交',a.success,uploadTargets[a.success?.target])}${connectionRow('最近失败',failed,[failureLabel,failedTarget].filter(Boolean).join(' · '))}</dl>${uploadEndpoints(a)}</section></template>`;
+ }).join('');
+ return `<div class="cc-matrix">${matrix}</div><div id="cc-agent-inspector" hidden></div>${panels}`;
+}
+function mountConnections(root){
+ const matrix=root.querySelector('.cc-matrix'),inspector=root.querySelector('#cc-agent-inspector');
+ if(!matrix||!inspector)return;
+ const buttons=[...matrix.querySelectorAll('[data-cc-agent]')];
+ function show(slug,focus){
+  const template=[...root.querySelectorAll('[data-cc-template]')].find(el=>el.dataset.ccTemplate===slug);
+  const previous=root.dataset.ccSelectedAgent;
+  if(template)root.dataset.ccSelectedAgent=slug;
+  else delete root.dataset.ccSelectedAgent;
+  matrix.hidden=Boolean(template);inspector.hidden=!template;
+  inspector.replaceChildren(...(template?[template.content.cloneNode(true)]:[]));
+  for(const btn of buttons)btn.setAttribute('aria-expanded',String(Boolean(template)&&btn.dataset.ccAgent===slug));
+  const back=inspector.querySelector('[data-cc-agent-back]');
+  if(back)back.onclick=()=>show('',true);
+  if(focus)(back||buttons.find(btn=>btn.dataset.ccAgent===previous))?.focus({preventScroll:true});
+ }
+ for(const btn of buttons)btn.onclick=()=>show(btn.dataset.ccAgent,true);
+ inspector.onkeydown=event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();show('',true);}};
+ show(root.dataset.ccSelectedAgent,false);
+}
+
 export function managerDeskMarkup(d,status){
  const loaded=Boolean(status.hasLoaded),writable=loaded&&!status.error&&!status.loading&&status.canWrite!==false;
  const projects=loaded?d.projects:[],projectMap=new Map(projects.map(p=>[p.id,p]));
@@ -159,19 +230,11 @@ export function managerDeskMarkup(d,status){
  const start=action(`开始审批 <b class="cc-badge">${fullCount(pending.length)}</b>`,writable?first?.href:null,
   `class="cc-start" data-cc-start ${!writable||!first?'disabled':''}`);
  const sourceUnknown=!loaded?'未读取':!knownText?'文字队列未读取':'';
- const agentData=status.uploadActivity||{},signals=agentAccess({activities:events},agentData);
- const knownAgents=loaded&&(status.local||['ok','empty','local'].includes(agentData.state));
- const matrix=signals.map(({name,last},i)=>{
-  const signal=last?'linked':knownAgents?'idle':'unknown';
-  const label=last?'已有提交':knownAgents?'未接入':agentData.state==='unauthorized'?'登录后查看':'未读取';
-  return action(`${dot(last?'green':'gray')}<strong>${esc(name)}</strong><small>${last?esc(localTime(last.at)):label}</small>`,
-   link('agents',{agent:agentIds[i]}),`class="cc-agent" data-signal="${signal}" aria-label="${esc(name+' · '+label+(last?' · '+localTime(last.at):''))}"`);
- }).join('');
  const weekValue=loaded?(week.some(day=>day.partial)?'≥':'')+weekCount:dash;
  const timeline=events.slice(0,8).map(event=>`<li>${action(`${dot(toneFor(event))}<span>${esc(event.title)}</span><time datetime="${esc(event.at||'')}">${localTime(event.at)}</time>`,link('activity',{selected:event.id}))}</li>`).join('');
  const tabs=Object.entries(queueTabs).map(([tab,label],i)=>`<button type="button" role="tab" id="cc-tab-${tab}" aria-controls="cc-panel-${tab}" aria-selected="${!i}" tabindex="${i?-1:0}" data-cc-tab="${tab}">${label}</button>`).join('');
- return `<header class="cc-top"><div class="cc-brand"><span class="cc-wordmark">NOOR <span aria-hidden="true">·</span></span><h1 id="control-desk-title" tabindex="-1">中控台</h1></div>${freshnessMarkup(status)}
- <nav class="cc-actions" aria-label="工作区操作"><button type="button" class="cc-primary" data-action="new-project" ${writable?'':'disabled'}><span aria-hidden="true">＋</span> 新建项目</button>${start}${action('返回首页',link('overview'),'class="cc-home"')}</nav></header>
+ return `<header class="cc-top">${freshnessMarkup(status)}
+ <nav class="cc-actions" aria-label="工作区操作"><button type="button" class="cc-primary" data-action="new-project" ${writable?'':'disabled'}><span aria-hidden="true">＋</span> 新建项目</button>${start}<button type="button" class="cc-close" data-action="close-control" aria-label="收起中控台" title="收起中控台"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></nav></header>
  <div class="cc-kpis">
  ${kpi('reviews','待我审批',fullCount(pending.length),link('approvals',{status:'pending'}),'',pending.length?action('去处理 '+jump,first.href):sourceUnknown||'队列清空',pending.length>0)}
  ${kpi('text','文字交接',fullCount(texts.length),textHref,textAction,`<span class="cc-text-stat">待结果 <b>${fullCount(texts.filter(t=>t.status==='registered').length)}</b></span> · <span class="cc-text-stat">待审批 <b>${fullCount(texts.filter(t=>t.status==='pending_review').length)}</b></span>`)}
@@ -183,12 +246,13 @@ export function managerDeskMarkup(d,status){
  <div class="cc-legend">${distributions.map(g=>action(`${dot(g.tone)}<span>${g.label}</span><b>${count(g.count)}</b>`,link('projects',{status:g.label}))).join('')}</div></section>
  <section class="cc-panel cc-queue">${caption('02','QUEUE','待处理与交接队列')}<div class="cc-tabs" role="tablist" aria-label="队列分类">${tabs}</div>
  ${queuePanel('reviews',pending,sourceUnknown)}${queuePanel('text',texts,sourceUnknown)}${queuePanel('projects',active,!loaded?'未读取':'')}</section></div>
- <div class="cc-right"><section class="cc-panel cc-agents">${caption('03','AGENTS','智能体接入')}<div class="cc-matrix">${matrix}</div></section>
+ <div class="cc-right"><section class="cc-panel cc-agents">${caption('03','AGENTS','智能体接入')}${agentConnections(d,status)}</section>
  <section class="cc-panel cc-feed">${caption('04','ACTIVITY','实时活动')}
  ${timeline?`<ol class="cc-timeline">${timeline}</ol>`:`<p class="cc-empty">${loaded?'暂无活动':'未读取'}</p>`}<footer class="cc-feed-foot">${action('查看全部 '+jump,link('activity'),'class="cc-meta"')}</footer></section></div></div>`;
 }
 
 export function mountManagerDesk(root){
+ mountConnections(root);
  const tabs=[...root.querySelectorAll('[data-cc-tab]')],panels=root.querySelectorAll('[data-cc-panel]');
  if(!tabs.length)return;
  function select(key){

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {emptyPersonalWorkspace} from '../../public/js/personal-workspace.js';
+import {renderPage} from '../../public/js/workflow-views.js';
 import {libraryPage} from '../../public/js/library-index.js';
 import {libraryLoopEligible,libraryLoopItems,materialPreview,materialKind} from '../../public/js/library-loop-view.js';
 import {renderNightWorkspacePage} from '../../public/js/night-workspace.js';
@@ -18,6 +20,16 @@ test('all filtered records loop beyond the old page boundary; detail URLs resolv
  const d=fixture(57),before=JSON.stringify(d),items=libraryLoopItems(d,q);assert.equal(items.length,57);
  for(let i=0;i<items.length;i++){const params=new URLSearchParams(items[i].link.split('?')[1]);assert.equal(params.has('page'),false);const page=libraryPage(d,params);assert.equal(page.selected.id,'test-'+i);assert.equal(page.selected.currentVersionId,seed.materials[0].currentVersionId+'-test'+i);}
  assert.equal('subtitle' in items[0],false);assert.equal(JSON.stringify(d),before);
+});
+test('material details preview the selected workspace version in full',()=>{
+ const data=emptyPersonalWorkspace(),material=fixture(1).workspace.materials[0];
+ data.workspace.materials.push(material);
+ for(const version of material.versions){
+  const query=new URLSearchParams({type:'text',view:'files',selected:material.id,version:version.id});
+  const html=renderPage(data,['library'],query);
+  const body=html.match(/<pre class="text-document">([\s\S]*?)<\/pre>/)?.[1];
+  assert.equal(body,version.content);
+ }
 });
 test('images retain authenticated endpoints and original bytes; documents use covers or existing thumbnails',()=>{
  const image={name:'photo.png',type:'image'};

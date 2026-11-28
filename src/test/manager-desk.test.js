@@ -2,6 +2,7 @@ import {renderAgentEntry} from '../../public/js/dynamic-agent-entry.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {activityWeek,agentAccess,managerDeskMarkup,nextPendingApproval} from '../../public/js/manager-desk.js';
+import {editorialOpening} from '../../public/js/editorial-opening.js';
 import {withUploadActivity,fetchAgentActivity} from '../../public/js/agent-activity-client.js';
 
 const workspace={
@@ -97,7 +98,7 @@ test('seven local calendar days keep gaps, reject future timestamps and label li
  assert.deepEqual(limited.map(day=>day.partial),[true,true,true,true,false,false,false]);
 });
 
-test('control desk exposes eight agent destinations and four truthful KPI totals',()=>{
+test('control desk exposes eight inline agent connections and four truthful KPI totals',()=>{
  const project={id:'p1',name:'排版',lifecycle:'active',stage:'复核'};
  const data={...workspace,projects:[project],agentWork:{jobs:[{
   id:'ct_job_1',projectId:'p1',title:'请核对',deliveries:[],createdAt:'2026-11-25T14:00:00Z'
@@ -108,13 +109,14 @@ test('control desk exposes eight agent destinations and four truthful KPI totals
  const markup=managerDeskMarkup(data,status);
  assert.deepEqual([...markup.matchAll(/class="cc-number">([^<]+)/g)].map(m=>m[1]),['3','2','1','1']);
  assert.equal((markup.match(/class="cc-agent"/g)||[]).length,8);
- assert.equal((markup.match(/data-signal="linked"/g)||[]).length,2);
+ assert.equal((markup.match(/data-signal="linked"/g)||[]).length,1);
  assert.match(markup,/data-cc-tab="projects"/);
  assert.match(markup,/待结果 <b>1<\/b>/);
  assert.match(markup,/待审批 <b>1<\/b>/);
  assert.equal((markup.match(/data-zero="/g)||[]).length,7);
- assert.match(markup,/href="#\/agents\?agent=CLAUDE-CODE"/);
- assert.match(markup,/href="#\/agents\?agent=GROK"/);
+ assert.match(markup,/<button[^>]+data-cc-agent="claude-code"/);
+ assert.match(markup,/<button[^>]+data-cc-agent="grok-bot"/);
+ assert.doesNotMatch(markup,/href="#\/agents\?agent=/);
  assert.ok(Object.is(data.projects[0],project));
 });
 
@@ -122,11 +124,26 @@ test('a failed refresh retains the read time and disables mutating control desk 
  const markup=managerDeskMarkup(workspace,{hasLoaded:true,canWrite:false,error:'failed',textQueue:[],
   sourceLabel:'本机工作区',lastReadAt:new Date(2026,6,18,7,23).toISOString(),local:true});
  assert.match(markup,/role="alert"/);
- assert.match(markup,/最后读取 07:23/);
+ assert.match(markup,/<span class="cc-warning"[^>]*role="alert"[^>]*>刷新失败 · 最后读取 07\/18 07:23 · 写操作已暂停<\/span>/);
  assert.match(markup,/写操作已暂停/);
  assert.match(markup,/data-action="new-project" disabled/);
  assert.match(markup,/<button[^>]+data-cc-start disabled/);
  assert.match(markup,/data-action="retry"/);
+});
+
+test('the opening arrow and collapse button toggle the desk without navigation or persistent instructions',()=>{
+ const opening=editorialOpening({c:{pending:0,projects:0}});
+ const trigger=opening.match(/<button[^>]*data-action="open-control"[^>]*>[\s\S]*?<\/button>/)?.[0];
+ assert.ok(trigger);
+ assert.match(trigger,/aria-controls="control-screen"/);assert.match(trigger,/aria-expanded="false"/);
+ assert.match(trigger,/<svg\b/);assert.equal(trigger.replace(/<[^>]*>/g,'').trim(),'');
+ const markup=managerDeskMarkup(workspace,{hasLoaded:true,local:true,textQueue:[],sourceLabel:'本机工作区',
+  lastReadAt:new Date(2026,6,18,7,23).toISOString()});
+ const top=markup.match(/<header class="cc-top">[\s\S]*?<\/header>/)[0];
+ assert.match(top,/title="本机工作区 · 最后读取 07\/18 07:23"/);
+ assert.match(top,/data-action="close-control" aria-label="收起中控台"/);
+ assert.doesNotMatch(opening+top,/#\/control/);
+ assert.doesNotMatch(top.replace(/<[^>]*>/g,''),/本机工作区|最后读取|中控台|返回首页|NOOR/);
 });
 
 test('artifact deliveries stay out of handoff totals while their approvals remain actionable',()=>{
@@ -139,4 +156,45 @@ test('artifact deliveries stay out of handoff totals while their approvals remai
  const queue=markup.split('data-cc-panel="text"')[1].split('data-cc-panel="projects"')[0];
  assert.match(queue,/文字稿/);
  assert.doesNotMatch(queue,/原件/);
+});
+
+
+test('a connection shows only its own verified submissions and failures, and only upload agents get endpoints',()=>{
+ const events=[{agent:'grok-bot',outcome:'error',detail:'transfer_failed',title:'更新传输',at:'2026-11-28T14:00:00Z'},
+  {agent:'codex',outcome:'saved',title:'属于 Codex',at:'2026-11-28T17:00:00Z'}];
+ const result={state:'ok',items:[],latestSubmissions:[{agent:'grok-bot',outcome:'saved',title:'旧成功',target:'artifact',at:'2026-09-18T04:00:00Z'}]};
+ const data={...workspace,activities:[{actor:'HERMES',type:'任务',title:'提交的是任务',at:'2026-11-28T06:00:00Z'},
+  {actor:'Hermes',type:'提交',title:'独立交接记录',at:'2026-11-28T05:00:00Z'}]};
+ const status={hasLoaded:true,sourceLabel:'云端工作区',uploadActivity:result,agentReads:{'grok-bot':{state:'ok',items:events}}};
+ const detail=(markup,slug)=>markup.split('<template data-cc-template="'+slug+'">')[1].split('</template>')[0];
+ const html=managerDeskMarkup(data,status),grok=detail(html,'grok-bot'),hermes=detail(html,'hermes');
+ assert.match(grok,/旧成功/);assert.match(grok,/更新传输/);assert.match(grok,/失败上报/);assert.doesNotMatch(grok,/属于 Codex/);
+ assert.match(grok,/POST https:\/\/business.ethansilas.com\/api\/noor\/agent-upload\/v1\/grok-bot\/handoff/);
+ assert.equal((html.match(/class="cc-endpoints"/g)||[]).length,3);
+ assert.match(hermes,/独立交接记录/);assert.doesNotMatch(hermes,/提交的是任务|Bearer|agent-upload/);
+ for(const [state,label] of [['unauthorized','需要所有者登录'],['error','读取失败'],['unconfigured','上传接口未启用'],['loading','读取中']]){
+  const denied=detail(managerDeskMarkup(data,{...status,agentReads:{'grok-bot':{state,items:[]}}}),'grok-bot');
+  assert.match(denied,new RegExp(label));assert.doesNotMatch(denied,/旧成功|更新传输/);
+ }
+});
+
+
+test('individual reads use the same owner session, the selected slug, and a fifty-record limit',async()=>{
+ let requested;
+ const result=await fetchAgentActivity({agent:'grok-bot',fetchImpl:async(url,init)=>{
+  requested={url:new URL(url,'https://business.ethansilas.com'),init};return Response.json({ok:true,items:[]});
+ }});
+ assert.equal(requested.url.pathname,'/api/noor/agent-upload/v1/activity');assert.equal(requested.url.searchParams.get('agent'),'grok-bot');
+ assert.equal(requested.url.searchParams.get('limit'),'50');assert.equal(requested.init.credentials,'same-origin');assert.equal(result.state,'empty');
+});
+
+test('local ingress reads real workspace submissions; remote readers can sign in and refresh the same agent',()=>{
+ const data={...workspace,activities:[{actor:'GROK BOT',type:'提交',title:'本机投递',at:'2026-11-28T06:00:00Z'}]};
+ const detail=(status,slug)=>managerDeskMarkup(data,status).split('<template data-cc-template="'+slug+'">')[1].split('</template>')[0];
+ const status={hasLoaded:true,local:true,sourceLabel:'本机工作区',uploadActivity:{state:'local',items:[]}};
+ const grok=detail(status,'grok-bot');assert.match(grok,/本机投递/);assert.match(grok,/本机工作区/);assert.doesNotMatch(grok,/云端上传活动/);
+ assert.match(detail(status,'hermes'),/上传接口<\/dt><dd>未开通/);
+ const anonymous={...status,local:false,uploadActivity:{state:'unauthorized',items:[]}};
+ assert.match(detail(anonymous,'grok-bot'),/href="\/api\/noor\/auth\/github\/start" target="_blank"/);
+ const allowed=detail({...anonymous,agentReads:{'grok-bot':{state:'empty',items:[]}}},'grok-bot');assert.match(allowed,/暂无提交记录/);assert.doesNotMatch(allowed,/需要所有者登录/);
 });

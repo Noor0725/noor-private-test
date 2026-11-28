@@ -17,9 +17,11 @@ export function classify(status,body){
  }
  return {state:'error',items:[]};
 }
-export async function fetchAgentActivity({fetchImpl=globalThis.fetch}={}){
+export async function fetchAgentActivity({fetchImpl=globalThis.fetch,agent}={}){
  try{
-  const response=await fetchImpl(ACTIVITY_PATH+'?limit=50',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
+  const params=new URLSearchParams({limit:'50'});
+  if(agent)params.set('agent',agent);
+  const response=await fetchImpl(ACTIVITY_PATH+'?'+params,{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
   return classify(response.status,await response.json().catch(()=>null));
  }catch{return {state:'error',items:[]};}
 }

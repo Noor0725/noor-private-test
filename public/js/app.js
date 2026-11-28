@@ -51,9 +51,13 @@ try{
 const drafts=createDraftStore();
 const $=s=>document.querySelector(s),dialog=$('#detail-dialog');
 const detailPage=document.createElement('section');detailPage.id='detail-page';detailPage.className='noor-detail-page';detailPage.hidden=true;detailPage.setAttribute('aria-label','详情工作区');$('#route-view').after(detailPage);
-const controlScreen=document.createElement('main');
-controlScreen.id='control-screen';controlScreen.hidden=true;controlScreen.setAttribute('aria-labelledby','control-desk-title');
-$('#workspace').after(controlScreen);
+const controlScreen=document.createElement('section');
+controlScreen.id='control-screen';
+controlScreen.hidden=true;
+controlScreen.tabIndex=-1;
+controlScreen.setAttribute('aria-label','中控台');
+let controlReturn=null,controlDataChanged=false,arrivingFromControl=false,openBookmarkedControl=location.hash==='#/control';
+if(openBookmarkedControl)history.replaceState(history.state,'',location.pathname+location.search+'#/overview');
 const pageTransition=stream?mountReferencePageTransition(document.body):null;
 let displayedHref=location.hash||'#/overview',viewRendered=false,queuedRender=false,navigationGeneration=0;
 const blank=emptyPersonalWorkspace;
@@ -68,7 +72,7 @@ const showcaseOwnerAccess=isShowcase&&location.hostname==='ethansilas.com';
 const sharedCloud=isShowcase&&location.hostname==='business.ethansilas.com';
 let ownerCloud={authenticated:false,csrf:''};
 let uploadActivity={state:isMacWorkspace?'local':'loading',items:[]};
-let activityRead=null;
+let activityRead=null,agentReads=Object.create(null);
 let textQueue=null;
 async function readTextQueue(){
  if(!sharedCloud&&!showcaseOwnerAccess)return;
@@ -85,6 +89,29 @@ async function refreshUploadActivity(){
  if(!sharedCloud&&!showcaseOwnerAccess)return;
  activityRead??=fetchAgentActivity().finally(()=>{activityRead=null;});
  uploadActivity=await activityRead;
+ agentReads=Object.create(null);
+}
+async function readControlAgent(slug){
+ if(isMacWorkspace||!uploadAgentRole(slug)){
+  await load();
+  return;
+ }
+ if(!sharedCloud&&!showcaseOwnerAccess)return;
+ const readings=agentReads;
+ if(readings[slug]?.state==='loading')return;
+ readings[slug]={state:'loading',items:[]};
+ updateControlScreen();
+ const result=await fetchAgentActivity({agent:slug});
+ if(readings!==agentReads)return;
+ if(result.state==='unauthorized'){
+  uploadActivity=result;
+  agentReads=Object.create(null);
+ }else if(['ok','empty'].includes(result.state)&&uploadActivity.state==='unauthorized'){
+  // The owner may have signed in in another tab since opening the desk.
+  await refreshUploadActivity();
+ }
+ agentReads[slug]=uploadActivity.state==='unauthorized'?uploadActivity:result;
+ if(!controlScreen.hidden)updateControlScreen();
 }
 const initialScope=isMacWorkspace?'local':'personal';
 let state={scope:initialScope,data:blank(initialScope),mode:'normal',error:'',loading:false,hasLoaded:false,lastReadAt:null,opener:null,openerSelector:null,toastTimer:null};
@@ -225,6 +252,10 @@ async function load(){
  finally{await activity;state.loading=false;render();if(isMacWorkspace&&state.hasLoaded&&!state.error&&route().q.get('textTasks')==='1'){replaceProjectLocation('#/agents');textTaskDialog();}}
 }
 function navigatePage(change={}){
+ if(location.hash==='#/control'){
+  openBookmarkedControl=true;replaceProjectLocation('#/overview');
+ }else openBookmarkedControl=false;
+ if(!controlScreen.hidden){closeControlScreen(false);arrivingFromControl=true;}
  const generation=++navigationGeneration;
  // A successful save must show its result even if a hidden WebKit tab pauses
  // animation frames. Ordinary browsing keeps the existing animated curtain.
@@ -250,34 +281,67 @@ function render(){
  if(pageTransition?.busy){queuedRender=true;return Promise.resolve(false);}
  return renderView();
 }
+function updateControlScreen(){
+ const active=controlScreen.contains(document.activeElement)?document.activeElement:null;
+ const key=active&&['data-cc-agent','data-cc-agent-back','data-cc-tab','data-action','data-noor-route','href','data-noor-connect','data-text-task'].find(attr=>active.hasAttribute(attr));
+ controlScreen.innerHTML=internalActionMarkup(managerDeskMarkup(withUploadActivity(state.data,uploadActivity),{
+  textQueue,uploadActivity,agentReads,canWrite:!writeLocked(),local:isMacWorkspace,sourceLabel:isMacWorkspace?'本机工作区':'云端工作区',
+  lastReadAt:state.lastReadAt,error:state.error,hasLoaded:state.hasLoaded,loading:state.loading
+ }));
+ mountManagerDesk(controlScreen);
+ applyWriteLock();
+ if(active){
+  const target=key&&[...controlScreen.querySelectorAll('a,button:not(:disabled)')].find(el=>el.getAttribute(key)===active.getAttribute(key));
+  (target||controlScreen).focus({preventScroll:true});
+ }
+}
+function openControlScreen(trigger){
+ const opening=$('#chapter-overview .narrative-opening');
+ if(!opening)return;
+ if(!controlScreen.hidden){closeControlScreen();return;}
+ controlReturn={top:window.scrollY,left:window.scrollX,trigger};
+ opening.after(controlScreen);
+ trigger.setAttribute('aria-expanded','true');
+ controlScreen.hidden=false;
+ updateControlScreen();
+ window.scrollTo({top:window.scrollY+controlScreen.getBoundingClientRect().top,behavior:'instant'});
+ controlScreen.focus({preventScroll:true});
+}
+function closeControlScreen(restore=true){
+ if(controlScreen.hidden)return;
+ const position=controlReturn;
+ controlScreen.hidden=true;
+ controlScreen.replaceChildren();
+ const trigger=$('[data-action="open-control"]');
+ trigger?.setAttribute('aria-expanded','false');
+ controlReturn=null;
+ const redraw=controlDataChanged;
+ controlDataChanged=false;
+ if(restore&&position){
+  window.scrollTo({top:position.top,left:position.left,behavior:'instant'});
+  (position.trigger?.isConnected?position.trigger:trigger)?.focus({preventScroll:true});
+ }
+ if(redraw&&restore)render();
+}
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&!dialog.open&&!controlScreen.hidden&&controlScreen.contains(document.activeElement)){
+  event.preventDefault();closeControlScreen();
+ }
+});
 function renderView(){
+ if(!controlScreen.hidden&&route().path[0]==='overview'){
+  controlDataChanged=true;
+  updateControlScreen();
+  return Promise.resolve(true);
+ }
  cleanupLibraryLoop();cleanupLibraryLoop=()=>{};
  const wasDetail=!!document.documentElement.dataset.detailPage;
- const wasControl=!controlScreen.hidden;
- if(!wasDetail&&!wasControl)captureStream();
+ const fromControl=arrivingFromControl;arrivingFromControl=false;
+ if(!wasDetail)captureStream();
  if(state.scope==='local'&&state.hasLoaded){const safe=localProjectRoute(state.data,route());if(safe.hash!==(location.hash||'#/overview')){resetProjectSourceContexts(stream);replaceProjectLocation(safe.hash);}}
  cleanupAgentStatus();cleanupAgentStatus=()=>{};cleanupDetailVideos();cleanupDetailVideos=()=>{};
  const quickActionsFocused=$('#workspace-scope-bar').contains(document.activeElement);cleanupQuickActions();
  const {path,q}=route(),section=path[0],isOverview=section==='overview',streaming=readDisplayMode()==='dynamic';
- const control=section==='control';
- document.documentElement.toggleAttribute('data-control-screen',control);
- controlScreen.hidden=!control;$('#workspace').hidden=control;
- if(control){
-  if(!wasControl)stream?.suspendStream();
-  delete document.documentElement.dataset.detailPage;
-  document.title='NOOR · 中控台';
-  const active=controlScreen.contains(document.activeElement)?document.activeElement:null;
-  const key=active&&['data-cc-tab','data-action','data-noor-route','href','data-noor-connect','data-text-task'].find(attr=>active.hasAttribute(attr));
-  controlScreen.innerHTML=internalActionMarkup(managerDeskMarkup(withUploadActivity(state.data,uploadActivity),{
-   textQueue,uploadActivity,canWrite:!writeLocked(),local:isMacWorkspace,sourceLabel:isMacWorkspace?'本机工作区':'云端工作区',
-   lastReadAt:state.lastReadAt,error:state.error,hasLoaded:state.hasLoaded,loading:state.loading
-  }));
-  mountManagerDesk(controlScreen);
-  if(key){[...controlScreen.querySelectorAll('a,button')].find(el=>el.getAttribute(key)===active.getAttribute(key))?.focus({preventScroll:true});}
-  if(!wasControl){window.scrollTo({top:0,behavior:'instant'});$('#control-desk-title').focus({preventScroll:true});}
-  applyWriteLock();viewRendered=true;displayedHref=location.hash;return navigation.afterRender({ready:state.hasLoaded||!!state.error});
- }
- if(wasControl)controlScreen.replaceChildren();
  const fullPage=streaming&&detailPresentation({path,q})==='page';
  const pageTheme=applyPageTheme(section);
  document.documentElement.dataset.projectSource=state.scope;
@@ -320,9 +384,24 @@ function renderView(){
  // Agent status and private APIs are not connected in this showcase.
  const reviewId=document.querySelector('[data-review]')?.dataset.review;if(reviewId&&$('#review-comment'))$('#review-comment').value=drafts.read('review-comment',{aid:reviewId})?.comment||'';
  mountDisplayMode(render);
- if(!fullPage)mountStream(render,state.hasLoaded,{fromControl:wasControl});else if(section==='agents')cleanupDetailVideos=stream.mountAgentDetailVideo(detailPage);
+ if(!fullPage)mountStream(render,state.hasLoaded,{fromControl});else if(section==='agents')cleanupDetailVideos=stream.mountAgentDetailVideo(detailPage);
  if(fullPage&&section==='library'&&!q.get('selected'))cleanupLibraryLoop=mountLibraryLoop(detailPage,d,q);
  const restored=navigation.afterRender({ready:state.hasLoaded||!!state.error,fullPage});
+ if(streaming&&!fullPage){
+  const opening=$('#chapter-overview .narrative-opening');
+  if(opening&&opening.nextElementSibling!==controlScreen)opening.after(controlScreen);
+  if(!controlScreen.hidden){
+   $('[data-action="open-control"]')?.setAttribute('aria-expanded','true');
+   updateControlScreen();
+  }
+ }
+ if(openBookmarkedControl&&isOverview&&streaming&&(state.hasLoaded||state.error)){
+  openBookmarkedControl=false;
+  Promise.resolve(restored).then(()=>{
+   const trigger=$('[data-action="open-control"]');
+   if(trigger&&controlScreen.hidden&&route().path[0]==='overview')openControlScreen(trigger);
+  });
+ }
  if(state.hasLoaded)inspector.sync();
  if(state.scope==='local')disableUnsupportedLocal(dialog);
  applyWriteLock();
@@ -384,6 +463,12 @@ async function fileAction(id,vid,download,scope='output'){const f=(scope==='libr
 document.addEventListener('click',async event=>{
  const b=event.target.closest('button');if(!b)return;
 
+ if(b.dataset.ccAgent&&controlScreen.contains(b)&&!isMacWorkspace&&uploadAgentRole(b.dataset.ccAgent)&&!agentReads[b.dataset.ccAgent]){
+  await readControlAgent(b.dataset.ccAgent);return;
+ }
+ if(b.dataset.action==='control-agent-retry'&&controlScreen.contains(b)){await readControlAgent(b.dataset.agent);return;}
+ if(b.dataset.action==='open-control'){openControlScreen(b);return;}
+ if(b.dataset.action==='close-control'){closeControlScreen();return;}
  if(writeLocked()&&isWriteButton(b))return toast('请先重新加载工作区。');
  if(b.dataset.action?.startsWith('local-project-')){await localProjectAction(b);return;}
  if(b.dataset.action==='new-project'&&(!controlScreen.contains(b)||controlScreen.hidden)||b.dataset.mode==='CREATE')return;

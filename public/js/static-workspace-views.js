@@ -5,7 +5,7 @@ export function renderWorkspacePage(d,path,q,ui){
  const {e,url,a,empty,badge,select,search,head,title,time,rows,tabs,preview}=ui;
  const w=d.workspace||{materials:[],references:[],handoffs:[]};
  const projectName=id=>d.projects.find(p=>p.id===id)?.name||'未找到项目';
- const sourcePreview=(m,vid)=>preview({files:[m]},m,vid,'library');
+ const sourcePreview=(m,vid)=>preview(d,m,vid,'library');
  const sourceLink=(r)=>{const m=w.materials.find(m=>m.id===r.materialId),v=materialVersion(d,r.materialId,r.versionId);return `<li><a href="${e(url('library',{selected:r.materialId,version:r.versionId}))}"><strong>${e(m?.name||'未找到材料')}</strong><small>${e(v?.label||'版本缺失')} · ${e(m?.source)}</small></a>${m?.currentVersionId!==r.versionId?badge('有更新版本',true):''}</li>`;};
  if(path[0]==='library'){
   const type=q.get('type')||'',pid=q.get('project')||'',keyword=(q.get('q')||'').trim().toLowerCase();
