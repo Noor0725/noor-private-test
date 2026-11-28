@@ -10,8 +10,12 @@ test('eight display seats preserve original roles and reporting identities, and 
  assert.deepEqual(REPORT_IDENTITIES,['HERMES','CODEX','GROK BOT','DEEPSEEK HARNESS']);
  assert.match(renderAgentCards(workspace,new URLSearchParams({agent:'HERMES'})),/data-source-status/);
  assert.doesNotMatch(entry,/data-source-status|data-source-refresh/);
- assert.match(renderAgentCards(workspace,new URLSearchParams({agent:'CODEX'})),/data-source-status/);
- for(const agent of ['GEMINI','KIMI','DEEPSEEK','ANTIGRAVITY','CLAUDE-CODE']){
+ for(const agent of ['CODEX','ANTIGRAVITY','GROK']){
+  const detail=renderAgentCards(workspace,new URLSearchParams({agent}));
+  assert.match(detail,/data-upload-workspace/);
+  assert.doesNotMatch(detail,/data-source-status|data-source-refresh/);
+ }
+ for(const agent of ['GEMINI','KIMI','DEEPSEEK','CLAUDE-CODE']){
   const detail=renderAgentCards(workspace,new URLSearchParams({agent}));
   assert.match(detail,/返回智能体/);assert.doesNotMatch(detail,/实时在线|正在执行任务/);
   assert.doesNotMatch(detail,/data-source-status|data-source-refresh|data-action=/);

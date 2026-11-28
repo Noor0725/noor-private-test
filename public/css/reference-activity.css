@@ -390,3 +390,15 @@ html[data-display-mode="dynamic"][data-reduced-motion="true"] #route-view #chapt
 :root[data-display-mode=dynamic] #route-view #chapter-activity .reference-activity-title h2{margin:12px 0 0}
 :root[data-display-mode=dynamic] #route-view #chapter-activity .reference-activity-title .demo-description{margin-top:8px}
 :root[data-display-mode=dynamic] #route-view #chapter-activity .night-list-heading{margin:0;min-height:40px;padding-bottom:8px}
+
+#chapter-activity [data-agent-activity] {
+ width:min(100% - 2.5rem,72rem); margin:1rem auto 2rem;
+ color:inherit; font:inherit; font-size:.8rem;
+}
+#chapter-activity .timeline-source { display:flex;align-items:baseline;flex-wrap:wrap;gap:.6em 1.4em; }
+#chapter-activity .timeline-source > span:first-child { letter-spacing:.12em; }
+#chapter-activity .timeline-source > [role=status] { opacity:.75; }
+#chapter-activity [data-agent-activity] :is(a,button) {
+ border:0;border-bottom:1px solid currentColor;background:transparent;color:inherit;font:inherit;
+ padding:.3rem 0;text-decoration:none;cursor:pointer;
+}

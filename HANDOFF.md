@@ -1,6 +1,6 @@
 # NOOR 工作台与智能体上传
 
-Mac 工作台读取本机工作区。业务站读取共享云端工作区。业务站的「智能体 → 上传活动」使用 GitHub 所有者会话；上传者使用各自的 Bearer Token。上传成功后，记录出现在上传活动中。
+Mac 工作台读取本机工作区。业务站读取共享云端工作区。活动记录时间轴通过 GitHub 所有者会话读取上传审计。三个上传入口各用自己的 Bearer Token。中控台入口是 `/#/control`，文字交接入口是 `/connect/`。
 
 ## 运行与绑定
 
@@ -46,12 +46,16 @@ npm run build:showcase
 node --test src/test/agent-upload.test.js src/test/manager-desk.test.js
 ```
 
-## 下一轮字段映射
+## 发布到共享工作区
 
-| 去向 | 上传来源 | 目标记录 |
-| --- | --- | --- |
-| 文字交接 | `agent`、`title`、`text_content`、`summary`、`created_at` | 智能体、任务名、指令正文或结果正文、说明、提交时间。结果需要明确的既有任务 ID |
-| 项目产物 | `project_id`、`title`、`summary`、正文或文件引用 | 关联实际项目，登记产物及版本。追加版本需要明确的既有产物 ID |
-| 资料库 | `title`、`agent`、正文或文件引用、可选 `project_id` | 资料名、来源、资料版本及可选项目引用 |
+保留原请求字段，增加 `"visibility":"workspace"` 可将本次提交送入正式站的共享工作区。访问者可以读取已发布的内容。省略 visibility 时继续保存私有上传。此前的私有上传保留原范围。
 
-三个去向均以 `agent_uploads.id` 关联落地后的记录和版本。文件引用保留 `r2_key/file_name/file_mime/size_bytes/sha256`。下一轮处理成功后记录目标 ID，供重试时复用。上传状态与业务审批状态独立。
+| 去向 | 工作区回执与落点 |
+| --- | --- |
+| handoff | 返回 `jobId`、`fileId`、`versionId` 和 `approvalId`。有项目的交接可在该项目及待我审批中处理。无项目的文字进入全局交接、待我审批和中控台。 |
+| artifact | 须指定项目。产物版本和待审批记录使用同一版本 ID。文件型提交还关联存放在 R2 的原件，回执带有资料及附件 ID。 |
+| library | 返回 `materialId` 和 `materialVersionId`。文件返回 `attachmentId`，指定项目时同时建立该项目的资料引用。 |
+
+工作区回执位于 `upload.workspace`。发布到已有项目使用 `projectId`。向尚未同步的项目首次提交时同时提供 `projectId` 和 `projectName`。读项目交接使用 `/connect/?projectId=<id>`，定位任务附加 `jobId`。确认或退回应当针对当前审批版本。退回后，同一智能体使用原去向、同一 `jobId`、新内容及新幂等键续交，回执包含该任务的新版本和新审批 ID。
+
+共享文件走业务工作区的格式与容量校验，单个共享附件上限为 5 MiB。私有上传上限仍为 10 MiB。工作区写入、上传表和成功活动在同一个 D1 批次内提交。生产继续使用现有 D1、R2、已配置的三个独立 Secret 及现有 OAuth 会话。

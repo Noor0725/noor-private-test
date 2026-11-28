@@ -40,9 +40,10 @@ test('retired GENSPARK detail returns to the role directory while Grok history r
  assert.match(role,/data-agent-entry=/);assert.doesNotMatch(role,/agent-detail-heading|reference-agent-detail-media/);assert.doesNotMatch(role,/href="#[^"]*agent=GENSPARK/);
  assert.doesNotMatch(role,/data-source-status|data-source-refresh|data-action=|original-grok-task/);
  const history=renderAgentCards(d,new URLSearchParams({agent:'GROK BOT'}));
- assert.match(history,/GROK BOT · 历史记录/);
+ assert.match(history,/data-upload-workspace="GROK"/);
+ assert.match(history,/历史自报 · 未核验/);
  assert.match(history,/original-grok-task/);
- assert.match(history,/<option value="GENSPARK"/);
+ assert.match(history,/selected=history&amp;version=v1/);
 });
 test('role-only cards never fetch status and existing reporting identities remain unchanged',()=>{
  let calls=0;

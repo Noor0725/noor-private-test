@@ -3,6 +3,10 @@ import {readFileSync} from 'node:fs';
 import {it} from 'node:test';
 import {DatabaseSync} from 'node:sqlite';
 import {handleUpload,handleActivity} from '../../lib/noor/agent-upload.mjs';
+import {handleConnectText, CONNECT_TEXT_SCHEMA} from '../../lib/noor/connect-text.mjs';
+import {BUSINESS_OWNER_ID} from '../../lib/noor/upload-workspace.mjs';
+import {CONNECT_OWNER_ID} from '../../lib/noor/connect-auth.mjs';
+import {strictPersonal} from '../../public/js/personal-schema.js';
 import {classify} from '../../public/js/agent-activity-client.js';
 
 const migration = readFileSync(new URL('../../drizzle/0101_agent_uploads.sql',import.meta.url),'utf8');
@@ -14,6 +18,8 @@ function fixture(t) {
   const sqlite = new DatabaseSync(':memory:');
   t.after(()=>sqlite.close());
   sqlite.exec(migration);
+  sqlite.exec(CONNECT_TEXT_SCHEMA);
+  sqlite.exec(readFileSync(new URL('../../scripts/showcase-d1-file-tables.sql',import.meta.url),'utf8'));
   const objects = new Map();
   const db = {
     prepare(sql) {
@@ -23,7 +29,10 @@ function fixture(t) {
           first: async()=>stmt.get(...args) ?? null,
           all: async()=>({results:stmt.all(...args)}),
           run: async()=>stmt.run(...args),
-          batch: ()=>({results:stmt.all(...args)})
+          batch: ()=>{
+            const rows=stmt.all(...args);
+            return {results:rows,meta:{changes:sqlite.prepare('SELECT changes() AS n').get().n}};
+          }
         };
       };
       return {bind};
@@ -40,7 +49,7 @@ function fixture(t) {
       }
     }
   };
-  const env = {NOOR_DB:db, NOOR_UPLOADS:{put:async(k,v)=>objects.set(k,v),delete:async k=>objects.delete(k)},
+  const env = {DB:db,NOOR_DB:db, NOOR_UPLOADS:{put:async(k,v)=>objects.set(k,v),delete:async k=>objects.delete(k)},
     NOOR_UPLOAD_TOKEN_ANTIGRAVITY:secrets.antigravity,NOOR_UPLOAD_TOKEN_CODEX:secrets.codex,NOOR_UPLOAD_TOKEN_GROK_BOT:secrets['grok-bot'],
     NOOR_ACTIVITY_READ_TOKEN:'read-test-token'};
   const post = (agent,target,body,token=secrets[agent]) => handleUpload(new Request('https://test.invalid/api', {
@@ -50,7 +59,15 @@ function fixture(t) {
     headers:token?{Authorization:'Bearer '+token}:{}}),env,hooks);
   const uploads = ()=>sqlite.prepare('SELECT * FROM agent_uploads ORDER BY rowid').all();
   const events = ()=>sqlite.prepare('SELECT * FROM agent_activity ORDER BY rowid').all();
-  return {env,objects,sqlite,uploads,events,post,activity};
+  async function connect(path,body,projectId) {
+    const url=new URL('https://business.ethansilas.com/api/noor/connect/v1'+path);
+    if(projectId) url.searchParams.set('projectId',projectId);
+    const request=new Request(url,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});
+    const response=await handleConnectText(request,env,{ownerId:CONNECT_OWNER_ID,businessOwnerId:BUSINESS_OWNER_ID,csrfVerified:true});
+    return {status:response.status,data:await response.json()};
+  }
+  const business=()=>strictPersonal(JSON.parse(sqlite.prepare('SELECT data FROM noor_workspaces WHERE owner_id=?').get(BUSINESS_OWNER_ID).data));
+  return {env,objects,sqlite,uploads,events,post,activity,connect,business};
 }
 
 it('saves each agent’s text upload and links the saved event to its row',async t=>{
@@ -204,4 +221,100 @@ it('deduplicates multiaction retries of the same failure report', async t => {
   assert.deepEqual(attempts.map(r=>r.status).sort(),[200,201]);
   assert.equal(f.events().length,1);
   assert.equal((await f.post('grok-bot','status',{...report,target:'handoff'})).status,409);
+});
+
+const published={visibility:'workspace',projectId:'project-abc',projectName:'编辑项目'};
+
+it('publishes a real project, reference and exact file version in one receipt; old private rows stay private',async t=>{
+  const f=fixture(t);
+  await f.post('codex','handoff',text);
+  assert.equal((await f.post('codex','handoff',{...text,...published})).status,409);
+  assert.deepEqual((await f.connect('/state')).data.jobs,[]);
+  assert.equal((await f.post('codex','library',{...text,visibility:'workspace',projectId:'unknown',idempotencyKey:'unknown-01'})).status,404);
+  const library=await f.post('antigravity','library',{...text,...published});
+  assert.equal(library.status,201);
+  const ref=(await library.json()).upload.workspace;
+  assert.ok(f.business().workspace.references.some(r=>r.materialId===ref.materialId && r.projectId===published.projectId));
+  const binary={...file,...published};
+  const attempts=await Promise.all(Array.from({length:5},()=>f.post('grok-bot','artifact',binary)));
+  assert.deepEqual(attempts.map(r=>r.status).sort(),[200,200,200,200,201]);
+  const receipts=await Promise.all(attempts.map(r=>r.json()));
+  const w=receipts[0].upload.workspace;
+  assert.ok(receipts.every(r=>JSON.stringify(r.upload.workspace)===JSON.stringify(w)));
+  const data=f.business(),j=data.agentWork.jobs[0],m=data.workspace.materials.find(m=>m.id===w.materialId);
+  assert.equal(j.deliveries[0].materialId,m.id);
+  assert.equal(j.deliveries[0].materialVersionId,m.currentVersionId);
+  assert.equal(m.versions[0].attachment.fileId,w.attachmentId);
+  assert.equal(data.approvals.find(a=>a.id===w.approvalId).status,'pending');
+  const object=f.sqlite.prepare('SELECT object_key FROM noor_files WHERE file_id=?').get(w.attachmentId);
+  assert.equal(new TextDecoder().decode(f.objects.get(object.object_key)),'hi');
+  assert.equal(f.objects.size,1);
+  const saved=(await (await f.activity()).json()).latestSubmissions;
+  const shared=saved.find(row=>row.agent==='grok-bot');
+  assert.equal(shared.detail,'');
+  assert.equal(shared.workspace.approvalId,w.approvalId);
+  assert.deepEqual(Object.keys(shared.workspace).sort(),['projectId','target','fileId','versionId','jobId','approvalId','materialId','materialVersionId','attachmentId'].sort());
+  assert.equal(saved.find(row=>row.agent==='codex').workspace,undefined);
+  const scoped=(await f.connect('/state',null,published.projectId)).data;
+  assert.equal(scoped.jobs[0].review.id,w.approvalId);
+  assert.equal(scoped.jobs[0].result.materialId,w.materialId);
+  assert.equal(scoped.jobs[0].input,null);
+  assert.deepEqual((await f.connect('/state?view=queue')).data.jobs,[]);
+  assert.deepEqual((await f.connect('/state')).data.projects,[{id:published.projectId,name:published.projectName}]);
+});
+
+it('routes manual instructions to the authenticating agent and keeps each re-review version and decision',async t=>{
+  const f=fixture(t);
+  assert.equal((await f.post('codex','library',{...text,...published})).status,201);
+  const scope=published.projectId;
+  const job=(await f.connect('/jobs',{operationId:crypto.randomUUID(),expectedRevision:1,title:'核对稿件',instruction:'核对第二页'},scope)).data.jobs[0];
+  const args={...text,...published,jobId:job.id,idempotencyKey:'delivery-0001'};
+  const submitted=await f.post('antigravity','handoff',args);
+  assert.equal(submitted.status,201);
+  const w=(await submitted.json()).upload.workspace;
+  const review=await f.connect('/reviews/'+w.approvalId,{operationId:crypto.randomUUID(),expectedRevision:3,decision:'returned',comment:'请校对第二段'},scope);
+  assert.equal(review.status,200);
+  assert.equal(review.data.jobs[0].input.content,'核对第二页');
+  assert.equal(review.data.jobs[0].agent,'ANTIGRAVITY');
+  const fix={...args,content:'校对后的正文',idempotencyKey:'delivery-0002'};
+  assert.equal((await f.post('grok-bot','handoff',fix)).status,409);
+  const second=await f.post('antigravity','handoff',fix);
+  assert.equal(second.status,201);
+  const b=(await second.json()).upload.workspace;
+  assert.equal(b.fileId,w.fileId);assert.notEqual(b.versionId,w.versionId);assert.notEqual(b.approvalId,w.approvalId);
+  const confirmed=await f.connect('/reviews/'+b.approvalId,{operationId:crypto.randomUUID(),expectedRevision:5,decision:'confirmed',comment:''},scope);
+  assert.equal(confirmed.data.jobs[0].status,'confirmed');
+  assert.deepEqual(f.business().approvals.map(a=>a.status),['returned','confirmed']);
+  assert.equal((await f.post('antigravity','handoff',{...fix,content:'其他版本',idempotencyKey:'delivery-0003'})).status,409);
+});
+
+it('shares only explicitly published global text, includes no project jobs or bodies in the queue',async t=>{
+  const f=fixture(t);
+  const args={...text,visibility:'workspace'};
+  const all=await Promise.all(Object.keys(secrets).map(agent=>f.post(agent,'handoff',args)));
+  assert.deepEqual(all.map(r=>r.status),[201,201,201]);
+  const global=(await f.connect('/state')).data;
+  assert.equal(global.jobs.length,3);assert.ok(global.jobs.every(j=>j.status==='pending_review'&&j.input===null));
+  assert.equal(global.projects.length,0);
+  const queue=(await f.connect('/state?view=queue')).data.jobs;
+  assert.ok(queue.every(j=>Object.keys(j).sort().join()==='agent,id,provenance,status,title'&&j.provenance==='upload'));
+  assert.deepEqual(new Set(queue.map(j=>j.agent)),new Set(['CODEX','ANTIGRAVITY','GROK BOT']));
+  assert.equal((await f.post('codex','library',text)).status,409);
+  assert.equal((await f.post('codex','library',{...text,idempotencyKey:'private-00002'})).status,201);
+  assert.equal((await f.connect('/state')).data.jobs.length,3);
+  const before=(await f.connect('/state')).data;
+  const handled=await f.connect('/reviews/'+before.jobs[0].review.id,{operationId:crypto.randomUUID(),expectedRevision:3,decision:'confirmed',comment:''});
+  assert.equal(handled.status,200);assert.equal(handled.data.jobs[0].status,'confirmed');
+});
+
+it('rolls back file, workspace, receipt and review together on a database error and safely retries',async t=>{
+  const f=fixture(t);
+  f.sqlite.exec("CREATE TRIGGER fail_file BEFORE INSERT ON noor_files BEGIN SELECT RAISE(ABORT, 'unavailable'); END");
+  const args={...file,...published};
+  assert.equal((await f.post('grok-bot','artifact',args)).status,500);
+  assert.deepEqual((await f.connect('/state')).data.projects,[]);
+  assert.equal(f.uploads().length,0);assert.equal(f.objects.size,0);
+  f.sqlite.exec('DROP TRIGGER fail_file');
+  assert.equal((await f.post('grok-bot','artifact',args)).status,201);
+  assert.equal(f.business().approvals.length,1);assert.equal(f.objects.size,1);
 });

@@ -1,3 +1,4 @@
+import {uploadAgentRole} from './agent-roles.js';
 import {saveTextTask,textFileForTask} from './local-text-tasks.js';
 import {createDiskProjectStore} from './local-disk-store.js';
 import {LOCAL_PROJECT_KEY,localProjectFormAllowed,localProjectRoute,resetProjectSourceContexts,revealSavedLocalProject,localProjectForm} from './local-project-workspace.js';
@@ -30,8 +31,8 @@ import {themePreferences,THEME_STORAGE_KEY,LEGACY_THEME_KEY} from './theme-prefe
 import {themeStatus} from './theme-editor.js';
 import {AGENTS,counts,fileVersion,decide} from './workflow-model.js';
 import {e,url,overview,renderPage as renderBusinessPage} from './workflow-views.js';
-import {managerDeskMarkup,agentAccessMarkup,nextPendingApproval,readTime} from './manager-desk.js';
-import {mountAgentActivity} from './agent-activity-client.js';
+import {managerDeskMarkup,nextPendingApproval,readTime} from './manager-desk.js';
+import {activityFeedMarkup,fetchAgentActivity,withUploadActivity} from './agent-activity-client.js';
 const stream=readDisplayMode()==='dynamic'?await import('./dynamic-stream.js'):null;
 const captureStream=()=>stream?.captureStream();
 const streamMarkup=(...args)=>stream.streamMarkup(...args);
@@ -50,6 +51,9 @@ try{
 const drafts=createDraftStore();
 const $=s=>document.querySelector(s),dialog=$('#detail-dialog');
 const detailPage=document.createElement('section');detailPage.id='detail-page';detailPage.className='noor-detail-page';detailPage.hidden=true;detailPage.setAttribute('aria-label','详情工作区');$('#route-view').after(detailPage);
+const controlScreen=document.createElement('main');
+controlScreen.id='control-screen';controlScreen.hidden=true;controlScreen.setAttribute('aria-labelledby','control-desk-title');
+$('#workspace').after(controlScreen);
 const pageTransition=stream?mountReferencePageTransition(document.body):null;
 let displayedHref=location.hash||'#/overview',viewRendered=false,queuedRender=false,navigationGeneration=0;
 const blank=emptyPersonalWorkspace;
@@ -63,6 +67,25 @@ const hostedShowcase=isShowcase&&!isMacWorkspace;
 const showcaseOwnerAccess=isShowcase&&location.hostname==='ethansilas.com';
 const sharedCloud=isShowcase&&location.hostname==='business.ethansilas.com';
 let ownerCloud={authenticated:false,csrf:''};
+let uploadActivity={state:isMacWorkspace?'local':'loading',items:[]};
+let activityRead=null;
+let textQueue=null;
+async function readTextQueue(){
+ if(!sharedCloud&&!showcaseOwnerAccess)return;
+ try{
+  const response=await fetch('/api/noor/connect/v1/state?view=queue',{credentials:'same-origin',cache:'no-store'});
+  if(!response.ok)throw Error('queue unavailable');
+  const {jobs}=await response.json();
+  textQueue=jobs.map(job=>({
+   id:job.id,title:job.title,status:job.status,agent:job.agent,provenance:job.provenance,href:'/connect/?'+new URLSearchParams({jobId:job.id})
+  }));
+ }catch{textQueue=null;}
+}
+async function refreshUploadActivity(){
+ if(!sharedCloud&&!showcaseOwnerAccess)return;
+ activityRead??=fetchAgentActivity().finally(()=>{activityRead=null;});
+ uploadActivity=await activityRead;
+}
 const initialScope=isMacWorkspace?'local':'personal';
 let state={scope:initialScope,data:blank(initialScope),mode:'normal',error:'',loading:false,hasLoaded:false,lastReadAt:null,opener:null,openerSelector:null,toastTimer:null};
 
@@ -75,7 +98,9 @@ let renderGeneration=0,lastPath='',decisionBusyUntil=0,lastDecisionId=null;
 
 const uuid=prefix=>`${prefix}-${crypto.randomUUID()}`;
 function route(){return readRoute(location.hash)||readRoute('#/overview');}
-function renderPage(data,path,q,mode){const safe=state.scope==='local'?localProjectRoute(data,{path,q}):{path,q};return renderBusinessPage(data,safe.path,safe.q,mode,{sharedCloud});}
+function renderPage(data,path,q,mode){const safe=state.scope==='local'?localProjectRoute(data,{path,q}):{path,q};const view=safe.path[0]==='agents'?{...data,uploadActivity,textQueue}:sharedCloud&&safe.path[0]==='approvals'?{...data,textQueue}:data;
+ return renderBusinessPage(view,safe.path,safe.q,mode,{sharedCloud});
+}
 function replaceProjectLocation(href){
  const historyState={...history.state,noorPage:{href,index:history.state?.noorPage?.index??0}};delete historyState.noorInspector;
  history.replaceState(historyState,'',location.pathname+location.search+href);window.dispatchEvent(new Event('noor:route-context'));
@@ -176,7 +201,7 @@ function mountLocalProjectControls(){
  const menu=document.querySelector('.stream-menu-scroll')||document.querySelector('.sidebar-bottom');
 
  const showcaseCloud=sharedCloud
-  ?'<p class="workspace-source">当前 · 共享云端记录</p><a href="/connect/">文字交接 →</a>'
+  ?'<p class="workspace-source">当前 · 共享云端记录</p>'
   :showcaseOwnerAccess&&!ownerCloud.authenticated?'<a href="/api/noor/auth/github/start">登录后使用云端</a>':isMacWorkspace?'':'<p class="workspace-source">当前 · 云端记录</p>';
  const localButton=isMacWorkspace?'<p class="workspace-source">当前 · 这台 Mac 的本地记录</p>':'';
  if(menu&&!menu.querySelector('[data-workspace-menu]'))menu.insertAdjacentHTML('beforeend',`<div data-workspace-menu class="local-sidebar"><span>工作区</span>${showcaseCloud}${localButton}${state.scope==='local'?'<button type="button" data-action="local-project-backup">导出备份</button><button type="button" data-action="local-project-import">导入备份</button><button type="button" data-action="local-project-refresh">刷新记录</button>':''}</div>`);
@@ -191,12 +216,13 @@ function disableUnsupportedLocal(root){
 
 async function load(){
  if(state.loading)return;state.loading=true;state.error='';render();
+ const activity=Promise.all([refreshUploadActivity(),readTextQueue()]);
  try{
   if(state.scope==='local'){localSnapshot=await localProjects.read();state.data=localSnapshot.data;state.publicReadOnly=false;}
   else{if(!sharedCloud&&!showcaseOwnerAccess)throw Error('此地址未连接云端工作区。');if(showcaseOwnerAccess&&!ownerCloud.authenticated)throw Error('请登录后读取云端工作区。');const loaded=await cloudRequest('state');state.data=loaded.data;state.publicReadOnly=loaded.publicReadOnly===true;cloudRevision=loaded.revision;}
   state.mode='normal';state.hasLoaded=true;state.lastReadAt=new Date().toISOString();
  }catch(error){if(error.status===401){drafts.clear();discardPending();state.hasLoaded=false;}if(!state.hasLoaded)state.data=blank(state.scope);state.error=(state.scope==='personal'&&!sharedCloud&&!showcaseOwnerAccess&&error.status!==401)?'这个地址没有连接 NOOR 云端后台，请在 business.ethansilas.com 使用。':(error.message||'云端读取未完成；已保存记录保持不变。');}
- finally{state.loading=false;render();if(isMacWorkspace&&state.hasLoaded&&!state.error&&route().q.get('textTasks')==='1'){replaceProjectLocation('#/agents');textTaskDialog();}}
+ finally{await activity;state.loading=false;render();if(isMacWorkspace&&state.hasLoaded&&!state.error&&route().q.get('textTasks')==='1'){replaceProjectLocation('#/agents');textTaskDialog();}}
 }
 function navigatePage(change={}){
  const generation=++navigationGeneration;
@@ -227,11 +253,30 @@ function render(){
 function renderView(){
  cleanupLibraryLoop();cleanupLibraryLoop=()=>{};
  const wasDetail=!!document.documentElement.dataset.detailPage;
- if(!wasDetail)captureStream();
+ const wasControl=!controlScreen.hidden;
+ if(!wasDetail&&!wasControl)captureStream();
  if(state.scope==='local'&&state.hasLoaded){const safe=localProjectRoute(state.data,route());if(safe.hash!==(location.hash||'#/overview')){resetProjectSourceContexts(stream);replaceProjectLocation(safe.hash);}}
  cleanupAgentStatus();cleanupAgentStatus=()=>{};cleanupDetailVideos();cleanupDetailVideos=()=>{};
  const quickActionsFocused=$('#workspace-scope-bar').contains(document.activeElement);cleanupQuickActions();
  const {path,q}=route(),section=path[0],isOverview=section==='overview',streaming=readDisplayMode()==='dynamic';
+ const control=section==='control';
+ document.documentElement.toggleAttribute('data-control-screen',control);
+ controlScreen.hidden=!control;$('#workspace').hidden=control;
+ if(control){
+  if(!wasControl)stream?.suspendStream();
+  delete document.documentElement.dataset.detailPage;
+  document.title='NOOR · 中控台';
+  const active=controlScreen.contains(document.activeElement)?document.activeElement:null;
+  const key=active&&['data-action','data-noor-route','href','data-noor-connect','data-text-task'].find(attr=>active.hasAttribute(attr));
+  controlScreen.innerHTML=internalActionMarkup(managerDeskMarkup(withUploadActivity(state.data,uploadActivity),{
+   textQueue,local:isMacWorkspace,sourceLabel:isMacWorkspace?'本机工作区':sharedCloud?'共享云端工作区':'云端工作区',
+   lastReadAt:state.lastReadAt,error:state.error,hasLoaded:state.hasLoaded,loading:state.loading
+  }));
+  if(key){[...controlScreen.querySelectorAll('a,button')].find(el=>el.getAttribute(key)===active.getAttribute(key))?.focus({preventScroll:true});}
+  if(!wasControl){window.scrollTo({top:0,behavior:'instant'});$('#control-desk-title').focus({preventScroll:true});}
+  applyWriteLock();viewRendered=true;displayedHref=location.hash;return navigation.afterRender({ready:state.hasLoaded||!!state.error});
+ }
+ if(wasControl)controlScreen.replaceChildren();
  const fullPage=streaming&&detailPresentation({path,q})==='page';
  const pageTheme=applyPageTheme(section);
  document.documentElement.dataset.projectSource=state.scope;
@@ -245,7 +290,7 @@ function renderView(){
  if(boundary)boundary.textContent=state.scope==='local'?'这台 Mac 的本地记录':sharedCloud?'共享云端记录':'云端记录';
  themePreviewBar.hidden=!themePreferences.preview;
  if(themePreferences.preview)themePreviewBar.innerHTML='<span>页面风格预览 · 尚未保存</span><button class="outline-button" data-action="theme-return">返回页面风格</button><button class="primary-button" data-action="theme-save">保存</button><button class="outline-button" data-action="theme-cancel">取消</button>';
- const d=state.data;
+ const d=withUploadActivity(state.data,uploadActivity);
  document.documentElement.dataset.density=state.data.preferences.density;
  document.documentElement.dataset.reducedMotion=String(state.data.preferences.reducedMotion);
  $('.stats').hidden=!isOverview;$('.workspace-grid').hidden=!isOverview;$('#route-view').hidden=isOverview;
@@ -260,12 +305,12 @@ function renderView(){
  banner.innerHTML=state.loading?(state.hasLoaded?'正在刷新，显示上次读取的记录…':'正在读取工作区…'):state.error?`${state.hasLoaded?`刷新失败，显示 ${e(readTime(state.lastReadAt))} 读取的记录。修改已暂停。 `:''}${e(state.error)} <button class="outline-button" data-action="retry">重新加载</button>`:'';
  if(!state.hasLoaded&&!state.loading&&state.error)document.querySelectorAll('.stat-value').forEach(x=>x.textContent='—');
  const current=path.join('/');if(current!==lastPath){if(!streaming){window.scrollTo({top:0,behavior:'instant'});$('#page-title')?.focus({preventScroll:true});}lastPath=current;}
- if(streaming&&!fullPage){$('.stats').hidden=true;$('.workspace-grid').hidden=true;$('#route-view').hidden=false;stream.updateStreamMarkup($('#route-view'),streamMarkup(d,path,q,renderPage,overview,{loading:!state.hasLoaded,readFailed:!!state.error,desk:managerDeskMarkup(d,{local:isMacWorkspace,sourceLabel:state.scope==='local'?'本机工作区':sharedCloud?'共享云端工作区':'云端工作区',lastReadAt:state.lastReadAt,error:state.error,hasLoaded:state.hasLoaded,loading:state.loading}),agentAccess:agentAccessMarkup(d)}));mountAgentActivity(document,{data:d,cloud:sharedCloud||showcaseOwnerAccess});}
+ if(streaming&&!fullPage){$('.stats').hidden=true;$('.workspace-grid').hidden=true;$('#route-view').hidden=false;stream.updateStreamMarkup($('#route-view'),streamMarkup(d,path,q,renderPage,overview,{loading:!state.hasLoaded,readFailed:!!state.error,uploadTools:activityFeedMarkup(uploadActivity)}));}
  detailPage.hidden=!fullPage;$('#route-view').inert=fullPage;
  if(fullPage){
   if(!wasDetail)stream.suspendStream();
   document.documentElement.dataset.detailPage=section;$('.stats').hidden=true;$('.workspace-grid').hidden=true;$('#route-view').hidden=true;
-  const unavailable=section==='agents'&&q.get('selected')&&(d.isDemo||!jobs(d).some(j=>j.id===q.get('selected')&&(!q.get('agent')||j.agent===q.get('agent'))&&(!q.get('project')||j.projectId===q.get('project'))&&(!q.get('status')||agentJobState(d,j).key===q.get('status'))));
+  const unavailable=section==='agents'&&q.get('selected')&&(d.isDemo||!jobs(d).some(j=>j.id===q.get('selected')&&(!q.get('agent')||j.agent===(uploadAgentRole(q.get('agent'))?.identity||q.get('agent')))&&(!q.get('project')||j.projectId===q.get('project'))&&(!q.get('status')||agentJobState(d,j).key===q.get('status'))));
   detailPage.innerHTML=detailPageMarkup({data:d,scope:state.scope,route:{path,q},html:renderPage(d,path,q,state.mode),returnHref:navigation.returnHref(),loading:state.loading&&!state.hasLoaded,unavailable,hostedShowcase});
  }else{delete document.documentElement.dataset.detailPage;detailPage.replaceChildren();}
  if(state.scope==='personal'&&['projects','approvals','artifacts','library','workflows'].includes(section)){const related=jobs(d).filter(j=>section==='projects'?j.projectId===path[1]:section==='approvals'?j.deliveries.some(x=>x.approvalId===q.get('selected')):section==='artifacts'?j.deliveries.some(x=>x.fileId===q.get('selected')):section==='library'?j.inputs.some(x=>x.materialId===q.get('selected')):j.projectId===q.get('project'));if(related.length)(fullPage?detailPage.querySelector('.noor-detail-body'):$('#route-view')).insertAdjacentHTML('beforeend',`<section class="panel page-panel"><h3>关联的智能体任务登记</h3><div class="button-row">${related.map(j=>`<a class="outline-button" href="${e(url('agents',{selected:j.id}))}">${e(j.agent)} · ${e(j.title)} · ${e(agentJobState(d,j).label)}</a>`).join('')}</div><p class="subtle">来源见任务记录：人工登记、合成测试或未经核验的 Agent 自报；不代表后台已连接。</p></section>`);}
@@ -294,11 +339,11 @@ function versionDialog(fileId){const f=state.data.files.find(f=>f.id===fileId),v
 
 function personalProjectDialog(pid){if(state.scope==='local')return localProjectDialog(pid);const p=state.data.projects.find(p=>p.id===pid);if(!p)return toast('未找到项目');show('编辑项目',personalProjectForm(p),document.activeElement,{formDrawer:!!stream});}
 function personalTaskDialog(pid,tid){const t=state.data.tasks.find(t=>t.id===tid);show(t?'编辑任务':'新增任务',taskForm(pid,t));}
-function textTaskDialog(tid){
- const tasks=state.data.tasks,task=tasks.find(t=>t.id===tid),file=task?textFileForTask(state.data,task.id):null;
- const projects=state.data.projects.filter(p=>p.lifecycle==='active'||p.id===task?.projectId);
+function textTaskDialog(tid,projectId=''){
+ const tasks=state.data.tasks.filter(t=>!projectId||t.projectId===projectId),task=tasks.find(t=>t.id===tid),file=task?textFileForTask(state.data,task.id):null;
+ const projects=state.data.projects.filter(p=>(!projectId||p.id===projectId)&&(p.lifecycle==='active'||p.id===task?.projectId));
  const content=file?.versions.find(v=>v.id===file.currentVersionId)?.content||'';
- show('个人文字任务',`<section class="local-text-tasks"><nav aria-label="已保存文字任务"><button type="button" data-text-task="">＋ 新建文字任务</button>${tasks.map(t=>`<button type="button" data-text-task="${e(t.id)}" ${t.id===task?.id?'aria-current="true"':''}><strong>${e(t.title)}</strong><small>${e(state.data.projects.find(p=>p.id===t.projectId)?.name)} · ${t.status==='done'?'已完成':'待处理'}</small></button>`).join('')}</nav>${projects.length?`<form id="local-text-task-form" ${task?`data-task="${e(task.id)}"`:''}><label>所属项目<select name="projectId" ${task?'disabled':''}>${projects.map(p=>`<option value="${e(p.id)}" ${p.id===task?.projectId?'selected':''}>${e(p.name)}</option>`).join('')}</select></label><label>任务名称<input name="title" required maxlength="200" value="${e(task?.title||'')}"></label><label>正文<textarea name="content" required rows="9" maxlength="30000">${e(content)}</textarea></label><div class="text-task-meta"><label>负责人<input name="owner" maxlength="80" value="${e(task?.owner||'本人')}"></label><label>状态<select name="status"><option value="todo" ${task?.status!=='done'?'selected':''}>待处理</option><option value="done" ${task?.status==='done'?'selected':''}>已完成</option></select></label></div><p class="subtle">正文同步到项目产物并保留版本；任务由你记录和完成。</p><p class="form-error" role="alert"></p><div class="button-row"><button type="button" class="outline-button" data-action="close-dialog">返回智能体</button><button type="submit" class="primary-button">保存文字任务</button></div></form>`:'<p>暂无项目，项目同步后可添加关联的文字任务。</p>'}</section>`);
+ show('文字交接',`<section class="local-text-tasks"><nav aria-label="已保存文字任务"><button type="button" data-text-task="" data-project="${e(projectId)}">＋ 新建文字任务</button>${tasks.map(t=>`<button type="button" data-text-task="${e(t.id)}" data-project="${e(projectId)}" ${t.id===task?.id?'aria-current="true"':''}><strong>${e(t.title)}</strong><small>${e(state.data.projects.find(p=>p.id===t.projectId)?.name)} · ${t.status==='done'?'已完成':'待处理'}</small></button>`).join('')}</nav>${projects.length?`<form id="local-text-task-form" data-context-project="${e(projectId)}" ${task?`data-task="${e(task.id)}"`:''}><label>所属项目<select name="projectId" ${task?'disabled':''}>${projects.map(p=>`<option value="${e(p.id)}" ${p.id===task?.projectId?'selected':''}>${e(p.name)}</option>`).join('')}</select></label><label>任务名称<input name="title" required maxlength="200" value="${e(task?.title||'')}"></label><label>正文<textarea name="content" required rows="9" maxlength="30000">${e(content)}</textarea></label><div class="text-task-meta"><label>负责人<input name="owner" maxlength="80" value="${e(task?.owner||'本人')}"></label><label>状态<select name="status"><option value="todo" ${task?.status!=='done'?'selected':''}>待处理</option><option value="done" ${task?.status==='done'?'selected':''}>已完成</option></select></label></div><p class="subtle">正文同步到项目产物并保留版本；任务由你记录和完成。</p><p class="form-error" role="alert"></p><div class="button-row"><button type="button" class="outline-button" data-action="close-dialog">关闭</button><button type="submit" class="primary-button">保存文字任务</button></div></form>`:'<p>暂无项目，项目同步后可添加关联的文字任务。</p>'}</section>`);
  applyDrawerTheme(dialog,null,'agents',true);
  if(isMacWorkspace&&state.scope==='local'&&task){
   const form=dialog.querySelector('#local-text-task-form');
@@ -343,8 +388,8 @@ document.addEventListener('click',async event=>{
  if(b.dataset.action==='new-project'||b.dataset.mode==='CREATE')return;
  if(state.scope==='local'&&b.dataset.action==='edit-project'){localProjectDialog(b.dataset.project);return;}
 
- if(b.hasAttribute('data-noor-connect')){if(!isMacWorkspace)return;if(!state.error)textTaskDialog();return;}
- if(b.dataset.textTask!==undefined){textTaskDialog(b.dataset.textTask);return;}
+ if(b.hasAttribute('data-noor-connect')){if(!isMacWorkspace)return;if(!state.error)textTaskDialog(undefined,b.dataset.project||'');return;}
+ if(b.dataset.textTask!==undefined){textTaskDialog(b.dataset.textTask,b.dataset.project||'');return;}
  if(b.dataset.action==='library-open-local'){if(isMacWorkspace)go('projects');return;}
  if(b.dataset.action==='hermes-run'&&state.scope==='local'&&isMacWorkspace){
   const task=state.data.tasks.find(t=>t.id===b.dataset.task),file=task&&textFileForTask(state.data,task.id),saved=file?.versions.find(v=>v.id===file.currentVersionId)?.content,form=b.closest('form');
@@ -386,17 +431,7 @@ document.addEventListener('click',async event=>{
  }
  switch(b.dataset.action){
   case 'cancel-upload':{const form=b.closest('form');if(form.uploadControl&&!form.uploadControl.signal.aborted){form.uploadControl.abort();b.textContent='正在回收…';}else if(form.uploadId){b.disabled=true;try{await cancelMultipart(form.uploadId);form.uploadId=null;form.uploadFile=null;form.querySelector('.form-error').textContent='未提交分片与预留容量已回收';b.hidden=true;}catch(error){if(error.status===404){form.uploadId=null;form.uploadFile=null;b.hidden=true;form.querySelector('.form-error').textContent='未建立上传记录，可重新选择文件';}else form.querySelector('.form-error').textContent=error.message;}finally{b.disabled=false;}}break;}
-  case 'toggle-control-hud':{
-   const hud=document.getElementById('control-hud');
-   if(!hud)break;
-   hud.hidden=!hud.hidden;
-   b.setAttribute('aria-expanded',String(!hud.hidden));
-   b.setAttribute('aria-label',hud.hidden?'展开中控屏':'收起中控屏');
-   b.classList.toggle('is-open',!hud.hidden);
-   if(!hud.hidden)hud.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
-   break;
-  }
-  case 'agent-activity-retry':mountAgentActivity(document,{refresh:true,data:state.data,cloud:sharedCloud||showcaseOwnerAccess});break;
+  case 'agent-activity-retry':await refreshUploadActivity();await render();break;
   case 'reclaim-uploads':{b.disabled=true;try{const r=await cloudRequest('uploads/reclaim',{});toast(`已回收 ${r.reclaimed} 项未提交上传；${r.failed} 项待重试，已保存文件保持原样。`);}catch(error){toast(error.message);}finally{b.disabled=false;}break;}
   case 'agent-report':case 'agent-link':case 'agent-register':case 'agent-update':case 'agent-retry':case 'agent-attach':case 'agent-deliver':{try{const [title,body]=agentForm(b.dataset.action,state.data,b.dataset.job,b.closest('[data-agent-scope]')?.dataset.agentScope||route().q.get('agent'));show(title,body);}catch(error){toast(error.message);}break;}
   case 'agent-upload':fileSourceDialog(undefined,b.dataset.job);break;
@@ -444,7 +479,7 @@ document.addEventListener('submit',async event=>{
  const values=Object.fromEntries(new FormData(form)),button=form.querySelector('[type="submit"]');if(form.dataset.submitting==='true'||!button)return;form.dataset.submitting='true';button.disabled=true;
  try{
   if(state.scope==='personal'){await cloudForm(form,values);drafts.remove(form.id,form.dataset);return;}
-  if(form.id==='local-text-task-form'){let saved;await mutate(d=>saved=saveTextTask(d,{...values,id:form.dataset.task},new Date().toISOString(),uuid('task')));drafts.remove(form.id,form.dataset);textTaskDialog(saved.id);toast('文字任务已保存，正文与活动记录已同步。');}
+  if(form.id==='local-text-task-form'){let saved;await mutate(d=>saved=saveTextTask(d,{...values,id:form.dataset.task},new Date().toISOString(),uuid('task')));drafts.remove(form.id,form.dataset);textTaskDialog(saved.id,form.dataset.contextProject||'');toast('文字任务已保存，正文与活动记录已同步。');}
   if(form.id==='local-import-form'){const file=form.elements.backup.files[0];if(!file||file.size>30*1024*1024)throw Error('请选择小于 30 MiB 的项目备份。');const result=await localProjects.importProjects({expectedRaw:localSnapshot.raw,text:await file.text()});localSnapshot=result;state.data=result.data;drafts.remove(form.id,form.dataset);close();await render();toast('备份已导入，原有项目保持不变。');}
   if(form.id==='file-source-form'){const selected=form.querySelector('[name=file]').files[0],a=await readLocalFile(selected),{content,...attachment}=a;let m;await mutate(d=>m=saveFileSource(d,{...values,materialId:form.dataset.material,attachment,content},uuid('source-file')));close();go('library',{selected:m.id});toast('文件已保存到这台 Mac，未上传。');}
   if(form.id==='import-backup-form'){const file=form.querySelector('[name=backup]').files[0];if(!file||file.size>MAX_WORKSPACE_BYTES)throw Error('请选择不超过 2 MiB 的 JSON 备份');const result=parseBackup(await file.text());await verifyBackupImages(result.data);if(state.scope!=='personal'||state.error||state.loading)throw Error('请先切换到有效个人工作区');showRestorePreview(result);}
@@ -471,6 +506,9 @@ document.addEventListener('change',async event=>{
 
  if((n.id==='density'||n.id==='reduced-motion')&&state.scope==='personal'&&state.publicReadOnly){render();showOwnerAccess();return;}
  if(n.id==='density'||n.id==='reduced-motion'){if(state.scope==='personal'){try{await cloudMutate('preferences',n.id==='density'?{density:n.value}:{reducedMotion:n.checked});toast('显示设置已保存到本人云端。');}catch(err){toast(err.message);render();}return;}if(n.id==='density')state.data.preferences.density=n.value;else state.data.preferences.reducedMotion=n.checked;render();toast('显示设置已更新。');return;}
+});
+window.addEventListener('pageshow',event=>{
+ if(event.persisted&&(sharedCloud||showcaseOwnerAccess))void load();
 });
 window.addEventListener('storage',event=>{if(state.scope==='local'&&(event.key===LOCAL_PROJECT_KEY||event.key===null)){state.error='另一个标签页已修改或清除了本地记录。当前内容与表单输入仍保留，请刷新并核对后再保存。';if(!dialog.open||!dialog.querySelector('#local-project-form'))render();else{dialog.querySelector('.form-error').textContent=state.error;addLocalRefreshButton(dialog.querySelector('#local-project-form'));}toast(state.error);}if([THEME_STORAGE_KEY,LEGACY_THEME_KEY,null].includes(event.key)){if(themePreferences.dirty){toast('另一标签页更新了页面风格；本页草稿保留，保存前请刷新核对。');return;}themePreferences.load();render();}});
 document.addEventListener('error',event=>{const n=event.target;if(n.matches?.('[data-preview-resource],.local-file-image')){n.hidden=true;const msg=n.closest('.file-preview')?.nextElementSibling;if(msg)msg.hidden=false;}},true);

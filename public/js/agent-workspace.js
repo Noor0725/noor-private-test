@@ -1,8 +1,57 @@
-import {AGENT_DIRECTORY_ROLES} from './agent-roles.js';
+import {readTime} from './manager-desk.js';
+import {projectHandoffLink} from './project-handoff.js';
+import {AGENT_DIRECTORY_ROLES,uploadAgentRole} from './agent-roles.js';
 import {textFileForTask} from './local-text-tasks.js';
 const e=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const link=(path,label)=>`<a class="text-link" href="${e(path)}">${e(label)} ↗</a>`;
 const destinations={GROK:[['打开 Grok Bot','https://grok.com/']],LOVABLE:[['打开 Lovable','https://lovable.dev/']],KIMI:[['打开 Kimi','https://www.kimi.com/']],GENSPARK:[['打开 Genspark','https://www.genspark.ai/']],GEMINI:[['打开 Gemini','https://gemini.google.com/']],DEEPSEEK:[['打开 DeepSeek','https://chat.deepseek.com/']]};
+const workspaceRoute=(part,params)=>'#/'+part+'?'+new URLSearchParams(params);
+const reviewStatus={pending:'待审批',confirmed:'已确认',returned:'已退回',superseded:'已更新'};
+const textStatus={registered:'待结果',pending_review:'待审批',confirmed:'已确认',returned:'已退回'};
+function agentDeliveryRow(data,delivery){
+ const file=data.files.find(row=>row.id===delivery.fileId);
+ const version=file?.versions.find(row=>row.id===delivery.versionId);
+ const review=data.approvals.find(row=>row.id===delivery.approvalId);
+ if(!file||!version)return '';
+ const output=link(workspaceRoute('artifacts',{selected:file.id,version:version.id}),file.name+' · '+version.label);
+ const decision=review?link(workspaceRoute('approvals',{selected:review.id,status:review.status==='pending'?'pending':'done',project:review.projectId}),reviewStatus[review.status]||'查看审批'):'';
+ return `<li class="agent-version-row">${output}${decision}</li>`;
+}
+function uploadJobCard(data,job,selectedId){
+ const project=data.projects.find(row=>row.id===job.projectId);
+ if(!project)return '';
+ const context=/^ct_(job|upload)_/.test(job.id)?{jobId:job.id}:{};
+ const versions=job.deliveries.slice().reverse().map(row=>agentDeliveryRow(data,row)).join('');
+ const legacy=job.provenance==='upload'?'':link(workspaceRoute('agents',{selected:job.id}), '任务登记');
+ return `<details class="agent-task-card" data-agent-job="${e(job.id)}"${selectedId===job.id?' open':''}>
+  <summary><strong>${e(job.title)}</strong><small>${e(project.name)} · ${job.deliveries.length} 个交付版本</small></summary>
+  <div class="button-row">${link('#/projects/'+encodeURIComponent(project.id),'所属项目')}${projectHandoffLink(data,project.id,context)}${legacy}</div>
+  ${versions?`<ul class="agent-version-list">${versions}</ul>`:''}</details>`;
+}
+export function uploadAgentWorkspace(data,role,q){
+ const selected=q.get('selected'),project=q.get('project');
+ const owned=(data.agentWork?.jobs||[]).filter(job=>job.agent===role.identity&&(!project||job.projectId===project));
+ const tasks=owned.filter(job=>!selected||job.id===selected).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
+ const global=(data.textQueue||[]).filter(row=>row.provenance==='upload'&&row.agent===role.identity);
+ const materials=(data.workspace?.materials||[]).filter(row=>row.id.startsWith('upl_')&&row.source===role.name);
+ const saved=(data.activities||[]).filter(row=>row.source==='agent-upload'&&row.outcome==='saved'&&uploadAgentRole(row.actor)?.id===role.id).slice(0,5);
+ const records=(title,body)=>body?`<section class="agent-submissions"><h3>${title}</h3><ul>${body}</ul></section>`:'';
+ const texts=global.map(row=>`<li>${link(row.href,row.title)}<small>${e(textStatus[row.status]||'')}</small></li>`).join('');
+ const sources=materials.slice().reverse().map(row=>`<li>${link(workspaceRoute('library',{selected:row.id,version:row.currentVersionId}),row.name)}</li>`).join('');
+ const historic=(data.workspace?.materials||[]).filter(material=>material.source==='公开浏览器状态自报 · 未核验').flatMap(material=>material.versions.flatMap(version=>{
+  const lines=version.content?.split('\n')||[];
+  if(!lines.includes('自称来源：'+role.identity))return [];
+  const reference=lines.find(line=>line.startsWith('任务标识：'))?.slice('任务标识：'.length);
+  return [`<li>${link(workspaceRoute('library',{selected:material.id,version:version.id}),reference||material.name)}</li>`];
+ })).join('');
+ const recent=saved.map(row=>`<li>${link(workspaceRoute('activity',{selected:row.id}),row.title||'提交记录')}<time>${e(readTime(row.at))}</time></li>`).join('');
+ return `<section class="agent-workspace" data-upload-workspace="${e(role.id)}" aria-label="${e(role.name)} 工作区"><header class="agent-workspace-hero">
+  <div><h2 id="detail-page-title" tabindex="-1">${e(role.name)}</h2><p class="agent-workspace-role">${e(role.role)}</p></div>
+  <img src="/assets/motion/${e(role.scene)}.jpg" alt="" width="640" height="400"></header>
+  <section class="agent-task-section"><div class="agent-section-heading"><h3>项目任务</h3><span>${tasks.length} 项</span></div>
+  ${tasks.length?`<div class="agent-task-grid">${tasks.map(job=>uploadJobCard(data,job,selected)).join('')}</div>`:'<p>尚无项目任务</p>'}</section>
+  ${records('文字交接',texts)}${records('提交的资料',sources)}${records('最近上传',recent)}${records('历史自报 · 未核验',historic)}</section>`;
+}
 export function agentWorkspaceMarkup(data,agent,scope,{hostedShowcase=false}={}){
  const role=AGENT_DIRECTORY_ROLES.find(r=>r.id===agent)||{id:agent,name:agent||'智能体',role:'任务与交接'};
  const local=scope==='local',hermes=role.id==='HERMES',tasks=local&&hermes?data.tasks:[],files=tasks.map(t=>textFileForTask(data,t.id)).filter(Boolean);

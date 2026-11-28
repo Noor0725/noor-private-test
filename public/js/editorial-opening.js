@@ -11,7 +11,7 @@ export function editorialOpening(v){
    <div class="opening-scroll-readout" aria-hidden="true"><span data-opening-velocity>SCROLL // 000.0 PX/S</span><span data-opening-frame>SCROLL FRAME // 001—084</span></div>
    <div class="narrative-now"><span class="narrative-now-label">此刻 / IN FOCUS</span><a href="#/approvals"><strong${String(v.c.pending)==='1'?' class="optical-one"':''}>${v.c.pending}</strong><span>项待我审批</span></a><a href="#/projects"><b${String(v.c.projects)==='1'?' class="optical-one"':''}>${v.c.projects}</b><span>个项目</span></a></div>
    <div class="narrative-opening-note"><span>NOOR</span><p>BE STILL IN FAITH.<br>BE STEADFAST IN ACTION.</p><a href="#/projects">查看项目</a></div>
-   <button type="button" class="narrative-scroll-note hud-toggle" data-action="toggle-control-hud" aria-expanded="false" aria-controls="control-hud" aria-label="展开中控屏"><span>PROJECTS</span><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M2 2l10 8 10-8"/></svg></button>
+   <a href="#/control" class="narrative-scroll-note hud-toggle" aria-label="进入中控台"><span>PROJECTS</span><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M2 2l10 8 10-8"/></svg></a>
   </div>
  </header>`;
 }

@@ -22,13 +22,39 @@ test('fan preserves the actual role identities, records and deep links without t
 });
 
 test('reserved agent deep links remain readable without execution or source controls',()=>{
- for(const [agent,name] of [['GEMINI','Gemini'],['KIMI','Kimi'],['DEEPSEEK','DeepSeek'],['ANTIGRAVITY','Antigravity'],['CLAUDE-CODE','Claude Code']]){
+ for(const [agent,name] of [['GEMINI','Gemini'],['KIMI','Kimi'],['DEEPSEEK','DeepSeek'],['CLAUDE-CODE','Claude Code']]){
   const d=emptyPersonalWorkspace();
   const html=renderAgentCards(d,new URLSearchParams({agent}));
   assert.ok(html.includes('<h3>'+name+'</h3>'));assert.doesNotMatch(html,/在线|正在执行任务/);
   assert.match(html,/返回智能体/);
   assert.doesNotMatch(html,/data-source-status|data-source-refresh|data-action=|agent-work-actions/);
  }
+});
+
+test('each active uploader sees only its submitted project, exact versions and reviews',()=>{
+ const ids=[['CODEX','CODEX'],['ANTIGRAVITY','ANTIGRAVITY'],['GROK','GROK BOT']];
+ const data=emptyPersonalWorkspace();data.agentWork={jobs:[]};data.textQueue=[];
+ for(const [route,agent] of ids){
+  const job='ct_upload_'+route;
+  data.projects.push({id:'p'+route,name:route});
+  data.agentWork.jobs.push({id:job,agent,projectId:'p'+route,title:agent,provenance:'upload',deliveries:[
+   {fileId:'f'+route,versionId:route+'-v1',approvalId:route+'-r1'},
+   {fileId:'f'+route,versionId:route+'-v2',approvalId:route+'-r2'}
+  ]});
+  data.files.push({id:'f'+route,name:agent,versions:[{id:route+'-v1',label:'v1.0'},{id:route+'-v2',label:'v1.1'}]});
+  data.approvals.push({id:route+'-r1',status:'returned',projectId:'p'+route},{id:route+'-r2',status:'pending',projectId:'p'+route});
+  data.textQueue.push({id:route,agent,provenance:'upload',title:agent+' global',status:'pending_review',href:'/connect/?jobId='+route});
+ }
+ for(const [route,identity] of ids){
+  const html=renderAgentCards(data,new URLSearchParams({agent:route}));
+  assert.ok(html.includes('data-upload-workspace="'+route+'"'));
+  assert.ok(html.includes('jobId=ct_upload_'+route));
+  for(const id of ['-v1','-v2','-r1','-r2'])assert.ok(html.includes(route+id));
+  assert.ok(html.includes(identity+' global'));
+  for(const [other] of ids.filter(([id])=>id!==route))assert.ok(!html.includes('ct_upload_'+other));
+  assert.doesNotMatch(html,/预留席位|任务分发尚未接入|data-action=|href="https?:/);
+ }
+ assert.ok(renderAgentCards(data,new URLSearchParams({agent:'GROK BOT'})).includes('GROK-r1'));
 });
 
 test('four phone cards open into readable pairs with no overlapping rows',()=>{

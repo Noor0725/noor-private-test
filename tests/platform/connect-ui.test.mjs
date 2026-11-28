@@ -74,3 +74,23 @@ test('private UI does not cache content or inject API text as HTML; approval req
  assert.doesNotMatch(html,/<script[^>]+src="https?:|<link[^>]+href="https?:/);
  assert.match(css,/@media\(max-width:850px\)/);assert.match(css,/prefers-reduced-motion:reduce/);
 });
+
+test('project handoff links keep the real project and native delivery identity across cloud and Mac',async()=>{
+ const {projectHandoffLink,handoffJobId}=await import('../../public/js/project-handoff.js');
+ const data={projects:[{id:'p & 2'}],agentWork:{jobs:[{id:'ct_upload_a',deliveries:[{approvalId:'approval-old',fileId:'file-a'},{approvalId:'approval-a',fileId:'file-a'}]}]}};
+ assert.equal(handoffJobId(data,'approvalId','approval-a'),'ct_upload_a');
+ assert.equal(handoffJobId(data,'fileId','file-a'),'ct_upload_a');
+ assert.equal(handoffJobId(data,'fileId','other'),undefined);
+ assert.equal(handoffJobId(data,'approvalId','approval-old'),undefined);
+ const cloud=projectHandoffLink(data,'p & 2',{jobId:'ct_upload_a',hostname:'business.ethansilas.com'});
+ assert.match(cloud,/\/connect\/\?projectId=p\+%26\+2&amp;jobId=ct_upload_a/);
+ const mac=projectHandoffLink(data,'p & 2',{hostname:'localhost'});
+ assert.match(mac,/data-noor-connect data-project="p &amp; 2"/);
+ assert.doesNotMatch(mac,/href=/);assert.equal(projectHandoffLink(data,'missing'),'');
+});
+
+test('a superseded text version keeps its identity and appears under the returned filter',async()=>{
+ const {statusFilter}=await import('../../public/connect/connect.js');
+ assert.equal(statusFilter('superseded'),'returned');assert.equal(statusLabel('superseded'),'版本已更新');
+ assert(validState({revision:1,jobs:[{id:'ct_upload_a',title:'材料',status:'superseded',input:null}]}));
+});

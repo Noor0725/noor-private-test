@@ -10,7 +10,7 @@ export function agentAccess(d,result={}){
  const recent=(result.latestSubmissions||result.items||[]).filter(x=>x.outcome==='saved');
  return TARGET_AGENTS.map(name=>{
   const key=norm(name);
-  const events=(d.activities||[]).filter(a=>norm(a.actor)===key);
+  const events=(d.activities||[]).filter(a=>a.source!=='agent-upload'&&norm(a.actor)===key);
   const uploads=recent.filter(a=>norm(a.agentLabel||a.agent)===key).map(a=>({...a,upload:true}));
   const last=[...events,...uploads].sort((a,b)=>String(b.at).localeCompare(String(a.at)))[0]||null;
   return {name,last};
@@ -26,39 +26,66 @@ export function nextPendingApproval(d,currentId,{project,q=''}={}){
  });
  return {next:list[0]||null,remaining:list.length};
 }
+const arrow='<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11" /></svg>';
 export function freshnessMarkup({sourceLabel,lastReadAt,error,hasLoaded,loading}){
- if(loading&&!hasLoaded)return `<div class="desk-status" role="status"><strong>${esc(sourceLabel)}</strong><span>正在读取…</span></div>`;
- if(error)return `<div class="desk-status desk-status-error" role="alert"><strong>${esc(sourceLabel)}</strong><span>${hasLoaded?`刷新失败，显示的是 ${esc(readTime(lastReadAt))} 读取的记录；修改已暂停，请先重新加载。`:'记录暂时读不到。'} ${esc(error)}</span><button type="button" class="outline-button" data-action="retry">重新加载</button></div>`;
- return `<div class="desk-status" role="status"><strong>${esc(sourceLabel)}</strong><span>最后读取 ${esc(readTime(lastReadAt))}</span><button type="button" class="outline-button" data-action="retry">刷新</button></div>`;
+ const time=hasLoaded?`最后读取 ${esc(readTime(lastReadAt))}`:'';
+ const message=error?(hasLoaded?`刷新失败 · ${time} · 修改已暂停`:'工作区读取失败'):loading?'正在读取…':time;
+ return `<div class="desk-status" ${error?'role="alert"':'role="status"'}><strong>${esc(sourceLabel)}</strong><span>${message}</span><button type="button" data-action="retry">${error?'重新加载':'刷新'}</button></div>`;
+}
+
+const textStates={registered:'待结果',pending_review:'待审批',confirmed:'已确认',returned:'已退回',done:'已完成',todo:'待处理',review:'待审批',approved:'已确认'};
+function deskLink(href,body,attrs=''){
+ return href?`<a href="${esc(href)}" ${attrs}>${body}</a>`:`<button type="button" ${attrs}>${body}</button>`;
+}
+function deskRecord(item){
+ return `<li>${deskLink(item.href,`<span>${esc(item.title)}</span><small>${esc(item.meta)}</small>`,item.attrs||'')}</li>`;
+}
+function groupHeading(label,count,href,attrs=''){
+ return `<header><h2>${deskLink(href,label+arrow,attrs)}</h2><b class="desk-value">${esc(count)}</b></header>`;
 }
 export function managerDeskMarkup(d,status){
- const head=freshnessMarkup(status);
- if(!status.hasLoaded)return `<section class="manager-desk" aria-label="待我处理">${head}</section>`;
- const pending=currentReviews(d).filter(a=>a.status==='pending');
- const projects=d.projects||[];
- const byState=['待我处理','进行中','已完成','已归档'].map(s=>[s,projects.filter(p=>projectState(d,p)===s).length]);
- const blocked=projects.filter(p=>projectState(d,p)==='待我处理');
- const recent=(d.activities||[]).slice(0,5);
- const pName=id=>projects.find(p=>p.id===id)?.name||'—';
- return `<section class="manager-desk" aria-label="待我处理">${head}
-<div class="desk-actions" aria-label="常用操作">${pending.length?`<a class="outline-button" href="${link('approvals',{status:'pending',selected:pending[0].id})}">开始审批（${pending.length}）</a>`:''}<a class="outline-button" href="${link('artifacts')}">产物</a><a class="outline-button" href="${link('library')}">资料库</a>${status.local?'<button class="outline-button" type="button" data-noor-connect>文字任务</button>':'<a class="outline-button" href="/connect/">文字交接</a>'}<a class="outline-button" href="${link('activity')}">活动记录</a></div>
-<div class="desk-grid">
-<div class="desk-card"><h3>待我审批 · ${pending.length}</h3>${pending.length?`<ul>${pending.slice(0,5).map(a=>`<li><a href="${link('approvals',{status:'pending',selected:a.id})}">${esc(pName(a.projectId))} · ${esc(a.kind)}</a></li>`).join('')}</ul>`:'<p class="subtle">没有待审批的版本。</p>'}</div>
-<div class="desk-card"><h3>待我处理的项目 · ${blocked.length}</h3>${blocked.length?`<ul>${blocked.slice(0,5).map(p=>`<li><a href="${link('projects/'+p.id)}">${esc(p.name)}</a><small>${esc(p.next||'')}</small></li>`).join('')}</ul>`:'<p class="subtle">没有卡住的项目。</p>'}</div>
-<div class="desk-card"><h3>项目状态</h3><ul class="desk-counts">${byState.map(([s,n])=>`<li><a href="${link('projects',{status:s})}"><b>${n}</b>${esc(s)}</a></li>`).join('')}</ul></div>
-<div class="desk-card"><h3>最新活动</h3>${recent.length?`<ul>${recent.map(x=>`<li><a href="${link('activity',{selected:x.id})}">${esc(x.title)}</a><small>${esc(x.actor||'')} · ${esc(readTime(x.at))}</small></li>`).join('')}</ul>`:'<p class="subtle">还没有活动记录。</p>'}</div>
-</div></section>`;
+ const loaded=status.hasLoaded;
+ const projects=loaded?d.projects:[];
+ const byState=['待我处理','进行中','已完成','已归档'].map(label=>[label,projects.filter(p=>projectState(d,p)===label).length]);
+ const reviews=loaded?currentReviews(d).filter(a=>a.status==='pending').map(a=>({
+  title:d.files.find(f=>f.id===a.fileId)?.name||a.kind,meta:a.applicant||a.kind,href:link('approvals',{status:'pending',selected:a.id})
+ })):[];
+ const globals=(status.textQueue||[]).map(job=>({...job,meta:textStates[job.status]||'待审批'}));
+ const pending=[...reviews,...globals.filter(job=>!job.status||job.status==='pending_review')];
+ const knownText=status.local||Array.isArray(status.textQueue);
+ let texts=[];
+ if(status.local){
+  texts=(d.tasks||[]).filter(task=>d.files.some(f=>f.id==='text-'+task.id)).map(task=>({
+   title:task.title,meta:textStates[task.status],attrs:`data-text-task="${esc(task.id)}"`
+  })).reverse();
+ }else{
+  const projectTexts=(d.agentWork?.jobs||[]).filter(job=>/^ct_(job|upload)_/.test(job.id)).map(job=>{
+   const delivery=job.deliveries?.at(-1),decision=delivery&&d.approvals.find(a=>a.id===delivery.approvalId);
+   return {title:job.title,meta:decision?(textStates[decision.status]||'待审批'):'待结果',
+    href:'/connect/?'+new URLSearchParams({projectId:job.projectId,jobId:job.id})};
+  }).reverse();
+  texts=[...globals.reverse(),...projectTexts];
+ }
+ const recent=loaded?(d.activities||[]).slice(0,3).map(event=>({
+  title:event.title,meta:readTime(event.at),href:link('activity',{selected:event.id})
+ })):[];
+ const empty=label=>`<p class="desk-empty">${!loaded?(status.loading?'读取中':'未读取'):label}</p>`;
+ return `<header class="desk-head"><h1 id="control-desk-title" tabindex="-1">中控台</h1><a href="#/overview" class="desk-home"><span aria-hidden="true">←</span> 返回首页</a></header>
+ <div class="desk-board">
+  <section class="desk-group desk-reviews">${groupHeading('待我审批',loaded?(knownText?pending.length:(pending.length?pending.length+'+':'—')):'—',link('approvals',{status:'pending'}))}
+   ${pending.length?`<ul>${pending.slice(0,3).map(deskRecord).join('')}</ul>`:empty(knownText?'暂无待批':'文字队列未读取')}</section>
+  <section class="desk-group desk-text">${groupHeading('文字交接',loaded&&knownText?texts.length:'—',status.local?null:'/connect/',status.local?'data-noor-connect':'')}
+   ${texts.length?`<ul>${texts.slice(0,3).map(deskRecord).join('')}</ul>`:empty(knownText?'尚无交接':'未读取')}</section>
+  <section class="desk-group desk-projects">${groupHeading('项目状态',loaded?projects.length:'—',link('projects'))}
+   <div class="desk-states">${byState.map(([label,n],i)=>deskLink(link('projects',{status:label}),`<i class="state-dot state-${i}"></i><span>${esc(label)}</span><b>${loaded?n:'—'}</b>`)).join('')}</div>
+   <div class="desk-distribution" aria-hidden="true">${byState.filter(([,n])=>n).map(([label,n])=>`<i class="state-${byState.findIndex(([state])=>state===label)}" style="flex:${n}"></i>`).join('')}</div></section>
+  <section class="desk-group desk-activity">${groupHeading('最新活动',loaded?(d.activities||[]).length:'—',link('activity'))}
+   ${recent.length?`<ul>${recent.map(deskRecord).join('')}</ul>`:empty('尚无活动')}</section>
+ </div>${freshnessMarkup(status)}`;
 }
-export function agentAccessCards(d,result={}){
- return agentAccess(d,result).map(({name,last})=>{
-  const known=['ok','empty','local'].includes(result.state);
-  const label=last?'已有提交':known?'未接入':result.state==='unauthorized'?'登录后查看':result.state==='loading'?'读取中':'未读取';
-  const title=last?`${esc(last.title||'上传')} · ${esc(readTime(last.at))}`:'';
-  const href=link('activity', last&&!last.upload?{selected:last.id}:{});
-  const submission=last?`<a href="${href}" title="${title}">${title}</a>`:'';
-  return `<li class="agent-glow-card" data-linked="${Boolean(last)}"><strong>${esc(name)}</strong><span>${label}</span>${submission}</li>`;
- }).join('');
-}
-export function agentAccessMarkup(d){
- return `<section class="agent-access" aria-label="智能体接入状态"><h3 class="agent-access-note">接入状态</h3><ul class="agent-glow-grid">${agentAccessCards(d,{state:'loading'})}</ul></section>`;
+export function agentSignalMarkup(last,state='loading'){
+ const known=['ok','empty','local'].includes(state);
+ const label=last?'已有提交':known?'未接入':state==='unauthorized'?'登录后查看':state==='loading'?'读取中':'未读取';
+ const latest=last?`<a href="${esc(link('activity',{selected:last.id}))}" aria-label="查看提交：${esc(last.title||'上传记录')}"><span>${esc(last.title||'上传记录')}</span><time>${esc(readTime(last.at))}</time></a>`:'';
+ return `<div class="agent-signal"><span class="agent-link-state">${label}</span>${latest}</div>`;
 }

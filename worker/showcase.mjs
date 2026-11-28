@@ -5,7 +5,8 @@ import {handleNoor} from '../lib/noor/service.mjs';
 import {retiredStaticEntry,retiredStaticClient} from '../public/js/showcase-dynamic-only.js';
 // Text handoffs and business projects use separate workspace rows. The text
 // workspace keeps its existing owner key and can read its historical project.
-export const BUSINESS_OWNER_ID=CONNECT_OWNER_ID+'#business';
+import {BUSINESS_OWNER_ID} from '../lib/noor/upload-workspace.mjs';
+export {BUSINESS_OWNER_ID};
 if(BUSINESS_OWNER_ID===CONNECT_OWNER_ID)throw Error('business_owner_collides_with_connect');
 const deny=(status,code,message)=>Response.json({error:{code,message}},{status,headers:{'Cache-Control':'private, no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
 const closed=()=>Response.json({error:'此接口尚未开放。'},{status:503,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
@@ -35,11 +36,11 @@ export default {
    if(!shared&&url.origin!==CONNECT_ORIGIN)return deny(403,'origin_required','请使用正式网站入口');
    if(!['GET','POST'].includes(request.method))return deny(405,'method_not_allowed','接口方法无效');
    try{
-    if(shared)return await handleConnectText(request,env,{ownerId:CONNECT_OWNER_ID,csrfVerified:sameOriginTextWrite(request,url.origin)});
+    if(shared)return await handleConnectText(request,env,{ownerId:CONNECT_OWNER_ID,businessOwnerId:BUSINESS_OWNER_ID,csrfVerified:sameOriginTextWrite(request,url.origin)});
     const session=await ownerSession(request,env);
     if(!session)return deny(401,'not_authenticated','请先完成本人登录');
     const csrfVerified=request.method==='POST'&&verifyOwnerWrite(request,session);
-    return await handleConnectText(request,env,{ownerId:session.ownerId,csrfVerified});
+    return await handleConnectText(request,env,{ownerId:session.ownerId,businessOwnerId:BUSINESS_OWNER_ID,csrfVerified});
    }catch{return deny(503,'unavailable','文字工作区暂不可用，已保存记录保持不变');}
   }
   if(closedPath(path))return closed();
@@ -64,7 +65,7 @@ export default {
    // An empty fragment on Location would replace a previous hash route.
    return new Response(null,{status:308,headers:{Location:'/'+url.search,'Cache-Control':'no-store'}});
   }
-  if(path==='/connect')return new Response(null,{status:308,headers:{Location:'/connect/','Cache-Control':'no-store'}});
+  if(path==='/connect')return new Response(null,{status:308,headers:{Location:'/connect/'+url.search,'Cache-Control':'no-store'}});
   if(path==='/connect/'||path==='/connect/index.html'){
    const response=await env.ASSETS.fetch(request),headers=new Headers(response.headers);
    headers.set('Cache-Control','private, no-store');headers.set('Referrer-Policy','no-referrer');

@@ -20,11 +20,11 @@ export function detailPageMarkup({doc=document,route,html,returnHref,data,scope,
   detail.id='detail-page-title';detail.tabIndex=-1;
   return internalActionMarkup(`<div class="noor-detail-body">${detail.outerHTML}</div>`);
  }
- const heading=detail?.querySelector('.detail-intro h3,.night-material-heading h3,.agent-detail-heading h3,.night-library-top h3,h3');
+ const heading=detail?.querySelector('.agent-workspace-hero h2')||detail?.querySelector('.detail-intro h3,.night-material-heading h3,.agent-detail-heading h3,.night-library-top h3,h3');
  const title=heading?.textContent||labels[page];
  if(heading){heading.id='detail-page-title';heading.tabIndex=-1;}
  const notice='<p role="status">当前结果中未找到这条记录。请返回列表重新选择。</p>';
- const workspace=page==='agents'&&['local','demo'].includes(scope)&&!loading&&!unavailable;
+ const workspace=page==='agents'&&!detail?.querySelector('[data-upload-workspace]')&&['local','demo'].includes(scope)&&!loading&&!unavailable;
  const body=workspace?agentWorkspaceMarkup(data,route.q.get('agent'),scope,{hostedShowcase}):loading?'':(detail?(missing?notice:'')+detail.outerHTML:notice);
  return internalActionMarkup(`<nav class="noor-detail-nav" aria-label="详情导航"><a class="text-link" href="${escape(returnHref)}" data-detail-return>← 返回${route.path[0]==='library'&&!route.q.get('selected')?'资料分类':'上一页'}</a><span class="noor-detail-kind">${escape(labels[page])}</span></nav><div class="noor-detail-body">${heading||workspace?'':`<h2 id="detail-page-title" tabindex="-1">${escape(title)}</h2>`}${body}</div>`);
 }

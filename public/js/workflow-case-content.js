@@ -1,3 +1,4 @@
+import {projectHandoffLink} from './project-handoff.js';
 import {WORKFLOW_GALLERY_POOL} from './workflow-backgrounds.js';
 import {runForProject,materialVersion} from './workspace-model.js';
 const e=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -15,7 +16,7 @@ export function renderWorkflowCase(d,pid,stepId){
  const inputs=run.references.map(r=>documentCard(d.workspace.materials.find(m=>m.id===r.materialId),materialVersion(d,r.materialId,r.versionId),'library')).join('');
  const outputs=run.outputs.map(o=>{const f=d.files.find(f=>f.id===o.fileId);return documentCard(f,f?.versions.find(v=>v.id===o.versionId),'output');}).join('');
  return `<template data-workflow-case><article class="workflow-case-project" data-project="${e(pid)}" data-step="${e(node.id)}" data-next-project="${e(next?.id||pid)}">
- <header class="workflow-case-header"><p class="workflow-case-kicker">${String(index+1).padStart(2,'0')} / ${String(d.projects.length).padStart(2,'0')}</p><h2 id="workflow-case-title" data-case-flip-title>${e(project.name)}</h2><p class="workflow-case-stage" data-case-flip-stage>${e(node.name)}</p><p class="workflow-case-state">${e(node.state)}</p></header>
+ <header class="workflow-case-header"><p class="workflow-case-kicker">${String(index+1).padStart(2,'0')} / ${String(d.projects.length).padStart(2,'0')}</p><h2 id="workflow-case-title" data-case-flip-title>${e(project.name)}</h2><p class="workflow-case-stage" data-case-flip-stage>${e(node.name)}</p><p class="workflow-case-state">${e(node.state)}</p>${projectHandoffLink(d,pid)}</header>
  <div class="workflow-case-body"><section class="workflow-case-node"><dl><div><dt>负责人</dt><dd>${e(project.owner||'未设置')}</dd></div><div><dt>执行方式</dt><dd>${e(node.actor)}</dd></div><div><dt>执行状态</dt><dd>${e(node.state)}</dd></div></dl><p>${e(node.description)}</p></section>
  <nav class="workflow-case-timeline" aria-label="六阶段时间线">${run.steps.map((s,i)=>`<button type="button" data-case-node="${e(s.id)}" ${s.id===node.id?'aria-current="step"':''}><span>${String(i+1).padStart(2,'0')}</span><strong>${e(s.name)}</strong><small>${e(s.state)}</small></button>`).join('')}</nav>
  <section class="workflow-case-files"><h3>文档与产出</h3>${outputs||'<p class="workflow-case-empty">当前项目尚无已保存产出。</p>'}</section>

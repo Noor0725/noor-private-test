@@ -1,8 +1,4 @@
-import {agentAccessCards} from './manager-desk.js';
-
 export const ACTIVITY_PATH='/api/noor/agent-upload/v1/activity';
-const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const time=value=>new Date(value).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false});
 const OUTCOME={saved:'已保存',duplicate:'重复提交',rejected:'被拒绝',unauthorized:'身份不符',error:'保存失败'};
 const reportedFailures=new Set(['upload_failed','task_failed','source_unavailable','validation_failed','transfer_failed']);
 function outcomeLabel(row){
@@ -27,27 +23,28 @@ export async function fetchAgentActivity({fetchImpl=globalThis.fetch}={}){
   return classify(response.status,await response.json().catch(()=>null));
  }catch{return {state:'error',items:[]};}
 }
-export function activityFeedMarkup(result){
- const head='<h4>上传活动</h4>';
- if(result.state==='loading')return head+'<p role="status">正在读取…</p>';
- if(result.state==='local')return head+'<a href="https://business.ethansilas.com/#/activity">打开云端上传活动</a>';
- const retry='<button type="button" class="outline-button" data-action="agent-activity-retry">重新读取</button>';
- const note={unconfigured:'上传接口尚未启用。',unauthorized:'登录后查看上传活动。',error:'上传活动读取失败。',empty:'暂无上传活动。'}[result.state];
- if(note)return head+`<p role="status">${note}</p>`+(result.state==='unauthorized'?'<a class="outline-button" href="/api/noor/auth/github/start">使用 GitHub 登录</a> ':'')+retry;
- return head+retry+'<ul class="agent-feed">'+result.items.map(row=>`<li data-outcome="${esc(row.outcome)}"><span class="agent-feed-outcome">${esc(outcomeLabel(row))}</span><strong>${esc(row.agentLabel||row.agent)}</strong><span>${esc(TARGET[row.target]||row.target||'—')}${row.title?' · '+esc(row.title):''}</span><time>${esc(time(row.at))}</time></li>`).join('')+'</ul>';
+// Upload audit entries belong to the signed-in reader. They are joined only
+// for rendering and never included in the editable workspace document.
+export function withUploadActivity(data, result) {
+ const rows = new Map(result.items.map(row=>[row.id,row]));
+ for(const row of result.latestSubmissions||[])if(!rows.has(row.id))rows.set(row.id,row);
+ const uploads = [...rows.values()].map(row => ({
+  id: row.id, at: row.at, source: 'agent-upload', actor: row.agentLabel || row.agent,
+  type: TARGET[row.target] || '上传', detail: '', title: row.title || outcomeLabel(row),
+  result: outcomeLabel(row), projectId: row.workspace?.projectId || '', outcome: row.outcome, workspace: row.workspace
+ }));
+ if (!uploads.length) return data;
+ const activities = [...data.activities, ...uploads].sort((a,b) => b.at.localeCompare(a.at));
+ return {...data, activities};
 }
-let cache=null,inflight=null;
-export function mountAgentActivity(root=document,{refresh=false,data,cloud=true}={}){
- const cards=root.querySelector('.agent-glow-grid');
- const feed=root.querySelector('[data-agent-activity]');
- if(!cards&&!feed)return;
- const draw=result=>{
-  if(cards?.isConnected)cards.innerHTML=agentAccessCards(data||{},result);
-  if(feed?.isConnected)feed.innerHTML=activityFeedMarkup(result);
- };
- if(!cloud){draw({state:'local',items:[]});return;}
- if(cache&&!refresh){draw(cache);return;}
- draw({state:'loading',items:[]});
- inflight??=fetchAgentActivity().finally(()=>{inflight=null;});
- void inflight.then(result=>{cache=result;draw(result);});
+
+export function activityFeedMarkup(result) {
+ const label = {
+  loading: '正在读取上传活动…', unauthorized: '登录后查看上传活动。',
+  error: '上传活动读取失败。', unconfigured: '上传接口尚未启用。'
+ }[result.state];
+ if (result.state === 'local') return '<a href="https://business.ethansilas.com/#/activity">云端上传活动 ↗</a>';
+ const login = result.state === 'unauthorized' ? '<a href="/api/noor/auth/github/start">使用 GitHub 登录</a>' : '';
+ const retry = result.state === 'loading' ? '' : '<button type="button" class="text-link" data-action="agent-activity-retry">重新读取</button>';
+ return `<div class="timeline-source"><span>上传活动</span>${label ? '<span role="status">'+label+'</span>' : ''}${login}${retry}</div>`;
 }
