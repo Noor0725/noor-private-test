@@ -1,6 +1,6 @@
 import {saveTextTask,textFileForTask} from './local-text-tasks.js';
 import {createDiskProjectStore} from './local-disk-store.js';
-import {LOCAL_PROJECT_KEY,readLocalProjectSource,rememberLocalProjectSource,localProjectFormAllowed,localProjectRoute,resetProjectSourceContexts,revealSavedLocalProject,localProjectForm} from './local-project-workspace.js';
+import {LOCAL_PROJECT_KEY,localProjectFormAllowed,localProjectRoute,resetProjectSourceContexts,revealSavedLocalProject,localProjectForm} from './local-project-workspace.js';
 import {applyDrawerTheme} from './drawer-theme.js';
 import {internalActionMarkup,convertInternalAnchors} from './internal-actions.js';
 import {revealDialog,cancelDialogMotion} from './interaction-motion.js';
@@ -18,19 +18,20 @@ import {MAX_CONTAINER_BYTES} from './manifest-format.js';
 import {cancelMultipart} from './multipart-client.js';
 import {request as cloudRequest,cloudCommand,discardPending,uploadFile,downloadFile,downloadBackup,parseCloudBackup,restoreCloud,setCloudWriteCsrf,CLOUD_BACKUP_LIMIT} from './cloud-client.js';
 import {readLocalFile,decodeBytes,FILE_LIMIT_NOTE,MAX_WORKSPACE_BYTES,verifyBackupImages} from './local-files.js';
-import {makeBackup,parseBackup,backupSummary,replaceFromPreview} from './backup.js';
+import {parseBackup,backupSummary,replaceFromPreview} from './backup.js';
 import {createDraftStore} from './form-drafts.js';
 import {jobs,agentJobState} from './agent-work.js';
 import {mountAgentStatus,agentForm} from './agent-status.js';
-import {PERSONAL_STORAGE_KEY,WORKSPACE_SELECTION_KEY,emptyPersonalWorkspace,createPersonalProject,editPersonalProject,saveTask,registerTextArtifact,savePersonalVersion,submitVersion} from './personal-workspace.js';
+import {emptyPersonalWorkspace,createPersonalProject,editPersonalProject,saveTask,registerTextArtifact,savePersonalVersion,submitVersion} from './personal-workspace.js';
 import {personalProjectForm,taskForm,artifactForm,submitForm} from './personal-forms.js';
-// Local demo only. Nine pages share version-bound project, approval and input state.
-import {emptyWorkspace,migrateWorkspace,materialVersion,linkMaterial,setTemplate,recordHandoff,runForProject,createSource,updateSource,saveFileSource} from './workspace-model.js';
+import {materialVersion,linkMaterial,setTemplate,recordHandoff,runForProject,createSource,updateSource,saveFileSource} from './workspace-model.js';
 import {applyPageTheme} from './page-theme-shell.js';
 import {themePreferences,THEME_STORAGE_KEY,LEGACY_THEME_KEY} from './theme-preferences.js';
 import {themeStatus} from './theme-editor.js';
-import {STORAGE_KEY,CATEGORIES,AGENTS,WorkflowError,validateWorkflow,counts,fileVersion,decide,createProject,publishTextVersion} from './workflow-model.js';
+import {AGENTS,counts,fileVersion,decide} from './workflow-model.js';
 import {e,url,overview,renderPage as renderBusinessPage} from './workflow-views.js';
+import {managerDeskMarkup,agentAccessMarkup,nextPendingApproval,readTime} from './manager-desk.js';
+import {mountAgentActivity} from './agent-activity-client.js';
 const stream=readDisplayMode()==='dynamic'?await import('./dynamic-stream.js'):null;
 const captureStream=()=>stream?.captureStream();
 const streamMarkup=(...args)=>stream.streamMarkup(...args);
@@ -51,8 +52,7 @@ const $=s=>document.querySelector(s),dialog=$('#detail-dialog');
 const detailPage=document.createElement('section');detailPage.id='detail-page';detailPage.className='noor-detail-page';detailPage.hidden=true;detailPage.setAttribute('aria-label','详情工作区');$('#route-view').after(detailPage);
 const pageTransition=stream?mountReferencePageTransition(document.body):null;
 let displayedHref=location.hash||'#/overview',viewRendered=false,queuedRender=false,navigationGeneration=0;
-const blank=(scope='demo')=>['personal','local'].includes(scope)?emptyPersonalWorkspace():({isDemo:true,schema:3,projects:[],tasks:[],files:[],approvals:[],activities:[],preferences:{density:'standard',reducedMotion:false},workspace:emptyWorkspace()});
-const localProjectStorage={getItem:key=>window.localStorage.getItem(key),setItem:(key,value)=>window.localStorage.setItem(key,value)};
+const blank=emptyPersonalWorkspace;
 const localProjects=createDiskProjectStore();
 let localSnapshot=null,localSaving=false;
 let dialogCloseRestoresFocus=true;
@@ -62,30 +62,20 @@ const isShowcase=document.documentElement.dataset.showcase==='true';
 const hostedShowcase=isShowcase&&!isMacWorkspace;
 const showcaseOwnerAccess=isShowcase&&location.hostname==='ethansilas.com';
 const sharedCloud=isShowcase&&location.hostname==='business.ethansilas.com';
-const readOnlyProjectHint=sharedCloud
- ?'示例项目只读。请在章节目录切换到“云端工作区”后编辑。'
- :showcaseOwnerAccess
- ?'示例项目只读。登录后可切换到本人云端工作区。'
- :'示例项目只读。创建或编辑自己的项目，请打开“本地项目”。';
-const SHOWCASE_SCOPE_KEY=sharedCloud?'noor.business.cloud-view':'noor.showcase.workspace';
 let ownerCloud={authenticated:false,csrf:''};
-let initialScope=isMacWorkspace?readLocalProjectSource(localProjectStorage):'demo';
-if(sharedCloud){
- initialScope='personal';
- try{if(sessionStorage.getItem(SHOWCASE_SCOPE_KEY)==='demo')initialScope='demo';}catch{}
-}
+const initialScope=isMacWorkspace?'local':'personal';
 let state={scope:initialScope,data:blank(initialScope),mode:'normal',error:'',loading:false,hasLoaded:false,lastReadAt:null,opener:null,openerSelector:null,toastTimer:null};
-const storageKey=()=>state.scope==='local'?LOCAL_PROJECT_KEY:state.scope==='personal'?PERSONAL_STORAGE_KEY:STORAGE_KEY;
+
 const themePreviewBar=document.createElement('aside');themePreviewBar.className='theme-preview-bar';themePreviewBar.setAttribute('aria-label','页面风格预览');themePreviewBar.hidden=true;document.body.append(themePreviewBar);
 let pendingRestore=null,cloudRevision=0,cloudSaving=false,cloudUploading=false;
 let cleanupAgentStatus=()=>{},cleanupDetailVideos=()=>{};
 let cleanupQuickActions=()=>{};
 let cleanupLibraryLoop=()=>{};
-let renderGeneration=0,lastPath='',decisionBusyUntil=0,workspaceSeed=null;
-async function readWorkspaceSeed(){if(!workspaceSeed){const res=await fetch('./data/workspace-v1.json',{cache:'no-store'});if(!res.ok)throw new Error('资料库示例读取失败');workspaceSeed=await res.json();}return workspaceSeed;}
+let renderGeneration=0,lastPath='',decisionBusyUntil=0,lastDecisionId=null;
+
 const uuid=prefix=>`${prefix}-${crypto.randomUUID()}`;
 function route(){return readRoute(location.hash)||readRoute('#/overview');}
-function renderPage(data,path,q,mode){const safe=['local','demo'].includes(state.scope)?localProjectRoute(data,{path,q}):{path,q};return renderBusinessPage(data,safe.path,safe.q,mode,{sharedCloud,showProjectCreate:state.scope==='personal'&&state.hasLoaded&&!state.error});}
+function renderPage(data,path,q,mode){const safe=state.scope==='local'?localProjectRoute(data,{path,q}):{path,q};return renderBusinessPage(data,safe.path,safe.q,mode,{sharedCloud,showProjectCreate:state.scope==='personal'&&state.hasLoaded&&!state.error});}
 function replaceProjectLocation(href){
  const historyState={...history.state,noorPage:{href,index:history.state?.noorPage?.index??0}};delete historyState.noorInspector;
  history.replaceState(historyState,'',location.pathname+location.search+href);window.dispatchEvent(new Event('noor:route-context'));
@@ -97,11 +87,20 @@ function show(title,body,opener=document.activeElement,{animate=true,formDrawer=
  dialog.dataset.workspaceScope=state.scope;
  if(stream)applyDrawerTheme(dialog,opener,route().path[0]);
  state.opener=opener;state.openerSelector=opener?.id?'#'+CSS.escape(opener.id):opener?.dataset.action?`[data-action="${CSS.escape(opener.dataset.action)}"]`:null;
- $('#detail-title').textContent=title;$('#detail-content').innerHTML=stream?internalActionMarkup(body):body;const upload=dialog.querySelector('.library-inspector-upload');if(upload)$('#detail-title').append(upload);dialog.querySelector('.dialog-eyebrow').textContent=dialog.dataset.inspectorPage==='library'?'NOOR / 资料库':state.scope==='local'?'NOOR / 本机工作区':state.scope==='personal'?'NOOR':'NOOR';const form=dialog.querySelector('form');if(form&&!form.dataset.filter){const saved=drafts.read(form.id,form.dataset);if(saved){for(const [name,value] of Object.entries(saved)){const input=form.elements.namedItem(name);if(input&&input.type!=='file')input.value=value;}const note=document.createElement('p');note.className='notice';note.textContent='已恢复当前页面会话的文字草稿；文件请重新选择。';form.prepend(note);}const note=document.createElement('p');note.className='subtle';note.textContent='失败后保留输入；关闭可在本页重新打开恢复草稿。刷新或关闭网页前请保存。';if(!formDrawer)form.append(note);}const review=dialog.querySelector('[data-review]'),comment=dialog.querySelector('#review-comment');if(review&&comment)comment.value=drafts.read('review-comment',{aid:review.dataset.review})?.comment||'';dialog.showModal();if(animate){revealDialog(dialog);dialog.querySelector('.close-button').focus();}else cancelDialogMotion(dialog);
+ $('#detail-title').textContent=title;$('#detail-content').innerHTML=stream?internalActionMarkup(body):body;const upload=dialog.querySelector('.library-inspector-upload');if(upload)$('#detail-title').append(upload);dialog.querySelector('.dialog-eyebrow').textContent=dialog.dataset.inspectorPage==='library'?'NOOR / 资料库':state.scope==='local'?'NOOR / 本机工作区':state.scope==='personal'?'NOOR':'NOOR';const form=dialog.querySelector('form');if(form&&!form.dataset.filter){const saved=drafts.read(form.id,form.dataset);if(saved){for(const [name,value] of Object.entries(saved)){const input=form.elements.namedItem(name);if(input&&input.type!=='file')input.value=value;}const note=document.createElement('p');note.className='notice';note.textContent='已恢复当前页面会话的文字草稿；文件请重新选择。';form.prepend(note);}const note=document.createElement('p');note.className='subtle';note.textContent='失败后保留输入；关闭可在本页重新打开恢复草稿。刷新或关闭网页前请保存。';if(!formDrawer)form.append(note);}const review=dialog.querySelector('[data-review]'),comment=dialog.querySelector('#review-comment');if(review&&comment)comment.value=drafts.read('review-comment',{aid:review.dataset.review})?.comment||'';applyWriteLock(dialog);dialog.showModal();if(animate){revealDialog(dialog);dialog.querySelector('.close-button').focus();}else cancelDialogMotion(dialog);
 }
-const ownerActions=new Set(['new-project','edit-project','new-task','edit-task','task-state','new-artifact','submit-version','new-source','file-source','source-version','link-material','handoff','new-version','import-backup','download-before-restore','apply-restore','reclaim-uploads','agent-report','agent-link','agent-register','agent-update','agent-retry','agent-attach','agent-deliver','agent-upload']);
+const ownerActions=new Set(['local-project-import','hermes-run','new-project','edit-project','new-task','edit-task','task-state','new-artifact','submit-version','new-source','file-source','source-version','link-material','handoff','new-version','import-backup','download-before-restore','apply-restore','reclaim-uploads','agent-report','agent-link','agent-register','agent-update','agent-retry','agent-attach','agent-deliver','agent-upload']);
+function writeLocked(){return state.loading||!state.hasLoaded||Boolean(state.error);}
+function isWriteButton(button){return ownerActions.has(button.dataset.action)||Boolean(button.dataset.decision)||button.dataset.mode==='CREATE';}
+function applyWriteLock(root=document){
+ for(const node of root.querySelectorAll('button,form:not([data-filter]) [type=submit]')){
+  if(!isWriteButton(node)&&!node.matches('form:not([data-filter]) [type=submit]'))continue;
+  if(writeLocked()&&!node.disabled){node.disabled=true;node.dataset.workspaceLocked='true';}
+  else if(!writeLocked()&&node.dataset.workspaceLocked){node.disabled=false;delete node.dataset.workspaceLocked;}
+ }
+}
 function publicOwnerAction(b){return state.scope==='personal'&&state.publicReadOnly&&(ownerActions.has(b.dataset.action)||Boolean(b.dataset.decision)||b.dataset.mode==='CREATE');}
-function showOwnerAccess(){show('此操作需要工作区所有者权限','<p>当前为公开只读访问。修改已有记录、审批、恢复与工作区设置需要所有者登录后操作。</p><p>公开访客可以查看资料与附件，也可通过已开放入口新增文件或提交浏览器自报；自报保持未核验，不会自动通过审批。</p><div class="button-row"><a class="primary-button" href="/public-submit.html">新增文件 / 浏览器自报</a><button class="outline-button" data-action="close-dialog">返回查看</button></div>');}
+function showOwnerAccess(){show('登录工作区','<a class="primary-button" href="/api/noor/auth/github/start">使用 GitHub 登录</a>');}
 function rememberForm(form){if(!form?.id||form.dataset.filter)return;drafts.save(form.id,form.dataset,Object.fromEntries([...new FormData(form)].filter(([,v])=>typeof v==='string')));}
 dialog.addEventListener('input',event=>rememberForm(event.target.closest('form')));
 document.addEventListener('input',event=>{if(event.target.id==='review-comment'){const aid=event.target.closest('.night-review-detail')?.querySelector('[data-review]')?.dataset.review||document.querySelector('[data-review]')?.dataset.review;if(aid)drafts.save('review-comment',{aid},{comment:event.target.value});}});
@@ -122,24 +121,6 @@ async function mutate(change){
  finally{localSaving=false;}
 }
 
-async function switchProjectSource(scope,trigger){
- if(scope==='local'&&!isMacWorkspace)return;
- if(scope==='personal'&&!sharedCloud&&!ownerCloud.authenticated)return;
- if(!['demo','local','personal'].includes(scope)||state.loading||localSaving||cloudSaving||scope===state.scope)return;
- const chapterId=trigger?.closest('.dynamic-chapter')?.id;
- const cleanRoute=scope==='personal'?{hash:location.hash||'#/overview'}:localProjectRoute(state.data,route(),{reset:true});
- let remembered=true;
- if(scope==='personal'||(isShowcase&&scope==='demo')){try{sessionStorage.setItem(SHOWCASE_SCOPE_KEY,scope);}catch{remembered=false;}}
- else try{rememberLocalProjectSource(localProjectStorage,scope);}catch{remembered=false;}
- // Source changes retain unsaved page-memory drafts, never copy a demo record.
- captureStream();pageTransition?.cancel();navigationGeneration++;queuedRender=false;close({restoreFocus:false});
- state.scope=scope;state.data=blank(scope);state.hasLoaded=false;state.lastReadAt=null;state.mode='normal';state.error='';localSnapshot=null;
- resetProjectSourceContexts(stream);replaceProjectLocation(cleanRoute.hash);
- await load();
- requestAnimationFrame(()=>{const area=chapterId?document.getElementById(chapterId):readDisplayMode()==='dynamic'?document.getElementById('chapter-'+route().path[0]):$('.sidebar-bottom');area?.querySelector(`[data-project-source="${scope}"]`)?.focus({preventScroll:true});});
- if(scope==='local'&&trigger?.closest('[data-workspace-menu]'))go('projects');
- if(!remembered)toast('已切换本次查看；浏览器未能记住选择。原项目记录未改动。');
-}
 function localProjectDialog(projectId){
  if(state.scope!=='local'||state.loading||state.error||!localSnapshot)return toast('请先刷新本地项目记录。');
  const project=state.data.projects.find(p=>p.id===projectId);if(projectId&&!project)return toast('未找到本地项目，请刷新记录。');
@@ -192,34 +173,29 @@ async function saveLocalProjectForm(form){
 function mountLocalProjectControls(){
  document.querySelectorAll('[data-workspace-menu]').forEach(node=>node.remove());
  const menu=document.querySelector('.stream-menu-scroll')||document.querySelector('.sidebar-bottom');
- const cloudButton=label=>`<button type="button" data-project-source="personal" aria-pressed="${state.scope==='personal'}">${label}</button>`;
+
  const showcaseCloud=sharedCloud
-  ?cloudButton('云端工作区')+'<a href="/connect/">文字交接</a>'
-  :showcaseOwnerAccess?(ownerCloud.authenticated?cloudButton('本人云端'):'<a href="/api/noor/auth/github/start">登录后使用云端</a>'):'';
- const localButton=isMacWorkspace?`<button type="button" data-project-source="local" aria-pressed="${state.scope==='local'}">本地项目</button>`:'';
- if(menu&&!menu.querySelector('[data-workspace-menu]'))menu.insertAdjacentHTML('beforeend',`<div data-workspace-menu class="local-sidebar"><span>工作区</span><button type="button" data-project-source="demo" aria-pressed="${state.scope==='demo'}">示例展示</button>${showcaseCloud}${localButton}${state.scope==='local'?'<button type="button" data-action="new-project">＋ 新建项目</button><button type="button" data-action="local-project-backup">导出备份</button><button type="button" data-action="local-project-import">导入备份</button><button type="button" data-action="local-project-refresh">刷新记录</button>':''}</div>`);
+  ?'<p class="workspace-source">当前 · 共享云端记录</p><a href="/connect/">文字交接 →</a>'
+  :showcaseOwnerAccess&&!ownerCloud.authenticated?'<a href="/api/noor/auth/github/start">登录后使用云端</a>':isMacWorkspace?'':'<p class="workspace-source">当前 · 云端记录</p>';
+ const localButton=isMacWorkspace?'<p class="workspace-source">当前 · 这台 Mac 的本地记录</p>':'';
+ if(menu&&!menu.querySelector('[data-workspace-menu]'))menu.insertAdjacentHTML('beforeend',`<div data-workspace-menu class="local-sidebar"><span>工作区</span>${showcaseCloud}${localButton}${state.scope==='local'?'<button type="button" data-action="new-project">＋ 新建项目</button><button type="button" data-action="local-project-backup">导出备份</button><button type="button" data-action="local-project-import">导入备份</button><button type="button" data-action="local-project-refresh">刷新记录</button>':''}</div>`);
  if(state.scope==='local')document.querySelectorAll('[data-action="reclaim-uploads"]').forEach(node=>node.remove());
  const intro=document.querySelector('#chapter-projects .stream-chapter-body');
  if(state.scope==='local'&&intro&&!intro.querySelector('[data-local-tools]'))intro.insertAdjacentHTML('afterbegin','<div data-local-tools class="local-page-tools"><span>我的本地项目 · 保存到这台 Mac</span><button type="button" class="outline-button" data-action="new-project">＋ 新建项目</button></div>');
 }
 
 function disableUnsupportedLocal(root){
- for(const button of root.querySelectorAll('button[data-action]'))if(button.dataset.action?.startsWith('agent-')&&!['agent-info'].includes(button.dataset.action)){button.disabled=true;button.title='智能体自动执行尚未连接';}
+ for(const button of root.querySelectorAll('button[data-action]'))if(button.dataset.action?.startsWith('agent-')&&!['agent-info','agent-activity-retry'].includes(button.dataset.action)){button.disabled=true;button.title='智能体自动执行尚未连接';}
 }
 
 async function load(){
- if(state.loading)return;state.loading=true;state.error='';if(!state.hasLoaded)render();else{$('#workspace-scope-bar p').hidden=false;$('#workspace-scope-bar p').textContent='正在刷新，暂时保留上次读取的记录…';}
+ if(state.loading)return;state.loading=true;state.error='';render();
  try{
   if(state.scope==='local'){localSnapshot=await localProjects.read();state.data=localSnapshot.data;state.publicReadOnly=false;}
-  else if(state.scope==='personal'){const loaded=await cloudRequest('state');state.data=loaded.data;state.publicReadOnly=loaded.publicReadOnly===true;cloudRevision=loaded.revision;}
-  else{
-   const res=await fetch('./data/workflow-v3.json',{cache:'no-store'});if(!res.ok)throw new Error('HTTP '+res.status);state.data=validateWorkflow(await res.json());
-   if(!state.data.isDemo)throw new WorkflowError('演示存储类型不符，原记录未改动');
-   state.data=validateWorkflow(migrateWorkspace(state.data,await readWorkspaceSeed()));
-  }
+  else{if(!sharedCloud&&!showcaseOwnerAccess)throw Error('此地址未连接云端工作区。');if(showcaseOwnerAccess&&!ownerCloud.authenticated)throw Error('请登录后读取云端工作区。');const loaded=await cloudRequest('state');state.data=loaded.data;state.publicReadOnly=loaded.publicReadOnly===true;cloudRevision=loaded.revision;}
   state.mode='normal';state.hasLoaded=true;state.lastReadAt=new Date().toISOString();
- }catch(error){if(error.status===401){drafts.clear();discardPending();state.hasLoaded=false;}if(!state.hasLoaded)state.data=blank(state.scope);state.error=error.message||'云端读取未完成；已保存记录保持不变。';}
- finally{state.loading=false;render();if(isMacWorkspace&&state.hasLoaded&&!state.error&&route().q.get('textTasks')==='1'){replaceProjectLocation('#/agents');if(state.scope!=='local')await switchProjectSource('local');textTaskDialog();}}
+ }catch(error){if(error.status===401){drafts.clear();discardPending();state.hasLoaded=false;}if(!state.hasLoaded)state.data=blank(state.scope);state.error=(state.scope==='personal'&&!sharedCloud&&!showcaseOwnerAccess&&error.status!==401)?'这个地址没有连接 NOOR 云端后台，请在 business.ethansilas.com 使用。':(error.message||'云端读取未完成；已保存记录保持不变。');}
+ finally{state.loading=false;render();if(isMacWorkspace&&state.hasLoaded&&!state.error&&route().q.get('textTasks')==='1'){replaceProjectLocation('#/agents');textTaskDialog();}}
 }
 function navigatePage(change={}){
  const generation=++navigationGeneration;
@@ -251,24 +227,24 @@ function renderView(){
  cleanupLibraryLoop();cleanupLibraryLoop=()=>{};
  const wasDetail=!!document.documentElement.dataset.detailPage;
  if(!wasDetail)captureStream();
- if(['local','demo'].includes(state.scope)&&state.hasLoaded){const safe=localProjectRoute(state.data,route());if(safe.hash!==(location.hash||'#/overview')){resetProjectSourceContexts(stream);replaceProjectLocation(safe.hash);}}
+ if(state.scope==='local'&&state.hasLoaded){const safe=localProjectRoute(state.data,route());if(safe.hash!==(location.hash||'#/overview')){resetProjectSourceContexts(stream);replaceProjectLocation(safe.hash);}}
  cleanupAgentStatus();cleanupAgentStatus=()=>{};cleanupDetailVideos();cleanupDetailVideos=()=>{};
  const quickActionsFocused=$('#workspace-scope-bar').contains(document.activeElement);cleanupQuickActions();
  const {path,q}=route(),section=path[0],isOverview=section==='overview',streaming=readDisplayMode()==='dynamic';
  const fullPage=streaming&&detailPresentation({path,q})==='page';
  const pageTheme=applyPageTheme(section);
  document.documentElement.dataset.projectSource=state.scope;
- document.title=document.title.replace(/ — (?:本地演示|个人工作区|我的本地项目)$/,'')+(state.scope==='local'?' — 我的本地项目':'');
+ document.title=document.title.replace(/ — (?:个人工作区|我的本地项目)$/,'')+(state.scope==='local'?' — 我的本地项目':'');
  $('#workspace-scope-bar').innerHTML=quickActionsMarkup(state.loading);
  cleanupQuickActions=mountQuickActions($('#workspace-scope-bar'));
  if(quickActionsFocused)$('#workspace-scope-bar [data-quick-toggle]')?.focus({preventScroll:true});
  $('.dialog-eyebrow').textContent=state.scope==='local'?'NOOR / 我的本地项目':'NOOR';
- const approvalNote=$('.approval-note');if(approvalNote)approvalNote.textContent=state.scope==='personal'?'只确认指定版本，不启动 Agent、不发送或发布。':'仅模拟当前版本确认，不包含发布或对外交付。';
+
  const boundary=document.querySelector('#workspace>footer>span:last-child');
- if(boundary)boundary.textContent=state.scope==='local'?'我的本地项目 · 本机文件 · 无云端同步':state.scope==='personal'?(sharedCloud?'共享云端工作区':'本人云端工作区 · 项目、审批、资料、上传与备份已接通 · 智能体实时来源仍未开放'):section==='agents'?'最近提交不代表在线 · 自报与人工审核分别保存':isShowcase&&ownerCloud.authenticated?'公开展示示例 · 已登录，可切换到本人云端工作区':'公开展示版 · 所有状态、文件与审批均为示例';
+ if(boundary)boundary.textContent=state.scope==='local'?'这台 Mac 的本地记录':sharedCloud?'共享云端记录':'云端记录';
  themePreviewBar.hidden=!themePreferences.preview;
  if(themePreferences.preview)themePreviewBar.innerHTML='<span>页面风格预览 · 尚未保存</span><button class="outline-button" data-action="theme-return">返回页面风格</button><button class="primary-button" data-action="theme-save">保存</button><button class="outline-button" data-action="theme-cancel">取消</button>';
- const d=state.mode==='normal'?state.data:{...blank(state.scope),preferences:state.data.preferences};
+ const d=state.data;
  document.documentElement.dataset.density=state.data.preferences.density;
  document.documentElement.dataset.reducedMotion=String(state.data.preferences.reducedMotion);
  $('.stats').hidden=!isOverview;$('.workspace-grid').hidden=!isOverview;$('#route-view').hidden=isOverview;
@@ -279,11 +255,11 @@ function renderView(){
  else if(!streaming)$('#route-view').innerHTML=state.loading&&!state.hasLoaded?`<div class="page-heading"><div><h2 id="page-title" tabindex="-1">${e(pageTheme.label)}</h2></div></div>`:renderPage(d,path,q,state.mode);
  if(state.loading&&!state.hasLoaded&&isOverview&&!streaming){$('#project-rows').innerHTML='<tr><td colspan="5">正在读取已保存项目…</td></tr>';for(const id of ['agent-list','activity-list','approval-list','artifact-list'])$('#'+id).replaceChildren();}
  if(state.loading){$('#workspace-scope-bar p').textContent=state.hasLoaded?'正在刷新，显示上次读取的记录…':'';$('#workspace-scope-bar p').hidden=!state.hasLoaded;if(!state.hasLoaded)document.querySelectorAll('.stat-value,.nav-count,#approval-heading-count,#artifact-heading-count').forEach(x=>x.textContent='—');}
- const banner=$('#data-status');banner.hidden=state.loading||!(state.error||state.mode!=='normal');
- banner.innerHTML=state.loading?(state.hasLoaded?'正在刷新，显示上次读取的记录…':'正在读取工作区…'):state.error?`${state.hasLoaded?'刷新失败，以下为上次读取的记录；请重新加载后再修改。 ':''}${e(state.error)} <button class="outline-button" data-action="retry">重新加载</button>${state.scope==='demo'?' <button class="outline-button" data-action="reset">恢复示例（需确认）</button>':''}`:state.mode==='empty'?'无数据示例，不会覆盖已保存记录。 <button class="outline-button" data-action="retry">恢复正常数据</button>':'错误状态示例：数据暂不可用。 <button class="outline-button" data-action="retry">重新加载</button>';
- if(!state.hasLoaded&&!state.loading&&(state.error||state.mode==='error'))document.querySelectorAll('.stat-value').forEach(x=>x.textContent='—');
+ const banner=$('#data-status');banner.hidden=state.loading||!state.error;
+ banner.innerHTML=state.loading?(state.hasLoaded?'正在刷新，显示上次读取的记录…':'正在读取工作区…'):state.error?`${state.hasLoaded?`刷新失败，显示 ${e(readTime(state.lastReadAt))} 读取的记录。修改已暂停。 `:''}${e(state.error)} <button class="outline-button" data-action="retry">重新加载</button>`:'';
+ if(!state.hasLoaded&&!state.loading&&state.error)document.querySelectorAll('.stat-value').forEach(x=>x.textContent='—');
  const current=path.join('/');if(current!==lastPath){if(!streaming){window.scrollTo({top:0,behavior:'instant'});$('#page-title')?.focus({preventScroll:true});}lastPath=current;}
- if(streaming&&!fullPage){$('.stats').hidden=true;$('.workspace-grid').hidden=true;$('#route-view').hidden=false;stream.updateStreamMarkup($('#route-view'),streamMarkup(d,path,q,renderPage,overview,{loading:!state.hasLoaded,readFailed:!!state.error}));}
+ if(streaming&&!fullPage){$('.stats').hidden=true;$('.workspace-grid').hidden=true;$('#route-view').hidden=false;stream.updateStreamMarkup($('#route-view'),streamMarkup(d,path,q,renderPage,overview,{loading:!state.hasLoaded,readFailed:!!state.error,desk:managerDeskMarkup(d,{local:isMacWorkspace,sourceLabel:state.scope==='local'?'本机工作区':sharedCloud?'共享云端工作区':'云端工作区',lastReadAt:state.lastReadAt,error:state.error,hasLoaded:state.hasLoaded,loading:state.loading}),agentAccess:agentAccessMarkup(d)}));mountAgentActivity(document,{data:d,cloud:sharedCloud||showcaseOwnerAccess});}
  detailPage.hidden=!fullPage;$('#route-view').inert=fullPage;
  if(fullPage){
   if(!wasDetail)stream.suspendStream();
@@ -298,10 +274,11 @@ function renderView(){
  const reviewId=document.querySelector('[data-review]')?.dataset.review;if(reviewId&&$('#review-comment'))$('#review-comment').value=drafts.read('review-comment',{aid:reviewId})?.comment||'';
  mountDisplayMode(render);
  if(!fullPage)mountStream(render,state.hasLoaded);else if(section==='agents')cleanupDetailVideos=stream.mountAgentDetailVideo(detailPage);
- if(fullPage&&section==='library'&&!q.get('selected'))cleanupLibraryLoop=mountLibraryLoop(detailPage,d,q,render);
+ if(fullPage&&section==='library'&&!q.get('selected'))cleanupLibraryLoop=mountLibraryLoop(detailPage,d,q);
  const restored=navigation.afterRender({ready:state.hasLoaded||!!state.error,fullPage});
  if(state.hasLoaded)inspector.sync();
  if(state.scope==='local')disableUnsupportedLocal(dialog);
+ applyWriteLock();
  verifyPreviews(++renderGeneration);
  displayedHref=location.hash||'#/overview';viewRendered=true;
  return restored;
@@ -312,9 +289,8 @@ async function verifyPreviews(generation){
   catch{if(generation===renderGeneration&&node.isConnected){node.hidden=true;node.closest('.file-preview').nextElementSibling.hidden=false;}}
  }
 }
-function resetDialog(){if(state.scope!=='demo')return toast('个人工作区不执行演示重置。');show('恢复演示数据',`<p>将清除本浏览器中 v3 演示项目、版本、审批决定与显示设置，恢复初始示例。原始素材和真实数据不会改变。</p><p>需要保留记录时，请先在设置中导出 JSON。</p><button class="primary-button" data-action="confirm-reset">确认恢复示例</button>`);}
-function projectDialog(){if(state.scope==='local')return localProjectDialog();if(state.scope==='personal')return personalProjectDialog();show('新建项目 · 本地演示',`<form id="new-project-form"><label>项目名称<input name="name" required maxlength="160" placeholder="例如：课程材料整理"></label><label>业务分类<select name="category">${CATEGORIES.map(c=>`<option>${c}</option>`).join('')}</select></label><label>负责人<input name="owner" maxlength="80" value="本人"></label><label>截止日期（可留空）<input name="deadline" type="date"></label><label>项目说明<textarea name="description" rows="3" maxlength="2000"></textarea></label><p class="notice">只创建本地演示记录，不启动任何执行。</p><p class="form-error" role="alert"></p><div class="button-row"><button type="button" class="outline-button" data-action="close-dialog">取消</button><button class="primary-button" type="submit">创建演示项目</button></div></form>`);}
-function versionDialog(fileId){const f=state.data.files.find(f=>f.id===fileId),v=fileVersion(state.data,fileId);if(!f)return;show('创建文字材料新版本',`<form id="new-version-form" data-file="${e(fileId)}"><p>${e(f.name)} · 当前 ${e(v.label)}</p><label>新版本内容<textarea name="content" rows="9" required maxlength="30000">${e(v.content)}</textarea></label><label>本次修改说明<textarea name="summary" rows="2" required maxlength="1000"></textarea></label><p class="notice">${state.scope!=='demo'?'历史版本保持只读。保存后为未送审，需主动选择本版本提交；旧批准不会迁移。':'历史版本保持只读。新版本产生新的待审记录，旧批准不会迁移。'}</p><p class="form-error" role="alert"></p><div class="button-row"><button type="button" class="outline-button" data-action="close-dialog">取消</button><button type="submit" class="primary-button">${state.scope!=='demo'?'保存新版本':'保存新版本并送审（演示）'}</button></div></form>`);}
+function projectDialog(){return state.scope==='local'?localProjectDialog():personalProjectDialog();}
+function versionDialog(fileId){const f=state.data.files.find(f=>f.id===fileId),v=fileVersion(state.data,fileId);if(!f)return;show('创建文字材料新版本',`<form id="new-version-form" data-file="${e(fileId)}"><p>${e(f.name)} · 当前 ${e(v.label)}</p><label>新版本内容<textarea name="content" rows="9" required maxlength="30000">${e(v.content)}</textarea></label><label>本次修改说明<textarea name="summary" rows="2" required maxlength="1000"></textarea></label><p class="notice">历史版本保持只读。</p><p class="form-error" role="alert"></p><div class="button-row"><button type="button" class="outline-button" data-action="close-dialog">取消</button><button type="submit" class="primary-button">保存新版本</button></div></form>`);}
 
 function personalProjectDialog(pid){if(state.scope==='local')return localProjectDialog(pid);const p=state.data.projects.find(p=>p.id===pid);if(pid&&!p)return toast('未找到项目');show(p?'编辑项目':'新建项目',personalProjectForm(p),document.activeElement,{formDrawer:!!stream});}
 function personalTaskDialog(pid,tid){const t=state.data.tasks.find(t=>t.id===tid);show(t?'编辑任务':'新增任务',taskForm(pid,t));}
@@ -346,52 +322,48 @@ function personalReviewDialog(fid,vid){const html=submitForm(state.data,fid,vid)
 function sourceDialog(mid){
  const m=mid?state.data.workspace?.materials.find(m=>m.id===mid):null,v=m?materialVersion(state.data,mid):null;
  if(mid&&(!m||m.type!=='text'))return toast('仅支持文字输入材料');
- show(m?'创建来源文字新版本':(state.scope!=='demo'?'添加文字资料':'添加文字资料 · 本地演示'),`<form id="${m?'source-version-form':'source-form'}" ${m?`data-material="${e(mid)}"`:''}>${m?`<p>${e(m.name)} · 当前 ${e(v.label)}</p>`:`<label>资料名称<input name="name" required maxlength="160" placeholder="例如：本地演示需求.md"></label><label>资料来源<input name="source" required maxlength="200" value="${state.scope==='personal'?'本人整理':'本人整理 · 本地演示'}"></label>`}<label>文字正文<textarea name="content" rows="8" required maxlength="30000">${e(v?.content||'')}</textarea></label>${m?'<label>修改说明<textarea name="summary" rows="2" required maxlength="1000"></textarea></label>':''}<p class="notice">保存到当前工作区，不发送给 AI。新来源版本不会自动替换项目引用。</p><p class="form-error" role="alert"></p><div class="button-row"><button type="button" class="outline-button" data-action="close-dialog">取消</button><button type="submit" class="primary-button">${m?'保存来源新版本':'保存文字资料'}</button></div></form>`);
+ show(m?'创建来源文字新版本':'添加文字资料',`<form id="${m?'source-version-form':'source-form'}" ${m?`data-material="${e(mid)}"`:''}>${m?`<p>${e(m.name)} · 当前 ${e(v.label)}</p>`:`<label>资料名称<input name="name" required maxlength="160" placeholder="需求.md"></label><label>资料来源<input name="source" required maxlength="200" value="本人整理"></label>`}<label>文字正文<textarea name="content" rows="8" required maxlength="30000">${e(v?.content||'')}</textarea></label>${m?'<label>修改说明<textarea name="summary" rows="2" required maxlength="1000"></textarea></label>':''}<p class="notice">保存到当前工作区，不发送给 AI。新来源版本不会自动替换项目引用。</p><p class="form-error" role="alert"></p><div class="button-row"><button type="button" class="outline-button" data-action="close-dialog">取消</button><button type="submit" class="primary-button">${m?'保存来源新版本':'保存文字资料'}</button></div></form>`);
 }
 function materialDialog(mid,vid){
  const m=state.data.workspace?.materials.find(m=>m.id===mid),v=materialVersion(state.data,mid,vid);if(!m||!v)return toast('未找到输入材料版本');
- show(state.scope!=='demo'?'引用输入材料':'引用输入材料 · 本地演示',`<form id="material-link-form" data-material="${e(mid)}" data-version="${e(vid)}"><p>${e(m.name)} · ${e(v.label)}</p><label>关联项目<select name="project" required>${state.data.projects.filter(p=>p.lifecycle==='active').map(p=>`<option value="${p.id}">${e(p.name)}</option>`).join('')}</select></label><p class="notice">若该项目已引用此材料，将更新其引用版本；其他项目的引用保持不变。不复制、不覆盖来源文件。</p><p class="form-error" role="alert"></p><div class="button-row"><button type="button" class="outline-button" data-action="close-dialog">取消</button><button class="primary-button" type="submit">保存项目引用</button></div></form>`);
+ show('引用输入材料',`<form id="material-link-form" data-material="${e(mid)}" data-version="${e(vid)}"><p>${e(m.name)} · ${e(v.label)}</p><label>关联项目<select name="project" required>${state.data.projects.filter(p=>p.lifecycle==='active').map(p=>`<option value="${p.id}">${e(p.name)}</option>`).join('')}</select></label><p class="notice">若该项目已引用此材料，将更新其引用版本；其他项目的引用保持不变。不复制、不覆盖来源文件。</p><p class="form-error" role="alert"></p><div class="button-row"><button type="button" class="outline-button" data-action="close-dialog">取消</button><button class="primary-button" type="submit">保存项目引用</button></div></form>`);
 }
 function handoffDialog(pid){
  const run=runForProject(state.data,pid);if(!run?.canHandoff)return toast(run?.reason||'未找到项目');
- show(state.scope!=='demo'?'记录人工交接':'记录人工交接 · 本地演示',`<form id="handoff-form" data-project="${e(pid)}"><p>${e(run.project.name)} · ${run.outputs.length} 份产物与 ${run.inputs.length} 份输入的版本快照</p><label>${state.scope!=='demo'?'记录接收方':'演示接收方'}<select name="recipient">${['本人',...AGENTS].map(name=>`<option>${name}</option>`).join('')}</select></label><label>交接说明<textarea name="note" rows="3" required maxlength="2000" placeholder="说明确认的范围与后续注意事项…"></textarea></label><p class="notice">只保存人工交接记录，不发送、不执行，不代表发布或对外交付。</p><p class="form-error" role="alert"></p><div class="button-row"><button type="button" class="outline-button" data-action="close-dialog">取消</button><button class="primary-button" type="submit">${state.scope!=='demo'?'保存交接记录':'保存演示交接'}</button></div></form>`);
+ show('记录人工交接',`<form id="handoff-form" data-project="${e(pid)}"><p>${e(run.project.name)} · ${run.outputs.length} 份产物与 ${run.inputs.length} 份输入的版本快照</p><label>记录接收方<select name="recipient">${['本人',...AGENTS].map(name=>`<option>${name}</option>`).join('')}</select></label><label>交接说明<textarea name="note" rows="3" required maxlength="2000" placeholder="说明确认的范围与后续注意事项…"></textarea></label><p class="notice">只保存人工交接记录，不发送、不执行，不代表发布或对外交付。</p><p class="form-error" role="alert"></p><div class="button-row"><button type="button" class="outline-button" data-action="close-dialog">取消</button><button class="primary-button" type="submit">保存交接记录</button></div></form>`);
 }
 function blobAction(content,mime,name,download){const u=URL.createObjectURL(new Blob([content],{type:mime}));const link=document.createElement('a');link.href=u;if(download)link.download=name;else{link.target='_blank';link.rel='noopener';}link.click();setTimeout(()=>URL.revokeObjectURL(u),60000);}
 async function fileAction(id,vid,download,scope='output'){const f=(scope==='library'?state.data.workspace?.materials:state.data.files)?.find(f=>f.id===id),v=scope==='library'?materialVersion(state.data,id,vid):fileVersion(state.data,id,vid);if(!f||!v)return toast('未找到文件版本');if(v.attachment?.fileId){try{const bytes=await downloadFile(v.attachment);blobAction(bytes,v.attachment.mime,v.attachment.name,true);toast('文件校验通过，已发起下载，请确认实际保存。');}catch(error){toast(error.message);}return;}if(v.attachment){if(!download)return toast('本地文件只提供主动下载。');blobAction(decodeBytes(v.attachment.base64),v.attachment.mime,v.attachment.name,true);return;}if(f.type==='text')blobAction(v.content,'text/plain;charset=utf-8',f.name.replace(/\.[^.]+$/,`_${v.label}.md`),download);else{const link=document.createElement('a');link.href=v.url;if(download)link.download=f.name.replace(/(\.[^.]+)$/,`_${v.label}$1`);else{link.target='_blank';link.rel='noopener';}link.click();}}
 
 document.addEventListener('click',async event=>{
  const b=event.target.closest('button');if(!b)return;
- if(b.dataset.projectSource){await switchProjectSource(b.dataset.projectSource,b);return;}
+
+ if(writeLocked()&&isWriteButton(b))return toast('请先重新加载工作区。');
  if(b.dataset.action?.startsWith('local-project-')){await localProjectAction(b);return;}
  if(state.scope==='local'&&(['new-project','edit-project'].includes(b.dataset.action)||b.dataset.mode==='CREATE')){if(state.loading||state.error||!state.hasLoaded)return toast('请先刷新本地记录，再新建或编辑项目。');localProjectDialog(b.dataset.action==='edit-project'?b.dataset.project:undefined);return;}
- if(state.scope==='demo'&&(ownerActions.has(b.dataset.action)||b.dataset.decision||b.dataset.mode==='CREATE'||['reset','confirm-reset','export','reclaim-uploads','cancel-upload'].includes(b.dataset.action))){toast(readOnlyProjectHint);return;}
- if(b.hasAttribute('data-noor-connect')){if(!isMacWorkspace)return;await switchProjectSource('local',b);if(!state.error)textTaskDialog();return;}
+
+ if(b.hasAttribute('data-noor-connect')){if(!isMacWorkspace)return;if(!state.error)textTaskDialog();return;}
  if(b.dataset.textTask!==undefined){textTaskDialog(b.dataset.textTask);return;}
- if(b.dataset.action==='library-open-local'){if(isMacWorkspace)await switchProjectSource('local',b);return;}
+ if(b.dataset.action==='library-open-local'){if(isMacWorkspace)go('projects');return;}
  if(b.dataset.action==='hermes-run'&&state.scope==='local'&&isMacWorkspace){
   const task=state.data.tasks.find(t=>t.id===b.dataset.task),file=task&&textFileForTask(state.data,task.id),saved=file?.versions.find(v=>v.id===file.currentVersionId)?.content,form=b.closest('form');
   if(!task||!saved)return toast('请先保存文字任务。');if(form?.elements.content.value!==saved)return toast('正文有未保存的修改，请先保存再交给 Hermes。');
   if(!confirm('将这项任务已保存的正文发送给 Hermes 当前配置的模型服务处理。请确认内容不含未获授权的客户资料。继续吗？'))return;
   b.disabled=true;try{const response=await fetch('/local-api/hermes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({taskId:task.id,confirmed:true})});const value=await response.json();if(!response.ok)throw Error(value.error||'无法启动');void refreshHermes(task.id);}catch(error){b.disabled=false;toast(error.message);}return;
  }
- if(state.scope==='local'&&b.dataset.action?.startsWith('agent-')&&b.dataset.action!=='agent-info'){toast('智能体自动执行尚未连接。');return;}
- if(b.dataset.action==='connection-info'){
-  const detail=state.scope==='personal'
-   ?'<p>本人云端工作区已接通。总览、项目、审批、产物、工作流、资料库、活动与设置读写 D1 中的本人记录；上传和备份/恢复使用 R2。智能体实时来源状态仍未开放，任务登记只保存在工作区，不会派发执行。</p><p><a class="outline-button" href="/connect/">打开文字交接页</a></p>'
-   :'<p>'+readOnlyProjectHint+'</p>';
-  show(state.scope==='personal'?'云端工作区范围':'展示版说明',detail);return;
- }
+ if(state.scope==='local'&&b.dataset.action?.startsWith('agent-')&&!['agent-info','agent-activity-retry'].includes(b.dataset.action)){toast('智能体自动执行尚未连接。');return;}
+ if(b.dataset.action==='connection-info'){if(isMacWorkspace)textTaskDialog();else location.assign('/connect/');return;}
  if(publicOwnerAction(b)){showOwnerAccess();return;}
  if(b.dataset.nav)return go(b.dataset.nav);
  if(b.dataset.mode)return b.dataset.mode==='CREATE'?projectDialog():go(b.dataset.mode==='REVIEW'?'approvals':'overview');
  if(b.dataset.stat){if(b.dataset.stat==='running'){const records=jobs(state.data);show('任务登记统计',`<p>共 ${records.length} 项任务登记：人工登记 ${records.filter(j=>j.provenance==='manual').length} 项，自报任务 ${records.filter(j=>j.provenance==='self_report').length} 项，合成测试 ${records.filter(j=>j.provenance==='synthetic').length} 项。</p><p>这是工作区任务登记数量，不是当前执行或在线数量。独立来源状态和公开浏览器自报另行展示，不重复计入任务登记。</p><a class="outline-button" href="#/agents">查看智能体记录</a>`);return;}return go(b.dataset.stat==='blocked'?'projects':b.dataset.stat,b.dataset.stat==='blocked'?{status:'待我处理'}:{});}
  if(b.dataset.open||b.dataset.download)return fileAction(b.dataset.open||b.dataset.download,b.dataset.version,!!b.dataset.download,b.dataset.scope);
  if(b.dataset.decision){
-  if(event.detail>1||Date.now()<decisionBusyUntil)return;
-  const reviewRoot=b.closest('.night-review-detail')||document,comment=reviewRoot.querySelector('#review-comment').value,decision=b.dataset.decision,aid=b.dataset.review,reviewFilters=Object.fromEntries(route().q);
+  if(event.detail>1||(lastDecisionId===b.dataset.review&&Date.now()<decisionBusyUntil))return;
+  const reviewRoot=b.closest('.night-review-detail')||document,comment=reviewRoot.querySelector('#review-comment').value,decision=b.dataset.decision,aid=b.dataset.review,reviewFilters=Object.fromEntries((readRoute(history.state?.noorInspector?.href||location.hash)||route()).q);
   if(decision==='returned'&&!comment.trim()){reviewRoot.querySelector('#decision-error').textContent='退回前请填写具体修改意见。';reviewRoot.querySelector('#review-comment').focus();return;}
   state.openerSelector=`[data-review="${aid}"]`;b.disabled=true;
-  try{if(state.scope==='personal')await cloudMutate('reviewDecide',{approvalId:aid,decision,comment});else await mutate(d=>decide(d,aid,decision,comment,new Date().toISOString(),uuid('event')));drafts.remove('review-comment',{aid});decisionBusyUntil=Date.now()+600;go('approvals',{...reviewFilters,selected:aid,status:'done'});toast(state.scope==='personal'?'已保存指定版本的审批结果；未执行或发送。':'已保存指定版本的演示审批结果。');}catch(err){b.disabled=false;toast(err.message);}return;
+  try{if(state.scope==='personal')await cloudMutate('reviewDecide',{approvalId:aid,decision,comment});else await mutate(d=>decide(d,aid,decision,comment,new Date().toISOString(),uuid('event')));drafts.remove('review-comment',{aid});lastDecisionId=aid;decisionBusyUntil=Date.now()+600;const {next,remaining}=nextPendingApproval(state.data,aid,reviewFilters);if(next){const params={...reviewFilters,selected:next.id,status:'pending'};if(!stream||!inspector.open(url('approvals',params),null,{remember:false,animate:false}))go('approvals',params);toast(`已保存审批结果，已打开下一条（还剩 ${remaining} 条）。`);}else{go('approvals',{...reviewFilters,selected:aid,status:'done'});toast(reviewFilters.project||reviewFilters.q?'当前筛选中的审批已全部处理。':'已保存审批结果；待审批已全部处理。');}}catch(err){b.disabled=false;toast(err.message);}return;
  }
  if(b.dataset.action?.startsWith('theme-')){
   try{
@@ -413,6 +385,7 @@ document.addEventListener('click',async event=>{
  }
  switch(b.dataset.action){
   case 'cancel-upload':{const form=b.closest('form');if(form.uploadControl&&!form.uploadControl.signal.aborted){form.uploadControl.abort();b.textContent='正在回收…';}else if(form.uploadId){b.disabled=true;try{await cancelMultipart(form.uploadId);form.uploadId=null;form.uploadFile=null;form.querySelector('.form-error').textContent='未提交分片与预留容量已回收';b.hidden=true;}catch(error){if(error.status===404){form.uploadId=null;form.uploadFile=null;b.hidden=true;form.querySelector('.form-error').textContent='未建立上传记录，可重新选择文件';}else form.querySelector('.form-error').textContent=error.message;}finally{b.disabled=false;}}break;}
+  case 'agent-activity-retry':mountAgentActivity(document,{refresh:true,data:state.data,cloud:sharedCloud||showcaseOwnerAccess});break;
   case 'reclaim-uploads':{b.disabled=true;try{const r=await cloudRequest('uploads/reclaim',{});toast(`已回收 ${r.reclaimed} 项未提交上传；${r.failed} 项待重试，已保存文件保持原样。`);}catch(error){toast(error.message);}finally{b.disabled=false;}break;}
   case 'agent-report':case 'agent-link':case 'agent-register':case 'agent-update':case 'agent-retry':case 'agent-attach':case 'agent-deliver':{try{const [title,body]=agentForm(b.dataset.action,state.data,b.dataset.job,b.closest('[data-agent-scope]')?.dataset.agentScope||route().q.get('agent'));show(title,body);}catch(error){toast(error.message);}break;}
   case 'agent-upload':fileSourceDialog(undefined,b.dataset.job);break;
@@ -444,23 +417,19 @@ document.addEventListener('click',async event=>{
   case 'link-material':materialDialog(b.dataset.material,b.dataset.version);break;
   case 'handoff':handoffDialog(b.dataset.project);break;
   case 'new-version':versionDialog(b.dataset.file);break;
-  case 'reset':resetDialog();break;
-  case 'confirm-reset':
-   if(state.scope!=='demo')return;
-   b.disabled=true;
-   try{const res=await fetch('./data/workflow-v3.json',{cache:'no-store'});if(!res.ok)throw new Error('示例数据读取失败');const d=validateWorkflow(migrateWorkspace(await res.json(),await readWorkspaceSeed()));const serialized=JSON.stringify(d);localStorage.setItem(STORAGE_KEY,serialized);state.data=d;state.error='';state.mode='normal';close();render();toast('已恢复初始示例；原始素材未更改。');}catch(err){b.disabled=false;toast(err.message);}break;
   case 'export':
    if(state.scope==='local'){blobAction(await localProjects.backup(),'application/json','NOOR-local-workspace.json',true);break;}
    if(state.scope==='personal'){b.disabled=true;try{const backup=await requestStreamBackup(cloudRevision,cloudRequest);streamBackupDownload(backup);toast('完整云端备份已发起下载，请确认实际保存。');}catch(err){toast(err.message);}finally{b.disabled=false;}break;}
-   try{const raw=state.error?localStorage.getItem(storageKey()):state.scope==='personal'?makeBackup(state.data):JSON.stringify(state.data,null,2);if(raw===null)throw Error('没有可导出的已保存记录');blobAction(raw,'application/json',state.scope==='personal'?'NOOR-personal-backup-v2.json':'NOOR-demo-v3.json',true);toast('已下载完整备份；个人备份包含本地资料文件。请确认下载成功并妥善保留。');}catch(error){toast(error.message);}break;
+   break;
   case 'permission-info':show('权限说明','<p>没有 Agent 执行或设备读取权限。当前只保存你主动填写的业务记录和明确选择上传的资料。</p>');break;
  }
 });
 document.addEventListener('submit',async event=>{
  const form=event.target;if(!(form instanceof HTMLFormElement))return;event.preventDefault();
  if(form.dataset.filter){const params=Object.fromEntries([...new FormData(form)].filter(([,v])=>String(v).trim()));go(form.dataset.filter,params);return;}
+ if(writeLocked()){const error=form.querySelector('.form-error');if(error)error.textContent='请先重新加载工作区。';return;}
  if(localProjectFormAllowed(state.scope,form.id)){await saveLocalProjectForm(form);return;}
- if(state.scope==='demo'){toast(readOnlyProjectHint);return;}
+
  if(state.scope!=='local'&&state.scope!=='personal'){toast('当前工作区不能保存此表单。');return;}
  const values=Object.fromEntries(new FormData(form)),button=form.querySelector('[type="submit"]');if(form.dataset.submitting==='true'||!button)return;form.dataset.submitting='true';button.disabled=true;
  try{
@@ -477,9 +446,9 @@ document.addEventListener('submit',async event=>{
   if(form.id==='source-version-form'){let v;await mutate(d=>v=updateSource(d,form.dataset.material,values.content,values.summary,uuid('source-version')));close();go('library',{selected:form.dataset.material,version:v.id});toast('来源新版本已保存；各项目原有引用版本保持不变。');}
   if(form.id==='material-link-form'){await mutate(d=>linkMaterial(d,{materialId:form.dataset.material,versionId:form.dataset.version,projectId:values.project},new Date().toISOString(),uuid('reference')));close();toast('已保存指定来源版本的项目引用。');}
   if(form.id==='template-form'){await mutate(d=>setTemplate(d,values.project,values.template,new Date().toISOString(),uuid('template')));go('workflows',{project:values.project});toast('已保存流程模板选择，未启动执行。');}
-  if(form.id==='handoff-form'){await mutate(d=>recordHandoff(d,form.dataset.project,values.recipient,values.note,new Date().toISOString(),uuid('handoff')));close();toast(state.scope==='personal'?'已保存人工交接与版本快照，未发送文件。':'已保存演示交接与版本快照，未发送文件。');}
-  if(form.id==='new-project-form'){let created;await mutate(d=>created=createProject(d,values,new Date().toISOString(),uuid('project')));close();go('projects/'+created.id);toast('已创建本地演示项目。');}
-  if(form.id==='new-version-form'){let v;await mutate(d=>v=(state.scope!=='demo'?savePersonalVersion:publishTextVersion)(d,form.dataset.file,values.content,values.summary,new Date().toISOString(),uuid('version')));close();go('artifacts',{selected:form.dataset.file,version:v.id});toast(state.scope!=='demo'?'新版本已保存，尚未送审。':'新版本已保存，并生成独立待审记录。');}
+  if(form.id==='handoff-form'){await mutate(d=>recordHandoff(d,form.dataset.project,values.recipient,values.note,new Date().toISOString(),uuid('handoff')));close();toast('已保存交接记录。');}
+
+  if(form.id==='new-version-form'){let v;await mutate(d=>v=savePersonalVersion(d,form.dataset.file,values.content,values.summary,new Date().toISOString(),uuid('version')));close();go('artifacts',{selected:form.dataset.file,version:v.id});toast('新版本已保存，尚未送审。');}
   drafts.remove(form.id,form.dataset);
  }catch(err){form.dataset.submitting='false';button.disabled=false;const errorNode=form.querySelector('.form-error');if(errorNode){errorNode.textContent=err.message;if(err.status===409&&!form.querySelector('[data-action=refresh-form]')){const refresh=document.createElement('button');refresh.type='button';refresh.className='outline-button';refresh.dataset.action='refresh-form';refresh.textContent='刷新并保留表单';errorNode.after(refresh);}}else toast(err.message);}
 });
@@ -487,22 +456,18 @@ document.addEventListener('change',async event=>{
  const n=event.target;
  if(n.matches('[data-local-project-editor]')){const id=n.value;n.value='';if(id)localProjectDialog(id);return;}
  if(n.id==='restore-confirm'){const b=$('[data-action=apply-restore]');if(b)b.disabled=!(pendingRestore?.downloaded&&n.checked);return;}
- if(n.id==='workspace-scope'){if(!((sharedCloud||ownerCloud.authenticated)&&n.value==='personal')){n.value='demo';toast(readOnlyProjectHint);return;}
-  if(state.loading||cloudSaving||cloudUploading||!['personal','demo'].includes(n.value)){n.value=state.scope;return;}
-  try{drafts.clear();discardPending();state.hasLoaded=false;state.lastReadAt=null;localStorage.setItem(WORKSPACE_SELECTION_KEY,n.value);close();state.scope=n.value;state.data=blank(state.scope);state.mode='normal';state.error='';lastPath='';void load();}catch{toast('无法保存工作区选择，原记录未改变。');render();}return;
- }
  if(n.dataset.pageTheme){themePreferences.set(n.dataset.pageTheme,n.value);const status=$('#theme-edit-status');if(status)status.textContent=themeStatus();return;}
  if(n.closest('[data-filter]')&&n.tagName==='SELECT')return n.closest('form').requestSubmit();
- if(n.id==='demo-state'){state.mode=n.value;render();return;}
+
  if((n.id==='density'||n.id==='reduced-motion')&&state.scope==='personal'&&state.publicReadOnly){render();showOwnerAccess();return;}
- if(n.id==='density'||n.id==='reduced-motion'){if(state.scope==='personal'){try{await cloudMutate('preferences',n.id==='density'?{density:n.value}:{reducedMotion:n.checked});toast('显示设置已保存到本人云端。');}catch(err){toast(err.message);render();}return;}if(n.id==='density')state.data.preferences.density=n.value;else state.data.preferences.reducedMotion=n.checked;render();toast(state.scope==='local'?'显示设置已更新，仅在本次浏览生效。':'显示设置已更新，仅在本次示例浏览生效。');return;}
+ if(n.id==='density'||n.id==='reduced-motion'){if(state.scope==='personal'){try{await cloudMutate('preferences',n.id==='density'?{density:n.value}:{reducedMotion:n.checked});toast('显示设置已保存到本人云端。');}catch(err){toast(err.message);render();}return;}if(n.id==='density')state.data.preferences.density=n.value;else state.data.preferences.reducedMotion=n.checked;render();toast('显示设置已更新。');return;}
 });
-window.addEventListener('storage',event=>{if(state.scope==='local'&&(event.key===LOCAL_PROJECT_KEY||event.key===null)){state.error='另一个标签页已修改或清除了本地记录。当前内容与表单输入仍保留，请刷新并核对后再保存。';if(!dialog.open||!dialog.querySelector('#local-project-form'))render();else{dialog.querySelector('.form-error').textContent=state.error;addLocalRefreshButton(dialog.querySelector('#local-project-form'));}toast(state.error);}if(state.scope==='demo'&&(event.key===storageKey()||event.key===null))load();if([THEME_STORAGE_KEY,LEGACY_THEME_KEY,null].includes(event.key)){if(themePreferences.dirty){toast('另一标签页更新了页面风格；本页草稿保留，保存前请刷新核对。');return;}themePreferences.load();render();}});
+window.addEventListener('storage',event=>{if(state.scope==='local'&&(event.key===LOCAL_PROJECT_KEY||event.key===null)){state.error='另一个标签页已修改或清除了本地记录。当前内容与表单输入仍保留，请刷新并核对后再保存。';if(!dialog.open||!dialog.querySelector('#local-project-form'))render();else{dialog.querySelector('.form-error').textContent=state.error;addLocalRefreshButton(dialog.querySelector('#local-project-form'));}toast(state.error);}if([THEME_STORAGE_KEY,LEGACY_THEME_KEY,null].includes(event.key)){if(themePreferences.dirty){toast('另一标签页更新了页面风格；本页草稿保留，保存前请刷新核对。');return;}themePreferences.load();render();}});
 document.addEventListener('error',event=>{const n=event.target;if(n.matches?.('[data-preview-resource],.local-file-image')){n.hidden=true;const msg=n.closest('.file-preview')?.nextElementSibling;if(msg)msg.hidden=false;}},true);
-async function readOwnerCloud(){if(!showcaseOwnerAccess)return;try{const response=await fetch('/api/noor/auth/session',{credentials:'same-origin',cache:'no-store'});const body=await response.json();ownerCloud=body?.authenticated===true&&/^[a-f0-9]{64}$/.test(body.csrf||'')?{authenticated:true,csrf:body.csrf}:{authenticated:false,csrf:''};}catch{ownerCloud={authenticated:false,csrf:''};}setCloudWriteCsrf(ownerCloud.csrf);}
+async function readOwnerCloud(){if(!showcaseOwnerAccess&&!sharedCloud)return;try{const response=await fetch('/api/noor/auth/session',{credentials:'same-origin',cache:'no-store'});const body=await response.json();ownerCloud=body?.authenticated===true&&/^[a-f0-9]{64}$/.test(body.csrf||'')?{authenticated:true,csrf:body.csrf}:{authenticated:false,csrf:''};}catch{ownerCloud={authenticated:false,csrf:''};}setCloudWriteCsrf(ownerCloud.csrf);}
 await presentationReady;
 await readOwnerCloud();
-if(isShowcase&&!isMacWorkspace&&ownerCloud.authenticated){try{if(sessionStorage.getItem(SHOWCASE_SCOPE_KEY)==='personal'){state.scope='personal';state.data=blank('personal');}}catch{}}
+
 load();
 
 function fileSourceDialog(mid,jobId){if(!['personal','local'].includes(state.scope))return;if(state.scope==='local'){show('添加本机文件',`<form id="file-source-form"><label>资料名称<input name="name" required maxlength="160"></label><label>资料来源<input name="source" required value="本人提供" maxlength="200"></label><label>选择文件<input name="file" type="file" accept=".txt,.md,.png,.jpg,.jpeg,.webp,.pdf,.docx,.pptx" required></label><label>版本说明<textarea name="summary" required maxlength="1000">首次文件入库</textarea></label><p>保存到这台 Mac。支持 TXT/MD、PNG/JPEG/WebP、PDF、DOCX、PPTX；每份不超过 5 MiB，全部历史附件合计不超过 20 MiB。Office 文件仅保存和下载，不提供预览。</p><p class="form-error" role="alert"></p><button type="button" class="outline-button" data-action="close-dialog">取消</button><button type="submit" class="primary-button">保存到本机</button></form>`);return;}const m=state.data.workspace.materials.find(m=>m.id===mid);show(m?'选择文件创建来源新版':'选择文件保存到云端',`<form id="file-source-form" ${jobId?`data-job="${e(jobId)}"`:''} ${m?`data-material="${e(mid)}"`:''}>${jobId?`<p class="notice">上传后关联任务：${e(jobs(state.data).find(j=>j.id===jobId)?.title)}，并引用到其所属项目。</p>`:''}<label>资料名称<input name="name" required maxlength="160" ${m?'readonly':''} value="${e(m?.name||'')}"></label><label>资料来源<input name="source" required maxlength="200" ${m?'readonly':''} value="${e(m?.source||'本人提供')}"></label><label>选择文件<input type="file" name="file" required accept=".txt,.md,.png,.jpg,.jpeg,.webp,.pdf,.pptx,.docx"></label><label>上传并发<select name="concurrency"><option value="1">1 路 · 节省内存</option><option value="2">2 路 · 本地测试</option></select></label><p data-upload-progress role="status"></p><button type="button" data-action="cancel-upload" class="outline-button" hidden>取消上传并回收</button><label>版本说明<textarea name="summary" required maxlength="1000">${m?'':'首次文件入库'}</textarea></label><p class="notice">${e(FILE_LIMIT_NOTE)} ${sharedCloud?'文件将保存到共享云端。打开业务站即可查看和下载。':isShowcase?'点击保存时，只上传本次选择的文件到本人云端。匿名访客不能读取这些文件。':'点击保存时，仅上传本次明确选择的文件到当前公开站点；资料和附件可免登录查看。'}不自动导入旧文件。新版保留原文件与各项目原引用，并要求重新核对。</p><p class="form-error" role="alert"></p><div class="button-row"><button type="button" data-action="close-dialog" class="outline-button">取消</button><button type="submit" class="primary-button">保存到当前云端</button></div></form>`);}
@@ -516,9 +481,9 @@ function showRestorePreview(backup){
 }
 async function downloadBeforeRestore(){const b=$('[data-action=download-before-restore]');if(!pendingRestore||b.disabled)return;b.disabled=true;try{const p=pendingRestore;const backup=await requestStreamBackup(p.expectedRevision,cloudRequest);streamBackupDownload(backup);if(pendingRestore!==p)return;p.downloaded=true;p.receiptId=backup.receiptId;$('#restore-confirm').disabled=false;$('#restore-download-note').textContent='已发起完整备份下载。请确认文件实际保存后勾选下方确认（30 分钟内有效）。';}catch(error){$('#restore-error').textContent=error.message;}finally{b.disabled=false;}}
 async function applyRestore(){const b=$('[data-action=apply-restore]');if(!b||b.disabled||cloudSaving)return;b.disabled=true;cloudSaving=true;try{const p=pendingRestore;if(!p)throw Error('恢复预览已过期');p.confirmed=$('#restore-confirm').checked;const current=await cloudRequest('state');if(current.revision!==p.expectedRevision)throw Error('云端记录已在其他会话变化，请重新预览并备份');const result=await restoreCloud(p);state.data=result.data;cloudRevision=result.revision;cloudSaving=false;close();render();toast('本人云端工作区已恢复；本机旧数据未修改。');}catch(error){$('#restore-error').textContent=error.message;b.disabled=false;}finally{cloudSaving=false;}}
-async function cloudMutate(action,args){if(state.scope!=='personal')throw Error('本地项目和示例不会提交云端操作');if(cloudSaving||state.loading||state.error)throw Error('请等待当前操作完成，或先重新加载云端');cloudSaving=true;try{const result=await cloudCommand(action,args,cloudRevision);state.data=result.data;cloudRevision=result.revision;state.lastReadAt=new Date().toISOString();render();return result.result;}catch(error){if(error.status===401){drafts.clear();discardPending();state.data=blank(state.scope);state.hasLoaded=false;state.lastReadAt=null;state.error='登录已失效，请重新登录后读取记录';if(dialog.open)dialog.close();render();}throw error;}finally{cloudSaving=false;}}
+async function cloudMutate(action,args){if(state.scope!=='personal')throw Error('请在云端工作区提交操作');if(cloudSaving||state.loading||state.error)throw Error('请等待当前操作完成，或先重新加载云端');cloudSaving=true;try{const result=await cloudCommand(action,args,cloudRevision);state.data=result.data;cloudRevision=result.revision;state.lastReadAt=new Date().toISOString();render();return result.result;}catch(error){if(error.status===401){drafts.clear();discardPending();state.data=blank(state.scope);state.hasLoaded=false;state.lastReadAt=null;state.error='登录已失效，请重新登录后读取记录';if(dialog.open)dialog.close();render();}throw error;}finally{cloudSaving=false;}}
 async function cloudForm(form,values){
- if(state.scope!=='personal')throw Error('本地项目和示例不会提交云端表单');
+ if(state.scope!=='personal')throw Error('请在云端工作区提交表单');
  let result;
  switch(form.id){
  case 'agent-report-form':{const {reference,...args}=values;const [materialId,versionId]=(reference||'').split('|');result=await cloudMutate('agentReport',{...args,observedAt:new Date(values.observedAt).toISOString(),...(materialId?{materialId,versionId}:{})});close();go('agents',{selected:result.id});break;}

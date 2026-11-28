@@ -14,7 +14,7 @@ if(dynamicOnly&&(publicHead===head||publicBody===body))throw Error('Public dynam
 const scripts=dynamicOnly?[publicHead,publicBody]:[head,body];
 const visual=buildVisualRelease({dynamicOnly});
 const makeShell=mode=>{
- let source=template;
+ let source=dynamicOnly?template.replace('<html ','<html data-dynamic-only="true" '):template;
  if(mode!=='legacy'){
   source=source.replace('./js/boot-legacy.js',`./js/boot-${mode}.js`);
   source=source.replace(/<meta data-static-css="([^"]+)" data-dynamic-css="([^"]+)">/g,(_,stat,dyn)=>`<meta data-${mode}-css="${mode==='static'?stat:dyn}">`);

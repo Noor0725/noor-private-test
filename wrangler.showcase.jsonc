@@ -13,10 +13,13 @@
     "directory": "./dist-showcase",
     "binding": "ASSETS",
     "run_worker_first": ["/api", "/api/*"]
-  }
-  // Do not add d1_databases or r2_buckets here without the existing resource ids.
-  // Omitted ids make Wrangler provision new resources. Production already has
-  // D1 binding DB (database noor-private-test). Add R2 binding BUCKET only after
-  // that bucket exists. Keep the existing GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET
-  // secrets. Apply scripts/showcase-d1-file-tables.sql before file or backup use.
+  },
+  "d1_databases": [
+    {"binding":"DB", "database_name":"noor-private-test", "database_id":"4e2e88d6-90b5-489b-a6a8-ec9abb138cce"},
+    {"binding":"NOOR_DB", "database_name":"noor-private-test", "database_id":"4e2e88d6-90b5-489b-a6a8-ec9abb138cce", "migrations_dir":"drizzle"}
+  ],
+  "r2_buckets": [
+    {"binding":"BUCKET", "bucket_name":"noor-private-test"},
+    {"binding":"NOOR_UPLOADS", "bucket_name":"noor-private-test"}
+  ]
 }

@@ -39,7 +39,9 @@ test('the business domain shares the existing cloud workspace without a login',a
  const send=(path,init)=>worker.fetch(new Request(origin+path,init),f.env);
  const jsonPost=body=>({method:'POST',headers:{origin,'x-noor-request':'1','content-type':'application/json'},body:JSON.stringify(body)});
  try{
-  assert.equal((await send('/api/noor/auth/github/start')).status,404);
+  const signIn=await send('/api/noor/auth/github/start');
+  assert.equal(signIn.status,302);
+  assert.equal(new URL(signIn.headers.get('Location')).searchParams.get('redirect_uri'),origin+'/api/noor/auth/github/callback');
   assert.equal((await send('/api/noor/state')).status,200);
   const input={operationId:crypto.randomUUID(),expectedRevision:0,action:'projectCreate',args:{name:'共享测试项目',category:'软件开发',owner:'测试'}};
   const crossOrigin=jsonPost(input);
@@ -63,7 +65,13 @@ test('the business domain shares the existing cloud workspace without a login',a
   assert.equal((await restore.json()).revision,2);
  }finally{f.close();}
 });
-test('public submission cannot be mistaken for working upload',()=>{const html=fs.readFileSync('dist-showcase/public-submit.html','utf8');assert.match(html,/尚未接通/);assert.doesNotMatch(html,/<form/i);});
+test('public submission links return to the workbench without an upload form',async()=>{
+ const html=fs.readFileSync('dist-showcase/public-submit.html','utf8');
+ assert.match(html,/<meta http-equiv="refresh" content="0;url=\/">/);
+ assert.match(html,/<a href="\/">返回工作台<\/a>/);assert.doesNotMatch(html,/<form/i);
+ const redirect=await worker.fetch(new Request('https://business.ethansilas.com/public-submit.html'));
+ assert.equal(redirect.status,302);assert.equal(redirect.headers.get('location'),'/#/library');
+});
 
 test('an empty shared project list shows its create action outside the filter menu',()=>{
  const markup=renderNightBusiness({page:'projects',d:{projects:[]},q:new URLSearchParams(),list:[],parts:{showCreate:true,filters:''}});
@@ -73,14 +81,14 @@ test('an empty shared project list shows its create action outside the filter me
 
 test('normal display assets are delegated to the hosting platform',async()=>{const result=await worker.fetch(new Request('https://example.test/'),{ASSETS:{fetch:async()=>new Response('asset',{status:200})}});assert.equal(await result.text(),'asset');assert.equal((await worker.fetch(new Request('https://example.test/',{method:'POST'}),{})).status,405);});
 
-test('showcase keeps agent cards and detail caveats without the retired directory banner',async()=>{
+test('workbench lists the eight requested agents without claiming online status',async()=>{
  const {renderAgentCards}=await import('../../public/js/agent-status.js');
- const data={isDemo:true,projects:[],workspace:{materials:[]}};
- const html=renderAgentCards(data);
- for(const id of ['CODEX','KIMI','HERMES','GENSPARK','GEMINI','DEEPSEEK','GROK','LOVABLE'])assert.match(html,new RegExp('data-agent-entry="'+id+'"'));
- assert.doesNotMatch(html,/登录后可在本人云端保存任务登记；实时来源状态仍未开放/);
- assert.doesNotMatch(html,/正在读取 HERMES|实时在线|正在执行任务/);
- assert.match(html,/不提供连接或自动调度/);
- assert.match(renderAgentCards(data,new URLSearchParams('agent=HERMES')),/真实任务、状态和产物尚未接通/);
+ const {emptyPersonalWorkspace}=await import('../../public/js/personal-workspace.js');
+ const data=emptyPersonalWorkspace(),html=renderAgentCards(data);
+ const ids=[...html.matchAll(/data-agent-entry="([^"]+)"/g)].map(match=>match[1]).sort();
+ assert.deepEqual(ids,['ANTIGRAVITY','CLAUDE-CODE','CODEX','DEEPSEEK','GEMINI','GROK','HERMES','LOVABLE']);
+ assert.doesNotMatch(html,/登录后可在本人云端保存任务登记|正在读取 HERMES|实时在线|正在执行任务/);
+ for(const id of ids)assert.match(html,new RegExp('href="#/agents\\?agent='+id+'"'));
+ assert.match(renderAgentCards(data,new URLSearchParams('agent=HERMES')),/data-agent-scope="HERMES"/);
 });
 test('built showcase worker loads without node:crypto',async()=>{const source=fs.readFileSync('dist-showcase/_worker.js','utf8');assert.doesNotMatch(source,/node:crypto/);assert.match(source,/github:298165262#business|BUSINESS_OWNER_ID/);const bundled=await import('../../dist-showcase/_worker.js');const res=await bundled.default.fetch(new Request('https://ethansilas.com/api/noor/command',{method:'POST',body:'{}'}));assert.equal(res.status,401);assert.equal((await bundled.default.fetch(new Request('https://ethansilas.com/api/status-report'))).status,503);});

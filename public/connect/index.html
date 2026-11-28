@@ -22,13 +22,13 @@
   <main class="connect-main">
     <h1 id="workspace-title" tabindex="-1">文字交接</h1>
     <p id="notice" class="connect-status" role="status" aria-live="polite">正在读取工作区…</p>
+    <button type="button" id="retry-read" class="outline-button" hidden>重新加载</button>
     <section id="login-panel" class="panel connect-card" hidden aria-labelledby="login-title">
       <h2 id="login-title">本人工作区</h2>
       <a href="/api/noor/auth/github/start" class="primary-button">使用 GitHub 登录</a>
     </section>
     <section id="workspace" hidden aria-label="文字交接工作区">
       <div class="workspace-meta">
-        <p id="project-name"></p>
         <div class="workspace-tools"><span id="revision"></span><button type="button" id="refresh" class="outline-button">刷新记录</button></div>
       </div>
       <div class="workspace-columns">
@@ -42,7 +42,7 @@
             <div class="connect-field">
               <label for="task-instruction">指令正文</label>
               <textarea id="task-instruction" name="instruction" required rows="6" aria-describedby="input-limit"></textarea>
-              <p id="input-limit" class="hint">仅填写合成文字，最多 30,000 UTF-8 字节。</p>
+              <p id="input-limit" class="hint">最多 30,000 UTF-8 字节。</p>
             </div>
             <button type="submit" class="primary-button">保存指令</button>
           </form>

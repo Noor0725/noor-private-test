@@ -37,7 +37,7 @@ test('Worker keeps private routes closed without configuration or a session, whi
  }finally{f.close();}
 });
 
-test('Worker owner session enforces same-origin CSRF and persists synthetic input/result only',async()=>{
+test('Worker owner session enforces same-origin CSRF and persists registered text and its review',async()=>{
  const f=fixture();try{
   const session=await f.login();
   const state=await f.send('/api/noor/connect/v1/state',{headers:{cookie:session.cookie}});
@@ -49,7 +49,7 @@ test('Worker owner session enforces same-origin CSRF and persists synthetic inpu
   const crossSite=await f.send('/api/noor/connect/v1/jobs',post(session,job,{'sec-fetch-site':'cross-site'}));assert.notEqual(crossSite.status,200);
   assert.equal(f.sql.prepare('SELECT count(*) AS n FROM noor_workspaces').get().n,0);
   const created=await f.send('/api/noor/connect/v1/jobs',post(session,job));assert.equal(created.status,200);
-  const first=await created.json();assert.equal(first.revision,1);assert.equal(first.jobs[0].provenance,'synthetic');
+  const first=await created.json();assert.equal(first.revision,1);assert.equal(first.jobs[0].provenance,'manual');
   const submitted=await f.send(`/api/noor/connect/v1/jobs/${first.jobs[0].id}/result`,post(session,{operationId:op(),expectedRevision:1,name:'合成结果',content:'模拟文字结果',summary:'本人录入的测试结果'}));
   assert.equal(submitted.status,200);const result=await submitted.json();assert.equal(result.jobs[0].status,'pending_review');
   assert.equal(result.jobs[0].review.status,'pending');
@@ -57,7 +57,7 @@ test('Worker owner session enforces same-origin CSRF and persists synthetic inpu
   const reviewed=await f.send(`/api/noor/connect/v1/reviews/${result.jobs[0].review.id}`,post(session,{operationId:op(),expectedRevision:2,decision:'confirmed',comment:''}));
   assert.equal(reviewed.status,200);assert.equal((await reviewed.json()).jobs[0].status,'confirmed');
   const persisted=JSON.parse(f.sql.prepare('SELECT data FROM noor_workspaces WHERE owner_id=?').get(CONNECT_OWNER_ID).data);
-  assert.equal(persisted.projects.length,1);assert.equal(persisted.agentWork.jobs[0].provenance,'synthetic');
+  assert.equal(persisted.projects.length,1);assert.equal(persisted.agentWork.jobs[0].provenance,'manual');
  }finally{f.close();}
 });
 

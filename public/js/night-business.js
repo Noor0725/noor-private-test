@@ -13,7 +13,7 @@ const route=(path,params={})=>'#/'+path+(Object.keys(params).length?'?'+new URLS
 const link=(path,label,params={},cls='night-text-link')=>`<a class="${cls}" href="${escape(route(path,params))}">${escape(label)}</a>`;
 const paramsWithout=(q,keys=['selected','version','tab'])=>{const params=Object.fromEntries(q);for(const key of keys)delete params[key];return params;};
 const projectName=(d,id)=>d.projects.find(p=>p.id===id)?.name||'—';
-const sourceLabel=source=>source==='personal'?'个人记录':source==='sample'?'固定示例':'本地演示';
+const sourceLabel=source=>source==='personal'?'个人记录':'记录';
 const noResults=text=>`<p class="night-empty" role="status">${escape(text)}</p>`;
 const missingSelection=(requested,selected)=>requested&&!selected?noResults('所选记录不在当前结果中，请调整筛选或重新选择。'):'';
 const tools=(filters,actions='')=>`<details class="night-tools"><summary aria-label="筛选与功能" title="筛选与功能"><svg class="night-tools-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M9 4v6M15 14v6"/></svg></summary><div class="night-tools-content">${filters}${actions?`<div class="button-row">${actions}</div>`:''}</div></details>`;

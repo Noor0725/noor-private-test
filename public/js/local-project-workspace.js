@@ -25,10 +25,9 @@ function decode(raw){
   return {raw,revision:saved.revision,data:d};
  }catch{throw new LocalProjectError('本地项目记录无法读取，原记录未改动。请先导出原始备份，不要清除浏览器数据。','invalid');}
 }
-export function readLocalProjectSource(storage){try{return storage.getItem(LOCAL_PROJECT_SOURCE_KEY)==='local'?'local':'demo';}catch{return 'demo';}}
+export function readLocalProjectSource(){return 'local';}
 export function rememberLocalProjectSource(storage,scope){
- if(!['demo','local'].includes(scope))throw new LocalProjectError('请选择示例项目或本地项目。','scope');
- try{storage.setItem(LOCAL_PROJECT_SOURCE_KEY,scope);}catch(error){throw storageError(error);}
+ if(scope!=='local')throw new LocalProjectError('请选择本机工作区。','scope');
 }
 export function localProjectActionAllowed(scope,action){return scope==='local'&&['new-project','edit-project'].includes(action);}
 export function localProjectFormAllowed(scope,formId){return scope==='local'&&formId==='local-project-form';}
@@ -81,7 +80,7 @@ export function createLocalProjectStore({storage,locks}={}){
    });
   },
   async saveProject({scope,expectedRaw,projectId,input,now,id}){
-   if(scope!=='local')throw new LocalProjectError('示例项目保持只读，请先切换到本地项目。','scope');
+   if(scope!=='local')throw new LocalProjectError('请使用本机工作区。','scope');
    // Web Locks serialize the compare-and-write across tabs. Without a real lock
    // we fail closed rather than pretend localStorage offers transactions.
    if(!locks?.request)throw new LocalProjectError('当前浏览器不支持安全的多标签页保存。请用支持 Web Locks 的新版浏览器打开网站。输入已保留。','lock');
@@ -99,13 +98,11 @@ export function createLocalProjectStore({storage,locks}={}){
   }
  };
 }
-export function localProjectSourceMarkup({scope='demo',projects=[],loading=false,error=false}={}){
- const local=scope==='local',disabled=loading?' disabled':'',writeDisabled=loading||error?' disabled':'';
+export function localProjectSourceMarkup({projects=[],loading=false,error=false}={}){
+ const disabled=loading||error?' disabled':'';
  return `<section class="local-project-source" data-project-source-bar aria-label="项目数据来源">
-  <div class="local-project-source-main"><div class="local-project-source-toggle" role="group" aria-label="选择项目来源"><button type="button" data-project-source="demo" aria-pressed="${!local}"${disabled}>示例项目</button><button type="button" data-project-source="local" aria-pressed="${local}"${disabled}>本地项目</button></div><span class="local-project-count">${loading?'读取中':`${projects.length} 个${local?'本地':'示例'}项目`}</span>
-  ${local?`<div class="local-project-buttons"><button type="button" class="primary-button" data-action="new-project"${writeDisabled}>＋ 新建项目</button>${projects.length?`<label class="local-project-edit-picker"><span>编辑项目</span><select data-local-project-editor aria-label="选择要编辑的本地项目"${writeDisabled}><option value="">选择项目…</option>${projects.map(p=>`<option value="${escape(p.id)}">${escape(p.name)}</option>`).join('')}</select></label>`:''}<button type="button" class="outline-button" data-action="local-project-backup"${disabled}>导出备份</button><button type="button" class="outline-button" data-action="local-project-refresh"${disabled}>刷新记录</button></div>`:''}</div>
-  <p class="local-project-boundary">${local?LOCAL_PROJECT_NOTICE:'当前是只读合成示例。切换到“本地项目”即可新建自己的项目，示例不会混入。'}</p>
-  ${local&&!projects.length&&!loading&&!error?'<p class="local-project-empty">从第一个项目开始。填写目标、阶段与下一步，项目列表和工作流会使用同一份真实记录。</p>':''}
+  <span>当前 · 这台 Mac 的本地记录</span><span class="local-project-count">${loading?'读取中':projects.length+' 个本地项目'}</span>
+  <div class="local-project-buttons"><button type="button" class="primary-button" data-action="new-project"${disabled}>＋ 新建项目</button>${projects.length?`<label class="local-project-edit-picker"><span>编辑项目</span><select data-local-project-editor aria-label="选择要编辑的本地项目"${disabled}><option value="">选择项目…</option>${projects.map(p=>`<option value="${escape(p.id)}">${escape(p.name)}</option>`).join('')}</select></label>`:''}<button type="button" data-action="local-project-backup">导出备份</button><button type="button" data-action="local-project-refresh">刷新记录</button></div>
  </section>`;
 }
 const renderedSourceBars=new WeakMap();

@@ -13,7 +13,7 @@
     "start": "node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js dev --config dist/server/wrangler.json --local --persist-to .wrangler/state --ip 127.0.0.1 --inspector-port 0",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "db:generate": "drizzle-kit generate",
-    "test": "node --test tests/cloud/*.test.mjs tests/upload/*.test.mjs tests/status/*.test.mjs tests/maintenance/*.test.mjs tests/closure/*.test.mjs tests/platform/*.test.mjs",
+    "test": "node --test src/test/*.test.js tests/cloud/*.test.mjs tests/upload/*.test.mjs tests/status/*.test.mjs tests/maintenance/*.test.mjs tests/closure/*.test.mjs tests/platform/*.test.mjs",
     "preview:local": "node scripts/local-closure-server.mjs",
     "db:init:local": "node scripts/init-local-candidate.mjs",
     "status:test-once": "node scripts/test-status-once.mjs",

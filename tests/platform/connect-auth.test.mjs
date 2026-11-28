@@ -450,3 +450,26 @@ test('login storage and active sessions are bounded and expired state is removed
   assert.equal(count(f2, 'noor_connect_sessions'), 10);
  } finally { f2.close(); }
 });
+
+
+test('business sign-in uses its registered callback and a host-bound owner session', async () => {
+ const f = fixture();
+ const origin = 'https://business.ethansilas.com';
+ try {
+  const start = await f.invoke(new Request(origin + START));
+  const authorize = new URL(start.headers.get('Location'));
+  assert.equal(authorize.searchParams.get('redirect_uri'), origin + CALLBACK);
+  const finish = await f.invoke(new Request(origin + CALLBACK + '?code=test&state=' + authorize.searchParams.get('state'), {
+   headers: {cookie: cookiePair(start)[0]}
+  }));
+  assert.equal(finish.status, 303);
+  assert.equal(finish.headers.get('Location'), '/#/agents');
+  assert.equal(f.calls[0].options.body.get('redirect_uri'), origin + CALLBACK);
+  const headers = {cookie: sidPair(finish)};
+  const session = await ownerSession(new Request(origin + SESSION, {headers}), f.env, {now: NOW});
+  assert.equal(session.ownerId, CONNECT_OWNER_ID);
+  assert.equal(await ownerSession(req(SESSION, {headers}), f.env, {now: NOW}), null);
+  const wrongSite = {cookie: headers.cookie, origin: CONNECT_ORIGIN};
+  assert.equal(await ownerSession(new Request(origin + SESSION, {headers: wrongSite}), f.env, {now: NOW}), null);
+ } finally { f.close(); }
+});

@@ -42,12 +42,12 @@ test('only a verified owner may read or write; empty D1 stays empty',async()=>{
   assert.equal(sql.prepare('SELECT count(*) AS n FROM noor_workspaces').get().n,0);
 });
 
-test('fixed synthetic input → result → owner confirmation is durable and minimal',async()=>{
+test('registered text input → result → owner confirmation is durable and minimal',async()=>{
   const {sql,env}=setup();
   const body=jobBody();const created=await call(env,'/jobs',body);
   assert.equal(created.status,200);assert.equal(created.value.revision,1);
-  assert.deepEqual(created.value.project,{id:'noor_connect_synthetic',name:'NOOR 合成文字验收'});
-  const job=created.value.jobs[0];assert.equal(job.provenance,'synthetic');assert.equal(job.status,'registered');
+  assert.deepEqual(created.value.project,{id:'noor_connect_text',name:'文字交接'});
+  const job=created.value.jobs[0];assert.equal(job.provenance,'manual');assert.equal(job.status,'registered');
   assert.equal(job.input.content,body.instruction);assert.equal(job.input.sha256,sha(body.instruction));
   assert.equal(job.result,null);assert.equal(job.review,null);
   const resultBody={operationId:op(),expectedRevision:1,name:'合成文字结果',content:'这是模拟的结果，不表示智能体已执行。',summary:'供本人审阅'};
@@ -146,4 +146,38 @@ test('two different operations at the same revision cannot both commit; concurre
   assert.deepEqual(first.value,replay.value);
   assert.equal(again.sql.prepare('SELECT count(*) AS n FROM noor_operations').get().n,1);
   assert.equal(again.sql.prepare('SELECT revision FROM noor_workspaces').get().revision,1);
+});
+
+test('reads saved legacy handoffs and adds manual tasks without changing their history',async()=>{
+  const {sql,env}=setup();
+  const first=await call(env,'/jobs',jobBody());
+  const legacyJobId=first.value.jobs[0].id;
+  const original=sql.prepare('SELECT data FROM noor_workspaces WHERE owner_id=?').get('owner-one').data;
+  const legacy=JSON.parse(original.replaceAll('noor_connect_text','noor_connect_synthetic'));
+  legacy.projects[0].name='NOOR 合成文字验收';
+  legacy.agentWork.jobs[0].provenance='synthetic';
+  legacy.workspace.references=[{projectId:legacy.projects[0].id,...legacy.agentWork.jobs[0].inputs[0]}];
+  sql.prepare('UPDATE noor_workspaces SET data=? WHERE owner_id=?').run(JSON.stringify(legacy),'owner-one');
+  const before=await call(env,'/state');
+  assert.equal(before.value.jobs[0].provenance,'synthetic');
+  const second=await call(env,'/jobs',jobBody(before.value.revision));
+  assert.equal(second.status,200);
+  assert.equal(second.value.project.id,'noor_connect_text');
+  assert.deepEqual(second.value.jobs.find(job=>job.id===legacyJobId),before.value.jobs[0]);
+  assert.equal(second.value.jobs[1].provenance,'manual');
+  const saved=JSON.parse(sql.prepare('SELECT data FROM noor_workspaces WHERE owner_id=?').get('owner-one').data);
+  assert.deepEqual(saved.projects[0],legacy.projects[0]);
+  assert.deepEqual(saved.agentWork.jobs[0],legacy.agentWork.jobs[0]);
+});
+
+test('new handoffs preserve the input and approval of a pending task in the same workspace',async()=>{
+  const {env}=setup();
+  const first=(await call(env,'/jobs',jobBody())).value.jobs[0];
+  const pending=await call(env,'/jobs/'+first.id+'/result',{operationId:op(),expectedRevision:1,name:'文字结果',content:'审阅的正文',summary:'提交结果'});
+  const second=await call(env,'/jobs',{...jobBody(pending.value.revision),title:'交接'.repeat(80)});
+  assert.equal(second.status,200);
+  assert.deepEqual(second.value.jobs[0],pending.value.jobs[0]);
+  const confirmed=await call(env,'/reviews/'+pending.value.jobs[0].review.id,{operationId:op(),expectedRevision:second.value.revision,decision:'confirmed',comment:''});
+  assert.equal(confirmed.value.jobs[0].status,'confirmed');
+  assert.equal(confirmed.value.jobs[1].status,'registered');
 });

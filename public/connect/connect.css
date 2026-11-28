@@ -105,3 +105,26 @@
 @media(prefers-reduced-motion:reduce) {
   .connect-page *, .connect-page *::before, .connect-page *::after { transition: none; animation: none; }
 }
+.job-summary { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.job-filter {
+  display: flex; align-items: baseline; gap: .4rem;
+  min-height: 44px; padding: .5rem .8rem;
+  border: 1px solid rgba(255,255,255,.18); border-radius: 999px;
+  background: transparent; color: inherit; cursor: pointer; font: inherit;
+}
+.job-filter b { font-size: 1.1rem; }
+.job-filter[aria-pressed="true"] { background: rgba(243,232,210,.92); color: #1a1612; border-color: transparent; }
+.job-progress {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem;
+  list-style: none; margin: .5rem 0 1rem; padding: 0; counter-reset: step;
+}
+.job-progress li {
+  counter-increment: step; padding: .5rem .4rem .2rem;
+  border-top: 3px solid rgba(255,255,255,.15); font-size: .82rem; opacity: .55;
+}
+.job-progress li::before { content: counter(step) " · "; }
+.job-progress li[data-state="done"] { border-color: #9fd3a8; opacity: 1; }
+.job-progress li[data-state="current"] { border-color: #f3d79a; opacity: 1; font-weight: 600; }
+.job-progress li[data-state="returned"] { border-color: #f0a08a; color: #ffc4b3; opacity: 1; }
+.job[data-status="pending_review"] { border-color: rgba(243,215,154,.55); }
+.job[data-status="returned"] { border-color: rgba(240,160,138,.5); }

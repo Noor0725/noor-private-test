@@ -24,8 +24,8 @@ const create=(store,snapshot,n=1)=>store.saveProject({scope:'local',expectedRaw:
 test('new namespace starts genuinely empty without reading or migrating any demo or personal data',()=>{
  const initial={[PERSONAL_STORAGE_KEY]:'private older data',[WORKSPACE_SELECTION_KEY]:'personal',[STORAGE_KEY]:'synthetic demo'};
  const {store,storage}=storeFor(memoryStorage(initial));
- assert.deepEqual(store.read().data.projects,[]);assert.equal(readLocalProjectSource(storage),'demo');
- assert.deepEqual(storage.reads,[LOCAL_PROJECT_KEY,LOCAL_PROJECT_SOURCE_KEY]);assert.deepEqual(Object.fromEntries(storage.values),initial);assert.equal(storage.writes.length,0);
+ assert.deepEqual(store.read().data.projects,[]);assert.equal(readLocalProjectSource(storage),'local');
+ assert.deepEqual(storage.reads,[LOCAL_PROJECT_KEY]);assert.deepEqual(Object.fromEntries(storage.values),initial);assert.equal(storage.writes.length,0);
 });
 
 test('zero local projects renders an honest empty workflow with no sample fallback',()=>{
@@ -33,8 +33,8 @@ test('zero local projects renders an honest empty workflow with no sample fallba
  const workflow=renderPage(data,['workflows'],new URLSearchParams());
  const controls=localProjectSourceMarkup({scope:'local',projects:data.projects});
  assert.doesNotMatch(workflow,/data-workflow-project=|data-workflow-step=|workflow-node-/);
- assert.match(controls,/0 个本地项目/);assert.match(controls,/从第一个项目开始/);assert.match(controls,/data-action="new-project"/);
- assert.match(controls,/仅保存在当前浏览器/);assert.match(controls,/清除浏览器数据可能丢失/);
+ assert.match(controls,/0 个本地项目/);assert.match(controls,/当前 · 这台 Mac 的本地记录/);assert.match(controls,/data-action="new-project"/);
+ assert.doesNotMatch(controls,/示例展示|恢复示例|data-project-source="demo"/);
  assert.deepEqual(data.projects,[]);
 });
 
@@ -57,10 +57,11 @@ for(const total of [1,10,25])test(`${total} projects persist, reload, edit and r
  assert.ok(storage.writes.every(([key])=>key===LOCAL_PROJECT_KEY));
 });
 
-test('saved source selection is independent and never changes data on toggling',async()=>{
+test('retired source selections cannot switch away from local records or modify them',async()=>{
  const {store,storage}=storeFor();await create(store,store.read());const raw=store.read().raw;
  rememberLocalProjectSource(storage,'local');assert.equal(readLocalProjectSource(storage),'local');
- rememberLocalProjectSource(storage,'demo');assert.equal(readLocalProjectSource(storage),'demo');
+ assert.throws(()=>rememberLocalProjectSource(storage,'demo'),error=>error.code==='scope');
+ storage.setItem(LOCAL_PROJECT_SOURCE_KEY,'demo');assert.equal(readLocalProjectSource(storage),'local');
  assert.equal(store.read().raw,raw);assert.throws(()=>rememberLocalProjectSource(storage,'personal'),/请选择/);
 });
 
@@ -99,7 +100,7 @@ test('quota failure preserves prior saved record, input object and prior in-memo
 
 test('denied storage and unsupported locks fail closed with useful feedback',async()=>{
  const bad={getItem(){throw Object.assign(Error('denied'),{name:'SecurityError'});},setItem(){throw Error('must not write');}};
- const store=createLocalProjectStore({storage:bad,locks:serialLocks()});assert.throws(()=>store.read(),/存储权限/);assert.equal(readLocalProjectSource(bad),'demo');
+ const store=createLocalProjectStore({storage:bad,locks:serialLocks()});assert.throws(()=>store.read(),/存储权限/);assert.equal(readLocalProjectSource(bad),'local');
  const storage=memoryStorage(),unsupported=createLocalProjectStore({storage});
  await assert.rejects(create(unsupported,unsupported.read()),error=>error.code==='lock');assert.equal(storage.writes.length,0);
 });
@@ -156,7 +157,7 @@ test('retained business body gets loading/error source updates and unchanged ref
  assert.equal(syncLocalProjectSourceBar(host,{scope:'local',projects}),first);
  assert.equal(host.replacements,0);assert.equal(host.insertions,1);
  syncLocalProjectSourceBar(host,{scope:'local',projects,loading:true});
- assert.match(host.bar.html,/读取中/);assert.match(host.bar.html,/data-project-source="local" aria-pressed="true" disabled/);
+ assert.match(host.bar.html,/读取中/);assert.match(host.bar.html,/data-action="new-project" disabled/);assert.doesNotMatch(host.bar.html,/data-project-source="(?:local|demo)"/);
  syncLocalProjectSourceBar(host,{scope:'local',projects,error:true});
  assert.match(host.bar.html,/data-action="new-project" disabled/);assert.match(host.bar.html,/data-local-project-editor[^>]* disabled/);
  assert.match(host.bar.html,/data-action="local-project-backup">/,'backup stays available on read error');
@@ -165,20 +166,18 @@ test('retained business body gets loading/error source updates and unchanged ref
  assert.equal(host.business,business);assert.equal(host.insertions,1);assert.equal(host.replacements,3);
 });
 
-test('retained business body updates project count, edited names, picker options and source without duplicates',()=>{
+test('retained local workspace updates counts, edited names and picker options without duplicating controls',()=>{
  const host=retainedBusinessBody(),business=host.business;
- syncLocalProjectSourceBar(host,{scope:'demo',projects:[{id:'sample',name:'只读示例'}]});
- assert.match(host.bar.html,/只读合成示例/);assert.doesNotMatch(host.bar.html,/data-action="new-project"/);
  syncLocalProjectSourceBar(host,{scope:'local',projects:[]});
- assert.match(host.bar.html,/0 个本地项目/);assert.match(host.bar.html,/从第一个项目开始/);
+ assert.match(host.bar.html,/0 个本地项目/);assert.match(host.bar.html,/当前 · 这台 Mac 的本地记录/);
  const projects=Array.from({length:25},(_,n)=>({id:`p${n}`,name:`本地项目 ${n}`}));
  syncLocalProjectSourceBar(host,{scope:'local',projects});
  assert.match(host.bar.html,/25 个本地项目/);assert.equal((host.bar.html.match(/<option value="p/g)||[]).length,25);
  projects[0].name='已编辑名称';syncLocalProjectSourceBar(host,{scope:'local',projects});
  assert.match(host.bar.html,/<option value="p0">已编辑名称<\/option>/);
- syncLocalProjectSourceBar(host,{scope:'demo',projects:[{id:'sample',name:'只读示例'}]});
- assert.match(host.bar.html,/1 个示例项目/);assert.match(host.bar.html,/data-project-source="demo" aria-pressed="true"/);assert.doesNotMatch(host.bar.html,/已编辑名称|data-local-project-editor/);
- assert.equal(host.business,business);assert.equal(host.insertions,1);assert.equal(host.replacements,4);
+ syncLocalProjectSourceBar(host,{scope:'local',projects:[]});
+ assert.match(host.bar.html,/0 个本地项目/);assert.doesNotMatch(host.bar.html,/示例|已编辑名称|data-local-project-editor/);
+ assert.equal(host.business,business);assert.equal(host.insertions,1);assert.equal(host.replacements,3);
  const app=fs.readFileSync(new URL('../../public/js/app.js',import.meta.url),'utf8');
  assert.doesNotMatch(app,/local-project-source-bar/);
 });
@@ -204,13 +203,13 @@ test('reload repairs stale local deep links and preserves valid local project se
  assert.equal(localProjectRoute(saved.data,readRoute('#/projects/ppt?tab=tasks')).hash,'#/projects');
 });
 
-test('Back to an old local ID while viewing demo also returns safely to the demo chapter',()=>{
- const {store}=storeFor(),demo={...store.read().data,projects:[{id:'ppt',name:'只读示例'}]};
- assert.equal(localProjectRoute(demo,readRoute('#/projects/project-local-only?tab=tasks')).hash,'#/projects');
- assert.equal(localProjectRoute(demo,readRoute('#/workflows?project=project-local-only&step=inputs')).hash,'#/workflows');
- assert.equal(localProjectRoute(demo,readRoute('#/workflows?project=ppt&step=inputs')).hash,'#/workflows?project=ppt&step=inputs');
+test('Back to a missing project in the real workspace returns to its chapter',()=>{
+ const {store}=storeFor(),local={...store.read().data,projects:[{id:'ppt',name:'本机项目'}]};
+ assert.equal(localProjectRoute(local,readRoute('#/projects/project-local-only?tab=tasks')).hash,'#/projects');
+ assert.equal(localProjectRoute(local,readRoute('#/workflows?project=project-local-only&step=inputs')).hash,'#/workflows');
+ assert.equal(localProjectRoute(local,readRoute('#/workflows?project=ppt&step=inputs')).hash,'#/workflows?project=ppt&step=inputs');
  const app=fs.readFileSync(new URL('../../public/js/app.js',import.meta.url),'utf8');
- assert.match(app,/\['local','demo'\]\.includes\(state\.scope\)&&state\.hasLoaded/);
+ assert.match(app,/state\.scope==='local'&&state\.hasLoaded/);
 });
 
 test('actual stream drops stale hidden chapter contexts when switching to empty local then creating the first project',async()=>{
@@ -229,18 +228,19 @@ test('actual stream drops stale hidden chapter contexts when switching to empty 
  resetProjectSourceContexts(stream);
 });
 
-test('actual source-switch handler clears URL and stream contexts before the first local load/render',async()=>{
+test('the app selects a real workspace from its hostname before reading any record',()=>{
  const app=fs.readFileSync(new URL('../../public/js/app.js',import.meta.url),'utf8');
- const implementation=app.slice(app.indexOf('async function switchProjectSource('),app.indexOf('function localProjectDialog('));
- const {store}=storeFor(),events=[];let hash='#/workflows?project=ppt&step=draft',cleared=false;
- const context={state:{scope:'demo',loading:false,data:store.read().data},localSaving:false,localSnapshot:null,navigationGeneration:0,queuedRender:true,
-  route:()=>readRoute(hash),localProjectRoute,localProjectStorage:{},rememberLocalProjectSource:()=>{},blank:()=>store.read().data,
-  captureStream:()=>events.push('stop'),pageTransition:{cancel:()=>events.push('cancel')},close:options=>{assert.equal(options.restoreFocus,false);events.push('close');},
-  stream:{},resetProjectSourceContexts:()=>{cleared=true;events.push('clear-contexts');},replaceProjectLocation:next=>{hash=next;events.push('replace-url');},
-  load:async()=>{assert.equal(hash,'#/workflows');assert.equal(cleared,true);assert.equal(context.state.scope,'local');events.push('load');},requestAnimationFrame:()=>{},toast:()=>{}};
- vm.runInNewContext(implementation,context);await context.switchProjectSource('local');
- assert.ok(events.indexOf('clear-contexts')<events.indexOf('load'));assert.ok(events.indexOf('replace-url')<events.indexOf('load'));
- assert.equal(context.state.scope,'local');assert.equal(hash,'#/workflows');
+ const policy=app.slice(app.indexOf('const isMacWorkspace='),app.indexOf('let state={scope:initialScope'));
+ for(const [hostname,scope,shared,owner] of [
+  ['localhost','local',false,false],['127.0.0.1','local',false,false],
+  ['business.ethansilas.com','personal',true,false],['ethansilas.com','personal',false,true],
+  ['unconnected.example','personal',false,false]
+ ]){
+  const ctx={document:{documentElement:{dataset:{showcase:'true'}}},location:{hostname}};
+  const result=vm.runInNewContext(policy+'; [initialScope,sharedCloud,showcaseOwnerAccess]',ctx);
+  assert.deepEqual(Array.from(result),[scope,shared,owner]);
+ }
+ assert.doesNotMatch(app,/function switchProjectSource|data-action="(?:switch-demo|restore-demo)"/);
 });
 
 test('successful local save stops old observers, suppresses old dialog focus and commits detail without animation frames',()=>{

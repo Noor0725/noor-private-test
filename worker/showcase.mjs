@@ -1,22 +1,14 @@
-import {handleConnectAuth,ownerSession,verifyOwnerCsrf,verifyOwnerWrite,CONNECT_ORIGIN,CONNECT_OWNER_ID} from '../lib/noor/connect-auth.mjs';
+import {handleConnectAuth,ownerSession,verifyOwnerCsrf,verifyOwnerWrite,CONNECT_ORIGIN,BUSINESS_ORIGIN,CONNECT_OWNER_ID} from '../lib/noor/connect-auth.mjs';
+import {handleActivity,handleUpload} from '../lib/noor/agent-upload.mjs';
 import {handleConnectText} from '../lib/noor/connect-text.mjs';
 import {handleNoor} from '../lib/noor/service.mjs';
 import {retiredStaticEntry,retiredStaticClient} from '../public/js/showcase-dynamic-only.js';
-// The business domain intentionally shares the original workspace. The apex
-// retains its owner session. Neither domain accepts workspace IDs from clients.
-//
-// /connect/ and the main workspace both persist strictPersonal JSON in
-// noor_workspaces. Connect text additionally requires the whole document to
-// stay synthetic (checkSynthetic) and already owns the row
-// owner_id = github:298165262. Writing the main workspace into that row would
-// replace the live revision and make /connect/ return workspace_conflict.
-// The business document therefore uses a different primary key in the same
-// table. No column is altered and the connect row is never updated here.
+// Text handoffs and business projects use separate workspace rows. The text
+// workspace keeps its existing owner key and can read its historical project.
 export const BUSINESS_OWNER_ID=CONNECT_OWNER_ID+'#business';
-const BUSINESS_SITE_ORIGIN='https://business.ethansilas.com';
 if(BUSINESS_OWNER_ID===CONNECT_OWNER_ID)throw Error('business_owner_collides_with_connect');
 const deny=(status,code,message)=>Response.json({error:{code,message}},{status,headers:{'Cache-Control':'private, no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
-const closed=()=>Response.json({error:'公开展示版尚未开放此接口。'},{status:503,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+const closed=()=>Response.json({error:'此接口尚未开放。'},{status:503,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const closedPath=path=>path==='/api/status-report'||path.startsWith('/api/status-report/')||path.startsWith('/api/noor/public/')||path.startsWith('/api/noor/agent/')||path==='/api/noor/maintenance-backup';
 const businessPath=path=>path.startsWith('/api/noor/')&&!path.startsWith('/api/noor/auth/')&&!path.startsWith('/api/noor/connect/')&&!closedPath(path);
 const sameOriginTextWrite=(request,origin)=>request.method==='POST'
@@ -26,9 +18,17 @@ const sameOriginTextWrite=(request,origin)=>request.method==='POST'
 export default {
  async fetch(request,env) {
   const url=new URL(request.url),path=url.pathname;
-  const shared=url.origin===BUSINESS_SITE_ORIGIN;
+  const shared=url.origin===BUSINESS_ORIGIN;
+  const uploadRoot='/api/noor/agent-upload/v1';
+  if(path===uploadRoot||path.startsWith(uploadRoot+'/')){
+   const route=path.slice(uploadRoot.length+1).split('/');
+   try{
+    if(route.length===1&&route[0]==='activity')return await handleActivity(request,env,{ownerSession});
+    if(route.length===2&&route.every(Boolean))return await handleUpload(request,env,...route);
+    return deny(404,'not_found','未知的上传路径');
+   }catch{return deny(503,'upload_unavailable','上传服务暂时无法读取记录');}
+  }
   if(path.startsWith('/api/noor/auth/')){
-   if(shared)return deny(404,'not_found','此接口未开放');
    try{return await handleConnectAuth(request,env);}catch{return deny(503,'unavailable','本人登录暂不可用，请稍后重试');}
   }
   if(path.startsWith('/api/noor/connect/v1/')){

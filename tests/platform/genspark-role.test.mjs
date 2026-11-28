@@ -12,29 +12,31 @@ import {AGENTS as SOURCE_AGENTS} from '../../lib/status/contract.mjs';
 const e=s=>String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;');
 const url=(path,q)=>'#/'+path+'?'+new URLSearchParams(q);
 const parts={e,url,agentEntryRecords,latestEntryRecord,renderEntrySummary};
+const dynamicSeats=['ANTIGRAVITY','CLAUDE-CODE','CODEX','DEEPSEEK','GEMINI','GROK','HERMES','LOVABLE'];
+const cardIds=html=>Array.from(html.matchAll(/data-agent-entry="([^"]+)"/g),match=>match[1]).sort();
 function historical(){
  const d=emptyPersonalWorkspace();
  d.workspace.materials.push({id:'history',name:'Grok original report',source:'公开浏览器状态自报 · 未核验',currentVersionId:'v1',versions:[{id:'v1',content:'自称来源：GROK BOT\n自报状态：completed\n任务标识：original-grok-task\n说明：original evidence\n观察时间：2026-10-25T10:00:00Z\n接收时间：2026-10-25T10:00:01Z'}]});
  return d;
 }
-test('current cards use GENSPARK role without relabeling historical Grok records or its original portrait',()=>{
+test('eight current seats preserve historical Grok reports and the legacy static directory',()=>{
  const d=historical(),before=JSON.stringify(d);
  assert.deepEqual(CURRENT_AGENT_ROLES.map(a=>a.id),['HERMES','CODEX','GENSPARK']);
- for(const render of [dynamicEntry,staticEntry]){
-  const html=render(d,parts);
-  assert.equal((html.match(/data-agent-entry=/g)||[]).length,render===dynamicEntry?6:3);
-  assert.match(html,/data-agent-entry="GENSPARK" data-role-only="true"/);
-  assert.match(html,/多模型讨论与审查/);
-  if(render===staticEntry)assert.match(html,/GROK BOT · 历史记录/);else assert.doesNotMatch(html,/GROK BOT · 历史记录/);
-  assert.doesNotMatch(html,/original-grok-task|data-agent-entry="GROK BOT"/);
- }
- assert.match(dynamicEntry(d,parts),/assets\/motion\/agent-grok-source-hq-20261028\.jpg/);
+ const dynamic=dynamicEntry(d,parts),legacy=staticEntry(d,parts);
+ assert.deepEqual(cardIds(dynamic),dynamicSeats);
+ assert.doesNotMatch(dynamic,/GROK BOT · 历史记录|agent=GENSPARK/);
+ assert.match(dynamic,/assets\/motion\/agent-grok-source-hq-20261028\.jpg/);
+ assert.deepEqual(cardIds(legacy),['CODEX','GENSPARK','HERMES']);
+ assert.match(legacy,/data-agent-entry="GENSPARK" data-role-only="true"/);
+ assert.match(legacy,/多模型讨论与审查/);
+ assert.match(legacy,/GROK BOT · 历史记录/);
+ for(const html of [dynamic,legacy])assert.doesNotMatch(html,/original-grok-task|data-agent-entry="GROK BOT"/);
  assert.equal(agentEntryRecords(d)[0].agent,'GROK BOT');
  assert.equal(JSON.stringify(d),before);
 });
 test('retired GENSPARK detail returns to the role directory while Grok history remains readable',()=>{
  const d=historical(),role=renderAgentCards(d,new URLSearchParams({agent:'GENSPARK'}));
- assert.match(role,/GENSPARK[\s\S]*多模型讨论与审查[\s\S]*HERMES \/ CODEX/);
+ assert.deepEqual(cardIds(role),dynamicSeats);
  assert.match(role,/data-agent-entry=/);assert.doesNotMatch(role,/agent-detail-heading|reference-agent-detail-media/);assert.doesNotMatch(role,/href="#[^"]*agent=GENSPARK/);
  assert.doesNotMatch(role,/data-source-status|data-source-refresh|data-action=|original-grok-task/);
  const history=renderAgentCards(d,new URLSearchParams({agent:'GROK BOT'}));

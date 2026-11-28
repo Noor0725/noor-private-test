@@ -1,0 +1,26 @@
+.manager-desk,.agent-access{position:relative;z-index:2;max-width:1180px;margin:0 auto 2rem;padding:1.25rem;border:1px solid rgba(255,255,255,.18);border-radius:14px;background:rgba(18,16,14,.72);backdrop-filter:blur(10px);color:#f3eee6}
+.desk-status{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;font-size:.9rem;margin-bottom:1rem}
+.desk-status-error{color:#ffd2c2}
+.desk-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem}
+.desk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem}
+.desk-card{padding:1rem;border-radius:10px;background:rgba(255,255,255,.05)}
+.desk-card h3,.agent-access h3{margin:0 0 .6rem;font-size:1rem}
+.desk-card ul{list-style:none;margin:0;padding:0;display:grid;gap:.45rem}
+.desk-card li{display:grid;gap:.1rem}.desk-card small{opacity:.65}
+.desk-card a,.agent-access a{color:inherit}
+.desk-counts{grid-template-columns:repeat(2,1fr)}
+.desk-counts a{display:flex;gap:.5rem;align-items:baseline;text-decoration:none}.desk-counts b{font-size:1.4rem}
+.agent-access table{width:100%;border-collapse:collapse;font-size:.9rem}
+.agent-access th,.agent-access td{text-align:left;padding:.45rem .5rem;border-top:1px solid rgba(255,255,255,.1)}
+.stream-read-failed{display:flex;gap:.75rem;align-items:center;flex-wrap:wrap}
+.local-sidebar .workspace-source{margin:.25rem 0 .5rem;font-size:.85rem;opacity:.75}
+.agent-access h4{margin:1.2rem 0 .5rem;font-size:.95rem}
+.agent-feed{list-style:none;margin:0;padding:0;display:grid;gap:.4rem}
+.agent-feed li{display:grid;grid-template-columns:5.5rem 7rem minmax(0,1fr) auto;gap:.6rem;align-items:baseline;padding:.45rem .5rem;border-top:1px solid rgba(255,255,255,.1);font-size:.88rem}
+.agent-feed li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.agent-feed-outcome{font-size:.78rem}
+.agent-feed li[data-outcome="saved"] .agent-feed-outcome{color:#9fd3a8}
+.agent-feed li:is([data-outcome="rejected"],[data-outcome="unauthorized"],[data-outcome="error"]) .agent-feed-outcome{color:#f0a08a}
+@media (max-width:640px){.agent-feed li{grid-template-columns:1fr auto}}
+
+.manager-desk,.agent-access{box-sizing:border-box;max-width:min(1180px,100%);overflow-wrap:anywhere}.desk-grid{grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}.agent-access table{table-layout:fixed}.desk-actions button:disabled{opacity:.5}

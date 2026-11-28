@@ -9,24 +9,23 @@ const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<'
 test('fan preserves the actual role identities, records and deep links without the removed footer copy',()=>{
  const record={agent:'CODEX',title:'A < B',status:'人工登记'};
  const html=renderAgentEntry({}, {e:escape,url:(path,q)=>'#/'+path+'?'+new URLSearchParams(q),agentEntryRecords:()=>[record],latestEntryRecord:(records,id)=>records.find(r=>r.agent===id),renderEntrySummary:r=>r?escape(r.title):'暂无记录'});
- assert.equal((html.match(/data-agent-entry=/g)||[]).length,6);
- for(const agent of ['HERMES','CODEX','GEMINI','KIMI','DEEPSEEK'])assert.ok(html.includes(`href="#/agents?agent=${agent}"`));
+ assert.equal((html.match(/data-agent-entry=/g)||[]).length,8);
+ for(const agent of ['HERMES','CODEX','GEMINI','CLAUDE-CODE','ANTIGRAVITY','DEEPSEEK','GROK','LOVABLE'])assert.ok(html.includes(`href="#/agents?agent=${agent}"`));
  assert.ok(html.includes(`data-base-record="${escape(JSON.stringify(record))}"`));
  assert.match(html,/data-role-only="true"/);assert.doesNotMatch(html,/night-agent-source-note|GROK BOT · 历史记录|data-entry-status/);
- assert.match(html,/不提供连接或自动调度/);
- assert.equal((html.match(/data-noor-connect/g)||[]).length,1);
- assert.match(html,/data-noor-connect>打开个人文字任务/);
+ assert.doesNotMatch(html,/实时在线|正在执行任务/);
+ assert.doesNotMatch(html,/data-noor-connect/);
  assert.doesNotMatch(html,/[→↗]/);assert.doesNotMatch(html,/href="#[^"]*agent=GENSPARK/);assert.match(html,/data-agent-entry="CODEX"/);
- assert.match(html,/data-agent-entry="KIMI"[^>]+data-agent-side="left"/);
+ assert.match(html,/data-agent-entry="CLAUDE-CODE"[^>]+data-agent-side="left"/);
  assert.match(html,/data-agent-entry="DEEPSEEK"[^>]+data-agent-side="right"/);
- assert.equal(new Set([...html.matchAll(/img src="([^"]+)"/g)].map(match=>match[1])).size,6);
+ assert.equal([...html.matchAll(/img src="(?:assets\/)[^"]+"/g)].length,8);
 });
 
 test('reserved agent deep links remain readable without execution or source controls',()=>{
- for(const isDemo of [false,true])for(const agent of ['GEMINI','KIMI','DEEPSEEK']){
-  const d=emptyPersonalWorkspace();d.isDemo=isDemo;
+ for(const [agent,name] of [['GEMINI','Gemini'],['KIMI','Kimi'],['DEEPSEEK','DeepSeek'],['ANTIGRAVITY','Antigravity'],['CLAUDE-CODE','Claude Code']]){
+  const d=emptyPersonalWorkspace();
   const html=renderAgentCards(d,new URLSearchParams({agent}));
-  assert.match(html,/预留席位 · 尚未接入/);
+  assert.ok(html.includes('<h3>'+name+'</h3>'));assert.doesNotMatch(html,/在线|正在执行任务/);
   assert.match(html,/返回智能体/);
   assert.doesNotMatch(html,/data-source-status|data-source-refresh|data-action=|agent-work-actions/);
  }
