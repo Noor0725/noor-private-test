@@ -1,14 +1,14 @@
 import {emptyPersonalWorkspace,validatePersonalWorkspace,createPersonalProject,editPersonalProject} from './personal-workspace.js';
 export const DISK_NOTICE='项目与选中的附件保存到这台 Mac 的 NOOR 本地工作区。不会上传到公开网站。';
-async function request(method='GET',body){
- const response=await fetch('/local-api/workspace',{method,credentials:'same-origin',cache:'no-store',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
+async function request(method='GET',body,signal){
+ const response=await fetch('/local-api/workspace',{method,signal,credentials:'same-origin',cache:'no-store',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
  let value;try{value=await response.json();}catch{throw Error('请通过“启动新版.command”打开本机工作区。');}
  if(!response.ok){const error=Error(value.error||'本机保存失败，输入已保留。');error.code=response.status===409?'conflict':'storage';throw error;}
  return {revision:value.revision,raw:String(value.revision),data:validatePersonalWorkspace(value.data)};
 }
 export function createDiskProjectStore(){
  const store={
-  read:()=>request(),
+  read:signal=>request('GET',undefined,signal),
   async backup(){const current=await store.read();return JSON.stringify({format:'noor.local-workspace/2',revision:current.revision,data:current.data},null,2);},
   async saveData({expectedRaw,data}){validatePersonalWorkspace(data);return request('PUT',{revision:Number(expectedRaw),data});},
   async saveProject({expectedRaw,projectId,input,now,id}){

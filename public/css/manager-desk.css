@@ -7,7 +7,7 @@
 #chapter-overview .hud-toggle:hover svg { transform: translateY(2px); }
 
 #control-screen[hidden] { display: none !important; }
-#control-screen {
+#control-screen, #detail-page:has(.ad-page), .ad-page {
   --cc-canvas: #241812;
   --cc-card: #30251e;
   --cc-surface: linear-gradient(125deg, rgb(45 34 27 / .84), rgb(35 26 21 / .84));
@@ -23,6 +23,8 @@
   --cc-red: #c59085;
   --cc-gap: 16px;
   --cc-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+#control-screen {
   box-sizing: border-box; width: 100%; min-height: 100vh; min-height: 100dvh; max-width: none;
   min-width: 0; margin: 0; padding: max(14px, env(safe-area-inset-top)) max(clamp(20px, 2.5vw, 48px), env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(clamp(20px, 2.5vw, 48px), env(safe-area-inset-left));
   display: block;

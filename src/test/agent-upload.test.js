@@ -318,3 +318,83 @@ it('rolls back file, workspace, receipt and review together on a database error 
   assert.equal((await f.post('grok-bot','artifact',args)).status,201);
   assert.equal(f.business().approvals.length,1);assert.equal(f.objects.size,1);
 });
+
+it('keeps per-agent lifetime counts and verified events separate from its recent page',async t=>{
+  const f=fixture(t);
+  const owner={ownerSession:async()=>({ownerId:'owner'})};
+  const get=async(url,token=null)=>f.activity(url,token,owner);
+  const query='?view=detail&agent=codex&limit=2';
+  assert.equal((await f.post('codex','handoff',text)).status,201);
+  assert.equal((await f.post('codex','handoff',text)).status,200);
+  assert.equal((await f.post('grok-bot','handoff',text)).status,201);
+  const failed=await f.post('codex','status',{status:'failed',target:'library',title:'network issue',code:'transfer_failed',idempotencyKey:'failure-key-abcd'});
+  assert.equal(failed.status,201);
+  const verified=(await failed.json()).activity.at;
+  const unauthorizedAt=new Date(Date.parse(verified)+1000).toISOString();
+  const insert=f.sqlite.prepare("INSERT INTO agent_activity (id,agent,target,outcome,detail,created_at) VALUES (?,'codex','library','unauthorized','unauthorized',?)");
+  for(let i=0;i<205;i++)insert.run('act_'+crypto.randomUUID(),unauthorizedAt);
+  const saved=f.events().find(r=>r.agent==='codex'&&r.outcome==='saved');
+  const selected=await (await get(query)).json();
+  assert.equal(selected.items.length,2);
+  assert.equal(selected.latestSuccess.id,saved.id);
+  assert.equal(selected.latestFailure.id,selected.items[0].id);
+  assert.deepEqual(selected.stats,{total:208,uploads:1,success:1,failed:206,duplicates:1,lastEventAt:unauthorizedAt});
+  assert.deepEqual(selected.channel,{configured:true,tokenConfigured:true,d1Bound:true,r2Bound:true,verifiedAt:verified});
+  const event=await (await get('?view=event&id='+saved.id)).json();
+  assert.equal(event.item.id,saved.id);
+  assert.equal((await get('?view=event&id=act_'+crypto.randomUUID())).status,404);
+  assert.equal((await get('?view=event&id=foo')).status,400);
+  for(const route of [query,'?view=event&id='+saved.id]){
+    for(const token of [null,secrets.codex,'read-test-token'])assert.equal((await f.activity(route,token)).status,401);
+  }
+  const empty=await (await get('?view=detail&agent=antigravity')).json();
+  assert.equal(empty.stats.total,0);assert.equal(empty.stats.uploads,0);assert.equal(empty.channel.verifiedAt,null);
+  assert.equal(empty.latestFailure,null);assert.equal(empty.latestSuccess,null);
+  f.env.NOOR_UPLOAD_TOKEN_CODEX=secrets.antigravity;
+  delete f.env.NOOR_UPLOADS;
+  const unavailable=await (await get(query)).json();
+  assert.deepEqual(unavailable.channel,{configured:false,tokenConfigured:false,r2Bound:false,d1Bound:true,verifiedAt:verified});
+  delete f.env.NOOR_DB;
+  assert.equal((await f.activity(query,null)).status,401);
+  assert.equal((await get(query)).status,503);
+});
+
+it('resolves authenticated details and older event deep links without granting uploads or reads to other seats',async t=>{
+  const {agentDetailIdentity,fetchAgentDetail,fetchAgentEvent,isAgentEventId}=await import('../../public/js/agent-detail-data.js');
+  const f=fixture(t);
+  await f.post('codex','handoff',{...text,visibility:'workspace'});
+  const fetchImpl=(input,options)=>{
+    assert.equal(options.method,'GET');assert.equal(options.credentials,'same-origin');
+    return f.activity(new URL(input,'https://test.invalid').search,null,{ownerSession:async()=>({ownerId:'owner'})});
+  };
+  const detail=await fetchAgentDetail('CODEX',{fetchImpl});
+  assert.equal(detail.state,'ok');assert.equal(detail.stats.uploads,1);assert.equal(detail.items.length,1);
+  const item=detail.latestSuccess;assert(isAgentEventId(item.id));assert.match(item.href,/agentEvent=1/);
+  assert.deepEqual((await fetchAgentEvent(item.id,{fetchImpl})).item,item);
+  assert.deepEqual(await fetchAgentEvent('malformed',{fetchImpl}),{state:'missing',item:null});
+  assert.equal((await fetchAgentEvent('act_'+crypto.randomUUID(),{fetchImpl})).state,'missing');
+  assert.equal((await fetchAgentDetail('Codex',{fetchImpl:()=>f.activity('?view=detail&agent=codex',null)})).state,'unauthorized');
+  const unexpected=()=>{throw Error('Unexpected network access');};
+  for(const name of ['Claude Code','DeepSeek','Gemini','Lovable']){
+    assert.equal((await fetchAgentDetail(name,{fetchImpl:unexpected})).state,'unsupported');
+    assert.equal(agentDetailIdentity(name).upload,false);
+  }
+  assert.equal((await fetchAgentDetail('Grok Bot',{local:true,fetchImpl:unexpected})).state,'local');
+  assert.equal(agentDetailIdentity('grok').slug,'grok-bot');assert.equal(agentDetailIdentity('KIMI'),null);
+});
+
+it('reads only real local Hermes runs, limits task reads, and drops private output',async()=>{
+  const {fetchAgentDetail}=await import('../../public/js/agent-detail-data.js');
+  const tasks=Array.from({length:11},(_,i)=>({id:'task-'+i}));
+  const files=tasks.map(row=>({id:'text-'+row.id,type:'text'}));
+  const calls=[];
+  const fetchImpl=async path=>{
+    const taskId=new URL(path,'http://localhost').searchParams.get('taskId');calls.push(taskId);
+    return Response.json({job:taskId==='task-9'?{id:'run',taskId,status:'completed',startedAt:'2026-01-01T00:00:00Z',finishedAt:'2026-01-01T00:01:00Z',result:'private result'}:null});
+  };
+  const data=await fetchAgentDetail('HERMES',{local:true,data:{tasks,files},fetchImpl});
+  assert.equal(calls.length,8);assert.equal(data.reportState,'ok');assert.equal(data.reports.length,1);
+  assert.equal(data.reports[0].taskId,'task-9');assert.equal(data.stats,null);assert(!JSON.stringify(data).includes('private result'));
+  const offline=await fetchAgentDetail('Hermes',{fetchImpl:async()=>Response.json({error:'closed'},{status:503})});
+  assert.equal(offline.reportState,'unconfigured');assert.equal(offline.channel,null);
+});

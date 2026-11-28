@@ -25,7 +25,7 @@ function uploadDestination(event){
  return '';
 }
 export function renderReferenceActivity({d,q,list,parts}){
- const params=Object.fromEntries(q);for(const key of ['selected','version','tab','page','view'])delete params[key];
+ const params=Object.fromEntries(q);for(const key of ['selected','version','tab','page','view','agentEvent'])delete params[key];
  const records=[...list].sort((a,b)=>Date.parse(a.at)-Date.parse(b.at));
  const selected=records.find(item=>item.id===q.get('selected'));
  if(!records.length)return `<div class="night-business night-activity reference-activity activity-timeline-empty"><p class="night-empty" role="status">暂无符合条件的活动记录。</p></div>`;

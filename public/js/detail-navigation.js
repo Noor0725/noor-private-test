@@ -22,6 +22,7 @@ export function detailIdentity(route){
 // Versions, tabs and filters within one reading surface remain local updates.
 export function readingTransition(from,to,{direction='forward'}={}){
  const reading=route=>['projects','artifacts','library','agents'].includes(route?.path[0])&&detailPresentation(route)==='page';
+ if([from,to].every(r=>r?.path[0]==='agents'&&r.q.has('agent')&&!r.q.has('selected')))return null;
  if(!reading(from)&&!reading(to))return null;
  if(reading(from)&&reading(to)&&detailIdentity(from)===detailIdentity(to))return null;
  return direction==='back'||direction==='return'||!reading(to)?'return':'enter';

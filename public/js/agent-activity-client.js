@@ -1,4 +1,7 @@
 export const ACTIVITY_PATH='/api/noor/agent-upload/v1/activity';
+const eventUuid='[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}';
+const eventIdPattern=new RegExp('^(?:(?:act_|saved_upl_)'+eventUuid+'|act_status_[a-f0-9]{64})$');
+export const isAgentEventId=id=>typeof id==='string' && eventIdPattern.test(id);
 const OUTCOME={saved:'已保存',duplicate:'重复提交',rejected:'被拒绝',unauthorized:'身份不符',error:'保存失败'};
 const reportedFailures=new Set(['upload_failed','task_failed','source_unavailable','validation_failed','transfer_failed']);
 function outcomeLabel(row){
@@ -21,7 +24,7 @@ export async function fetchAgentActivity({fetchImpl=globalThis.fetch,agent}={}){
  try{
   const params=new URLSearchParams({limit:'50'});
   if(agent)params.set('agent',agent);
-  const response=await fetchImpl(ACTIVITY_PATH+'?'+params,{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
+  const response=await fetchImpl(ACTIVITY_PATH+'?'+params,{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(12000),headers:{Accept:'application/json'}});
   return classify(response.status,await response.json().catch(()=>null));
  }catch{return {state:'error',items:[]};}
 }
