@@ -66,14 +66,14 @@ export function mountActivityTimeline(root){
  return()=>{positions.set(identity,engine.position());if(positions.size>10)positions.delete(positions.keys().next().value);visibility.disconnect();layout.disconnect();window.removeEventListener('resize',resize);cancels.forEach(stop=>stop());engine.destroy();};
 }
 
-// A direct activity entry starts at its complete title, after asynchronous layout
-// changes. The first user gesture releases the anchor, preserving native scroll.
-export function anchorActivityEntry(root,title=root.querySelector('.reference-activity-title')){
+// Keep a deep link aligned while preceding chapters finish layout. The first
+// user gesture releases the anchor and restores ordinary document scrolling.
+export function anchorChapterEntry(root,target){
  const entry=location.hash;
- let active=Boolean(title),observer;
+ let active=Boolean(target),observer;
  const events=['wheel','touchstart','pointerdown','keydown'];
- const align=()=>{if(!active)return;if(location.hash!==entry){dispose();return;}window.scrollTo({top:window.scrollY+title.getBoundingClientRect().top,behavior:'instant'});};
+ const align=()=>{if(!active)return;if(location.hash!==entry){dispose();return;}const offset=target.getBoundingClientRect().top;if(Math.abs(offset)>=1)window.scrollTo({top:window.scrollY+offset,behavior:'instant'});};
  const dispose=()=>{active=false;observer?.disconnect();for(const type of events)window.removeEventListener(type,dispose,true);window.removeEventListener('hashchange',dispose);window.removeEventListener('popstate',dispose);};
- if(active){observer=new ResizeObserver(align);observer.observe(root);observer.observe(title);for(const type of events)window.addEventListener(type,dispose,{capture:true,passive:true});window.addEventListener('hashchange',dispose);window.addEventListener('popstate',dispose);document.fonts?.ready.then(align);align();}
+ if(active){observer=new ResizeObserver(align);observer.observe(root);observer.observe(target);for(const type of events)window.addEventListener(type,dispose,{capture:true,passive:true});window.addEventListener('hashchange',dispose);window.addEventListener('popstate',dispose);document.fonts?.ready.then(align);align();}
  return {active:()=>active,dispose};
 }

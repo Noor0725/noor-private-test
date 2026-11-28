@@ -7,14 +7,15 @@ export function chapterCoverOffset(nextTop,height,reduced=false){
  return reduced?0:Math.max(0,Math.min(height,height-nextTop));
 }
 export function mountReferenceChapterCover(root,clock){
- const outgoing=root.querySelector('#chapter-agents'),incoming=root.querySelector('#chapter-activity');
- if(!outgoing||!incoming)return ()=>{};
+ const outgoing=root.querySelector('#chapter-agents');
+ const incoming=outgoing?.nextElementSibling;
+ if(!incoming?.matches('.dynamic-chapter[data-chapter]'))return ()=>{};
  const view=root.ownerDocument.defaultView,html=root.ownerDocument.documentElement;
  const preference=view.matchMedia('(prefers-reduced-motion: reduce)');
  let disposed=false,frame=0,focusFrame=0,keyboardHeld=false,lastTop='';
  const request=()=>{if(disposed)return;if(clock)clock.request();else if(!frame)frame=view.requestAnimationFrame(update);};
  // Upstream disclosures and status hydration can move the boundary without
- // resizing the activity section itself. Observe their common layout as well.
+ // resizing the incoming section itself. Observe their common layout as well.
  const geometry=createScrollGeometry([incoming,outgoing,root],{win:view,request});
  function update(){
   frame=0;if(disposed)return;

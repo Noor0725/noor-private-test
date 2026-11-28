@@ -153,3 +153,15 @@
     text-align:center;
   }
 }
+
+@media (max-width: 420px) {
+  /* Keep the unbroken English title words within the chapter. Horizontal
+     overflow here also shifts the viewport used by the fixed navigation. */
+  :root[data-display-mode=dynamic] #route-view #chapter-approvals .demo-english,
+  :root[data-display-mode=dynamic] #route-view #chapter-artifacts .demo-english {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: .17em;
+    font-size: min(48px, 13vw) !important;
+  }
+}
