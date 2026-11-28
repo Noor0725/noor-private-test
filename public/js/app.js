@@ -72,7 +72,8 @@ const showcaseOwnerAccess=isShowcase&&location.hostname==='ethansilas.com';
 const sharedCloud=isShowcase&&location.hostname==='business.ethansilas.com';
 let ownerCloud={authenticated:false,csrf:''};
 let uploadActivity={state:isMacWorkspace?'local':'loading',items:[]};
-let activityRead=null,agentReads=Object.create(null);
+const agentReads=Object.create(null);
+let activityRead=null,accessVersion=0;
 let textQueue=null;
 async function readTextQueue(){
  if(!sharedCloud&&!showcaseOwnerAccess)return;
@@ -85,11 +86,22 @@ async function readTextQueue(){
   }));
  }catch{textQueue=null;}
 }
+function replaceUploadActivity(result){
+ uploadActivity=result;
+ if(result.state==='unauthorized')accessVersion++;
+ for(const [slug,read] of Object.entries(agentReads)){
+  if(read.state!=='loading')delete agentReads[slug];
+ }
+}
 async function refreshUploadActivity(){
  if(!sharedCloud&&!showcaseOwnerAccess)return;
- activityRead??=fetchAgentActivity().finally(()=>{activityRead=null;});
- uploadActivity=await activityRead;
- agentReads=Object.create(null);
+ if(!activityRead){
+  const version=accessVersion;
+  activityRead=fetchAgentActivity().then(result=>{
+   if(version===accessVersion)replaceUploadActivity(result);
+  }).finally(()=>{activityRead=null;});
+ }
+ return activityRead;
 }
 async function readControlAgent(slug){
  if(isMacWorkspace||!uploadAgentRole(slug)){
@@ -97,16 +109,13 @@ async function readControlAgent(slug){
   return;
  }
  if(!sharedCloud&&!showcaseOwnerAccess)return;
- const readings=agentReads;
- if(readings[slug]?.state==='loading')return;
+ if(agentReads[slug]?.state==='loading')return;
  const restoreRetryFocus=document.activeElement?.dataset.action==='control-agent-retry';
- readings[slug]={state:'loading',items:[]};
+ agentReads[slug]={state:'loading',items:[]};
  updateControlScreen();
  const result=await fetchAgentActivity({agent:slug});
- if(readings!==agentReads)return;
  if(result.state==='unauthorized'){
-  uploadActivity=result;
-  agentReads=Object.create(null);
+  replaceUploadActivity(result);
  }else if(['ok','empty'].includes(result.state)&&uploadActivity.state==='unauthorized'){
   // The owner may have signed in in another tab since opening the desk.
   await refreshUploadActivity();
