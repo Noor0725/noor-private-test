@@ -62,11 +62,10 @@
   -webkit-user-select: none;
 }
 .library-loop .vloop__scrolling-container:focus-visible { outline: 1px solid var(--business-accent); outline-offset: -1px; }
-.library-loop .vloop__scrolling-content { position: absolute; inset: 0; }
+.library-loop .vloop__scrolling-content { position: absolute; inset: 0 0 auto; will-change: transform; }
 #detail-page .library-loop .vloop__row {
-  position: absolute;
-  inset: 50% 0 auto;
   display: flex;
+  opacity: 0;
   align-items: center;
   box-sizing: border-box;
   height: var(--loop-row-height);
