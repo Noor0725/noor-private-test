@@ -73,10 +73,11 @@ test('public submission links return to the workbench without an upload form',as
  assert.equal(redirect.status,302);assert.equal(redirect.headers.get('location'),'/#/library');
 });
 
-test('an empty shared project list shows its create action outside the filter menu',()=>{
+test('an empty shared project list keeps its empty state without a create action',()=>{
  const markup=renderNightBusiness({page:'projects',d:{projects:[]},q:new URLSearchParams(),list:[],parts:{showCreate:true,filters:''}});
  const visible=markup.replace(/<template[\s\S]*?<\/template>/g,'');
- assert.match(visible,/data-action="new-project">新建项目/);
+ assert.match(visible,/还没有项目/);
+ assert.doesNotMatch(markup,/data-action="new-project"/);
 });
 
 test('normal display assets are delegated to the hosting platform',async()=>{const result=await worker.fetch(new Request('https://example.test/'),{ASSETS:{fetch:async()=>new Response('asset',{status:200})}});assert.equal(await result.text(),'asset');assert.equal((await worker.fetch(new Request('https://example.test/',{method:'POST'}),{})).status,405);});

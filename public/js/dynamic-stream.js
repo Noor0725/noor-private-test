@@ -19,7 +19,7 @@ import {mountNarrativeMotion} from './narrative-motion.js';
 import {nightSceneHeading,mountNightScenes} from './night-scenes.js';
 import {mountChapterNavigation} from './chapter-navigation.js';
 import {studyVariantFor} from './study-layout.js';
-export const chapters=[['overview','总览'],['projects','项目'],['approvals','待我审批'],['artifacts','项目产物'],['workflows','工作流'],['library','资料库'],['agents','智能体'],['activity','活动记录'],['settings','设置']];
+export const chapters=[['overview','总览'],['projects','项目'],['approvals','待我审批'],['workflows','工作流'],['activity','活动记录'],['artifacts','项目产物'],['agents','智能体'],['library','资料库'],['settings','设置']];
 const chapterCopy={overview:['THE BEGINNING','审批与进展','从此刻的决定，走向下一步。'],projects:['IN PROGRESS','项目与下一步','目标、材料与下一步，在这里汇合。'],approvals:['YOUR DECISION','核对版本，再审批','看清材料，留下你的决定。'],artifacts:['THE COLLECTION','文件与版本','每一次完成，都留下一个版本。'],workflows:['THE PROCESS','从输入到人工交接','从一份输入，到一次确认。'],library:['SOURCE BOOK','来源与引用','收藏线索，让下一次创作有迹可循。'],agents:['WORKING TOGETHER','任务与最近提交','一起工作的角色，各自留下的进展。'],activity:['THE RECORD','操作与结果','把工作串成一条可回看的时间线。'],settings:['MAKE IT YOURS','浏览器与工作区偏好','为下一次开始，整理好这里。']};
 // Dynamic chapters have their own art direction. Static theme preferences and
 // their saved values are deliberately not read or written by this presentation.
@@ -75,7 +75,7 @@ export function streamMarkup(d,path,q,renderPage,overview,{loading=false,readFai
  const c=contexts.get(id)||{path:[id],q:new URLSearchParams()},scene=scenes[id];
   return `<section class="dynamic-chapter ${['projects','approvals','artifacts','activity'].includes(id)?'study-target':''} stream-layout-${id} ${id!=='overview'?'demo-chapter':''}" id="chapter-${id}" data-chapter="${id}" ${id==='projects'&&loading?'data-projects-loading="true"':''} data-study-variant="${studyVariantFor(id)}" data-context="${encodeURIComponent(c.path.join('/')+'?'+c.q.toString())}" ${nightSceneHeading(id,i)?'data-night-layout="true"':''} data-chapter-theme="${scene.theme}" data-stream-palette="${scene.palette}" aria-labelledby="stream-title-${id}">
   ${id==='workflows'?workflowIntroMarkup(d.projects)+'<div class="workflow-cases-space" data-workflow-cases><div class="workflow-cases-stage">':''}${id==='overview'?openingMarkup(v):chapterHeading(id,label,i)}
-  <div class="stream-chapter-body"${id==='settings'?' id="settings-content"':''}>${id==='overview'?desk:loading?`<p class="subtle stream-read-failed" role="status" data-stream-loading${readFailed?'':' hidden'}>${readFailed?'这一部分的记录暂时读不到。<button type="button" class="outline-button" data-action="retry">重新加载</button>':''}</p>`:(id==='agents'?agentAccess:'')+renderPage(d,c.path,c.q).replaceAll('id="page-title"',`id="chapter-title-${id}"`)}</div>${id==='workflows'?'</div></div>':''}</section>`;
+  <div class="stream-chapter-body"${id==='settings'?' id="settings-content"':''}>${id==='overview'?'<div class="control-hud" id="control-hud" data-control-hud hidden>'+desk+'</div>':loading?`<p class="subtle stream-read-failed" role="status" data-stream-loading${readFailed?'':' hidden'}>${readFailed?'这一部分的记录暂时读不到。<button type="button" class="outline-button" data-action="retry">重新加载</button>':''}</p>`:(id==='agents'?agentAccess:'')+(id==='activity'?'<section class="agent-upload-feed" data-agent-activity aria-label="智能体上传活动"></section>':'')+renderPage(d,c.path,c.q).replaceAll('id="page-title"',`id="chapter-title-${id}"`)}</div>${id==='workflows'?'</div></div>':''}</section>`;
  }).join('')+settingsOverlayMarkup(renderPage(d,['settings'],contexts.get('settings')?.q||new URLSearchParams()).replaceAll('id="page-title"','id="chapter-title-settings"'),chapterHeading('settings','设置',8)));
 }
 // Only business bodies and live overview counts change on a read/filter/write.
@@ -93,6 +93,9 @@ export function updateStreamMarkup(root,markup){
   const index=old.querySelector('.workflow-project-index'),freshIndex=next.querySelector('.workflow-project-index');
   if(index&&freshIndex)index.replaceChildren(...freshIndex.childNodes);
   const body=old.querySelector('.stream-chapter-body'),fresh=next.querySelector('.stream-chapter-body');
+  const oldHud=body.querySelector('[data-control-hud]');
+  const newHud=fresh.querySelector('[data-control-hud]');
+  if(oldHud&&newHud)newHud.hidden=oldHud.hidden;
   body.replaceChildren(...fresh.childNodes);
   if(old.id==='chapter-agents'){old.querySelector('.reference-agent-workspace')?.remove();const workspace=next.querySelector('.reference-agent-workspace');if(workspace)body.before(workspace);}
   const counts=old.querySelector('.narrative-now'),newCounts=next.querySelector('.narrative-now');

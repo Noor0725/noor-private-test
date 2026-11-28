@@ -41,7 +41,7 @@ export function managerDeskMarkup(d,status){
  const recent=(d.activities||[]).slice(0,5);
  const pName=id=>projects.find(p=>p.id===id)?.name||'—';
  return `<section class="manager-desk" aria-label="待我处理">${head}
-<div class="desk-actions" aria-label="常用操作"><button type="button" class="primary-button" data-action="new-project">＋ 新建项目</button>${pending.length?`<a class="outline-button" href="${link('approvals',{status:'pending',selected:pending[0].id})}">开始审批（${pending.length}）</a>`:''}<a class="outline-button" href="${link('artifacts')}">产物</a><a class="outline-button" href="${link('library')}">资料库</a>${status.local?'<button class="outline-button" type="button" data-noor-connect>文字任务</button>':'<a class="outline-button" href="/connect/">文字交接</a>'}<a class="outline-button" href="${link('activity')}">活动记录</a></div>
+<div class="desk-actions" aria-label="常用操作">${pending.length?`<a class="outline-button" href="${link('approvals',{status:'pending',selected:pending[0].id})}">开始审批（${pending.length}）</a>`:''}<a class="outline-button" href="${link('artifacts')}">产物</a><a class="outline-button" href="${link('library')}">资料库</a>${status.local?'<button class="outline-button" type="button" data-noor-connect>文字任务</button>':'<a class="outline-button" href="/connect/">文字交接</a>'}<a class="outline-button" href="${link('activity')}">活动记录</a></div>
 <div class="desk-grid">
 <div class="desk-card"><h3>待我审批 · ${pending.length}</h3>${pending.length?`<ul>${pending.slice(0,5).map(a=>`<li><a href="${link('approvals',{status:'pending',selected:a.id})}">${esc(pName(a.projectId))} · ${esc(a.kind)}</a></li>`).join('')}</ul>`:'<p class="subtle">没有待审批的版本。</p>'}</div>
 <div class="desk-card"><h3>待我处理的项目 · ${blocked.length}</h3>${blocked.length?`<ul>${blocked.slice(0,5).map(p=>`<li><a href="${link('projects/'+p.id)}">${esc(p.name)}</a><small>${esc(p.next||'')}</small></li>`).join('')}</ul>`:'<p class="subtle">没有卡住的项目。</p>'}</div>
@@ -49,15 +49,16 @@ export function managerDeskMarkup(d,status){
 <div class="desk-card"><h3>最新活动</h3>${recent.length?`<ul>${recent.map(x=>`<li><a href="${link('activity',{selected:x.id})}">${esc(x.title)}</a><small>${esc(x.actor||'')} · ${esc(readTime(x.at))}</small></li>`).join('')}</ul>`:'<p class="subtle">还没有活动记录。</p>'}</div>
 </div></section>`;
 }
-export function agentAccessRows(d,result={}){
+export function agentAccessCards(d,result={}){
  return agentAccess(d,result).map(({name,last})=>{
   const known=['ok','empty','local'].includes(result.state);
   const label=last?'已有提交':known?'未接入':result.state==='unauthorized'?'登录后查看':result.state==='loading'?'读取中':'未读取';
-  const title=last?esc(last.title||'上传'):'—';
-  const content=last&&!last.upload?`<a href="${link('activity',{selected:last.id})}">${title}</a>`:title;
-  return `<tr><td>${esc(name)}</td><td><span class="badge${last?'':' neutral'}">${label}</span></td><td>${content}${last?' · '+esc(readTime(last.at)):''}</td></tr>`;
+  const title=last?`${esc(last.title||'上传')} · ${esc(readTime(last.at))}`:'';
+  const href=link('activity', last&&!last.upload?{selected:last.id}:{});
+  const submission=last?`<a href="${href}" title="${title}">${title}</a>`:'';
+  return `<li class="agent-glow-card" data-linked="${Boolean(last)}"><strong>${esc(name)}</strong><span>${label}</span>${submission}</li>`;
  }).join('');
 }
 export function agentAccessMarkup(d){
- return `<section class="agent-access" aria-label="智能体接入状态"><h3>接入状态</h3><table><thead><tr><th>智能体</th><th>状态</th><th>最近提交</th></tr></thead><tbody>${agentAccessRows(d,{state:'loading'})}</tbody></table><div data-agent-activity></div></section>`;
+ return `<section class="agent-access" aria-label="智能体接入状态"><h3 class="agent-access-note">接入状态</h3><ul class="agent-glow-grid">${agentAccessCards(d,{state:'loading'})}</ul></section>`;
 }

@@ -102,7 +102,7 @@ export function localProjectSourceMarkup({projects=[],loading=false,error=false}
  const disabled=loading||error?' disabled':'';
  return `<section class="local-project-source" data-project-source-bar aria-label="项目数据来源">
   <span>当前 · 这台 Mac 的本地记录</span><span class="local-project-count">${loading?'读取中':projects.length+' 个本地项目'}</span>
-  <div class="local-project-buttons"><button type="button" class="primary-button" data-action="new-project"${disabled}>＋ 新建项目</button>${projects.length?`<label class="local-project-edit-picker"><span>编辑项目</span><select data-local-project-editor aria-label="选择要编辑的本地项目"${disabled}><option value="">选择项目…</option>${projects.map(p=>`<option value="${escape(p.id)}">${escape(p.name)}</option>`).join('')}</select></label>`:''}<button type="button" data-action="local-project-backup">导出备份</button><button type="button" data-action="local-project-refresh">刷新记录</button></div>
+  <div class="local-project-buttons">${projects.length?`<label class="local-project-edit-picker"><span>编辑项目</span><select data-local-project-editor aria-label="选择要编辑的本地项目"${disabled}><option value="">选择项目…</option>${projects.map(p=>`<option value="${escape(p.id)}">${escape(p.name)}</option>`).join('')}</select></label>`:''}<button type="button" data-action="local-project-backup">导出备份</button><button type="button" data-action="local-project-refresh">刷新记录</button></div>
  </section>`;
 }
 const renderedSourceBars=new WeakMap();

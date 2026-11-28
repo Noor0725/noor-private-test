@@ -19,10 +19,16 @@ fs.cpSync('public',output,{recursive:true,errorOnExist:true,force:false,filter:s
   (!/^noor-visual\/[a-f0-9]{24}\/manifest\.json$/.test(relative)||
    JSON.parse(fs.readFileSync(source,'utf8')).core.every(asset=>!retiredStaticClient(asset.path)));
 }});
-// Keep the preceding production release's immutable module URLs available to open tabs.
-const previousArchive=path.resolve('scripts/compat/4efbd2976ebafd240390d062.tar.gz');
-if(createHash('sha256').update(fs.readFileSync(previousArchive)).digest('hex')!=='df81f2ea8d256992bdffc6bbdff5460b39aead8e7a77bc2bb27b7cca57b8d1a9')throw Error('Previous visual release archive differs');
-execFileSync('tar',['-xzf',previousArchive,'-C',path.join(output,'noor-visual')]);
+// Keep previously published immutable module URLs available to open tabs.
+const previousReleases={
+ '4efbd2976ebafd240390d062':'df81f2ea8d256992bdffc6bbdff5460b39aead8e7a77bc2bb27b7cca57b8d1a9',
+ '7e0f494ce5be1f4930c8fb9f':'c1f9d46296a1ce92587f50602b7bc35d9f832b562cd4938184ee20df41bba750',
+};
+for(const [release,digest] of Object.entries(previousReleases)){
+ const previousArchive=path.resolve('scripts/compat',release+'.tar.gz');
+ if(createHash('sha256').update(fs.readFileSync(previousArchive)).digest('hex')!==digest)throw Error('Visual release archive differs: '+release);
+ if(!fs.existsSync(path.join(output,'noor-visual',release)))execFileSync('tar',['-xzf',previousArchive,'-C',path.join(output,'noor-visual')]);
+}
 fs.writeFileSync(path.join(output,'index.html'),showcaseHtml(dynamicHtml),{flag:'wx'});
 await build({stdin:{contents:"export {default} from './worker/showcase.mjs'",resolveDir:process.cwd(),sourcefile:'pages-entry.mjs'},outfile:path.join(output,'_worker.js'),bundle:true,format:'esm',platform:'browser',target:'es2022',conditions:['worker','browser'],logLevel:'warning'});
 fs.writeFileSync(path.join(output,'public-submit.html'),'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/"><title>NOOR</title><body><a href="/">返回工作台</a></body></html>',{flag:'wx'});

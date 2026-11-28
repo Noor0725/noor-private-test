@@ -1,4 +1,4 @@
-import {agentAccessRows} from './manager-desk.js';
+import {agentAccessCards} from './manager-desk.js';
 
 export const ACTIVITY_PATH='/api/noor/agent-upload/v1/activity';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -30,7 +30,7 @@ export async function fetchAgentActivity({fetchImpl=globalThis.fetch}={}){
 export function activityFeedMarkup(result){
  const head='<h4>上传活动</h4>';
  if(result.state==='loading')return head+'<p role="status">正在读取…</p>';
- if(result.state==='local')return head+'<a href="https://business.ethansilas.com/#/agents">打开云端上传活动</a>';
+ if(result.state==='local')return head+'<a href="https://business.ethansilas.com/#/activity">打开云端上传活动</a>';
  const retry='<button type="button" class="outline-button" data-action="agent-activity-retry">重新读取</button>';
  const note={unconfigured:'上传接口尚未启用。',unauthorized:'登录后查看上传活动。',error:'上传活动读取失败。',empty:'暂无上传活动。'}[result.state];
  if(note)return head+`<p role="status">${note}</p>`+(result.state==='unauthorized'?'<a class="outline-button" href="/api/noor/auth/github/start">使用 GitHub 登录</a> ':'')+retry;
@@ -38,18 +38,16 @@ export function activityFeedMarkup(result){
 }
 let cache=null,inflight=null;
 export function mountAgentActivity(root=document,{refresh=false,data,cloud=true}={}){
- const host=root.querySelector('.agent-access');
- if(!host)return;
+ const cards=root.querySelector('.agent-glow-grid');
+ const feed=root.querySelector('[data-agent-activity]');
+ if(!cards&&!feed)return;
  const draw=result=>{
-  const current=root.querySelector('.agent-access');
-  if(!current)return;
-  current.querySelector('tbody').innerHTML=agentAccessRows(data||{},result);
-  current.querySelector('[data-agent-activity]').innerHTML=activityFeedMarkup(result);
+  if(cards?.isConnected)cards.innerHTML=agentAccessCards(data||{},result);
+  if(feed?.isConnected)feed.innerHTML=activityFeedMarkup(result);
  };
  if(!cloud){draw({state:'local',items:[]});return;}
  if(cache&&!refresh){draw(cache);return;}
  draw({state:'loading',items:[]});
  inflight??=fetchAgentActivity().finally(()=>{inflight=null;});
- const request=inflight;
- void request.then(result=>{cache=result;if(host.isConnected)draw(result);});
+ void inflight.then(result=>{cache=result;draw(result);});
 }

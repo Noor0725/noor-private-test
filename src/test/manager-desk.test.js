@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {agentAccess,nextPendingApproval} from '../../public/js/manager-desk.js';
+import {agentAccess,agentAccessCards,nextPendingApproval} from '../../public/js/manager-desk.js';
 import {activityFeedMarkup,fetchAgentActivity} from '../../public/js/agent-activity-client.js';
 
 const workspace={
@@ -21,15 +21,19 @@ test('continuous approval advances within the current filter',()=>{
  assert.equal(nextPendingApproval(workspace,'a1',{q:'初稿'}).next,null);
 });
 
-test('the access table uses the most recent actual submission per agent',()=>{
- const table=agentAccess(workspace,{
+test('agent cards use the most recent actual submission per agent',()=>{
+ const activity={
   latestSubmissions:[
    {agent:'codex',outcome:'saved',title:'已保存文件',at:'2026-11-28T02:00:00Z'},
    {agent:'antigravity',outcome:'saved',title:'资料',at:'2026-11-27T03:00:00Z'}
   ],
   items:[{agent:'grok-bot',outcome:'unauthorized',at:'2026-11-28T04:00:00Z'}]
- });
+ };
+ const table=agentAccess(workspace,activity);
  assert.equal(table.length,8);
+ const cards=agentAccessCards(workspace,{...activity,state:'ok'});
+ assert.equal(cards.match(/agent-glow-card/g).length,8);
+ assert.equal(cards.match(/data-linked="true"/g).length,2);
  assert.equal(table.find(row=>row.name==='Codex').last.title,'已保存文件');
  assert.equal(table.find(row=>row.name==='Antigravity').last.title,'资料');
  assert.equal(table.find(row=>row.name==='Grok Bot').last,null);

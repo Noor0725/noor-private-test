@@ -33,7 +33,7 @@ test('zero local projects renders an honest empty workflow with no sample fallba
  const workflow=renderPage(data,['workflows'],new URLSearchParams());
  const controls=localProjectSourceMarkup({scope:'local',projects:data.projects});
  assert.doesNotMatch(workflow,/data-workflow-project=|data-workflow-step=|workflow-node-/);
- assert.match(controls,/0 个本地项目/);assert.match(controls,/当前 · 这台 Mac 的本地记录/);assert.match(controls,/data-action="new-project"/);
+ assert.match(controls,/0 个本地项目/);assert.match(controls,/当前 · 这台 Mac 的本地记录/);assert.doesNotMatch(controls,/data-action="new-project"/);
  assert.doesNotMatch(controls,/示例展示|恢复示例|data-project-source="demo"/);
  assert.deepEqual(data.projects,[]);
 });
@@ -157,12 +157,12 @@ test('retained business body gets loading/error source updates and unchanged ref
  assert.equal(syncLocalProjectSourceBar(host,{scope:'local',projects}),first);
  assert.equal(host.replacements,0);assert.equal(host.insertions,1);
  syncLocalProjectSourceBar(host,{scope:'local',projects,loading:true});
- assert.match(host.bar.html,/读取中/);assert.match(host.bar.html,/data-action="new-project" disabled/);assert.doesNotMatch(host.bar.html,/data-project-source="(?:local|demo)"/);
+ assert.match(host.bar.html,/读取中/);assert.doesNotMatch(host.bar.html,/data-action="new-project"/);assert.doesNotMatch(host.bar.html,/data-project-source="(?:local|demo)"/);
  syncLocalProjectSourceBar(host,{scope:'local',projects,error:true});
- assert.match(host.bar.html,/data-action="new-project" disabled/);assert.match(host.bar.html,/data-local-project-editor[^>]* disabled/);
+ assert.doesNotMatch(host.bar.html,/data-action="new-project"/);assert.match(host.bar.html,/data-local-project-editor[^>]* disabled/);
  assert.match(host.bar.html,/data-action="local-project-backup">/,'backup stays available on read error');
  syncLocalProjectSourceBar(host,{scope:'local',projects,error:false});
- assert.match(host.bar.html,/data-action="new-project">/);assert.doesNotMatch(host.bar.html,/data-action="new-project" disabled/);
+ assert.doesNotMatch(host.bar.html,/data-action="new-project"|data-local-project-editor[^>]* disabled/);
  assert.equal(host.business,business);assert.equal(host.insertions,1);assert.equal(host.replacements,3);
 });
 
