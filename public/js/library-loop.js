@@ -1,40 +1,59 @@
 import {createVerticalLoop} from './library-loop-engine.js';
-import {libraryLoopItems,libraryLoopEligible} from './library-loop-view.js';
+import {libraryLoopItems, libraryLoopEligible} from './library-loop-view.js';
 
-// View state only. Workspace records and file access stay with the existing app.
-const positions=new Map();
-export function mountLibraryLoop(root,d,q){
- const host=root.querySelector('.library-loop');
- if(!host)return ()=>{};
- root.classList.add('has-library-loop');
- if(!libraryLoopEligible(d,q))return ()=>root.classList.remove('has-library-loop');
- const container=host.querySelector('.vloop__scrolling-container'),content=host.querySelector('.vloop__scrolling-content'),cadre=host.querySelector('.vloop__cadre');
- const theme=getComputedStyle(root),token=name=>theme.getPropertyValue(name).trim();
- const palette={ground:token('--business-ground'),surface:'rgb('+token('--business-inner-rgb')+')',ink:token('--business-accent'),edge:'rgb('+token('--business-rgb')+')'};
- const items=libraryLoopItems(d,q,undefined,palette),key=JSON.stringify([document.documentElement.dataset.projectSource,q.get('type'),q.get('project'),q.get('q'),items.map(x=>x.link)]);
- let api=null,active=null,index=0,disposed=false,startY=0,moved=false;
- const start=()=>{
-  if(disposed||api||document.hidden)return;
-  api=createVerticalLoop({container,content,cadre,items,initialPosition:positions.get(key)||0,onActive:link=>{
-   active?.setAttribute('aria-selected','false');active=link;index=Number(link.dataset.index);
-   link.setAttribute('aria-selected','true');container.setAttribute('aria-activedescendant',link.id);cadre.setAttribute('aria-label',items[index].text+' · 预览');
-  }});
- };
- const stop=()=>{if(!api)return;positions.set(key,api.position());if(positions.size>12)positions.delete(positions.keys().next().value);api.destroy();api=null;active=null;container.removeAttribute('aria-activedescendant');};
- const visibility=()=>document.hidden?stop():start();
- const keydown=event=>{
-  if(event.target!==container||!api)return;
-  if(['ArrowDown','ArrowUp','Home','End','PageDown','PageUp'].includes(event.key)){
-   event.preventDefault();index=event.key==='Home'?0:event.key==='End'?items.length-1:index+({ArrowDown:1,ArrowUp:-1,PageDown:3,PageUp:-3}[event.key]);
-   index=(index%items.length+items.length)%items.length;api.select(index);
-  }else if((event.key==='Enter'||event.key===' ')&&active){event.preventDefault();active.click();}
- };
- const touchstart=e=>{startY=e.touches[0]?.clientY||0;moved=false;};
- const touchmove=e=>{if(Math.abs((e.touches[0]?.clientY||0)-startY)>8)moved=true;};
- // Capture at document level before the app's route listener sees a drag click.
- const click=e=>{if(!container.contains(e.target))return;if(moved){e.preventDefault();e.stopImmediatePropagation();moved=false;}};
- document.addEventListener('visibilitychange',visibility);window.addEventListener('click',click,true);
- container.addEventListener('keydown',keydown);container.addEventListener('touchstart',touchstart,{passive:true});container.addEventListener('touchmove',touchmove,{passive:true});
- start();
- return ()=>{disposed=true;stop();root.classList.remove('has-library-loop');document.removeEventListener('visibilitychange',visibility);window.removeEventListener('click',click,true);container.removeEventListener('keydown',keydown);container.removeEventListener('touchstart',touchstart);container.removeEventListener('touchmove',touchmove);};
+// Remember the centered result by its real route when a reader goes back.
+const positions = new Map();
+
+export function mountLibraryLoop(root, data, query) {
+  const host = root.querySelector('.library-loop');
+  if (!host) return () => {};
+  root.classList.add('has-library-loop');
+  if (!libraryLoopEligible(data, query)) return () => root.classList.remove('has-library-loop');
+
+  const doc = root.ownerDocument;
+  const list = host.querySelector('.vloop__scrolling-container');
+  const content = host.querySelector('.vloop__scrolling-content');
+  const preview = host.querySelector('.vloop__cadre');
+  const theme = doc.defaultView.getComputedStyle(root);
+  const token = name => theme.getPropertyValue(name).trim();
+  const palette = {
+    ground: token('--business-ground'), surface: `rgb(${token('--business-inner-rgb')})`,
+    ink: token('--business-accent'), edge: `rgb(${token('--business-rgb')})`
+  };
+  const items = libraryLoopItems(data, query, undefined, palette);
+  const key = JSON.stringify([doc.documentElement.dataset.projectSource, query.get('type'), query.get('project'), query.get('q')]);
+  const index = Math.max(0, items.findIndex(item => item.link === positions.get(key)));
+  let request = 0;
+
+  function showPreview(item) {
+    const pending = ++request;
+    const image = doc.createElement('img');
+    image.alt = '';
+    image.decoding = 'async';
+    image.draggable = false;
+    preview.setAttribute('aria-label', item.text + ' · 预览');
+    preview.setAttribute('aria-busy', 'true');
+    image.onload = () => {
+      if (pending !== request) return;
+      preview.replaceChildren(image);
+      preview.removeAttribute('aria-busy');
+    };
+    image.onerror = () => {
+      if (pending !== request) return;
+      preview.textContent = '暂无预览';
+      preview.removeAttribute('aria-busy');
+    };
+    image.src = item.img;
+  }
+
+  const loop = createVerticalLoop({container: list, content, items, initialIndex: index, onActive: showPreview});
+  return () => {
+    request++;
+    const location = items[loop.index()].link;
+    positions.delete(key);
+    positions.set(key, location);
+    if (positions.size > 12) positions.delete(positions.keys().next().value);
+    loop.destroy();
+    root.classList.remove('has-library-loop');
+  };
 }
