@@ -1,4 +1,5 @@
-import fs from 'node:fs';import {createHash} from 'node:crypto';
+import fs from 'node:fs';
+import './build-library-loop.mjs';import {createHash} from 'node:crypto';
 import './build-theme-split.mjs';
 import {buildVisualRelease} from './build-visual-cache.mjs';
 import {PAGE_THEMES,THEME_STYLES} from '../public/js/page-theme-config.js';

@@ -24,8 +24,15 @@ export function mountLibraryLoop(root, data, query) {
   const key = JSON.stringify([doc.documentElement.dataset.projectSource, query.get('type'), query.get('project'), query.get('q')]);
   const index = Math.max(0, items.findIndex(item => item.link === positions.get(key)));
   let request = 0;
+  let active = null;
+  let shown = null;
+  let opened = null;
+  let pointerStart = null;
+  let moved = false;
 
   function showPreview(item) {
+    if (item === shown) return;
+    shown = item;
     const pending = ++request;
     const image = doc.createElement('img');
     image.alt = '';
@@ -46,12 +53,65 @@ export function mountLibraryLoop(root, data, query) {
     image.src = item.img;
   }
 
-  const loop = createVerticalLoop({container: list, content, items, initialIndex: index, onActive: showPreview});
+  const loop = createVerticalLoop({
+    container: list, content, items, initialIndex: index,
+    onActive(link) {
+      active = link;
+      list.setAttribute('aria-activedescendant', link.id);
+      showPreview(items[Number(link.dataset.index)]);
+    }
+  });
+
+  const controller = new AbortController();
+  const options = {signal: controller.signal};
+  list.addEventListener('keydown', event => {
+    if (event.target !== list || !active || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      active.click();
+      return;
+    }
+    const index = Number(active.dataset.index);
+    const steps = {ArrowUp: -1, ArrowDown: 1, PageUp: -3, PageDown: 3, Home: -index, End: items.length - 1 - index};
+    if (!Object.hasOwn(steps, event.key)) return;
+    event.preventDefault();
+    loop.select(index + steps[event.key]);
+  }, options);
+
+  list.addEventListener('pointerdown', event => {
+    if (!event.isPrimary) return;
+    moved = false;
+    pointerStart = {id: event.pointerId, x: event.clientX, y: event.clientY};
+  }, options);
+  list.addEventListener('pointermove', event => {
+    if (pointerStart?.id === event.pointerId &&
+        Math.hypot(event.clientX - pointerStart.x, event.clientY - pointerStart.y) > 8) moved = true;
+  }, options);
+  for (const event of ['pointerup', 'pointercancel', 'pointerleave']) {
+    list.addEventListener(event, () => { pointerStart = null; }, options);
+  }
+  list.addEventListener('dragstart', event => event.preventDefault(), options);
+  // The detail router reads clicks on document during capture.
+  doc.defaultView.addEventListener('click', event => {
+    if (!list.contains(event.target)) return;
+    if (moved && event.detail !== 0) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      moved = false;
+      return;
+    }
+    const link = event.target.closest('.vloop__row');
+    if (!link || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    opened = items[Number(link.dataset.index)];
+    list.focus({preventScroll: true});
+  }, {...options, capture: true});
+
   return () => {
     request++;
-    const location = items[loop.index()].link;
+    controller.abort();
+    const item = opened ?? items[Number(active?.dataset.index ?? index)];
     positions.delete(key);
-    positions.set(key, location);
+    positions.set(key, item.link);
     if (positions.size > 12) positions.delete(positions.keys().next().value);
     loop.destroy();
     root.classList.remove('has-library-loop');
