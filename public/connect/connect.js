@@ -1,7 +1,7 @@
 const API='/api/noor/connect/v1';
 export const TEXT_BYTE_LIMIT=30000;
 export const REQUEST_BYTE_LIMIT=32768;
-export const STATUS_LABELS=Object.freeze({registered:'已登记 · 待结果',pending_review:'待本人审批',confirmed:'已确认',returned:'已退回'});
+export const STATUS_LABELS=Object.freeze({registered:'已登记 · 待结果',pending_review:'待审批',confirmed:'已确认',returned:'已退回'});
 export const statusLabel=value=>STATUS_LABELS[value]||'状态待核对';
 export const textFits=value=>typeof value==='string'&&new TextEncoder().encode(value).length<=TEXT_BYTE_LIMIT;
 export const requestFits=value=>typeof value==='string'&&new TextEncoder().encode(value).length<=REQUEST_BYTE_LIMIT;
@@ -32,7 +32,7 @@ export function createOperationCache(uuid=()=>crypto.randomUUID()){
  };
 }
 
-export function createApiClient({fetchImpl=fetch,csrf=null}={}){
+export function createApiClient({fetchImpl=fetch,csrf=null,shared=false}={}){
  let token=csrf;
  return {
   setCsrf(value){token=typeof value==='string'&&value.length<=512?value:null},
@@ -41,8 +41,9 @@ export function createApiClient({fetchImpl=fetch,csrf=null}={}){
    if(!path.startsWith('/api/noor/'))throw Error('无效的工作区入口。');
    const headers={Accept:'application/json'};
    if(method!=='GET'){
-    if(!token)throw Object.assign(Error('请先登录后再保存。'),{status:401});
-    headers['Content-Type']='application/json';headers['X-Noor-CSRF']=token;
+    if(!shared&&!token)throw Object.assign(Error('请先登录后再保存。'),{status:401});
+    headers['Content-Type']='application/json';
+    if(shared)headers['X-Noor-Request']='1';else headers['X-Noor-CSRF']=token;
    }
    const response=await fetchImpl(path,{method,headers,body,credentials:'same-origin',cache:'no-store',redirect:'error'});
    if(response.ok&&response.status===204)return null;
@@ -59,29 +60,31 @@ export function createApiClient({fetchImpl=fetch,csrf=null}={}){
 
 const element=(tag,className,text)=>{const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node};
 function field(form,{id,label,name,value='',rows=4,textarea=false,required=false,maxLength}){
- const caption=element('label',null,label);caption.htmlFor=id;
+ const group=element('div','connect-field'),caption=element('label',null,label);caption.htmlFor=id;
  const input=element(textarea?'textarea':'input');input.id=id;input.name=name;input.value=value;input.required=required;
  if(textarea)input.rows=rows;else input.autocomplete='off';if(maxLength)input.maxLength=maxLength;
- form.append(caption,input);return input;
+ group.append(caption,input);form.append(group);return input;
 }
 function details(label,content,open=false){const node=element('details','job-section');node.open=open;node.append(element('summary',null,label),content);return node}
 function copyBlock(value){const p=element('pre','body-copy',value||'');p.tabIndex=0;return p}
 
 export function mountConnect(doc=document){
- const get=id=>doc.getElementById(id),client=createApiClient(),operations=createOperationCache(),drafts=new Map();
+ const shared=doc.location?.origin==='https://business.ethansilas.com';
+ const get=id=>doc.getElementById(id),client=createApiClient({shared}),operations=createOperationCache(),drafts=new Map();
  const notice=get('notice'),workspace=get('workspace'),loginPanel=get('login-panel'),logout=get('logout'),jobsRoot=get('jobs'),createForm=get('create-job');
- let state=null,writing=false,reading=false,authenticated=false;
+ let state=null,writing=false,reading=false,ready=false;
+ if(shared){loginPanel.remove();logout.remove();}
  const inform=(message,tone='normal')=>{notice.textContent=message;notice.dataset.tone=tone};
  const lock=()=>{
-  authenticated=false;state=null;client.clear();operations.clear();drafts.clear();
-  jobsRoot.replaceChildren();createForm.reset();workspace.hidden=true;loginPanel.hidden=false;logout.hidden=true;
+  ready=false;state=null;client.clear();operations.clear();drafts.clear();
+  jobsRoot.replaceChildren();createForm.reset();workspace.hidden=true;if(!shared){loginPanel.hidden=false;logout.hidden=true;}
  };
  const handleError=error=>{
-  if(error.status===401){lock();inform('登录已过期，任务内容已从此页面清除。请重新登录。','error');return}
+  if(error.status===401&&!shared){lock();inform('登录已过期，任务内容已从此页面清除。请重新登录。','error');return}
   if(error.status===409){inform('记录已在其他会话变化。当前输入已保留，请先刷新记录，再核对并重试。','error');return}
   inform(error.message||'操作未完成，请保留内容后重试。','error');
  };
- const disableWrites=value=>{for(const control of workspace.querySelectorAll('button[type="submit"]'))control.disabled=value;get('refresh').disabled=value;logout.disabled=value};
+ const disableWrites=value=>{for(const control of workspace.querySelectorAll('button[type="submit"]'))control.disabled=value;get('refresh').disabled=value;if(!shared)logout.disabled=value};
  const rememberDrafts=()=>{
   for(const form of jobsRoot.querySelectorAll('form[data-draft-key]')){
    const values={};for(const input of form.querySelectorAll('input[name],textarea[name]'))values[input.name]=input.value;
@@ -95,16 +98,17 @@ export function mountConnect(doc=document){
   get('project-name').textContent=next.project?.name||'NOOR 合成文字验收';get('revision').textContent='记录版本 '+next.revision;
   jobsRoot.replaceChildren();const jobs=Array.isArray(next.jobs)?next.jobs:[];get('empty').hidden=jobs.length>0;
   jobs.forEach((job,index)=>{
-   const article=element('article','glass job'),heading=element('div','job-heading'),status=element('span','status',statusLabel(job.status)),title=element('h3',null,job.title);status.dataset.status=job.status;article.dataset.jobId=job.id;title.tabIndex=-1;
-   heading.append(title,status);article.append(heading,element('p','provenance','合成任务 · 通过本人登录会话登记；不代表智能体身份已核验。'),element('code','job-id',job.id));
+   const article=element('article','panel connect-card job'),heading=element('div','job-heading'),status=element('span','status',statusLabel(job.status)),title=element('h3',null,job.title);status.dataset.status=job.status;article.dataset.jobId=job.id;title.tabIndex=-1;
+   heading.append(title,status);article.append(heading);
+   const metadata=element('div','record-meta');metadata.append(element('code',null,'任务 '+job.id));
    if(job.input){
-    const input=element('div');input.append(copyBlock(job.input.content),element('code','hash','SHA256 '+(job.input.sha256||'待核对')));
+    const input=copyBlock(job.input.content);metadata.append(element('code',null,'指令 SHA256 '+(job.input.sha256||'待核对')));
     const disclosure=details('输入文字 · '+(job.input.name||'指令'),input,drafts.get(job.id+':input-open')?.open??true);disclosure.dataset.openKey=job.id+':input-open';article.append(disclosure);
    }
    if(job.result){
     const result=element('div');result.append(copyBlock(job.result.content));
     if(job.result.summary)result.append(element('p','review-comment',job.result.summary));
-    result.append(element('code','hash','版本 '+job.result.versionId),element('code','hash','SHA256 '+(job.result.sha256||'待核对')));
+    metadata.append(element('code',null,'结果版本 '+job.result.versionId),element('code',null,'结果 SHA256 '+(job.result.sha256||'待核对')));
     const disclosure=details('文字结果 · '+job.result.name,result,drafts.get(job.id+':result-open')?.open??true);disclosure.dataset.openKey=job.id+':result-open';article.append(disclosure);
    }
    // This minimal handoff accepts one result per task. Returned results remain
@@ -115,34 +119,35 @@ export function mountConnect(doc=document){
     field(form,{id:'result-content-'+index,label:'结果正文',name:'content',value:draft.content||'',required:true,textarea:true,rows:6});
     field(form,{id:'result-summary-'+index,label:'执行说明 / 来源依据（必填）',name:'summary',value:draft.summary||'',required:true,maxLength:1000,textarea:true,rows:2});
     form.append(element('p','hint','如由实际 Agent 执行，请保留其会话和执行依据；这里的提交本身不能证明执行身份。'));
-    const submit=element('button','primary','提交结果待本人审批');submit.type='submit';form.append(submit);
+    const submit=element('button','primary-button','提交审批');submit.type='submit';form.append(submit);
     form.addEventListener('submit',event=>{event.preventDefault();const values=Object.fromEntries(new FormData(form));if(!textFits(values.content)||!textFits(values.summary)){inform('文字超过 30,000 UTF-8 字节，请缩短后提交。','error');return}write(draftKey,API+'/jobs/'+encodeURIComponent(job.id)+'/result',values,()=>{drafts.delete(draftKey)})});
     const disclosure=details('提交文字结果',form,drafts.get(job.id+':submit-open')?.open??!job.result);disclosure.dataset.openKey=job.id+':submit-open';article.append(disclosure);
    }
    if(job.review){
-    const review=element('section','job-section');review.append(element('p','eyebrow','本人审阅 / '+job.review.id));
+    const review=element('section','job-section');review.append(element('h3',null,'审批'));metadata.append(element('code',null,'审批 '+job.review.id));
     if(job.review.status==='pending'&&job.result){
      const form=element('form','review-form'),draftKey=job.id+':review';form.dataset.draftKey=draftKey;
      form.append(element('p','review-note','请先核对上方正文及当前版本。只有你点击以下按钮，才会提交决定。'));
      field(form,{id:'review-comment-'+index,label:'审批意见（退回时必填，最多 2000 字）',name:'comment',value:drafts.get(draftKey)?.comment||'',maxLength:2000,textarea:true,rows:3});
-     const buttons=element('div','button-row');for(const [decision,label]of [['confirmed','确认通过当前版本'],['returned','退回修改']]){const button=element('button','decision',label);button.type='submit';button.name='decision';button.value=decision;button.dataset.decision=decision;buttons.append(button)}form.append(buttons);
+     const buttons=element('div','button-row');for(const [decision,label]of [['confirmed','确认通过当前版本'],['returned','退回修改']]){const button=element('button',decision==='confirmed'?'primary-button':'outline-button',label);button.type='submit';button.name='decision';button.value=decision;button.dataset.decision=decision;buttons.append(button)}form.append(buttons);
      form.addEventListener('submit',event=>{event.preventDefault();const decision=event.submitter?.value;if(!['confirmed','returned'].includes(decision))return;const comment=form.elements.namedItem('comment').value.trim();if(decision==='returned'&&!comment){inform('请填写退回意见，再提交决定。','error');form.elements.namedItem('comment').focus();return}if(!textFits(comment)){inform('审批意见超过文字上限。','error');return}if(!window.confirm((decision==='confirmed'?'确认通过':'确认退回')+'当前结果版本？\n'+job.result.versionId+'\n此操作会保存你的审批决定。'))return;write(draftKey,API+'/reviews/'+encodeURIComponent(job.review.id),{decision,comment},()=>drafts.delete(draftKey))});
      review.append(form);
-    }else{review.append(element('p','review-note',job.review.status==='confirmed'?'本人已确认此版本。':job.review.status==='returned'?'本人已退回此版本。':'审批状态待核对。'));if(job.review.comment)review.append(element('p','review-comment',job.review.comment))}
+    }else{review.append(element('p','review-note',job.review.status==='confirmed'?'此版本已通过。':job.review.status==='returned'?'此版本已退回。':'审批状态待核对。'));if(job.review.comment)review.append(element('p','review-comment',job.review.comment))}
     article.append(review);
    }
    if(job.status==='returned'){
-    const retry=element('section','job-section'),button=element('button','quiet','新建任务重提');button.type='button';
+    const retry=element('section','job-section'),button=element('button','outline-button','新建任务重提');button.type='button';
     retry.append(element('p','review-note','原结果和审批意见保留。只将原指令填入新任务草稿，不会自动保存。'),button);
     button.addEventListener('click',()=>{if(writing)return;try{fillReturnedTaskDraft(createForm,job);inform('原标题和指令已填入新任务草稿。请修改并核对后，再点击保存指令。')}catch(error){handleError(error)}});
     article.append(retry);
    }
+   const info=details('记录信息',metadata,drafts.get(job.id+':meta-open')?.open??false);info.dataset.openKey=job.id+':meta-open';article.append(info);
    jobsRoot.append(article);
   });
-  workspace.hidden=false;loginPanel.hidden=true;logout.hidden=false;
+  workspace.hidden=false;if(!shared){loginPanel.hidden=true;logout.hidden=false;}
  };
  async function write(key,path,fields,onSuccess){
-  if(writing||!authenticated||!state)return;
+  if(writing||!ready||!state)return;
   const body=operations.prepare(key,fields,state.revision);
   if(!requestFits(body)){inform('本次提交的文字合计超过 32 KiB，请缩短正文或说明后重试。','error');return}
   const previousIds=new Set(state.jobs.map(job=>job.id));writing=true;disableWrites(true);inform('正在保存，请保留当前内容…');
@@ -151,13 +156,18 @@ export function mountConnect(doc=document){
  }
  async function refresh(){
   if(reading||writing)return;reading=true;get('refresh').disabled=true;
-  try{const session=await client.request('/api/noor/auth/session');if(session.authenticated!==true){lock();inform('请先用本人账号登录。');return}authenticated=true;client.setCsrf(session.csrf);const next=await client.request(API+'/state');render(next);inform('已读取已保存记录。审批仍须你本人确认。')}
-  catch(error){if(!authenticated)lock();handleError(error)}finally{reading=false;get('refresh').disabled=false}
+  try{
+   if(!shared){
+    const session=await client.request('/api/noor/auth/session');
+    if(session.authenticated!==true){lock();inform('请先用本人账号登录。');return}
+    client.setCsrf(session.csrf);
+   }
+   const next=await client.request(API+'/state');render(next);ready=true;
+   inform(shared?'已读取共享云端记录。':'已读取已保存记录。审批仍须你本人确认。');
+  }catch(error){if(!ready&&!shared)lock();handleError(error)}finally{reading=false;get('refresh').disabled=false}
  }
- get('back-display').addEventListener('click',()=>window.location.assign('/#/agents'));
- get('login').addEventListener('click',()=>window.location.assign('/api/noor/auth/github/start'));
  get('refresh').addEventListener('click',refresh);
- logout.addEventListener('click',async()=>{if(writing)return;logout.disabled=true;try{await client.request('/api/noor/auth/logout',{method:'POST',body:'{}'});lock();inform('已退出，任务内容已从此页面清除。')}catch(error){handleError(error)}finally{logout.disabled=false}});
+ if(!shared)logout.addEventListener('click',async()=>{if(writing)return;logout.disabled=true;try{await client.request('/api/noor/auth/logout',{method:'POST',body:'{}'});lock();inform('已退出，任务内容已从此页面清除。')}catch(error){handleError(error)}finally{logout.disabled=false}});
  createForm.addEventListener('submit',event=>{event.preventDefault();const values=Object.fromEntries(new FormData(createForm));if(!textFits(values.instruction)){inform('输入超过 30,000 UTF-8 字节，请缩短后提交。','error');return}write('new-job',API+'/jobs',values,()=>createForm.reset())});
  refresh();
  return {refresh,clear:lock};

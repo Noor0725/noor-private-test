@@ -41,7 +41,12 @@ function documentCover(m,v,palette=libraryPalette){
 function imageURL(value){
  if(typeof value!=='string'||!value)return '';
  if(/^data:image\/(?:png|jpeg|webp|gif|svg\+xml)[;,]/i.test(value)||value.startsWith('blob:'))return value;
- try{const base=globalThis.location?.href||'https://ethansilas.com/';const url=new URL(value,base);return url.origin===new URL(base).origin&&['https:','http:'].includes(url.protocol)?url.href:'';}catch{return '';}
+ try{
+  const base=new URL(globalThis.location?.href||'https://ethansilas.com/');
+  const url=new URL(value,base);
+  if(base.origin==='https://business.ethansilas.com'&&url.origin==='https://ethansilas.com')url.hostname=base.hostname;
+  return url.origin===base.origin&&['https:','http:'].includes(url.protocol)?url.href:'';
+ }catch{return '';}
 }
 export function materialPreview(m,v,palette){
  const a=v?.attachment;

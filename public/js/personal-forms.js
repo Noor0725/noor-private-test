@@ -4,7 +4,23 @@ import {CATEGORIES,fileVersion} from './workflow-model.js';
 const field=(label,name,value='',max=160,required=false)=>`<label>${label}<input name="${name}" value="${e(value)}" maxlength="${max}" ${required?'required':''}></label>`;
 const area=(label,name,value='',max=2000,required=false,rows=3)=>`<label>${label}<textarea name="${name}" maxlength="${max}" rows="${rows}" ${required?'required':''}>${e(value)}</textarea></label>`;
 const actions=label=>`<p class="form-error" role="alert"></p><div class="button-row"><button type="button" class="outline-button" data-action="close-dialog">取消</button><button type="submit" class="primary-button">${label}</button></div>`;
-export function personalProjectForm(p){return `<form id="personal-project-form" ${p?`data-project="${e(p.id)}"`:''}>${field('项目名称','name',p?.name,160,true)}<label>业务类型<select name="category">${CATEGORIES.map(x=>`<option ${p?.category===x?'selected':''}>${x}</option>`).join('')}</select></label>${field('负责人','owner',p?.owner||'本人',80)}<label>截止日期（可留空）<input type="date" name="deadline" value="${e(p?.deadline)}"></label>${area('项目目标','description',p?.description)}${area('验收标准','acceptance',p?.acceptance)}${field('当前阶段','stage',p?.stage||'需求整理')}${area('下一步','next',p?.next||'',500,false,2)}<p class="notice">保存到本人云端工作区，不会启动 Agent 或自动发送资料。</p>${actions(p?'保存项目修改':'创建个人项目')}</form>`;}
+export function personalProjectForm(project){
+ return `<form id="personal-project-form"${project?` data-project="${e(project.id)}"`:''}>
+  <div class="project-form-fields">
+   ${field('项目名称','name',project?.name,160,true)}
+   <div class="project-form-meta">
+    <label>业务类型<select name="category">${CATEGORIES.map(category=>`<option ${project?.category===category?'selected':''}>${category}</option>`).join('')}</select></label>
+    ${field('负责人','owner',project?.owner||'本人',80)}
+    <label>截止日期<input type="date" name="deadline" value="${e(project?.deadline)}"></label>
+    ${field('当前阶段','stage',project?.stage||'需求整理')}
+   </div>
+   ${area('项目目标','description',project?.description,2000,false,2)}
+   ${area('验收标准','acceptance',project?.acceptance,2000,false,2)}
+   ${area('下一步','next',project?.next||'',500,false,2)}
+  </div>
+  <div class="project-form-actions">${actions(project?'保存修改':'创建项目')}</div>
+ </form>`;
+}
 export function taskForm(pid,t){return `<form id="personal-task-form" data-project="${e(pid)}" ${t?`data-task="${e(t.id)}"`:''}>${field('任务名称','title',t?.title,200,true)}${field('任务负责人','owner',t?.owner||'本人',80)}<label>任务状态<select name="status"><option value="todo" ${t?.status!=='done'?'selected':''}>待处理</option><option value="done" ${t?.status==='done'?'selected':''}>已完成</option></select></label><p class="notice">任务由你手动记录和完成，不会触发自动执行。</p>${actions(t?'保存任务修改':'新增任务')}</form>`;}
 export function artifactForm(d,pid){return `<form id="personal-artifact-form"><label>所属项目<select name="projectId" required>${d.projects.filter(p=>p.lifecycle==='active').map(p=>`<option value="${e(p.id)}" ${p.id===pid?'selected':''}>${e(p.name)}</option>`).join('')}</select></label>${field('产物名称','name','',160,true)}${area('文字正文','content','',30000,true,8)}${area('版本说明','summary','首次登记',1000,true,2)}<p class="notice">保存为 v1.0，状态为“未送审”。登记不会自动进入审批队列，也不会发送给 AI。</p>${actions('登记文字产物')}</form>`;}
 export function submitForm(d,fileId,versionId){const f=d.files.find(f=>f.id===fileId),v=fileVersion(d,fileId,versionId);if(!f||!v)return '';

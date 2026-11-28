@@ -53,7 +53,7 @@ test('conflict and invalid responses remain failures rather than invented saves'
 test('text limits count UTF-8 bytes and unknown progress is not fabricated',()=>{
  assert.equal(textFits('a'.repeat(TEXT_BYTE_LIMIT)),true);assert.equal(textFits('a'.repeat(TEXT_BYTE_LIMIT+1)),false);
  assert.equal(textFits('合'.repeat(10000)),true);assert.equal(textFits('合'.repeat(10001)),false);
- assert.equal(statusLabel('pending_review'),'待本人审批');assert.equal(statusLabel('bogus'),'状态待核对');
+ assert.equal(statusLabel('pending_review'),'待审批');assert.equal(statusLabel('bogus'),'状态待核对');
  assert.equal(requestFits('a'.repeat(REQUEST_BYTE_LIMIT)),true);assert.equal(requestFits('a'.repeat(REQUEST_BYTE_LIMIT+1)),false);
  assert.equal(validState({revision:0,jobs:[]}),true);assert.equal(validState({revision:0,jobs:[{id:'j',title:'合成',status:'invented'}]}),false);
  assert.equal(validState({revision:-1,jobs:[]}),false);

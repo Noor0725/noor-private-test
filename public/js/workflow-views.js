@@ -49,11 +49,11 @@ export function overview(d) {
  files:d.files.slice(0,4).map(f=>`<li class="artifact-item"><a class="artifact-button" href="${url('artifacts',{selected:f.id})}"><span class="file-icon" aria-hidden="true"></span><span class="artifact-copy"><span class="artifact-name">${e(f.name)}</span><span class="artifact-meta">${e(fileVersion(d,f.id).label)} · ${e(pName(d,f.projectId))}</span></span><span class="artifact-state">${e(fileState(d,f))}</span></a></li>`).join('')||empty('暂无项目文件')};
 }
 const staticUi={e,url,a,empty,badge,select,search,head,title,time,rows,projectOptions,projectState,currentReviews,CATEGORIES,filesTable,fileVersion,fileState,approvalLabel,pName,projectDetail};
-function projects(d,q,selectedId) {
+function projects(d,q,selectedId,showProjectCreate) {
  const category=q.get('category')||'',status=q.get('status')||'',keyword=(q.get('q')||'').toLowerCase();
  const list=d.projects.filter(p=>(!category||p.category===category)&&(!status||projectState(d,p)===status)&&`${p.name} ${p.description} ${p.owner}`.toLowerCase().includes(keyword));
  const selected=list.find(p=>p.id===selectedId)||(readDisplayMode()==='dynamic'?undefined:list[0]);const params=Object.fromEntries(q);delete params.tab;
- if(readDisplayMode()==='dynamic')return renderNightBusiness({page:'projects',d,q,list,selected,selectedId,parts:{filters:`<form class="filters" data-filter="projects">${select('category','业务类型',[['','全部类型'],...CATEGORIES.map(x=>[x,x])],category)}${select('status','项目状态',[['','全部状态'],...['进行中','待我处理','已完成','已归档'].map(x=>[x,x+' · '+d.projects.filter(p=>projectState(d,p)===x).length])],status)}${search(q.get('q'))}</form>`,detail:selected?projectDetail(d,selected.id,q,true):''}});
+ if(readDisplayMode()==='dynamic')return renderNightBusiness({page:'projects',d,q,list,selected,selectedId,parts:{showCreate:showProjectCreate&&!d.isDemo,filters:`<form class="filters" data-filter="projects">${select('category','业务类型',[['','全部类型'],...CATEGORIES.map(x=>[x,x])],category)}${select('status','项目状态',[['','全部状态'],...['进行中','待我处理','已完成','已归档'].map(x=>[x,x+' · '+d.projects.filter(p=>projectState(d,p)===x).length])],status)}${search(q.get('q'))}</form>`,detail:selected?projectDetail(d,selected.id,q,true):''}});
  return staticViews.projects({d,q,category,status,list,selected,params},staticUi);
 }
 function projectDetail(d,pid,q,embedded=false) {
@@ -118,25 +118,26 @@ function activity(d,q) {
  const x=list.find(x=>x.id===q.get('selected'))||list[0],params=Object.fromEntries(q);delete params.selected;
  return staticViews.activity({d,q,pid,type,actor,source,start,end,list,x,params},staticUi);
 }
-function settings(d,q,mode) {
+function settings(d,q,mode,sharedCloud) {
  const section=q.get('section')||'appearance';const groups=[['appearance','外观显示'],['workspace','工作区'],['connections','工具连接'],['notifications','通知'],['data','数据与备份']];let body='';
  if(section==='appearance'&&readDisplayMode()==='dynamic')body=dynamicSettings.dynamicAppearance(d);
  else if(section==='appearance')body=title('外观显示')+displayModeSetting()+(readDisplayMode()==='dynamic'?chapterVideoSettingsMarkup():'')+`<div class="setting-row cursor-setting"><div class="cursor-copy"><label for="cursor-style"><strong>网页指针</strong></label><p id="cursor-description">低饱和彩色为默认，也可切换冷银 × 香槟金或系统指针。两款漩涡沿用同一套动效：移动有细颗粒拖尾，停下约 0.4 秒回到静止形态，点击播放 1.5 秒的展开和聚合。</p><p id="cursor-status" role="status">正在载入指针配色；准备完成前使用系统指针。</p></div><div class="cursor-controls"><select id="cursor-style" aria-describedby="cursor-description cursor-status"><option value="color" selected>低饱和彩色（默认）</option><option value="champagne">冷银 × 香槟金</option><option value="system">系统指针</option></select><button type="button" class="outline-button" id="cursor-reset">恢复系统指针</button></div></div>${renderThemeEditor()}<div class="setting-row"><div><strong>字体</strong><p>正文与数字使用 JetBrains Mono，章节英文主标题与三个智能体名称保留 Cosmic Solace。</p></div><span>沿用当前</span></div><label class="setting-row"><span><strong>显示密度</strong><small>即时保存到当前工作区</small></span><select id="density"><option value="standard" ${d.preferences.density==='standard'?'selected':''}>标准</option><option value="compact" ${d.preferences.density==='compact'?'selected':''}>紧凑</option></select></label><label class="setting-row"><span><strong>减少动态效果</strong><small>关闭动画与平滑滚动</small></span><input id="reduced-motion" type="checkbox" ${d.preferences.reducedMotion?'checked':''}></label><div class="setting-row"><div><strong>文件原色</strong><p>固定保留，不提供关闭开关。</p></div>${badge('始终开启',true)}</div>`;
+ else if(section==='workspace'&&sharedCloud)body=title('工作区')+rows([['当前视图',d.isDemo?'示例展示':'共享云端'],['云端访问','打开业务站即可读写同一份云端记录']]);
  else if(section==='workspace')body=title('工作区')+rows([['数据来源',d.isDemo?'独立本地演示存储 v3':'公开云端工作区'],['读取范围',d.isDemo?'当前浏览器的合成示例':'工作区内容与资料附件可免登录读取'],['写入范围',d.isDemo?'仅修改独立演示记录':'新增上传与浏览器自报开放；编辑、审批、覆盖与恢复仅所有者'],['本机目录访问','未请求目录访问权限']])+`<p class="notice">${d.isDemo?'演示记录独立保存，不修改公开工作区。':'请勿将此站视为私密存储。主动刷新可读取其他会话已保存的更改；所有者写入需要相应登录权限。'}页面主题和指针偏好保留在当前浏览器。</p>`;
  else if(section==='connections')body=title('工具连接')+CURRENT_AGENT_ROLES.map(({id:x,role,roleOnly})=>`<div class="setting-row"><div><strong class="latin">${x}</strong><p>${roleOnly?role+' · 由 HERMES / CODEX 监督，不提供连接或自动调度':'任务登记与最近提交记录'}</p></div>${a('agents','查看详情',{agent:x})}</div>`).join('')+'<p class="notice">最近提交记录不代表当前在线或持续连接。请在详情核对来源时间、接收时间、过期提示与证据；浏览器自报未经核验，来源签名也不等于已独立核验 Agent 身份。持续自动执行尚未配置。</p>';
  else if(section==='notifications')body=title('通知')+'<p>系统通知、邮件与跨应用提醒尚未实现。本轮仅使用页面内操作反馈，不请求系统通知权限。</p>';
- else if(section==='data'&&!d.isDemo)body=title('数据与备份')+`<div class="setting-row"><div><strong>下载备份</strong><p>完整保存项目、智能体任务登记、自报事件与交接、任务、产物所有版本、资料文件、审批意见、活动记录、引用和偏好。文件字节包含在备份中。</p></div><button class="outline-button" data-action="export">下载备份</button></div><div class="setting-row"><div><strong>从备份恢复</strong><p>先校验并预览；下载当前备份且明确确认后，整体替换本人云端记录。不合并、不修改演示或旧版存储。</p></div><button class="outline-button" data-action="import-backup">导入备份</button></div><p class="notice">${e(FILE_LIMIT_NOTE)} 已使用 ${e(fileUsage(d))}。</p><p class="notice">v0.5.2 候选的任务登记需使用支持此结构的版本恢复；v0.5.1 不识别新增字段。旧版备份可在候选校验后恢复，恢复会整体替换记录。页面中的未保存草稿不在备份内。</p><p class="notice">当前站点的记录和附件可免登录查看；修改和恢复仍受现有权限限制。清除浏览器缓存不会删除已保存的记录，请保留导出文件。自动备份尚未实现，请手动下载备份；查看最新提交请点击刷新。本机旧记录不会自动导入，此处只支持本站完整备份。</p>`;
+ else if(section==='data'&&!d.isDemo)body=title('数据与备份')+`<div class="setting-row"><div><strong>下载备份</strong><p>完整保存项目、智能体任务登记、自报事件与交接、任务、产物所有版本、资料文件、审批意见、活动记录、引用和偏好。文件字节包含在备份中。</p></div><button class="outline-button" data-action="export">下载备份</button></div><div class="setting-row"><div><strong>从备份恢复</strong><p>先校验并预览；下载当前备份且明确确认后，整体替换本人云端记录。不合并、不修改演示或旧版存储。</p></div><button class="outline-button" data-action="import-backup">导入备份</button></div><p class="notice">${e(FILE_LIMIT_NOTE)} 已使用 ${e(fileUsage(d))}。</p><p class="notice">v0.5.2 候选的任务登记需使用支持此结构的版本恢复；v0.5.1 不识别新增字段。旧版备份可在候选校验后恢复，恢复会整体替换记录。页面中的未保存草稿不在备份内。</p><p class="notice">${sharedCloud?'云端操作会保存到共享工作区。请保留导出的备份文件；查看其他会话的最新改动时可刷新页面。':'当前站点的记录和附件可免登录查看；修改和恢复仍受现有权限限制。清除浏览器缓存不会删除已保存的记录，请保留导出文件。自动备份尚未实现，请手动下载备份；查看最新提交请点击刷新。本机旧记录不会自动导入，此处只支持本站完整备份。'}</p>`;
  else if(section==='data')body=title('数据与备份')+`<div class="setting-row"><div><strong>导出演示数据</strong><p>下载当前项目、输入资料、引用版本、审批、交接和事件 JSON。</p></div><button class="outline-button" data-action="export">导出 JSON</button></div><div class="setting-row"><div><strong>恢复示例数据</strong><p>仅替换独立演示存储；需再次确认。原始素材不受影响。</p></div><button class="outline-button" data-action="reset">恢复示例</button></div><label class="setting-row"><span><strong>预览数据状态</strong><small>临时诊断，不覆盖已保存数据</small></span><select id="demo-state"><option value="normal" ${mode==='normal'?'selected':''}>正常示例数据</option><option value="empty" ${mode==='empty'?'selected':''}>无数据示例</option><option value="error" ${mode==='error'?'selected':''}>错误状态示例</option></select></label><p class="notice">自动备份、导入恢复和云同步尚未实现；导出用于保留可读记录。</p>`;
  else body=empty('未知设置分组');
  return head('设置','SETTINGS')+`<div class="split-view settings-split"><nav class="panel settings-nav" aria-label="设置分组">${groups.map(([id,label])=>`<a class="${id===section?'selected':''}" href="${url('settings',{section:id})}">${label}</a>`).join('')}</nav><section class="panel page-panel">${body}</section></div>`;
 }
-export function renderPage(d,path,q,mode='normal') {
+export function renderPage(d,path,q,mode='normal',{sharedCloud=false,showProjectCreate=false}={}) {
  if(['library','workflows'].includes(path[0]))return renderWorkspacePage(d,path,q,{e,url,a,empty,badge,select,search,head,title,time,rows,tabs,preview});
- if(path[0]==='projects')return projects(d,q,path[1]);
+ if(path[0]==='projects')return projects(d,q,path[1],showProjectCreate);
  if(path[0]==='approvals')return approvals(d,q);
  if(path[0]==='artifacts')return artifacts(d,q);
  if(path[0]==='agents')return agents(d,q);
  if(path[0]==='activity')return activity(d,q);
- if(path[0]==='settings')return settings(d,q,mode);
+ if(path[0]==='settings')return settings(d,q,mode,sharedCloud);
  return head('页面不存在','NOT FOUND')+a('overview','返回总览');
 }
