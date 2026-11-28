@@ -7,6 +7,7 @@ import {revealDialog,cancelDialogMotion} from './interaction-motion.js';
 import {mountDetailInspector} from './detail-inspector.js';
 import {readRoute,detailPresentation,readingTransition,mountDetailNavigation,plainRouteClick} from './detail-navigation.js';
 import {mountReferencePageTransition} from './reference-page-transition.js';
+import {mountCategoryLoop} from './category-loop.js';
 import {mountLibraryLoop} from './library-loop.js';
 import {detailPageMarkup} from './detail-page.js';
 import {quickActionsMarkup,mountQuickActions} from './quick-actions.js';
@@ -298,6 +299,7 @@ function renderView(){
  const reviewId=document.querySelector('[data-review]')?.dataset.review;if(reviewId&&$('#review-comment'))$('#review-comment').value=drafts.read('review-comment',{aid:reviewId})?.comment||'';
  mountDisplayMode(render);
  if(!fullPage)mountStream(render,state.hasLoaded);else if(section==='agents')cleanupDetailVideos=stream.mountAgentDetailVideo(detailPage);
+ if(streaming&&!fullPage)cleanupLibraryLoop=mountCategoryLoop($('#chapter-library .category-loop'), href=>navigation.navigate(href));
  if(fullPage&&section==='library'&&!q.get('selected'))cleanupLibraryLoop=mountLibraryLoop(detailPage,d,q,render);
  const restored=navigation.afterRender({ready:state.hasLoaded||!!state.error,fullPage});
  if(state.hasLoaded)inspector.sync();
