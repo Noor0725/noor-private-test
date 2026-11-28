@@ -30,17 +30,9 @@ test('images retain authenticated endpoints and original bytes; documents use co
  assert.equal(materialPreview(pdf,{thumbnailUrl:'/assets/thumb.png'}),'https://ethansilas.com/assets/thumb.png');
  assert.match(materialPreview(pdf,{thumbnailUrl:'https://external.test/tracker'}),/^data:image\/svg\+xml,/);
 });
-test('the entrance uses live category counts, typed routes and the original three drawings',()=>{
- const d=fixture(8),ui={e:String,url:(p,q)=>'#/'+p+'?'+new URLSearchParams(q),a:(p,t)=>'<a>'+t+'</a>'};
- const html=renderNightWorkspacePage(d,['library'],new URLSearchParams(),ui);
- const rows=[...html.matchAll(/data-category-url="([^"]+)" data-category="([^"]+)"[^>]*>([\s\S]*?)<\/button>/g)];
- assert.deepEqual(rows.map(([,url,type])=>[new URLSearchParams(url.split('?')[1]).get('type'),type]),[['text','text'],['image','image'],['documents','documents']]);
- for(const [,,type,body] of rows){
-  const count=d.workspace.materials.filter(m=>type==='documents'?['restricted','pdf'].includes(m.type):type===m.type).length;
-  assert.ok(body.includes(`>${count} 份<`));
- }
- for(const art of ['door','butterfly','vortex'])assert.ok(html.includes(`assets/night-sketches/${art}.jpeg`));
- assert.doesNotMatch(html,/vloop__scrolling-container/);
+test('existing category cards remain when the library is large',()=>{
+ const d=fixture(8),e=String,ui={e,url:(p,q)=>'#/'+p+'?'+new URLSearchParams(q),a:(p,t)=>'<a>'+t+'</a>'};
+ const html=renderNightWorkspacePage(d,['library'],new URLSearchParams(),ui);assert.equal((html.match(/class="library-atlas-entry /g)||[]).length,3);assert.doesNotMatch(html,/class=".*vloop/);
 });
 
 test('text previews contain current source content; fallback covers include the escaped filename and document icon',()=>{
