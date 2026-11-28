@@ -32,6 +32,19 @@
   font: 400 14px/1.45 'JetBrains Mono', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
   letter-spacing: 0; font-variant-numeric: tabular-nums; text-align: left;
 }
+#control-screen:is([data-control-phase=opening],[data-control-phase=closing]) {
+  position: relative; z-index: 6; isolation: isolate; translate: 0 var(--cc-anchor,0px);
+  clip-path: polygon(0 0,100% 0,100% var(--cc-edge),87.5% calc(var(--cc-edge) + .4375 * var(--cc-bow)),
+    75% calc(var(--cc-edge) + .75 * var(--cc-bow)),62.5% calc(var(--cc-edge) + .9375 * var(--cc-bow)),
+    50% calc(var(--cc-edge) + var(--cc-bow)),37.5% calc(var(--cc-edge) + .9375 * var(--cc-bow)),
+    25% calc(var(--cc-edge) + .75 * var(--cc-bow)),12.5% calc(var(--cc-edge) + .4375 * var(--cc-bow)),0 var(--cc-edge));
+}
+#control-screen:is([data-control-phase=opening],[data-control-phase=closing]) > :is(.cc-top,.cc-kpis,.cc-main) {
+  opacity: var(--cc-content,1); translate: 0 calc((1 - var(--cc-content,1)) * 10px);
+}
+#control-screen > .cc-top { --cc-content:var(--cc-show-top); }
+#control-screen > .cc-kpis { --cc-content:var(--cc-show-kpis); }
+#control-screen > .cc-main { --cc-content:var(--cc-show-main); }
 #control-screen > :is(.cc-top, .cc-kpis, .cc-main) { width: 100%; max-width: 1360px; margin-inline: auto; }
 #control-screen > :is(.cc-kpis, .cc-main) { margin-top: var(--cc-gap); }
 #control-screen *, #control-screen *::before, #control-screen *::after { box-sizing: border-box; }

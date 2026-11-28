@@ -31,6 +31,7 @@ import {themePreferences,THEME_STORAGE_KEY,LEGACY_THEME_KEY} from './theme-prefe
 import {themeStatus} from './theme-editor.js';
 import {AGENTS,counts,fileVersion,decide} from './workflow-model.js';
 import {e,url,overview,renderPage as renderBusinessPage} from './workflow-views.js';
+import {createControlDeskMotion} from './control-desk-motion.js';
 import {managerDeskMarkup,mountManagerDesk,nextPendingApproval,readTime} from './manager-desk.js';
 import {activityFeedMarkup,fetchAgentActivity,withUploadActivity} from './agent-activity-client.js';
 const stream=readDisplayMode()==='dynamic'?await import('./dynamic-stream.js'):null;
@@ -56,6 +57,7 @@ controlScreen.id='control-screen';
 controlScreen.hidden=true;
 controlScreen.tabIndex=-1;
 controlScreen.setAttribute('aria-label','中控台');
+const controlMotion=createControlDeskMotion(controlScreen);
 let controlReturn=null,controlDataChanged=false,arrivingFromControl=false,openBookmarkedControl=location.hash==='#/control';
 if(openBookmarkedControl)history.replaceState(history.state,'',location.pathname+location.search+'#/overview');
 const pageTransition=stream?mountReferencePageTransition(document.body):null;
@@ -313,30 +315,34 @@ function updateControlScreen(){
 function openControlScreen(trigger){
  const opening=$('#chapter-overview .narrative-opening');
  if(!opening)return;
- if(!controlScreen.hidden){closeControlScreen();return;}
- controlReturn={top:window.scrollY,left:window.scrollX,trigger};
- opening.after(controlScreen);
+ if(!controlScreen.hidden&&controlScreen.dataset.controlPhase!=='closing'){closeControlScreen();return;}
+ if(controlScreen.hidden){
+  controlReturn={top:window.scrollY,left:window.scrollX,trigger};
+  opening.after(controlScreen);
+  controlScreen.hidden=false;
+  updateControlScreen();
+ }
  trigger.setAttribute('aria-expanded','true');
- controlScreen.hidden=false;
- updateControlScreen();
- window.scrollTo({top:window.scrollY+controlScreen.getBoundingClientRect().top,behavior:'instant'});
+ controlScreen.inert=false;
+ controlMotion.run(true);
  controlScreen.focus({preventScroll:true});
 }
 function closeControlScreen(restore=true){
- if(controlScreen.hidden)return;
+ if(controlScreen.hidden||restore&&controlScreen.dataset.controlPhase==='closing')return;
  const position=controlReturn;
- controlScreen.hidden=true;
- controlScreen.replaceChildren();
  const trigger=$('[data-action="open-control"]');
  trigger?.setAttribute('aria-expanded','false');
- controlReturn=null;
- const redraw=controlDataChanged;
- controlDataChanged=false;
- if(restore&&position){
-  window.scrollTo({top:position.top,left:position.left,behavior:'instant'});
-  (position.trigger?.isConnected?position.trigger:trigger)?.focus({preventScroll:true});
- }
- if(redraw&&restore)render();
+ controlScreen.inert=true;
+ if(restore)(position?.trigger?.isConnected?position.trigger:trigger)?.focus({preventScroll:true});
+ controlMotion.run(false,{home:restore?position:null,immediate:!restore,onFinish:()=>{
+  controlScreen.hidden=true;
+  controlScreen.inert=false;
+  controlScreen.replaceChildren();
+  controlReturn=null;
+  const redraw=controlDataChanged;
+  controlDataChanged=false;
+  if(redraw&&restore)render();
+ }});
 }
 document.addEventListener('keydown',event=>{
  if(event.key==='Escape'&&!dialog.open&&!controlScreen.hidden&&controlScreen.contains(document.activeElement)){
