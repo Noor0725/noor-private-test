@@ -398,3 +398,30 @@ it('reads only real local Hermes runs, limits task reads, and drops private outp
   const offline=await fetchAgentDetail('Hermes',{fetchImpl:async()=>Response.json({error:'closed'},{status:503})});
   assert.equal(offline.reportState,'unconfigured');assert.equal(offline.channel,null);
 });
+
+it('binds a completion and its original instruction to a single project handoff and review',async t=>{
+  const f=fixture(t), instruction={title:'核对两种设备',content:'请复核本次交付的实际页面。'};
+  const args={...text,...published,instruction,completionDigest:'a'.repeat(64)};
+  for(const agent of Object.keys(secrets)){
+    const body={...args,projectId:'finish-'+agent};
+    const first=await f.post(agent,'handoff',body);
+    assert.equal(first.status,201);
+    const receipt=(await first.json()).upload.workspace;
+    assert.equal(receipt.completionDigest,body.completionDigest);
+    const {jobs:[job]}=(await f.connect('/state',null,body.projectId)).data;
+    assert.equal(job.title,instruction.title);
+    assert.equal(job.input.content,instruction.content);
+    assert.equal(job.review.id,receipt.approvalId);
+    assert.equal(job.status,'pending_review');
+    assert.equal((await f.post(agent,'handoff',body)).status,200);
+    assert.equal((await f.post(agent,'handoff',{...body,completionDigest:'b'.repeat(64)})).status,409);
+    assert.equal((await f.post(agent,'handoff',{...body,instruction:{...instruction,content:'新指令'}})).status,409);
+    const audit=f.events().find(e=>e.agent===agent&&e.outcome==='saved');
+    assert.ok(!audit.detail.includes(instruction.content)&&!audit.detail.includes(instruction.title));
+    assert.equal(f.uploads().filter(u=>u.agent===agent).length,1);
+  }
+  for (const body of [{...text,instruction},{...args,jobId:'ct_job_abc'},
+    {...args,instruction:{...instruction,extra:1}},{...args,completionDigest:'unspecified'}])
+    assert.equal((await f.post('codex','handoff',body)).status,400);
+  assert.equal((await f.post('codex','artifact',args)).status,400);
+});

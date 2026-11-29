@@ -7,15 +7,22 @@ export function mountWorkflowCaseStage({chapter,stage,canvas,cards,getSlider,qui
  const scroll=doc.createElement('div');scroll.className='workflow-case-scroll';dialog.append(scroll);doc.body.append(dialog);const stopText=mountReferenceTextMotion(dialog);
  const dial=doc.createElement('button');dial.type='button';dial.className='workflow-dial';dial.tabIndex=-1;dial.setAttribute('aria-label','工作流滚动位置');
  dial.innerHTML='<span class="workflow-dial-ring"><span class="workflow-dial-tick"></span><span class="workflow-dial-x"></span></span>';stage.append(dial);
- let open=false,phase='idle',index=0,trigger=null,returnY=0,flips=[],pending=0,dead=false,finish=null,closingPromise=null;
- function rect(){const mobile=win.innerWidth<760,w=Math.min(1040,win.innerWidth-(mobile?32:160)),h=win.innerHeight-(mobile?96:100);return{x:(win.innerWidth-w)/2,y:mobile?48:50,width:w,height:Math.max(250,h)};}
+ let open=false,phase='idle',index=0,trigger=null,returnOffset=0,flips=[],pending=0,dead=false,finish=null,closingPromise=null;
+ function rect(){const mobile=win.innerWidth<760,w=Math.min(1040,win.innerWidth-(mobile?32:160)),y=Math.min(mobile?48:50,win.innerHeight*.12);return{x:(win.innerWidth-w)/2,y,width:w,height:win.innerHeight-2*y};}
+ function projectScroll(){
+  if(chapter.dataset.workflowMotion==='static'){
+   const box=cards[index].getBoundingClientRect();return win.scrollY+box.top+(box.height-win.innerHeight)/2;
+  }
+  const track=chapter.querySelector('.workflow-cases-space'),span=Math.max(0,track.offsetHeight-stage.clientHeight);
+  return win.scrollY+track.getBoundingClientRect().top+span*index/Math.max(cards.length-1,1);
+ }
  function measure(){const r=rect();for(const [k,v]of Object.entries(r))dialog.style.setProperty('--case-'+k,v+'px');dialog.style.setProperty('--case-x',r.x+'px');dialog.style.setProperty('--case-y',r.y+'px');}
  function stamp(){
   const card=cards[index];flips=[];
   for(const [from,to]of [['.workflow-order-copy h3','[data-case-flip-title]'],['.workflow-order-status>p','[data-case-flip-stage]']]){
    const source=card?.querySelector(from),target=scroll.querySelector(to);if(!source||!target)continue;
    target.style.transform='none';const a=source.getBoundingClientRect(),b=target.getBoundingClientRect();
-   const ratio=parseFloat(getComputedStyle(source).fontSize)/parseFloat(getComputedStyle(target).fontSize)*(card.getBoundingClientRect().width/440);
+   const ratio=parseFloat(getComputedStyle(source).fontSize)/parseFloat(getComputedStyle(target).fontSize);
    flips.push({target,dx:a.left-b.left,dy:a.top-b.top,ratio});
   }
  }
@@ -30,9 +37,9 @@ export function mountWorkflowCaseStage({chapter,stage,canvas,cards,getSlider,qui
    if(phase==='closing')return;
    scroll.replaceChildren(content);scroll.scrollTop=0;stamp();paint(1);scroll.querySelector('[data-case-flip-stage]')?.setAttribute('tabindex','-1');scroll.querySelector('[data-case-flip-stage]')?.focus({preventScroll:true});return;
   }
-  index=indexWanted;trigger=opener||cards[index]?.querySelector('.workflow-current-link');returnY=win.scrollY;
-  const track=chapter.querySelector('.workflow-cases-space'),target=win.scrollY+track.getBoundingClientRect().top+(track.offsetHeight-win.innerHeight)*index/Math.max(cards.length-1,1);
-  if(!quiet()){win.scrollTo({top:target,behavior:'instant'});getSlider()?.setProgress(index,false);returnY=target;}
+  index=indexWanted;trigger=opener||cards[index]?.querySelector('.workflow-current-link');
+  const target=projectScroll();returnOffset=(win.scrollY-target)/win.innerHeight;
+  if(!quiet()&&getSlider()){win.scrollTo({top:target,behavior:'instant'});getSlider().setProgress(index,false);}
   const begin=()=>{
    if(dead)return;const slider=getSlider(),state=canvas.workflowState;
    if(!quiet()&&slider&&(!state||state.entry<1||Math.abs(state.outputProgress-index)>.00001)){pending=win.requestAnimationFrame(begin);return;}
@@ -44,7 +51,7 @@ export function mountWorkflowCaseStage({chapter,stage,canvas,cards,getSlider,qui
  }
  function closed(){
   if(!open)return;open=false;phase='idle';dialog.dataset.phase='idle';dialog.close();stage.append(canvas,dial);dial.classList.remove('is-close');dial.tabIndex=-1;dial.setAttribute('aria-label','工作流滚动位置');
-  delete chapter.dataset.workflowExpanding;delete chapter.dataset.workflowCaseOpen;canvas.hidden=quiet();win.scrollTo({top:returnY,behavior:'instant'});onReturn(index);trigger?.isConnected&&trigger.focus({preventScroll:true});flips=[];scroll.replaceChildren();finish?.();finish=null;closingPromise=null;
+  delete chapter.dataset.workflowExpanding;delete chapter.dataset.workflowCaseOpen;canvas.hidden=quiet();win.scrollTo({top:projectScroll()+returnOffset*win.innerHeight,behavior:'instant'});onReturn(index);trigger?.isConnected&&trigger.focus({preventScroll:true});flips=[];scroll.replaceChildren();finish?.();finish=null;closingPromise=null;
  }
  function close({immediate=false}={}){
   if(!open)return Promise.resolve();if(closingPromise&&!immediate)return closingPromise;
