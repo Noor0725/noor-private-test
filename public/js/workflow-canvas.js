@@ -111,11 +111,12 @@ export function mountWorkflowCanvas(root,_clock,{onProject=()=>{}}={}){
   const s=canvas.workflowState,r=canvas.getBoundingClientRect(),x=event.clientX-r.left,y=event.clientY-r.top;
   chapter.dataset.cardHover=String(!!s&&Math.abs(s.outputProgress-Math.round(s.outputProgress))<.00001&&Math.abs(x-r.width/2)<width/2&&Math.abs(y-r.height/2)<height/2);
  }
- function pointerUp(event){
+ function pickCard(event){
   if(!pointerDown||Math.hypot(event.clientX-pointerDown.x,event.clientY-pointerDown.y)>8){pointerDown=null;return;}
   pointerDown=null;const r=canvas.getBoundingClientRect(),id=slider?.hitTest(event.clientX-r.left,event.clientY-r.top),link=links.get(id);if(link){link.focus({preventScroll:true});link.click();visibility();}
  }
  const down=event=>{pointerDown={x:event.clientX,y:event.clientY};};
+ const cancelPointer=()=>{pointerDown=null;};
  const leave=()=>{chapter.dataset.cardHover='false';slider?.setMouse(-10000,-10000);};
  const key=event=>{if(event.key==='Tab')keyMode=true;};
  const focus=event=>{
@@ -161,7 +162,7 @@ export function mountWorkflowCanvas(root,_clock,{onProject=()=>{}}={}){
  const dialog=doc.querySelector('#detail-dialog'),modal=new win.MutationObserver(visibility);if(dialog)modal.observe(dialog,{attributes:true,attributeFilter:['open']});
  win.addEventListener('scroll',scroll,{passive:true});win.addEventListener('resize',resize,{passive:true});reduced.addEventListener('change',configure);
  doc.addEventListener('keydown',key,true);doc.addEventListener('pointerdown',pointer,true);rail.addEventListener('focusin',focus);rail.addEventListener('focusout',blur);
- canvas.addEventListener('pointermove',pointerMove,{passive:true});canvas.addEventListener('pointerdown',down,{passive:true});canvas.addEventListener('pointerup',pointerUp);canvas.addEventListener('pointerleave',leave);
+ canvas.addEventListener('pointermove',pointerMove,{passive:true});canvas.addEventListener('pointerdown',down,{passive:true});canvas.addEventListener('pointercancel',cancelPointer);canvas.addEventListener('click',pickCard);canvas.addEventListener('pointerleave',leave);
  canvas.addEventListener('webglcontextlost',lost);canvas.addEventListener('webglcontextrestored',restored);configure();
  return()=>{doc.removeEventListener('noor:navigation-toggle',navigation);caseStage.dispose();dead=true;generation++;win.clearTimeout(resizeTimer);slider?.destroy();win.cancelAnimationFrame(measureFrame);io.disconnect();sizeObserver.disconnect();prefs.disconnect();modal.disconnect();win.removeEventListener('scroll',scroll);win.removeEventListener('resize',resize);reduced.removeEventListener('change',configure);doc.removeEventListener('keydown',key,true);doc.removeEventListener('pointerdown',pointer,true);rail.removeEventListener('focusin',focus);rail.removeEventListener('focusout',blur);canvas.remove();backgrounds.remove();grain.remove();hover.remove();assets.forEach(a=>{URL.revokeObjectURL(a.image);URL.revokeObjectURL(a.pickImage);URL.revokeObjectURL(a.liftImage);});delete chapter.dataset.workflowMotion;delete chapter.dataset.workflowReady;delete chapter.dataset.workflowMultiple;track.style.removeProperty('--workflow-travel');};
 }

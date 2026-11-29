@@ -48,3 +48,10 @@ test('an explicit case tap opens at a fractional browser scroll stop once the sl
  }
  assert.equal(workflowCaseReady(null),false);
 });
+
+test('only the completed native click picks a workflow node, and a cancelled swipe cannot open a case',()=>{
+ const source=readFileSync(new URL('../../public/js/workflow-canvas.js',import.meta.url),'utf8');
+ assert.match(source,/canvas\.addEventListener\('click',pickCard\)/);
+ assert.doesNotMatch(source,/canvas\.addEventListener\('pointerup'/);
+ assert.match(source,/canvas\.addEventListener\('pointercancel',cancelPointer\)/);
+});
