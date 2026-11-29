@@ -29,7 +29,7 @@ export function localLetterState({data,revision},projectId){
   const active=data.projects.some(p=>p.id===task.projectId&&p.lifecycle==='active');
   letters.push({...review,id:task.id,title:task.title,source:'task',projectId:task.projectId,
    createdAt:input.at,status:review?.status||(task.status==='done'?'confirmed':'registered'),
-   input:{name:file.name,content:input.content},canSubmit:active&&!review&&task.status!=='done'});
+   input:{name:file.name,content:input.content},canSubmit:active&&task.status!=='done'&&(!review||review.status==='returned')});
  }
  const all=[...letters,...jobs.filter(job=>!usedReviews.has(job.review?.id))]
   .map(job=>({...job,revision,projectName:names.get(job.projectId)}))
@@ -59,7 +59,7 @@ export function createLocalLetters(store=createDiskProjectStore()){
     saveTextTask(data,{projectId:project.id,title:fields.title,content:fields.instruction},now,key);
    }else if(/^\/jobs\/[^/]+\/result$/.test(path)){
     const id=decodeURIComponent(path.split('/')[2]),task=data.tasks.find(t=>t.id===id&&(!projectId||t.projectId===projectId));
-    if(!task||!textFileForTask(data,id)||task.status==='done')throw conflict('这条交接当前无法提交结果。');
+    if(!task||!textFileForTask(data,id)||task.status==='done'||data.files.some(file=>file.id===localLetterResultId(id)))throw conflict('这条交接当前无法提交结果。');
     const file=registerTextArtifact(data,{projectId:task.projectId,name:fields.name,content:fields.content,summary:fields.summary},now,localLetterResultId(id));
     submitVersion(data,{fileId:file.id,versionId:file.currentVersionId,kind:'内容审核',question:'请审阅本次交接结果。'},now,key);
    }else if(/^\/reviews\/[^/]+$/.test(path)){
