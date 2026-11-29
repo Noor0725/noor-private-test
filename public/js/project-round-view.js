@@ -33,6 +33,7 @@ export function projectRoundMarkup(data,project,{selected,workflow=false}={}){
  const canReview=active&&submitted.length>0&&submitted.length===results.length&&(!round.decision||round.decision.status==='returned');
  const bg=projectBackground(project,data).src;
  const refs=data.workspace.references.filter(row=>row.projectId===project.id);
+ const receipts=data.workspace.handoffs.filter(row=>row.projectId===project.id);
  const canStart=active&&!record;
  const agents=round?.assignments.map(item=>agentNames[item.agent])||[];
  const finalLabel=record?.finalRound?roundName(record.finalRound)+' · 终版':'';
@@ -56,7 +57,11 @@ export function projectRoundMarkup(data,project,{selected,workflow=false}={}){
   <details class="round-disclosure"${selected?' open':''}><summary>往轮版本与文字交接 <span>${rounds.length}</span></summary>
    ${rounds.length?`<ol class="round-history">${rounds.map((entry,index)=>`<li><a href="${e(projectHref(project.id,index+1))}"${index+1===number?' aria-current="true"':''}>${roundName(index+1)}</a><span>${record.finalRound===index+1?'终版':entry.decision?.status==='returned'?'已批注':index+1===rounds.length?phaseLabel[phase]:''}</span><a href="${e(letterHref(project.id,index+1))}">文字交接 ↗</a>${entry.decision?.comment?`<p>${e(entry.decision.comment)}</p>`:''}</li>`).join('')}</ol>`:'<p>暂无轮次记录</p>'}
    ${!record?`<a href="${e(letterUrl({projectId:project.id}))}">查看文字交接 ↗</a>`:''}
-   ${historic?`<div class="round-results">${historic}</div>`:''}</details>
+   ${historic?`<div class="round-results">${historic}</div>`:''}
+   ${receipts.map(row=>`<section class="round-legacy-handoff"><h4>交接记录 · ${e(row.recipient)}</h4><p>${e(row.note)}</p><div class="round-results">${row.outputs.map(output=>{
+    const file=data.files.find(item=>item.id===output.fileId),version=file?.versions.find(item=>item.id===output.versionId);
+    return version?fileCard({file,version}):'';
+   }).join('')}</div></section>`).join('')}</details>
   <details class="round-disclosure"><summary>原始需求与素材 <span>${refs.length}</span></summary><p>${e(project.description)}</p>
    ${refs.map(row=>{const source=data.workspace.materials.find(item=>item.id===row.materialId);return `<a href="#/library?selected=${encodeURIComponent(row.materialId)}&version=${encodeURIComponent(row.versionId)}">${e(source?.name)}</a>`;}).join('')}</details>
  </section>`;
