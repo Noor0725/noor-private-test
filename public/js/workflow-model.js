@@ -2,7 +2,7 @@ import {hasInputBinding,reviewContextCurrent} from './input-context.js';
 import {validateWorkspace} from './workspace-model.js';
 // Pure local-demo model. All counts and decisions refer to immutable file versions.
 export const STORAGE_KEY = 'noor.demo.workflow.v3';
-export const CATEGORIES = ['精品课','PPT','论文','文案','个人项目','软件开发'];
+export const CATEGORIES = ['精品课','PPT','论文','文案','个人项目','软件开发','CAD 设计与装配工程'];
 export const AGENTS = ['HERMES','CODEX'];
 export class WorkflowError extends Error {}
 const ok = (test, field) => { if (!test) throw new WorkflowError(`${field} 缺失或无效`); };
@@ -52,7 +52,16 @@ export function validateWorkflow(d) {
 }
 export const fileVersion = (d,fileId,versionId) => {const f=d.files.find(f=>f.id===fileId);return f?.versions.find(v=>v.id===(versionId||f.currentVersionId));};
 export const currentReviews = (d,projectId) => d.approvals.filter(a=>(!projectId||a.projectId===projectId)&&d.files.some(f=>f.id===a.fileId&&f.currentVersionId===a.versionId)&&reviewContextCurrent(d,a));
-export const isBlocked = (d,p) => p.lifecycle==='active' && currentReviews(d,p.id).some(a=>a.required&&a.status!=='confirmed');
+export function isBlocked(d,p){
+ if(p.lifecycle!=='active')return false;
+ const reviews=currentReviews(d,p.id);
+ const round=d.projectRounds?.find(record=>record.projectId===p.id)?.rounds.at(-1);
+ if(!round)return reviews.some(review=>review.required&&review.status!=='confirmed');
+ return round.assignments.length>0&&round.assignments.every(assignment=>{
+  const job=d.agentWork.jobs.find(item=>item.id===assignment.jobId);
+  return reviews.some(review=>review.id===job?.deliveries.at(-1)?.approvalId&&review.status==='pending');
+ });
+}
 export const projectState = (d,p) => p.lifecycle==='archived'?'已归档':p.lifecycle==='done'?'已完成':isBlocked(d,p)?'待我处理':'进行中';
 export const counts = d => ({projects:d.projects.length,running:0,pending:currentReviews(d).filter(a=>a.status==='pending').length,blocked:d.projects.filter(p=>isBlocked(d,p)).length,files:d.files.length});
 export function fileState(d,f,versionId=f.currentVersionId) {

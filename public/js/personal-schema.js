@@ -1,3 +1,4 @@
+import {validateProjectRounds} from './project-rounds.js';
 import {validateAgentWork} from './agent-work.js';
 import {validateWorkflow} from './workflow-model.js';
 import {validateLocalCapacity,decodeBytes,attachmentFromBytes} from './local-files.js';
@@ -6,7 +7,7 @@ const plain=o=>o&&typeof o==='object'&&!Array.isArray(o)&&[Object.prototype,null
 function keys(o,allowed,label){ensure(plain(o)&&Object.keys(o).every(k=>allowed.includes(k)),`${label} 含未知或无效字段`);const limits={id:128,projectId:128,fileId:128,versionId:128,currentVersionId:128,materialId:128,currentSourceVersion:128,name:160,title:200,owner:80,actor:80,applicant:80,recipient:80,stage:160,next:500,description:2000,acceptance:2000,deadline:10,source:200,summary:1000,content:30000,question:2000,comment:2000,detail:20000,note:2000,label:40};for(const [k,n] of Object.entries(limits))if(o[k]!==undefined)ensure(typeof o[k]==='string'&&o[k].length<=n,`${label} ${k} 长度或类型无效`);}
 function walk(v,depth=0,field=''){ensure(depth<20,'备份结构过深');if(typeof v==='string')ensure(v.length<=(field==='base64'?7_000_000:400000),'备份字段过长');else if(Array.isArray(v)){ensure(v.length<=5000,'备份列表过长');for(const x of v)walk(x,depth+1);}else if(v&&typeof v==='object'){for(const [k,x] of Object.entries(v)){ensure(!['__proto__','constructor','prototype'].includes(k),'备份含危险字段');walk(x,depth+1,k);}}else ensure(v===null||typeof v==='boolean'||typeof v==='number'&&Number.isFinite(v),'备份含无效值');}
 export function strictPersonal(d){
- walk(d);keys(d,['isDemo','workspaceKind','schema','projects','tasks','files','approvals','activities','preferences','workspace','agentWork'],'工作区');
+ walk(d);keys(d,['isDemo','workspaceKind','schema','projects','tasks','files','approvals','activities','preferences','workspace','agentWork','projectRounds'],'工作区');
  ensure(d.isDemo===false&&d.workspaceKind==='personal','只接受个人工作区备份；不支持演示数据或任意合并');
  validateWorkflow(d);
  for(const p of d.projects){if(p.deadline)ensure(new Date(p.deadline).toISOString().slice(0,10)===p.deadline,'项目日期无效');keys(p,['id','name','category','owner','stage','next','deadline','description','acceptance','lifecycle'],'项目');}
@@ -18,7 +19,7 @@ export function strictPersonal(d){
  for(const m of d.workspace.materials){keys(m,['id','name','source','type','currentVersionId','versions'],'资料');for(const v of m.versions){keys(v,['id','label','summary','content','attachment'],'来源版本');if(v.attachment){const a=v.attachment;if(a.mime==='text/plain'&&!a.fileId)ensure(attachmentFromBytes(a.name,a.mime,decodeBytes(a.base64)).content===v.content,'文字文件内容与附件不一致');}else ensure(m.type==='text','非文字资料缺少内嵌文件；不接受外部路径');}}
  for(const r of d.workspace.references)keys(r,['projectId','materialId','versionId'],'引用');for(const p of d.workspace.plans)keys(p,['projectId','templateId'],'流程');
  for(const h of d.workspace.handoffs){keys(h,['id','projectId','recipient','note','at','source','signature','outputs','inputs'],'交接');for(const o of h.outputs)keys(o,['fileId','versionId'],'交接产物');for(const i of h.inputs)keys(i,['materialId','versionId'],'交接输入');const sig=JSON.parse(h.signature);keys(sig,['template','outputs','inputs'],'交接签名');ensure(JSON.stringify(sig.outputs)===JSON.stringify(h.outputs)&&JSON.stringify(sig.inputs)===JSON.stringify(h.inputs),'交接签名与快照不一致');}
- validateAgentWork(d);validateLocalCapacity(d);return d;
+ validateAgentWork(d);validateProjectRounds(d);validateLocalCapacity(d);return d;
 }
 
 export {keys,walk};

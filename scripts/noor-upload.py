@@ -46,6 +46,9 @@ def parse_args(argv=None):
         command.add_argument("--manifest", type=Path, required=True)
         if command_name == "run":
             command.add_argument("argv", nargs=argparse.REMAINDER, metavar="-- 验收命令及参数")
+    commands.add_parser("rounds", help="读取本智能体的待处理轮次")
+    dispatch = commands.add_parser("dispatch", help="Grok Bot 立项或分配轮次")
+    dispatch.add_argument("--json-file", type=Path, required=True)
     upload = commands.add_parser("upload", aliases=["publish"], help="上传文字或单个文件；publish 送入共享工作区")
     failure = commands.add_parser("failure", help="上报一次失败")
     for command in (upload, failure):
@@ -53,6 +56,7 @@ def parse_args(argv=None):
         command.add_argument("--key", help="自定义幂等键，8–128 位字母数字或 ._:-")
     upload.add_argument("--title", required=True)
     upload.add_argument("--summary", default="")
+    upload.add_argument("--round", type=int, help="派单回执中的轮次")
     upload.add_argument("--project", help="项目 ID，artifact 必填")
     upload.add_argument("--publish", action="store_true", help="将本次提交发布到共享工作区")
     upload.add_argument("--project-name", help="首次同步项目时使用的实际名称，配合 --project")
@@ -118,6 +122,10 @@ def build_request(args, agent):
             if not publish or target == "library":
                 raise ClientError("--job 用于 publish handoff 或 publish artifact")
             body["jobId"] = args.job.strip()
+        if getattr(args,"round",None) is not None:
+            if not (publish and target == "artifact" and args.job and args.round > 0):
+                raise ClientError("--round 须配合 publish artifact、--project 和 --job")
+            body["round"] = args.round
         if args.project_name and not (project and publish):
             raise ClientError("--project-name 需要项目 ID，并使用 publish")
         if publish:
@@ -129,7 +137,8 @@ def build_request(args, agent):
         if args.file:
             if target == "handoff":
                 raise ClientError("文字交接需要 --text 或 --text-file")
-            raw = read_file(args.file, 5 * 1024 * 1024 if publish else FILE_LIMIT)
+            download_only = getattr(args, "round", None) and args.file.suffix.lower() in {".step", ".stp", ".zip"}
+            raw = read_file(args.file, 5 * 1024 * 1024 if publish and not download_only else FILE_LIMIT)
             mime = args.mime or mimetypes.guess_type(args.file.name)[0] or "application/octet-stream"
             body["file"] = {"name": args.file.name, "mime": mime,
                             "base64": base64.b64encode(raw).decode("ascii"),
@@ -320,6 +329,25 @@ def finish(path, config, agent, token, send=None):
             "handoff":receipt, "artifacts":outputs}
 
 
+def round_request(agent, token, args):
+    route = args.command
+    if route == "dispatch" and agent != "grok-bot":
+        raise ClientError("派单使用 Grok Bot 的配置")
+    headers = {"User-Agent": USER_AGENT, "Authorization": "Bearer " + token, "Accept": "application/json"}
+    data = None
+    if route == "dispatch":
+        data = read_file(args.json_file, 24000)
+        headers["Content-Type"] = "application/json"
+    request = urllib.request.Request(BASE + "/" + agent + "/" + route, data=data, headers=headers)
+    try:
+        with urllib.request.build_opener(NoRedirects()).open(request, timeout=40) as response:
+            return json.loads(response.read(1024 * 1024))
+    except urllib.error.HTTPError as error:
+        with error:
+            result = json.loads(error.read(16384))
+        raise ClientError(f"HTTP {error.code} {result.get('error', '')}") from None
+
+
 def main(argv=None):
     try:
         args = parse_args(argv)
@@ -339,6 +367,8 @@ def main(argv=None):
         agent, token = credentials(args.config)
         if args.command in ("finish", "run"):
             result = finish(args.manifest, args.config, agent, token)
+        elif args.command in ("rounds", "dispatch"):
+            result = round_request(agent, token, args)
         else:
             route, body = build_request(args, agent)
             result = submit(agent, token, route, body)

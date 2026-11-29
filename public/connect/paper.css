@@ -166,3 +166,4 @@ textarea {resize:vertical;min-height:74px}
  .letter-footer {justify-content:flex-start}
  .connect-status {flex-basis:100%}
 }
+.round-letter-previews {min-width:0;display:grid;gap:12px;align-content:start}

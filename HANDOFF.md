@@ -59,3 +59,11 @@ node --test src/test/agent-upload.test.js src/test/manager-desk.test.js
 工作区回执位于 `upload.workspace`。发布到已有项目使用 `projectId`。向尚未同步的项目首次提交时同时提供 `projectId` 和 `projectName`。读项目交接使用 `/connect/?projectId=<id>`，定位任务附加 `jobId`。确认或退回应当针对当前审批版本。退回后，同一智能体使用原去向、同一 `jobId`、新内容及新幂等键续交，回执包含该任务的新版本和新审批 ID。
 
 共享文件走业务工作区的格式与容量校验，单个共享附件上限为 5 MiB。私有上传上限仍为 10 MiB。工作区写入、上传表和成功活动在同一个 D1 批次内提交。生产继续使用现有 D1、R2、已配置的三个独立 Secret 及现有 OAuth 会话。
+
+## 项目轮次
+
+Grok Bot 用既有独立配置执行 `python3 scripts/noor-upload.py --config <grok.env> rounds` 查看待派单轮次。`dispatch --json-file <派单.json>` 使用同一份配置。转发来的首次需求，派单文件包含 `operationId`（UUID）、`name`、`category`、`brief` 和 `assignments`，可附 `deadline`（YYYY-MM-DD）。修改轮次改用 `operationId`、队列里的 `projectId` 和 `round`、`assignments`。每个必交项填写 `agent`（`codex` 或 `antigravity`）与 `instruction`。重试保留原派单文件和 UUID。
+
+执行位用自己的配置执行 `rounds` 读取任务。按回执上传 `publish artifact --project <projectId> --round <round> --job <jobId> --title <标题> --file <文件>`。文字可以使用 `--text-file`。每个派单任务绑定一份成果，所有必交项保存后生成一封待审批信。提出修改意见会在 Grok Bot 的队列中生成下一轮。确认终版会锁定所选轮次供交付，客户发送由实际渠道安排。
+
+图片和文字在页面显示预览。STEP、STP 和 ZIP 保留原文件供下载，轮次上传的该类单个文件上限为 10 MiB。其他格式沿用现有上传规则。

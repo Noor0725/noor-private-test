@@ -20,6 +20,11 @@ export function detailPageMarkup({doc=document,route,html,returnHref,data,scope,
   detail.id='detail-page-title';detail.tabIndex=-1;
   return internalActionMarkup(`<div class="noor-detail-body">${detail.outerHTML}</div>`);
  }
+ if(page==='projects'&&detail?.querySelector('.round-project')){
+  const heading=detail.querySelector('h3');
+  heading.id='detail-page-title';heading.tabIndex=-1;
+  return internalActionMarkup(`<div class="noor-detail-body">${detail.outerHTML}</div>`);
+ }
  const heading=detail?.querySelector('.agent-workspace-hero h2')||detail?.querySelector('.detail-intro h3,.night-material-heading h3,.agent-detail-heading h3,.night-library-top h3,h3');
  const title=heading?.textContent||labels[page];
  if(heading){heading.id='detail-page-title';heading.tabIndex=-1;}

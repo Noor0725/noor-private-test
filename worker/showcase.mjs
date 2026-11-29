@@ -1,3 +1,4 @@
+import {handleRoundDispatch} from '../lib/noor/round-dispatch.mjs';
 import {handleConnectAuth,ownerSession,verifyOwnerCsrf,verifyOwnerWrite,CONNECT_ORIGIN,BUSINESS_ORIGIN,CONNECT_OWNER_ID} from '../lib/noor/connect-auth.mjs';
 import {handleActivity,handleUpload} from '../lib/noor/agent-upload.mjs';
 import {handleConnectText} from '../lib/noor/connect-text.mjs';
@@ -25,6 +26,7 @@ export default {
    const route=path.slice(uploadRoot.length+1).split('/');
    try{
     if(route.length===1&&route[0]==='activity')return await handleActivity(request,env,{ownerSession,allowSharedRead:shared});
+    if(route.length===2&&['rounds','dispatch'].includes(route[1]))return await handleRoundDispatch(request,env,...route);
     if(route.length===2&&route.every(Boolean))return await handleUpload(request,env,...route);
     return deny(404,'not_found','未知的上传路径');
    }catch{return deny(503,'upload_unavailable','上传服务暂时无法读取记录');}
@@ -53,7 +55,10 @@ export default {
      if(!session||session.ownerId!==CONNECT_OWNER_ID)return deny(401,'not_authenticated','请先完成本人登录');
      if(request.method==='POST'&&!verifyOwnerCsrf(request,session))return deny(403,'csrf_required','写入校验未通过');
     }
-    return await handleNoor(request,env,BUSINESS_OWNER_ID);
+    const roundWrite=['/api/noor/command','/api/noor/restore','/api/noor/files'].includes(path)&&request.method==='POST';
+    const session=roundWrite?await ownerSession(request,env):null;
+    const roundAuthority=session?.ownerId===CONNECT_OWNER_ID&&verifyOwnerWrite(request,session)?'owner':'guest';
+    return await handleNoor(request,env,BUSINESS_OWNER_ID,{roundAuthority});
    }catch{return deny(503,'unavailable','云端工作区暂不可用，已保存记录保持不变');}
   }
   if(path==='/api'||path.startsWith('/api/'))return closed();

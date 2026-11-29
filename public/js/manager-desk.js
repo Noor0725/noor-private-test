@@ -1,3 +1,4 @@
+import {projectPhase,roundResults,roundName} from './project-rounds.js';
 // Manager desk: what needs handling now, data freshness, and agent access state.
 // Pure markup helpers; all actions reuse existing data-action / route handlers.
 import {localLetterResultId,textFileForTask} from './local-text-tasks.js';
@@ -207,12 +208,19 @@ export function managerDeskMarkup(d,status){
  const knownText=status.local||Array.isArray(status.textQueue);
  const texts=loaded?textRecords(d,status,projectMap):[];
  const textReviews=new Set(texts.map(t=>t.reviewId).filter(Boolean));
+ const roundLetters=[];
+ for(const record of loaded?d.projectRounds||[]:[]){
+  for(const entry of record.rounds)for(const item of roundResults(d,entry))if(item.review)textReviews.add(item.review.id);
+  const project=projectMap.get(record.projectId),number=record.rounds.length;
+  if(projectPhase(d,project)==='review')roundLetters.push({title:roundName(number),project:project.name,at:record.rounds.at(-1).requestedAt,status:'pending_review',href:deskLetter({projectId:project.id,jobId:'round:'+number})});
+ }
+
  const reviews=loaded?currentReviews(d).filter(a=>!textReviews.has(a.id)).map(a=>({
   title:d.files.find(f=>f.id===a.fileId)?.name||a.kind,project:projectMap.get(a.projectId)?.name,
   at:a.decidedAt||a.createdAt,status:a.status==='pending'?'pending_review':a.status,
   href:deskLetter({projectId:a.projectId,approvalId:a.id})
  })):[];
- const letters=[...texts,...reviews].sort(byTime);
+ const letters=[...texts,...reviews,...roundLetters].sort(byTime);
  const pending=letters.filter(row=>row.status==='pending_review');
  const queue=[...pending,...letters.filter(row=>row.status!=='pending_review')];
  const count=n=>loaded?n:dash;

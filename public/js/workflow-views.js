@@ -1,3 +1,4 @@
+import {projectRoundMarkup} from './project-round-view.js';
 import {projectHandoffLink,handoffJobId} from './project-handoff.js';
 import {CURRENT_AGENT_ROLES} from './agent-roles.js';
 import {displayModeSetting,readDisplayMode} from './display-mode.js';
@@ -67,6 +68,7 @@ function projects(d,q,selectedId) {
 }
 function projectDetail(d,pid,q,embedded=false) {
  const p=d.projects.find(p=>p.id===pid);if(!p)return head('未找到项目','PROJECTS')+empty('项目可能已被删除或无权查看')+a('projects','返回项目');
+ if(readDisplayMode()==='dynamic'&&(!q.has('tab')||q.get('tab')==='overview'))return projectRoundMarkup(d,p,{selected:q.get('round')});
  const tab=q.get('tab')||'overview',f=d.files.filter(f=>f.projectId===pid),t=d.tasks.filter(t=>t.projectId===pid),reviews=currentReviews(d,pid);
  let content='';
  const taskList=()=>`${!d.isDemo&&p.lifecycle==='active'?`<div class="personal-task-heading"><p class="subtle">${t.filter(x=>x.status==='done').length} / ${t.length} 已完成 · 人工记录</p><button class="outline-button" data-action="new-task" data-project="${pid}">＋ 新增任务</button></div>`:''}<ul class="task-list">${t.map(t=>`<li><span class="task-check ${t.status==='done'?'done':''}">${t.status==='done'?'✓':'○'}</span><span>${e(t.title)}<small>${e(t.owner)} · ${d.isDemo?'示例任务':'个人任务'}</small></span>${badge(t.status==='done'?'已完成':'待处理',true)}${!d.isDemo&&p.lifecycle==='active'?`<div class="task-actions"><button class="outline-button" data-action="edit-task" data-project="${pid}" data-task="${t.id}">编辑任务</button><button class="outline-button" data-action="task-state" data-task="${t.id}" data-status="${t.status==='done'?'todo':'done'}">${t.status==='done'?'重新打开':'标记完成'}</button></div>`:''}</li>`).join('')||empty('暂无任务；创建项目不会启动执行')}</ul>`;

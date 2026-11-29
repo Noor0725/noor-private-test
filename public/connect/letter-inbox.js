@@ -1,3 +1,4 @@
+import {roundResults,roundName,projectPhase} from '../js/project-rounds.js';
 import {reviewContextCurrent} from '../js/input-context.js';
 
 const REVIEW_STATES={pending:'pending_review',confirmed:'confirmed',returned:'returned',superseded:'superseded'};
@@ -19,6 +20,23 @@ export function workspaceLetters(data,projectId=null){
  const jobs=(data.agentWork?.jobs||[]).filter(j=>!projectId||j.projectId===projectId);
  const byApproval=new Map();
  const letters=[];
+ const managed=new Set();
+ for(const record of data.projectRounds||[]){
+  if(projectId&&projectId!==record.projectId)continue;
+  const project=data.projects.find(item=>item.id===record.projectId);
+  for(const [index,round] of record.rounds.entries()){
+   const number=index+1,results=roundResults(data,round);
+   for(const item of results)if(item.review)managed.add(item.review.id);
+   const latest=number===record.rounds.length, phase=projectPhase(data,project);
+   const status=record.finalRound===number?'confirmed':round.decision?.status==='returned'?'returned':latest&&phase==='review'?'pending_review':'registered';
+   const docs=results.filter(item=>item.version).map(item=>({name:item.file.name,versionLabel:item.version.label,content:item.version.content,summary:item.version.summary,agent:item.agent,fileId:item.file.id,versionId:item.version.id,materialId:item.source?.id,materialVersionId:item.sourceVersion?.id}));
+   letters.push({id:'round:'+number,title:roundName(number)+' · '+project.name,projectId:project.id,
+    createdAt:round.requestedAt,at:docs.length?results.find(item=>item.version).version.at:round.requestedAt,status,source:'round',round:number,
+    input:{name:'本轮指令',content:round.brief},documents:docs,canSubmit:false,
+    canDecide:latest&&status==='pending_review'&&!record.finalRound,
+    roundNote:round.decision?.comment||''});
+  }
+ }
  for(const job of jobs){
   const deliveries=job.deliveries||[];
   deliveries.forEach((delivery,index)=>byApproval.set(delivery.approvalId,{job,delivery,latest:index===deliveries.length-1}));
@@ -28,7 +46,7 @@ export function workspaceLetters(data,projectId=null){
   }
  }
  for(const approval of data.approvals){
-  if(projectId&&projectId!==approval.projectId)continue;
+  if(managed.has(approval.id)||projectId&&projectId!==approval.projectId)continue;
   const file=data.files.find(f=>f.id===approval.fileId);
   const version=file?.versions.find(v=>v.id===approval.versionId);
   if(!version||!Object.hasOwn(REVIEW_STATES,approval.status))throw workspaceError();
@@ -69,7 +87,7 @@ export function composeLetterState(business,general,projectId=null){
  if(!projectId)jobs.push(...general.jobs.map(job=>({...job,source:'task',projectId:null,revision:general.revision})));
  jobs.sort((a,b)=>String(b.at||b.createdAt||'').localeCompare(String(a.at||a.createdAt||'')));
  return {revision:projectId?business.revision:general.revision,project,projects:data.projects.map(({id,name})=>({id,name})),jobs,
-  readOnly:business.publicReadOnly===true||business.maintenanceReadOnly===true,canCompose:!project||project.lifecycle==='active'};
+  readOnly:business.publicReadOnly===true||business.maintenanceReadOnly===true,canCompose:!project||project.lifecycle==='active'&&!data.projectRounds?.some(record=>record.projectId===project.id)};
 }
 
 export function cloudLetters(client){
@@ -83,6 +101,15 @@ export function cloudLetters(client){
    return composeLetterState(biz,general,projectId);
   },
   async write({path,projectId,body,job}){
+   if(path==='/round-decision'&&job?.projectId){
+    const session=await client.request('/api/noor/auth/session');
+    if(!session.authenticated)throw Object.assign(Error('请登录后审核轮次。'),{status:401});
+    client.setCsrf(session.csrf);
+    const {decision,comment,operationId,expectedRevision}=JSON.parse(body);
+    const receipt=await client.request('/api/noor/command',{method:'POST',body:JSON.stringify({operationId,expectedRevision,action:'roundDecide',args:{projectId:job.projectId,round:job.round,decision,comment}})});
+    if(!Number.isSafeInteger(receipt.revision)||receipt.result?.projectId!==job.projectId)throw workspaceError();
+    return;
+   }
    if(path.startsWith('/reviews/')&&job?.projectId){
     const {decision,comment,operationId,expectedRevision}=JSON.parse(body);
     const receipt=await client.request('/api/noor/command',{method:'POST',body:JSON.stringify({operationId,expectedRevision,action:'reviewDecide',args:{approvalId:job.review.id,decision,comment}})});

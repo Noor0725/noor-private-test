@@ -600,6 +600,22 @@ document.addEventListener('click',async event=>{
  }
  if(state.scope==='local'&&b.dataset.action?.startsWith('agent-')&&!['agent-info','agent-activity-retry','agent-detail-refresh'].includes(b.dataset.action)){toast('智能体自动执行尚未连接。');return;}
  if(b.dataset.action==='connection-info'){location.assign(letterUrl());return;}
+ if(['round-start','round-final'].includes(b.dataset.action)&&state.scope==='personal'){
+  await readOwnerCloud();
+  if(!ownerCloud.authenticated){showOwnerAccess();return;}
+  if(writeLocked())return;
+  const projectId=b.dataset.project;
+  if(b.dataset.action==='round-start'){
+   const project=state.data.projects.find(item=>item.id===projectId);
+   if(!project)return;
+   show('发起 Round 01',`<form id="round-start-form" data-project="${e(projectId)}"><label>需求<textarea name="brief" maxlength="2000" required>${e(project.description)}</textarea></label><p class="form-error" role="alert"></p><button type="submit" class="primary-button">发给 Grok Bot</button></form>`);
+  }else if(confirm('将此轮选为交付终版？')){
+   b.disabled=true;
+   try{await cloudMutate('roundDecide',{projectId,round:Number(b.dataset.round),decision:'confirmed'});go('projects/'+projectId,{round:b.dataset.round});toast('已确认终版');}
+   catch(error){b.disabled=false;toast(error.message);}
+  }
+  return;
+ }
  if(publicOwnerAction(b)){showOwnerAccess();return;}
  if(b.dataset.nav)return go(b.dataset.nav);
  if(b.dataset.mode)return go(b.dataset.mode==='REVIEW'?'approvals':'overview');
@@ -736,6 +752,7 @@ async function cloudForm(form,values){
  if(state.scope!=='personal')throw Error('请在云端工作区提交表单');
  let result;
  switch(form.id){
+ case 'round-start-form':await cloudMutate('roundStart',{projectId:form.dataset.project,brief:values.brief});close();go('projects/'+form.dataset.project);break;
  case 'agent-report-form':{const {reference,...args}=values;const [materialId,versionId]=(reference||'').split('|');result=await cloudMutate('agentReport',{...args,observedAt:new Date(values.observedAt).toISOString(),...(materialId?{materialId,versionId}:{})});close();go('agents',{selected:result.id});break;}
  case 'agent-link-form':result=await cloudMutate('agentLink',{jobId:form.dataset.job,...values});close();go('agents',{selected:result.id});break;
  case 'agent-register-form':result=await cloudMutate('agentRegister',values);close();go('agents',{selected:result.id});break;

@@ -54,14 +54,14 @@ export function mountWorkflowCaseStage({chapter,stage,canvas,cards,getSlider,qui
    if(phase==='opening'){canvas.hidden=false;slider.openItem(index);}
   };begin();
  }
- function closed(){
+ function closed(restore=true){
   if(!open)return;open=false;phase='idle';dialog.dataset.phase='idle';dialog.close();stage.append(canvas,dial);dial.classList.remove('is-close');dial.tabIndex=-1;dial.setAttribute('aria-label','工作流滚动位置');
-  delete chapter.dataset.workflowExpanding;delete chapter.dataset.workflowCaseOpen;canvas.hidden=quiet();win.scrollTo({top:projectScroll()+returnOffset*win.innerHeight,behavior:'instant'});onReturn(index);trigger?.isConnected&&trigger.focus({preventScroll:true});flips=[];scroll.replaceChildren();finish?.();finish=null;closingPromise=null;
+  delete chapter.dataset.workflowExpanding;delete chapter.dataset.workflowCaseOpen;canvas.hidden=quiet();if(restore){win.scrollTo({top:projectScroll()+returnOffset*win.innerHeight,behavior:'instant'});onReturn(index);trigger?.isConnected&&trigger.focus({preventScroll:true});}flips=[];scroll.replaceChildren();finish?.();finish=null;closingPromise=null;
  }
- function close({immediate=false}={}){
+ function close({immediate=false,restore=true}={}){
   if(!open)return Promise.resolve();if(closingPromise&&!immediate)return closingPromise;
   win.cancelAnimationFrame(pending);closingPromise=new Promise(resolve=>finish=resolve);
-  if(immediate||quiet()||!getSlider()){closed();return closingPromise||Promise.resolve();}
+  if(immediate||quiet()||!getSlider()){closed(restore);return closingPromise||Promise.resolve();}
   scroll.scrollTop=0;stamp();phase='closing';dialog.dataset.phase=phase;canvas.hidden=false;getSlider().closeItem();return closingPromise;
  }
  function enginePhase(value){if(!open)return;if(value==='idle'){closed();return;}phase=value;dialog.dataset.phase=value;if(value==='open'){paint(1);delete chapter.dataset.workflowExpanding;}}
@@ -84,8 +84,8 @@ export function mountWorkflowCaseStage({chapter,stage,canvas,cards,getSlider,qui
  };
  // Navigation to another chapter or a version viewer remains handled by the
  // existing application. Release the stage before that handler runs.
- const leaving=e=>{if(!open)return;const anchor=e.target.closest('a[href], [data-noor-route]');const href=anchor?.dataset.noorRoute||anchor?.getAttribute('href');if(href?.startsWith('#/')&&!href.startsWith('#/workflows'))close({immediate:true});};
- const pop=()=>{if(open)close({immediate:true});};
+ const leaving=e=>{if(!open)return;const anchor=e.target.closest('a[href], [data-noor-route]');const href=anchor?.dataset.noorRoute||anchor?.getAttribute('href');if(href?.startsWith('#/')&&!href.startsWith('#/workflows'))win.setTimeout(()=>close({immediate:true,restore:false}),0);};
+ const pop=()=>{if(open)close({immediate:true,restore:false});};
  doc.addEventListener('noor:workflow-case',event);dialog.addEventListener('cancel',cancel);dialog.addEventListener('click',click);dialog.addEventListener('click',leaving,true);dial.addEventListener('click',click);win.addEventListener('popstate',pop);
- return {get isOpen(){return open;},rect,measure,motion,enginePhase,close,dispose(){stopText();dead=true;win.cancelAnimationFrame(pending);close({immediate:true});doc.removeEventListener('noor:workflow-case',event);dialog.remove();dial.remove();win.removeEventListener('popstate',pop);}};
+ return {get isOpen(){return open;},rect,measure,motion,enginePhase,close,dispose(){stopText();dead=true;win.cancelAnimationFrame(pending);close({immediate:true,restore:false});doc.removeEventListener('noor:workflow-case',event);dialog.remove();dial.remove();win.removeEventListener('popstate',pop);}};
 }

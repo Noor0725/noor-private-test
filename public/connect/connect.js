@@ -45,7 +45,7 @@ export function createApiClient({fetchImpl=fetch,csrf=null,shared=false}={}){
    if(method!=='GET'){
     if(!shared&&!token)throw Object.assign(Error('请先登录后再保存。'),{status:401});
     headers['Content-Type']='application/json';
-    headers['X-Noor-Request']='1';if(!shared)headers['X-Noor-CSRF']=token;
+    headers['X-Noor-Request']='1';if(token)headers['X-Noor-CSRF']=token;
    }
    const response=await fetchImpl(path,{method,headers,body,credentials:'same-origin',cache:'no-store',redirect:'error'});
    if(response.ok&&response.status===204)return null;
@@ -89,7 +89,11 @@ function progress(job){
  const list=element('ol','job-progress');
  const outcome=statusFilter(job.status);
  const pending=outcome==='pending_review',returned=outcome==='returned',confirmed=outcome==='confirmed';
- const history=[
+ const history=job.round?[
+  {icon:'input',label:'接单立项',state:'done'},
+  {icon:'submit',label:'智能体协作',state:job.documents.length?'done':'current'},
+  {icon:'review',label:'审核本轮',state:pending?'current':confirmed||returned?'done':'waiting'}
+ ]:[
   {icon:'input',label:'登记指令',detail:job.input?.name,state:'done'},
   {icon:'submit',label:'提交结果',detail:job.agent||job.result?.name,state:job.result?'done':'current'},
   {icon:'review',label:'版本审批',detail:job.review?.kind,state:confirmed||returned?'done':pending?'current':'waiting'},
@@ -274,9 +278,10 @@ export function mountConnect(doc=document){
    article.append(intro);
    const sections=element('div','letter-sections');
    sections.append(progress(job));
-   const docRecord=job.result||job.input;
-   if(docRecord){
-    const result=element('section','letter-result');result.append(element('h4','section-label','文档预览'));
+   const documents=job.documents||(job.result||job.input?[job.result||job.input]:[]);
+   const previews=element('div','round-letter-previews');
+   for(const docRecord of documents){
+    const result=element('section','letter-result');result.append(element('h4','section-label',({codex:'Codex',antigravity:'Antigravity'})[docRecord.agent]||'文档预览'));
     const preview=previewDocument(docRecord);
     if(job.projectId&&(docRecord.materialId||docRecord.fileId)){
      const library=!!docRecord.materialId;
@@ -285,8 +290,9 @@ export function mountConnect(doc=document){
      const version=library?docRecord.materialVersionId:docRecord.versionId;if(version)params.set('version',version);
      link.href='/#/'+(library?'library':'artifacts')+'?'+params;preview.querySelector('.document-tools').append(link);
     }
-    result.append(preview);sections.append(result);
+    result.append(preview);previews.append(result);
    }
+   if(previews.children.length)sections.append(previews);
    article.append(sections);
    // This minimal handoff accepts one result per task. Returned results remain
    // readable and can seed a new task, never overwrite their original review.
@@ -298,6 +304,30 @@ export function mountConnect(doc=document){
     const submit=element('button','primary-button','提交审批');submit.type='submit';form.append(submit);
     form.addEventListener('submit',event=>{event.preventDefault();if(!ready||reading||writing)return;const values=Object.fromEntries(new FormData(form));if(!textFits(values.content)||!textFits(values.summary)){inform('文字超过 30,000 UTF-8 字节，请缩短后提交。','error');return}write(draftKey,'/jobs/'+encodeURIComponent(job.id)+'/result',values,()=>{drafts.delete(draftKey)},job)});
     const disclosure=details('提交文字结果',form,drafts.get(key+':submit-open')?.open??!job.result);disclosure.dataset.openKey=key+':submit-open';article.append(disclosure);
+   }
+   if(job.round&&job.canDecide&&!local){
+    const review=element('section','job-section letter-review');
+    review.append(element('h4','section-label','你的批复'));
+    const form=element('form','review-form'),draftKey=key+':round';
+    form.dataset.draftKey=draftKey;
+    field(form,{id:'round-comment-'+index,label:'修改意见',name:'comment',textarea:true,maxLength:2000,rows:4,value:drafts.get(draftKey)?.comment||''});
+    const buttons=element('div','button-row');
+    for(const [decision,label] of [['returned','提出修改意见'],['confirmed','确认终版']]){
+     const button=element('button','outline-button',label);
+     button.type='submit';button.value=decision;buttons.append(button);
+    }
+    form.append(buttons);
+    form.addEventListener('submit',async event=>{
+     event.preventDefault();
+     const decision=event.submitter?.value,comment=form.elements.comment.value.trim();
+     if(decision==='returned'&&!comment){form.elements.comment.focus();inform('请填写修改意见。','error');return;}
+     if(decision==='confirmed'&&!window.confirm('将本轮选为交付终版？'))return;
+     await write(draftKey,'/round-decision',{decision,comment},()=>drafts.delete(draftKey),job);
+    });
+    review.append(form);article.append(review);
+   }else if(job.roundNote){
+    const review=element('section','job-section letter-review');
+    review.append(element('h4','section-label','修改意见'),copyBlock(job.roundNote));article.append(review);
    }
    if(job.review){
     const review=element('section','job-section letter-review');review.append(element('h4','section-label','你的批复'));
@@ -374,6 +404,10 @@ export function mountConnect(doc=document){
    }
   }catch(error){
    if(error.status===409){ready=false;retry.hidden=false;}
+   if(error.status===401&&job?.round){
+    inform('请登录后审核轮次。','error');
+    const link=element('a','outline-button','登录');link.href='/api/noor/auth/github/start';notice.append(' ',link);return;
+   }
    handleError(error);
   }finally{writing=false;syncControls();}
  }
