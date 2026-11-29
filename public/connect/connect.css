@@ -1,10 +1,7 @@
 @font-face {
- font-family:"Letter Latin";src:url("/assets/CosmicSolace-Regular.otf") format("opentype");
- font-weight:400;font-style:normal;font-display:swap;unicode-range:U+0030-0039,U+0041-005A,U+0061-007A,U+00C0-024F;
-}
-@font-face {
  font-family:"Letter Hand";src:url("/connect/letter/chen.woff2") format("woff2");
  font-weight:400;font-style:normal;font-display:swap;
+ unicode-range:U+2E80-30FF,U+3100-312F,U+31A0-31BF,U+31C0-31EF,U+31F0-31FF,U+3400-4DBF,U+4E00-9FFF,U+F900-FAFF,U+FE10-FE1F,U+FE30-FE4F,U+FF01-FF0F,U+FF1A-FF20,U+FF3B-FF40,U+FF5B-FF65,U+20000-323AF;
 }
 * {box-sizing:border-box}
 html,body {width:100%;height:100%;margin:0;overflow:hidden}

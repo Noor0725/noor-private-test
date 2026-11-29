@@ -5,7 +5,7 @@
   --rule:#815c4642;
   --wax:#793a2a;
   --pressed:#52291f;
-  --script:"Letter Latin","Letter Hand","Letter Script Fallback","Letter Extended","Kaiti SC",STKaiti,KaiTi,cursive;
+  --script:"Letter Hand","Letter Companion","Letter Script Fallback","Letter Extended",Arial,"Helvetica Neue","Kaiti SC",STKaiti,KaiTi,sans-serif;
 }
 html,body,button,input,textarea,select,option,pre,code,kbd,small,output {
   font-family:var(--script);font-synthesis:none;
