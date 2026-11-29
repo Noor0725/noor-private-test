@@ -10,11 +10,22 @@ export function handoffJobId(data,field,id){
  return job?.id;
 }
 
-export function projectHandoffLink(data,projectId,{label='文字交接',jobId='',hostname=globalThis.location?.hostname}={}){
+export function letterUrl(params={},hostname=globalThis.location?.hostname){
+ const local=['localhost','127.0.0.1','[::1]'].includes(hostname);
+ const query=new URLSearchParams();
+ for(const [key,value] of Object.entries(params))if(value!==undefined&&value!==null&&value!=='')query.set(key,value);
+ return (local?'/connect/index.html':'/connect/')+(query.size?'?'+query:'');
+}
+
+export function legacyApprovalLetter(href,hostname){
+ if(typeof href!=='string'||!/^#\/approvals(?:\?|$)/.test(href))return null;
+ const q=new URLSearchParams(href.split('?')[1]);
+ const status=q.get('status');
+ return letterUrl({projectId:q.get('project'),approvalId:q.get('selected'),q:q.get('q'),
+  filter:status==='done'?'done':status==='all'?'all':'pending_review'},hostname);
+}
+
+export function projectHandoffLink(data,projectId,{label='文字交接',jobId='',hostname}={}){
  if(!projectId||!data.projects?.some(project=>project.id===projectId))return '';
- if(hostname==='127.0.0.1'||hostname==='localhost'){
-  return `<button type="button" class="text-link project-handoff" data-noor-connect data-project="${escape(projectId)}">${escape(label)} ↗</button>`;
- }
- const params=new URLSearchParams({projectId});if(jobId)params.set('jobId',jobId);
- return `<a class="text-link project-handoff" href="/connect/?${escape(params)}">${escape(label)} ↗</a>`;
+ return `<a class="text-link project-handoff" href="${escape(letterUrl({projectId,jobId},hostname))}">${escape(label)} ↗</a>`;
 }

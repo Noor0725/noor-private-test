@@ -1,3 +1,4 @@
+import {CHAPTER_COUNT,PAGE_THEMES} from './page-theme-config.js';
 import {WORKFLOW_HEADER_BG,focalStyle} from './workflow-backgrounds.js';
 import {studyHeading,STUDY_CHAPTERS,editorialHeading} from './study-layout.js';
 import {gsap} from './vendor/gsap-3.12.5/index.js';
@@ -8,7 +9,6 @@ if(typeof window!=='undefined')gsap.registerPlugin(ScrollTrigger);
 export const demoTicker=gsap.ticker;
 const copy={
  projects:[['PROJECTS'],'项目','PROJECTS FOR A BIGGER TOMORROW','从故事到世界，<br>在这里发生。'],
- approvals:[['YOUR','DECISION'],'待我审批','HUMAN IN THE LOOP','核对版本，再审批。看清材料，留下你的决定。'],
  artifacts:[['THE','COLLECTION'],'项目产物','THE COLLECTION','所有的过程，都将汇聚成可被保存的成果。'],
  workflows:[['STEP BY STEP'],'工作流','STEP BY STEP','从想法，到被看见的每一步，都有清晰的路径。'],
  library:[['SOURCE BOOK'],'资料库','SOURCE BOOK','灵感、素材与文档，在这里沉淀，也在这里启发新的创作。'],
@@ -17,7 +17,7 @@ const copy={
  settings:[['MAKE','IT YOURS'],'设置','PREFERENCES','此刻，调整属于你的节奏。下一次，继续出发。']
 };
 export function workflowIntroMarkup(){
- return `<header class="workflow-intro" data-workflow-intro><div class="workflow-intro-background" aria-hidden="true"><img class="workflow-intro-desert" src="${WORKFLOW_HEADER_BG.src}" style="${focalStyle(WORKFLOW_HEADER_BG.focalPoint)}" alt="" loading="lazy"></div><div class="workflow-intro-copy demo-title"><p class="demo-eyebrow">02 / 09 — WORKFLOW PIPELINE</p><p class="demo-english chapter-display-title chapter-hero-title" aria-hidden="true">WORKFLOW</p><h2 id="stream-title-workflows" tabindex="-1">工作流</h2><p class="demo-description">追踪节点进度，查看当前产出与执行状态。</p></div></header>`;
+ return `<header class="workflow-intro" data-workflow-intro><div class="workflow-intro-background" aria-hidden="true"><img class="workflow-intro-desert" src="${WORKFLOW_HEADER_BG.src}" style="${focalStyle(WORKFLOW_HEADER_BG.focalPoint)}" alt="" loading="lazy"></div><div class="workflow-intro-copy demo-title"><p class="demo-eyebrow">${PAGE_THEMES.workflows.chapter} / ${CHAPTER_COUNT} — WORKFLOW PIPELINE</p><p class="demo-english chapter-display-title chapter-hero-title" aria-hidden="true">WORKFLOW</p><h2 id="stream-title-workflows" tabindex="-1">工作流</h2><p class="demo-description">追踪节点进度，查看当前产出与执行状态。</p></div></header>`;
 }
 export function demoHeading(id,index){
  const c=copy[id];if(!c)return '';
@@ -27,7 +27,7 @@ export function demoHeading(id,index){
  const media=id==='agents'?'<img src="/assets/motion/agents-source-original-still-20261029.png" width="3456" height="1948" alt="" loading="lazy" decoding="async">':chapterVideoMarkup(id);
 
  const background=`<div class="demo-media" data-stream-scene="${id}" style="--demo-media-ratio:${id==='agents'?'3456 / 1948':`1280 / ${CHAPTER_VIDEOS[id].height}`}"><div class="demo-parallax-media">${media}</div></div>`;
- return `<header class="demo-heading" data-demo-heading="${id}">${background}<div class="demo-shade" aria-hidden="true"></div><div class="demo-title"><p class="demo-eyebrow">${String(index+1).padStart(2,'0')} / 09${id==='projects'?'':' — '+c[2]}</p><p class="demo-english chapter-display-title chapter-hero-title" aria-hidden="true">${c[0].map(line=>`<span>${line}</span>`).join('')}</p><h2 id="stream-title-${id}" tabindex="-1">${c[1]}</h2><p class="demo-description">${c[3]}</p></div>${id==='settings'?'<div class="demo-setting-note"><p><strong>此刻</strong><span>让工具贴合你的习惯。</span></p><p><strong>下一次</strong><span>保留这份偏好，继续出发。</span></p></div>':''}</header>`;
+ return `<header class="demo-heading" data-demo-heading="${id}">${background}<div class="demo-shade" aria-hidden="true"></div><div class="demo-title"><p class="demo-eyebrow">${String(index+1).padStart(2,'0')} / ${CHAPTER_COUNT}${id==='projects'?'':' — '+c[2]}</p><p class="demo-english chapter-display-title chapter-hero-title" aria-hidden="true">${c[0].map(line=>`<span>${line}</span>`).join('')}</p><h2 id="stream-title-${id}" tabindex="-1">${c[1]}</h2><p class="demo-description">${c[3]}</p></div>${id==='settings'?'<div class="demo-setting-note"><p><strong>此刻</strong><span>让工具贴合你的习惯。</span></p><p><strong>下一次</strong><span>保留这份偏好，继续出发。</span></p></div>':''}</header>`;
 }
 // Exact scroll ranges from the supplied demo; no pinning and no video seeking.
 // Decorative effects share the existing ticker; the browser owns wheel/touch scrolling.

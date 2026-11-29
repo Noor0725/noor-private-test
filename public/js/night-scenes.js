@@ -1,3 +1,4 @@
+import {CHAPTER_COUNT} from './page-theme-config.js';
 import {createScrollGeometry} from './scroll-geometry.js';
 import {chapterVideoMarkup} from './chapter-video.js';
 import {createMotionStyleBatch} from './motion-style-batch.js';
@@ -15,7 +16,6 @@ function nightSceneMedia(id){
 // Motion changes image framing, never video time or form/control geometry.
 const copy={
  projects:{en:['PROJECTS'],zh:'项目',note:'从故事到世界，\n在这里发生。',style:'portal'},
- approvals:{en:['YOUR','DECISION'],zh:'待我审批',note:'看清材料，留下你的决定。',style:'decision'},
  artifacts:{en:['THE','COLLECTION'],zh:'项目产物',note:'所有的过程，\n都将聚成为被保存的成果。',style:'collection'},
  workflows:{en:['STEP BY STEP'],zh:'工作流',note:'从想法，到被看见的每一步，\n都有清晰的路径。',style:'process'},
  library:{en:['SOURCE BOOK'],zh:'资料库',note:'灵感、素材与文档，\n在这里沉淀，也在这里启发新的创作。',style:'source'},
@@ -33,7 +33,7 @@ export function nightSceneHeading(id,index){
   <div class="night-scene-sticky">
    <div class="night-film" data-stream-scene="${id}">${nightSceneMedia(id)}</div>
    <div class="night-scene-shade" aria-hidden="true"></div>
-   <div class="night-scene-copy"><p class="night-chapter-index">${String(index+1).padStart(2,'0')} / 09</p><p class="night-scene-english" aria-hidden="true">${c.en.map(line=>`<span>${line}</span>`).join('')}</p><h2 id="stream-title-${id}" tabindex="-1">${c.zh}</h2><p class="night-scene-description">${c.note.replaceAll('\n','<br>')}</p></div>
+   <div class="night-scene-copy"><p class="night-chapter-index">${String(index+1).padStart(2,'0')} / ${CHAPTER_COUNT}</p><p class="night-scene-english" aria-hidden="true">${c.en.map(line=>`<span>${line}</span>`).join('')}</p><h2 id="stream-title-${id}" tabindex="-1">${c.zh}</h2><p class="night-scene-description">${c.note.replaceAll('\n','<br>')}</p></div>
    ${still?`<p class="night-media-caption" id="night-media-note-${id}">AI 静图 · 滚动视差</p>`:''}
    <span class="night-scene-rule" aria-hidden="true"></span>
   </div>

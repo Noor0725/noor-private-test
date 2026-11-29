@@ -2,7 +2,6 @@
 const pages = {
   overview: {id:'paradise', name:'云端乐土', label:'总览'},
   projects: {id:'black', name:'废土', label:'项目'},
-  approvals: {id:'black', name:'废土', label:'待我审批'},
   workflows: {id:'black', name:'废土', label:'工作流'},
   activity: {id:'still-light', name:'静光', label:'活动记录'},
   artifacts: {id:'black', name:'废土', label:'项目产物'},
@@ -10,6 +9,7 @@ const pages = {
   library: {id:'revelation', name:'启示路 · 黑白书页', label:'资料库'},
   settings: {id:'rose', name:'I AM GLORIA 2.0', label:'设置'}
 };
+export const CHAPTER_COUNT=String(Object.keys(pages).length).padStart(2,'0');
 export const PAGE_THEMES = Object.freeze(Object.fromEntries(
   Object.entries(pages).map(([route, page], index) => [route, {
     ...page, chapter: String(index + 1).padStart(2, '0')

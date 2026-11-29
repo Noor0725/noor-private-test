@@ -1,6 +1,6 @@
 import {agentDetailIdentity} from './agent-detail-data.js';
 import {TARGET_AGENTS} from './manager-desk.js';
-import {projectHandoffLink} from './project-handoff.js';
+import {projectHandoffLink,letterUrl} from './project-handoff.js';
 import {agentJobState} from './agent-work.js';
 
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({
@@ -68,10 +68,7 @@ function recordDestination(row) {
   const refs = row.workspace;
   if (row.outcome === 'saved' && refs?.target === row.target) {
     if (row.target === 'handoff' && refs.jobId) {
-      const q = new URLSearchParams();
-      if (refs.projectId) q.set('projectId', refs.projectId);
-      q.set('jobId', refs.jobId);
-      return '/connect/?' + q;
+      return letterUrl({projectId:refs.projectId,jobId:refs.jobId});
     }
     if (row.target === 'artifact' && refs.fileId && refs.versionId) return route('artifacts', {selected:refs.fileId,version:refs.versionId});
     if (row.target === 'library' && refs.materialId && refs.materialVersionId) return route('library', {selected:refs.materialId,version:refs.materialVersionId});
@@ -127,7 +124,7 @@ function recentRecords(identity, result, data, jobs, options, access) {
   for (const item of data.textQueue || []) {
     if (item.provenance !== 'upload' || agentDetailIdentity(item.agent)?.id !== identity.id || !item.id || rows.some(row => row.jobId === item.id)) continue;
     rows.push({key:item.id,target:'文字交接',title:item.title,at:item.updatedAt || item.at,outcome:({pending_review:'待审批',confirmed:'已确认',returned:'已退回'})[item.status] || '已登记',
-      tone:item.status === 'returned' ? 'red' : item.status === 'confirmed' ? 'green' : 'amber',href:'/connect/?' + new URLSearchParams({jobId:item.id})});
+      tone:item.status === 'returned' ? 'red' : item.status === 'confirmed' ? 'green' : 'amber',href:letterUrl({jobId:item.id})});
   }
   const reports = result.reports || [];
   for (const report of reports) {
@@ -193,7 +190,7 @@ function projectTasks(data, jobs, identity, query, options, result) {
   }).join('') : '';
   const register = ['CODEX','HERMES'].includes(identity.id) && options.scope === 'personal' && options.canWrite === true && !options.error && !options.loading && data.projects?.some(p=>p.lifecycle==='active')
     ? '<button type="button" class="ad-link" data-action="agent-register">登记任务</button>' : '';
-  const handoff = identity.id === 'HERMES' ? options.scope === 'local' ? '<button type="button" class="ad-link" data-noor-connect>文字交接 ↗</button>' : link('/connect/','文字交接 ↗') : '';
+  const handoff = identity.id === 'HERMES' ? link(letterUrl(),'文字交接 ↗') : '';
   return `<section class="ad-card ad-projects"><header><h3>关联项目任务</h3><div class="ad-tools">${register}${handoff}</div></header>${(items + hermesTasks) || empty(options.error ? '项目记录读取失败' : options.hasLoaded === false ? '正在读取项目任务' : '暂无关联项目任务')}</section>`;
 }
 function channelCard(identity, result, access) {

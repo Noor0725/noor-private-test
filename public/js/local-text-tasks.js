@@ -1,4 +1,5 @@
 import {saveTask,registerTextArtifact,savePersonalVersion} from './personal-workspace.js';
+export const localLetterResultId=taskId=>'letter-result-'+taskId;
 export const textFileForTask=(data,id)=>data.files.find(file=>file.id==='text-'+id);
 export function saveTextTask(data,input,now,uid){
  const task=input.id?data.tasks.find(t=>t.id===input.id):null;

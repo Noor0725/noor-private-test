@@ -29,7 +29,8 @@ test('legacy activity remains callable with its original drawer and routes',()=>
 test('stream goes directly from opening to projects and settings is a separate hidden dialog',()=>{
  const view=()=>({c:{pending:0,projects:1,blocked:0,files:0},approvals:'',projects:'',agents:'',files:'',activity:''});
  const html=streamMarkup(d,['projects'],new URLSearchParams(),(_d,path)=>`<p>content-${path[0]}</p>`,view);
- assert.equal((html.match(/<section class="dynamic-chapter /g)||[]).length,8);
+ assert.equal((html.match(/<section class="dynamic-chapter /g)||[]).length,7);
+ assert.doesNotMatch(html,/id="chapter-approvals"|data-stream-jump="approvals"/);
  assert.match(html,/data-stream-jump="settings"/);
  assert.match(html,/id="chapter-settings" class="reference-settings stream-layout-settings"[^>]*role="dialog"[^>]*hidden/);
  assert.doesNotMatch(html,/night-overview-disclosure|data-narrative-statement|stream-overview-grid/);

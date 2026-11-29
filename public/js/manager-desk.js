@@ -1,5 +1,7 @@
 // Manager desk: what needs handling now, data freshness, and agent access state.
 // Pure markup helpers; all actions reuse existing data-action / route handlers.
+import {localLetterResultId,textFileForTask} from './local-text-tasks.js';
+import {letterUrl} from './project-handoff.js';
 import {uploadAgentRole} from './agent-roles.js';
 import {currentReviews,projectState} from './workflow-model.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -30,7 +32,8 @@ export function nextPendingApproval(d,currentId,{project,q=''}={}){
 const projectStates = [
  ['待我处理','orange'], ['进行中','amber'], ['已完成','green'], ['已归档','gray']
 ];
-const queueTabs = {reviews:'待我审批',text:'文字交接',projects:'活跃项目'};
+const queueTabs = {reviews:'文字交接',projects:'活跃项目'};
+const deskLetter=(params={})=>letterUrl({from:'control',...params});
 const textStates = {registered:'待结果',pending_review:'待审批',confirmed:'已确认',returned:'已退回',superseded:'需重提'};
 const dash='—';
 const timestamp=value=>{const ms=Date.parse(value);return Number.isFinite(ms)?ms:0;};
@@ -84,10 +87,11 @@ function textRecords(d,status,projects){
  if(status.local){
   const tasks=[];
   for(const task of d.tasks||[]){
-   const file=d.files.find(f=>f.id==='text-'+task.id);if(!file)continue;
-   const decision=d.approvals.find(a=>a.fileId===file.id&&a.versionId===file.currentVersionId);
+   const file=textFileForTask(d,task.id);if(!file)continue;
+   const result=d.files.find(f=>f.id===localLetterResultId(task.id));
+   const decision=result&&d.approvals.findLast(a=>a.fileId===result.id&&a.versionId===result.currentVersionId);
    tasks.push({title:task.title,project:projects.get(task.projectId)?.name,status:decision?(decision.status==='pending'?'pending_review':decision.status):(task.status==='done'?'confirmed':'registered'),
-    at:file.versions?.at(-1)?.at,attrs:`data-text-task="${esc(task.id)}" data-project="${esc(task.projectId)}"`});
+    at:decision?.decidedAt||decision?.createdAt||file.versions?.at(-1)?.at,reviewId:decision?.id,href:deskLetter({projectId:task.projectId,jobId:task.id})});
   }
   return tasks.reverse().sort(byTime);
  }
@@ -96,9 +100,9 @@ function textRecords(d,status,projects){
   const delivery=job.deliveries?.at(-1),review=delivery&&d.approvals.find(a=>a.id===delivery.approvalId);
   return {title:job.title,project:projects.get(job.projectId)?.name,at:review?.decidedAt||job.updatedAt||job.createdAt,
    status:review?(!current.has(review.id)?'superseded':review.status==='pending'?'pending_review':review.status):'registered',
-   href:'/connect/?'+new URLSearchParams({projectId:job.projectId,jobId:job.id})};
+   reviewId:review?.id,href:deskLetter({projectId:job.projectId,jobId:job.id})};
  });
- const global=[...(status.textQueue||[])].reverse().map(job=>({...job,status:job.status||'pending_review',project:'全局交接',global:true,at:job.updatedAt||job.createdAt}));
+ const global=[...(status.textQueue||[])].reverse().map(job=>({...job,status:job.status||'pending_review',project:'全局交接',href:deskLetter({jobId:job.id}),at:job.updatedAt||job.createdAt}));
  return [...global,...scoped.reverse()].sort(byTime);
 }
 function byTime(a,b){return timestamp(b.at)-timestamp(a.at);}
@@ -123,8 +127,8 @@ function progress(status){
 function queuePanel(tab,items,error){
  const body=items.length?items.slice(0,4).map(record=>action(
   `<span class="cc-row-title">${esc(record.title)}</span><small class="cc-project">${esc(record.project||'')}</small>`+
-  (tab==='text'?progress(record.status):`<span class="cc-item-state" data-tone="${record.tone||'gray'}">${esc(record.meta)}</span>`)+'<span class="cc-row-open">打开 '+jump+'</span>',
-  record.href,`class="cc-row" ${record.attrs||''}`)).join(''):`<p class="cc-empty">${error||{reviews:'队列清空',text:'暂无文字交接',projects:'暂无活跃项目'}[tab]}</p>`;
+  (tab==='reviews'?progress(record.status):`<span class="cc-item-state" data-tone="${record.tone||'gray'}">${esc(record.meta)}</span>`)+'<span class="cc-row-open">打开 '+jump+'</span>',
+  record.href,`class="cc-row" ${record.attrs||''}`)).join(''):`<p class="cc-empty">${error||{reviews:'暂无交接',projects:'暂无活跃项目'}[tab]}</p>`;
  return `<div class="cc-queue-list" role="tabpanel" id="cc-panel-${tab}" aria-labelledby="cc-tab-${tab}" tabindex="0" data-cc-panel="${tab}" ${tab==='reviews'?'':'hidden'}>${body}</div>`;
 }
 
@@ -202,10 +206,15 @@ export function managerDeskMarkup(d,status){
  const projects=loaded?d.projects:[],projectMap=new Map(projects.map(p=>[p.id,p]));
  const knownText=status.local||Array.isArray(status.textQueue);
  const texts=loaded?textRecords(d,status,projectMap):[];
- const reviews=loaded?currentReviews(d).filter(a=>a.status==='pending').map(a=>({
-  title:d.files.find(f=>f.id===a.fileId)?.name||a.kind,project:projectMap.get(a.projectId)?.name,at:a.createdAt,meta:'待审批',tone:'orange',href:link('approvals',{status:'pending',selected:a.id})
+ const textReviews=new Set(texts.map(t=>t.reviewId).filter(Boolean));
+ const reviews=loaded?currentReviews(d).filter(a=>!textReviews.has(a.id)).map(a=>({
+  title:d.files.find(f=>f.id===a.fileId)?.name||a.kind,project:projectMap.get(a.projectId)?.name,
+  at:a.decidedAt||a.createdAt,status:a.status==='pending'?'pending_review':a.status,
+  href:deskLetter({projectId:a.projectId,approvalId:a.id})
  })):[];
- const pending=[...reviews,...texts.filter(t=>t.global&&t.status==='pending_review').map(t=>({...t,meta:'待审批',tone:'orange'}))].sort(byTime);
+ const letters=[...texts,...reviews].sort(byTime);
+ const pending=letters.filter(row=>row.status==='pending_review');
+ const queue=[...pending,...letters.filter(row=>row.status!=='pending_review')];
  const count=n=>loaded?n:dash;
  const fullCount=n=>!loaded?dash:knownText?n:n?'≥'+n:dash;
  const events=loaded?[...(d.activities||[])].sort(byTime):[];
@@ -224,11 +233,8 @@ export function managerDeskMarkup(d,status){
   const tip=day.key+' · '+(loaded?(day.partial?'至少 ':'')+day.count+' 条':'未读取');
   return `<i role="img" tabindex="0" aria-label="${esc(tip)}" data-zero="${day.count===0}" title="${esc(tip)}" data-tooltip="${esc(tip)}" style="--level:${Math.round(100*day.count/maxDay)}%"></i>`;
  }).join('')}</div>`;
- const textAction=status.local?'data-noor-connect':'';
- const textHref=status.local?null:'/connect/';
- const first=pending[0];
- const start=action(`开始审批 <b class="cc-badge">${fullCount(pending.length)}</b>`,writable?first?.href:null,
-  `class="cc-start" data-cc-start ${!writable||!first?'disabled':''}`);
+ const start=action(`开始审批 <b class="cc-badge">${fullCount(pending.length)}</b>`,writable&&pending.length?deskLetter({filter:'pending_review',queue:1}):null,
+  `class="cc-start" data-cc-start ${!writable||!pending.length?'disabled':''}`);
  const sourceUnknown=!loaded?'未读取':!knownText?'文字队列未读取':'';
  const weekValue=loaded?(week.some(day=>day.partial)?'≥':'')+weekCount:dash;
  const timeline=events.slice(0,8).map(event=>`<li>${action(`${dot(toneFor(event))}<span>${esc(event.title)}</span><time datetime="${esc(event.at||'')}">${localTime(event.at)}</time>`,link('activity',{selected:event.id}))}</li>`).join('');
@@ -236,8 +242,7 @@ export function managerDeskMarkup(d,status){
  return `<header class="cc-top">${freshnessMarkup(status)}
  <nav class="cc-actions" aria-label="工作区操作"><button type="button" class="cc-primary" data-action="new-project" ${writable?'':'disabled'}><span aria-hidden="true">＋</span> 新建项目</button>${start}<button type="button" class="cc-close" data-action="close-control" aria-label="收起中控台" title="收起中控台"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></nav></header>
  <div class="cc-kpis">
- ${kpi('reviews','待我审批',fullCount(pending.length),link('approvals',{status:'pending'}),'',pending.length?action('去处理 '+jump,first.href):sourceUnknown||'队列清空',pending.length>0)}
- ${kpi('text','文字交接',fullCount(texts.length),textHref,textAction,`<span class="cc-text-stat">待结果 <b>${fullCount(texts.filter(t=>t.status==='registered').length)}</b></span> · <span class="cc-text-stat">待审批 <b>${fullCount(texts.filter(t=>t.status==='pending_review').length)}</b></span>`)}
+ ${kpi('reviews','待我审批',fullCount(pending.length),deskLetter({filter:'pending_review'}),'',`${action('文字交接 '+jump,deskLetter())}<span class="cc-text-stat">${sourceUnknown||'待结果 <b>'+fullCount(texts.filter(t=>t.status==='registered').length)+'</b>'}</span>`,pending.length>0)}
  ${kpi('projects','进行中项目',count(inProgress),link('projects',{status:'进行中'}),'',`<span class="cc-meter" aria-hidden="true"><i style="width:${ratio}%"></i></span><span>${count(inProgress)} / ${count(projects.length)}</span>`)}
  ${kpi('activity','近期活动（7 日）',weekValue,link('activity'),'',spark)}
  </div><div class="cc-main"><div class="cc-left">
@@ -245,7 +250,7 @@ export function managerDeskMarkup(d,status){
  <div class="cc-segments" aria-hidden="true">${distributions.filter(g=>g.count).map(g=>`<i data-tone="${g.tone}" style="flex:${g.count}"></i>`).join('')}</div>
  <div class="cc-legend">${distributions.map(g=>action(`${dot(g.tone)}<span>${g.label}</span><b>${count(g.count)}</b>`,link('projects',{status:g.label}))).join('')}</div></section>
  <section class="cc-panel cc-queue">${caption('02','QUEUE','待处理与交接队列')}<div class="cc-tabs" role="tablist" aria-label="队列分类">${tabs}</div>
- ${queuePanel('reviews',pending,sourceUnknown)}${queuePanel('text',texts,sourceUnknown)}${queuePanel('projects',active,!loaded?'未读取':'')}</section></div>
+ ${queuePanel('reviews',queue,sourceUnknown)}${queuePanel('projects',active,!loaded?'未读取':'')}</section></div>
  <div class="cc-right"><section class="cc-panel cc-agents">${caption('03','AGENTS','智能体接入')}${agentConnections(d,status)}</section>
  <section class="cc-panel cc-feed">${caption('04','ACTIVITY','实时活动')}
  ${timeline?`<ol class="cc-timeline">${timeline}</ol>`:`<p class="cc-empty">${loaded?'暂无活动':'未读取'}</p>`}<footer class="cc-feed-foot">${action('查看全部 '+jump,link('activity'),'class="cc-meta"')}</footer></section></div></div>`;

@@ -79,11 +79,24 @@ test('the control desk counts each pending project review and global handoff onc
  const markup=managerDeskMarkup(workspace,status);
  assert.match(markup,/待我审批[\s\S]*?cc-number">3</);
  assert.match(markup,/初稿/);
- assert.match(markup,/selected=a1/);
+ assert.match(markup,/projectId=p1&amp;approvalId=a1/);
+ assert.match(markup,/from=control&amp;filter=pending_review&amp;queue=1/);
  const globalOnly=managerDeskMarkup({...workspace,approvals:[]},status);
- assert.match(globalOnly,/href="\/connect\/\?jobId=text-1"/);
+ assert.match(globalOnly,/href="\/connect\/\?from=control&amp;jobId=text-1"/);
  assert.match(globalOnly,/交接结果/);
  assert.match(managerDeskMarkup({...workspace,approvals:[]},{hasLoaded:true,textQueue:null}),/文字队列未读取/);
+});
+
+test('a local submitted result joins its task once and a separate version review remains available',()=>{
+ const input={id:'text-task-1',currentVersionId:'input-v1',versions:[{id:'input-v1'}]};
+ const result={id:'letter-result-task-1',currentVersionId:'result-v1',versions:[{id:'result-v1'}]};
+ const data={...workspace,tasks:[{id:'task-1',projectId:'p1',title:'本机来信'}],files:[...workspace.files,input,result],
+  approvals:[...workspace.approvals,{id:'result-review',status:'pending',projectId:'p1',fileId:result.id,versionId:result.currentVersionId}]};
+ const html=managerDeskMarkup(data,{hasLoaded:true,local:true});
+ assert.match(html,/cc-number">3</);
+ assert.match(html,/jobId=task-1/);
+ assert.match(html,/approvalId=a1/);
+ assert.doesNotMatch(html,/approvalId=result-review/);
 });
 
 test('seven local calendar days keep gaps, reject future timestamps and label limited upload history',()=>{
@@ -98,7 +111,7 @@ test('seven local calendar days keep gaps, reject future timestamps and label li
  assert.deepEqual(limited.map(day=>day.partial),[true,true,true,true,false,false,false]);
 });
 
-test('control desk exposes eight inline agent connections and four truthful KPI totals',()=>{
+test('control desk exposes eight inline agent connections and three KPI totals with one merged letter inbox',()=>{
  const project={id:'p1',name:'排版',lifecycle:'active',stage:'复核'};
  const data={...workspace,projects:[project],agentWork:{jobs:[{
   id:'ct_job_1',projectId:'p1',title:'请核对',deliveries:[],createdAt:'2026-11-25T14:00:00Z'
@@ -107,12 +120,13 @@ test('control desk exposes eight inline agent connections and four truthful KPI 
   textQueue:[{id:'g1',title:'复核',status:'pending_review',href:'/connect/?jobId=g1'}],
   now:new Date('2026-11-28T12:00:00Z'),uploadActivity:{state:'ok',items:[],latestSubmissions:[{id:'saved',agent:'antigravity',outcome:'saved',at:'2026-11-28T02:00:00Z'}]}};
  const markup=managerDeskMarkup(data,status);
- assert.deepEqual([...markup.matchAll(/class="cc-number">([^<]+)/g)].map(m=>m[1]),['3','2','1','1']);
+ assert.deepEqual([...markup.matchAll(/class="cc-number">([^<]+)/g)].map(m=>m[1]),['3','1','1']);
  assert.equal((markup.match(/class="cc-agent"/g)||[]).length,8);
  assert.equal((markup.match(/data-signal="linked"/g)||[]).length,1);
  assert.match(markup,/data-cc-tab="projects"/);
  assert.match(markup,/待结果 <b>1<\/b>/);
- assert.match(markup,/待审批 <b>1<\/b>/);
+ assert.doesNotMatch(markup,/data-cc-tab="text"/);
+ assert.match(markup,/href="\/connect\/\?from=control"/);
  assert.equal((markup.match(/data-zero="/g)||[]).length,7);
  assert.match(markup,/<button[^>]+data-cc-agent="claude-code"/);
  assert.match(markup,/<button[^>]+data-cc-agent="grok-bot"/);
@@ -152,10 +166,11 @@ test('artifact deliveries stay out of handoff totals while their approvals remai
   {id:'asset_upload_a',projectId:'p2',provenance:'upload',title:'原件',deliveries:[{approvalId:'a2'}]}
  ]}};
  const markup=managerDeskMarkup(data,{hasLoaded:true,textQueue:[],uploadActivity:{state:'empty'}});
- assert.deepEqual([...markup.matchAll(/class="cc-number">([^<]+)/g)].slice(0,2).map(m=>m[1]),['2','1']);
- const queue=markup.split('data-cc-panel="text"')[1].split('data-cc-panel="projects"')[0];
+ assert.deepEqual([...markup.matchAll(/class="cc-number">([^<]+)/g)].slice(0,1).map(m=>m[1]),['2']);
+ const queue=markup.split('data-cc-panel="reviews"')[1].split('data-cc-panel="projects"')[0];
  assert.match(queue,/文字稿/);
- assert.doesNotMatch(queue,/原件/);
+ assert.match(queue,/approvalId=a2/);
+ assert.doesNotMatch(queue,/approvalId=a1|jobId=asset_upload_a/);
 });
 
 

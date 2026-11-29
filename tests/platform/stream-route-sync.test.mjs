@@ -13,6 +13,7 @@ async function fixture({hash='#/activity',saved={}}={}){
   const node={listeners,attrs,nodeType:1,classList:{contains:n=>classes.has(n),add:n=>classes.add(n),remove:n=>classes.delete(n)},dataset:{},style:{setProperty(){}},textContent:'',
    addEventListener(type,fn){if(!listeners.has(type))listeners.set(type,new Set());listeners.get(type).add(fn);},
    removeEventListener(type,fn){listeners.get(type)?.delete(fn);},
+   dispatchEvent(event){node.emit(event.type,{detail:event.detail});return true;},
    emit(type,extra={}){for(const fn of [...(listeners.get(type)||[])])fn({target:node,preventDefault(){},...extra});},
    setAttribute(k,v){attrs.set(k,v);},removeAttribute(k){attrs.delete(k);},hasAttribute(k){return attrs.has(k);},
    querySelector(){return null;},querySelectorAll(){return [];},matches(){return false;},contains(n){return n===node;},closest(){return null;}};
@@ -27,7 +28,7 @@ async function fixture({hash='#/activity',saved={}}={}){
  // Route/context tests use native touch scrolling. The desktop inertia engine
  // and its lifecycle are covered by dynamic-scroll.test.mjs.
  const media=query=>Object.assign(target(),{matches:query==='(pointer: coarse)'});
- Object.assign(win,{innerHeight:800,matchMedia:media,requestAnimationFrame:raf,cancelAnimationFrame:caf,
+ Object.assign(win,{CustomEvent,innerHeight:800,matchMedia:media,requestAnimationFrame:raf,cancelAnimationFrame:caf,
   setTimeout:fn=>{const id=++serial;timers.set(id,fn);return id;},clearTimeout:id=>timers.delete(id),
   scrollTo({top}){scrollY=top;scrolls.push(top);win.emit('scroll');},
   scrollBy(_x,dy){scrollY+=dy;scrolls.push(scrollY);win.emit('scroll');}});
@@ -72,7 +73,7 @@ async function fixture({hash='#/activity',saved={}}={}){
  const move=id=>{scrollY=stream.chapters.findIndex(([key])=>key===id)*1000;win.emit('scroll');paint();};
  const cleanup=()=>{stream.captureStream();for(const [key,descriptor] of previous){if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];}};
  return {stream,win,doc,root,nav,buttons,toggle,menu,sections,loc,replacements,scrolls,historyState,mount,paint,move,cleanup,
-  renderRoute,remember,historyLength:()=>historyLength,renderCount:()=>renderCount,scrollY:()=>scrollY,
+  renderRoute,remember,historyLength:()=>historyLength,renderCount:()=>renderCount,scrollY:()=>scrollY,chapterTop:id=>stream.chapters.findIndex(([key])=>key===id)*1000,
   pendingFrames:()=>[...frames.values()],navigate(next){loc.hash=next;historyLength++;}};
 }
 
@@ -80,7 +81,7 @@ test('initial deep link survives synchronous motion setup and is restored before
  const hash='#/library?view=files&type=text&selected=source-a&version=v2&page=2&q=moon';
  const f=await fixture({hash});try{
   f.mount();assert.equal(f.loc.hash,hash);assert.deepEqual(f.replacements,[]);assert.equal(f.scrollY(),0);
-  f.paint();assert.equal(f.scrollY(),5000);assert.equal(f.nav.dataset.navChapter,'library');
+  f.paint();assert.equal(f.scrollY(),f.chapterTop('library'));assert.equal(f.nav.dataset.navChapter,'library');
   assert.equal(f.loc.hash,hash);assert.deepEqual(f.replacements,[]);assert.equal(f.renderCount(),0);
  }finally{f.cleanup();}
 });
@@ -90,10 +91,10 @@ test('loading chapters start presentation and restore their deep link before dat
  const f=await fixture({hash});try{
   f.mount(false);
   assert.ok(f.pendingFrames().length>0);f.paint();
-  assert.equal(f.scrollY(),6000);assert.equal(f.nav.dataset.navChapter,'agents');
+  assert.equal(f.scrollY(),f.chapterTop('agents'));assert.equal(f.nav.dataset.navChapter,'agents');
   assert.equal(f.loc.hash,hash);assert.deepEqual(f.replacements,[]);
   f.stream.captureStream();f.renderRoute();f.mount(true);f.paint();
-  assert.equal(f.scrollY(),6000);assert.equal(f.nav.dataset.navChapter,'agents');
+  assert.equal(f.scrollY(),f.chapterTop('agents'));assert.equal(f.nav.dataset.navChapter,'agents');
   assert.equal(f.loc.hash,hash);assert.deepEqual(f.replacements,[]);assert.equal(f.renderCount(),0);
  }finally{f.cleanup();}
 });
@@ -119,7 +120,7 @@ test('pending record navigation is never overwritten and the rendered record kee
   const next='#/library?type=text&selected=b&version=b2';f.navigate(next);f.move('activity');
   assert.equal(f.loc.hash,next);assert.deepEqual(f.replacements,[]);
   f.stream.captureStream();f.renderRoute();f.mount();f.paint();
-  assert.equal(f.scrollY(),5200);assert.equal(f.loc.hash,next);
+  assert.equal(f.scrollY(),f.chapterTop('library')+200);assert.equal(f.loc.hash,next);
   f.move('activity');f.move('library');assert.equal(f.loc.hash,next);
   const back='#/library?type=text';f.navigate(back);f.stream.captureStream();f.renderRoute();f.mount();f.paint();
   assert.equal(f.loc.hash,back);f.move('activity');f.move('library');assert.equal(f.loc.hash,back);
@@ -140,8 +141,8 @@ test('new navigation and disposal each cancel a stale restoration frame before s
 test('a repeated visible chapter can resync after focus changes context without rerendering',async()=>{
  const f=await fixture({saved:{library:{q:{type:'text',selected:'source-a'}}}});try{
   f.mount();f.paint();f.move('library');
-  const settings=f.sections.find(s=>s.dataset.chapter==='approvals');f.root.emit('focusin',{target:settings.field});
-  assert.equal(f.loc.hash,'#/approvals');
+  const projects=f.sections.find(s=>s.dataset.chapter==='projects');f.root.emit('focusin',{target:projects.field});
+  assert.equal(f.loc.hash,'#/projects');
   f.win.emit('scroll');f.paint();assert.equal(f.loc.hash,'#/library?type=text&selected=source-a');
   assert.equal(f.renderCount(),0);
  }finally{f.cleanup();}
@@ -167,7 +168,7 @@ test('intentional directory navigation pushes once, closes menu and keeps the en
   assert.equal(f.doc.documentElement.dataset.chapterJump,'true');
   f.root.emit('focusin',{target:f.sections.find(s=>s.dataset.chapter==='projects').field});
   assert.equal(f.loc.hash,'#/activity','intermediate focus must not replace the pending target');
-  f.paint();f.paint();assert.equal(f.scrollY(),7000);assert.equal(f.renderCount(),0);
+  f.paint();f.paint();assert.equal(f.scrollY(),f.chapterTop('activity'));assert.equal(f.renderCount(),0);
   f.move('agents');f.move('activity');f.move('activity');f.move('projects');
   assert.equal(f.historyLength(),before+1);assert.equal(f.renderCount(),0);
   assert.ok(f.replacements.every(url=>url.startsWith('/?display=dynamic&keep=1#/')));

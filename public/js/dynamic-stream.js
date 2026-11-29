@@ -19,15 +19,14 @@ import {mountNarrativeMotion} from './narrative-motion.js';
 import {nightSceneHeading,mountNightScenes} from './night-scenes.js';
 import {mountChapterNavigation} from './chapter-navigation.js';
 import {studyVariantFor} from './study-layout.js';
-import {PAGE_THEMES} from './page-theme-config.js';
+import {PAGE_THEMES,CHAPTER_COUNT} from './page-theme-config.js';
 export const chapters=Object.entries(PAGE_THEMES).map(([id,page])=>[id,page.label]);
-const chapterCopy={overview:['THE BEGINNING','审批与进展','从此刻的决定，走向下一步。'],projects:['IN PROGRESS','项目与下一步','目标、材料与下一步，在这里汇合。'],approvals:['YOUR DECISION','核对版本，再审批','看清材料，留下你的决定。'],artifacts:['THE COLLECTION','文件与版本','每一次完成，都留下一个版本。'],workflows:['THE PROCESS','从输入到人工交接','从一份输入，到一次确认。'],library:['SOURCE BOOK','来源与引用','收藏线索，让下一次创作有迹可循。'],agents:['WORKING TOGETHER','任务与最近提交','一起工作的角色，各自留下的进展。'],activity:['THE RECORD','操作与结果','把工作串成一条可回看的时间线。'],settings:['MAKE IT YOURS','浏览器与工作区偏好','为下一次开始，整理好这里。']};
+const chapterCopy={overview:['THE BEGINNING','审批与进展','从此刻的决定，走向下一步。'],projects:['IN PROGRESS','项目与下一步','目标、材料与下一步，在这里汇合。'],artifacts:['THE COLLECTION','文件与版本','每一次完成，都留下一个版本。'],workflows:['THE PROCESS','从输入到人工交接','从一份输入，到一次确认。'],library:['SOURCE BOOK','来源与引用','收藏线索，让下一次创作有迹可循。'],agents:['WORKING TOGETHER','任务与最近提交','一起工作的角色，各自留下的进展。'],activity:['THE RECORD','操作与结果','把工作串成一条可回看的时间线。'],settings:['MAKE IT YOURS','浏览器与工作区偏好','为下一次开始，整理好这里。']};
 // Dynamic chapters have their own art direction. Static theme preferences and
 // their saved values are deliberately not read or written by this presentation.
 const scenes={
  overview:{palette:'pearl',theme:'paradise',caption:'云端乐土',crop:['paradise.png','700 0 1100 216']},
  projects:{palette:'ink',theme:'black',caption:'启示录 · REVELATION',image:'red-sea-source.png'},
- approvals:{palette:'rosepaper',theme:'rose',caption:'I AM GLORIA',crop:['rose.png','1000 0 800 216']},
  artifacts:{palette:'silver',theme:'next-era',caption:'THE COLLECTION',crop:['freedom.png','940 0 830 216']},
  workflows:{palette:'eclipse',theme:'freedom',caption:'从输入，到交接',crop:['paradise.png','1000 0 800 216']},
  library:{palette:'lilac',theme:'revelation',caption:'启示录 · 线索与书页',crop:['revelation.png','1300 0 500 216']},
@@ -55,7 +54,6 @@ export function captureStream(){
 }
 function artwork(id){
  const video=chapterVideoMarkup(id);if(video)return video;
- if(id==='approvals')return '<div class="decision-mark" aria-hidden="true"><span>YOUR</span><em>DECISION.</em><i>03 / NOOR</i></div>';
  const scene=scenes[id];
  if(scene.type==='ledger')return '<div class="stream-time-art"><span>WORK</span><i></i><span>IN TIME.</span></div>';
  if(scene.type==='closing')return '<div class="stream-closing-art"><span>NOOR</span><small>TO BE CONTINUED</small></div>';
@@ -66,7 +64,7 @@ function openingMarkup(v){return editorialOpening(v);}
 function chapterHeading(id,label,i){
  const night=demoHeading(id,i);if(night)return night;
  const [en,headline,description]=chapterCopy[id];
- return `<header class="stream-chapter-heading narrative-chapter-heading"><div class="stream-heading-copy"><p class="stream-kicker"><span>${String(i+1).padStart(2,'0')} / 09</span><span>${en}</span></p><h2 id="stream-title-${id}" tabindex="-1">${label}</h2><p class="stream-headline">${headline}</p><p class="stream-description">${description}</p></div><div class="stream-chapter-art" data-stream-scene="${id}">${artwork(id)}</div><span class="narrative-chapter-word chapter-display-title chapter-hero-title" aria-hidden="true">${({projects:'PROJECTS',approvals:'MY DECISION',artifacts:'COLLECTION',workflows:'STEP BY STEP',library:'SOURCE BOOK',agents:'TOGETHER',activity:'IN TIME',settings:'NOOR'})[id]}</span></header>`;
+ return `<header class="stream-chapter-heading narrative-chapter-heading"><div class="stream-heading-copy"><p class="stream-kicker"><span>${String(i+1).padStart(2,'0')} / ${CHAPTER_COUNT}</span><span>${en}</span></p><h2 id="stream-title-${id}" tabindex="-1">${label}</h2><p class="stream-headline">${headline}</p><p class="stream-description">${description}</p></div><div class="stream-chapter-art" data-stream-scene="${id}">${artwork(id)}</div><span class="narrative-chapter-word chapter-display-title chapter-hero-title" aria-hidden="true">${({projects:'PROJECTS',approvals:'MY DECISION',artifacts:'COLLECTION',workflows:'STEP BY STEP',library:'SOURCE BOOK',agents:'TOGETHER',activity:'IN TIME',settings:'NOOR'})[id]}</span></header>`;
 }
 export function streamMarkup(d,path,q,renderPage,overview,{loading=false,readFailed=false,hasIndependentEvent=false,uploadTools=''}={}){
  const active=path[0];contexts.set(active,{path,q:new URLSearchParams(q)});
@@ -74,10 +72,10 @@ export function streamMarkup(d,path,q,renderPage,overview,{loading=false,readFai
  if(loading)v.c={...v.c,pending:'—',projects:'—',blocked:'—',files:'—'};
  return internalActionMarkup(`<nav class="stream-nav" aria-label="动态章节导航" data-nav-chapter="overview"><button type="button" class="stream-nav-toggle" data-stream-menu aria-expanded="false" aria-controls="stream-menu" aria-label="打开章节目录，当前总览"><span class="stream-nav-current-wrap"><span data-stream-current>总览</span></span><span class="stream-nav-glyph" aria-hidden="true"><i></i><i></i></span></button><div id="stream-menu" data-menu-open="false" aria-hidden="true" inert hidden><div class="stream-menu-clip"><div class="stream-menu-scroll">${chapters.map(([id,label],i)=>`<button type="button" data-stream-jump="${id}" style="--menu-order:${i};--menu-reverse:${chapters.length-i}"><strong>${label}</strong></button>`).join('')}<p class="stream-nav-error" role="status" hidden></p></div></div></div></nav>`+chapters.filter(([id])=>id!=='settings').map(([id,label],i)=>{
  const c=contexts.get(id)||{path:[id],q:new URLSearchParams()},scene=scenes[id];
-  return `<section class="dynamic-chapter ${['projects','approvals','artifacts','activity'].includes(id)?'study-target':''} stream-layout-${id} ${id!=='overview'?'demo-chapter':''}" id="chapter-${id}" data-chapter="${id}" ${id==='projects'&&loading?'data-projects-loading="true"':''} data-study-variant="${studyVariantFor(id)}" data-context="${encodeURIComponent(c.path.join('/')+'?'+c.q.toString())}" ${nightSceneHeading(id,i)?'data-night-layout="true"':''} data-chapter-theme="${scene.theme}" data-stream-palette="${scene.palette}" aria-labelledby="stream-title-${id}">
+  return `<section class="dynamic-chapter ${['projects','artifacts','activity'].includes(id)?'study-target':''} stream-layout-${id} ${id!=='overview'?'demo-chapter':''}" id="chapter-${id}" data-chapter="${id}" ${id==='projects'&&loading?'data-projects-loading="true"':''} data-study-variant="${studyVariantFor(id)}" data-context="${encodeURIComponent(c.path.join('/')+'?'+c.q.toString())}" ${nightSceneHeading(id,i)?'data-night-layout="true"':''} data-chapter-theme="${scene.theme}" data-stream-palette="${scene.palette}" aria-labelledby="stream-title-${id}">
   ${id==='workflows'?workflowIntroMarkup(d.projects)+'<div class="workflow-cases-space" data-workflow-cases><div class="workflow-cases-stage">':''}${id==='overview'?openingMarkup(v):chapterHeading(id,label,i)}
   <div class="stream-chapter-body"${id==='settings'?' id="settings-content"':''}>${id==='overview'?'':loading&&!(id==='activity'&&hasIndependentEvent)?`<p class="subtle stream-read-failed" role="status" data-stream-loading${readFailed?'':' hidden'}>${readFailed?'这一部分的记录暂时读不到。<button type="button" class="outline-button" data-action="retry">重新加载</button>':''}</p>`:renderPage(d,c.path,c.q).replaceAll('id="page-title"',`id="chapter-title-${id}"`)+(id==='activity'&&!hasIndependentEvent?'<div data-agent-activity>'+uploadTools+'</div>':'')}</div>${id==='workflows'?'</div></div>':''}</section>`;
- }).join('')+settingsOverlayMarkup(renderPage(d,['settings'],contexts.get('settings')?.q||new URLSearchParams()).replaceAll('id="page-title"','id="chapter-title-settings"'),chapterHeading('settings','设置',8)));
+ }).join('')+settingsOverlayMarkup(renderPage(d,['settings'],contexts.get('settings')?.q||new URLSearchParams()).replaceAll('id="page-title"','id="chapter-title-settings"'),chapterHeading('settings','设置',chapters.length-1)));
 }
 // Only business bodies and live overview counts change on a read/filter/write.
 // The media headings never leave the DOM: decoded frames and native buffers

@@ -1,55 +1,66 @@
 <!doctype html>
-<html lang="zh-CN" class="connect-document">
+<html lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="color-scheme" content="light">
   <meta name="robots" content="noindex,nofollow">
   <title>NOOR · 文字交接</title>
-  <link rel="stylesheet" href="/css/type-unification.css">
+  <link rel="preload" as="image" href="/connect/letter/envelope.jpg">
   <link rel="stylesheet" href="/connect/connect.css">
   <script type="module" src="/connect/connect.js"></script>
 </head>
-<body class="connect-page" data-crt="standby">
-  <main id="crt-stage">
-    <img id="scene-photo" alt="" draggable="false" fetchpriority="high">
-    <canvas id="crt-canvas" aria-hidden="true"></canvas>
-    <button type="button" id="power-on" aria-label="进入文字交接屏幕" aria-controls="glass"><span aria-hidden="true"></span></button>
+<body class="connect-page" data-letter="closed">
+  <main id="letter-stage">
+    <div class="letter-room" aria-hidden="true">
+      <div class="letter-camera">
+        <div class="envelope-frame">
+          <img class="envelope-photo" src="/connect/letter/envelope.jpg" alt="" draggable="false" fetchpriority="high">
+          <div class="envelope-fold"></div>
+        </div>
+      </div>
+    </div>
+    <button type="button" id="open-letter" aria-label="拆开信件" aria-controls="letter-paper" aria-expanded="false"></button>
     <nav class="stage-nav" aria-label="文字交接导航">
       <a id="back-link" href="/#/overview" aria-label="返回工作台">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
       </a>
-      <button type="button" id="power-off" aria-label="退出屏幕" aria-controls="glass" hidden>
+      <button type="button" id="close-letter" aria-label="合上信件" aria-controls="letter-paper" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
       </button>
     </nav>
-    <section id="glass" hidden aria-label="文字交接终端">
-      <div class="phosphor">
-        <header class="terminal-header"><h2 id="workspace-title" tabindex="-1">文字交接</h2><button type="button" id="logout" class="outline-button" hidden>退出登录</button></header>
-        <p id="notice" class="connect-status" role="status" aria-live="polite">正在读取工作区…</p>
-        <button type="button" id="retry-read" class="outline-button" hidden>重新加载</button>
-        <section id="login-panel" hidden aria-labelledby="login-title">
-          <h2 id="login-title">本人工作区</h2>
-          <a href="/api/noor/auth/github/start" class="primary-button">使用 GitHub 登录</a>
-        </section>
-        <section id="workspace" hidden aria-label="文字交接工作区">
-          <div id="inbox">
-            <div class="workspace-meta">
-              <label id="project-picker" hidden><span class="sr-only">选择交接项目</span><select id="project-select"></select></label>
-              <div class="workspace-tools"><button type="button" class="primary-button" data-compose disabled>登记指令 <span aria-hidden="true">＋</span></button><button type="button" id="refresh" class="outline-button">刷新记录</button></div>
-            </div>
-            <section aria-label="交接记录"><div id="jobs" class="jobs"></div><p id="empty" hidden>还没有交接记录。</p></section>
-          </div>
-          <section id="composer" aria-labelledby="create-title" hidden>
-            <header><h3 id="create-title">登记指令</h3><button type="button" id="close-composer">← 交接记录</button></header>
-            <form id="create-job">
-              <div class="connect-field"><label for="task-title">任务名称</label><input id="task-title" name="title" required maxlength="160" autocomplete="off"></div>
-              <div class="connect-field"><label for="task-instruction">指令正文</label><textarea id="task-instruction" name="instruction" required rows="5" aria-describedby="input-limit"></textarea><p id="input-limit" class="hint">最多 30,000 UTF-8 字节。</p></div>
-              <p id="compose-status" role="status" aria-live="polite"></p>
-              <button type="submit" class="primary-button">保存指令 ↵</button>
-            </form>
+    <section id="letter-paper" hidden aria-labelledby="workspace-title">
+      <div class="letter-sheet">
+        <div class="letter-ink">
+          <header class="letter-masthead">
+            <h1 id="workspace-title" tabindex="-1">文字交接</h1>
+            <p id="notice" class="connect-status" role="status" aria-live="polite">正在读取工作区…</p>
+            <button type="button" id="retry-read" class="outline-button" hidden>重新加载</button>
+            <button type="button" id="logout" class="outline-button" hidden>退出登录</button>
+          </header>
+          <section id="login-panel" hidden aria-labelledby="login-title">
+            <h2 id="login-title">本人工作区</h2>
+            <a href="/api/noor/auth/github/start" class="primary-button">使用 GitHub 登录</a>
           </section>
-        </section>
+          <section id="workspace" hidden aria-label="文字交接工作区">
+            <div id="inbox">
+              <div class="workspace-meta">
+                <label id="project-picker" hidden><span class="sr-only">选择交接项目</span><select id="project-select"></select></label>
+                <div class="workspace-tools"><button type="button" class="primary-button" data-compose disabled>登记指令 <span aria-hidden="true">＋</span></button><button type="button" id="refresh" class="outline-button">刷新记录</button></div>
+              </div>
+              <section aria-label="交接记录"><div id="jobs" class="jobs"></div><p id="empty" hidden>还没有交接记录。</p></section>
+            </div>
+            <section id="composer" aria-labelledby="create-title" hidden>
+              <header><h2 id="create-title">登记指令</h2><button type="button" id="close-composer">← 交接记录</button></header>
+              <form id="create-job">
+                <div class="connect-field"><label for="task-title">任务名称</label><input id="task-title" name="title" required maxlength="160" autocomplete="off"></div>
+                <div class="connect-field"><label for="task-instruction">指令正文</label><textarea id="task-instruction" name="instruction" required rows="5" aria-describedby="input-limit"></textarea><p id="input-limit" class="hint">最多 30,000 UTF-8 字节。</p></div>
+                <p id="compose-status" role="status" aria-live="polite"></p>
+                <button type="submit" class="primary-button">保存指令 ↵</button>
+              </form>
+            </section>
+          </section>
+        </div>
       </div>
     </section>
     <noscript><p>请启用 JavaScript 后使用文字交接。</p></noscript>

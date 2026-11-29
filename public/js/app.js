@@ -1,3 +1,4 @@
+import {letterUrl,legacyApprovalLetter} from './project-handoff.js';
 import {uploadAgentRole} from './agent-roles.js';
 import {saveTextTask,textFileForTask} from './local-text-tasks.js';
 import {createDiskProjectStore} from './local-disk-store.js';
@@ -86,7 +87,7 @@ async function readTextQueue(){
   if(!response.ok)throw Error('queue unavailable');
   const {jobs}=await response.json();
   textQueue=jobs.map(job=>({
-   id:job.id,title:job.title,status:job.status,agent:job.agent,provenance:job.provenance,href:'/connect/?'+new URLSearchParams({jobId:job.id})
+   ...job,href:letterUrl({jobId:job.id})
   }));
  }catch{textQueue=null;}
 }
@@ -207,7 +208,11 @@ function replaceProjectLocation(href){
  const historyState={...history.state,noorPage:{href,index:history.state?.noorPage?.index??0}};delete historyState.noorInspector;
  history.replaceState(historyState,'',location.pathname+location.search+href);window.dispatchEvent(new Event('noor:route-context'));
 }
-function go(path,params={}){navigation.navigate(url(path,params));}
+function go(path,params={}){
+ const href=url(path,params),letter=legacyApprovalLetter(href);
+ if(letter){location.assign(letter);return;}
+ navigation.navigate(href);
+}
 function toast(msg){clearTimeout(state.toastTimer);$('#toast').textContent=msg;$('#toast').hidden=false;state.toastTimer=setTimeout(()=>$('#toast').hidden=true,4500);}
 function show(title,body,opener=document.activeElement,{animate=true,formDrawer=false}={}){
  if(formDrawer)dialog.classList.add('noor-inspector','workspace-form-drawer');
@@ -325,7 +330,7 @@ async function load(){
   else{if(!sharedCloud&&!showcaseOwnerAccess)throw Error('此地址未连接云端工作区。');if(showcaseOwnerAccess&&!ownerCloud.authenticated)throw Error('请登录后读取云端工作区。');const loaded=await cloudRequest('state',undefined,{signal:workspaceSignal});state.data=loaded.data;state.publicReadOnly=loaded.publicReadOnly===true;cloudRevision=loaded.revision;}
   state.mode='normal';state.hasLoaded=true;state.lastReadAt=new Date().toISOString();
  }catch(error){if(error.status===401){drafts.clear();discardPending();state.hasLoaded=false;}if(!state.hasLoaded)state.data=blank(state.scope);state.error=(state.scope==='personal'&&!sharedCloud&&!showcaseOwnerAccess&&error.status!==401)?'这个地址没有连接 NOOR 云端后台，请在 business.ethansilas.com 使用。':(error.message||'云端读取未完成；已保存记录保持不变。');}
- finally{await activity;state.loading=false;render();if(isMacWorkspace&&state.hasLoaded&&!state.error&&route().q.get('textTasks')==='1'){replaceProjectLocation('#/agents');textTaskDialog();}}
+ finally{await activity;state.loading=false;render();if(isMacWorkspace&&state.hasLoaded&&!state.error&&route().q.get('textTasks')==='1'){location.replace(letterUrl());}}
 }
 function navigatePage(change={}){
  if(location.hash==='#/control'){
@@ -409,6 +414,8 @@ document.addEventListener('keydown',event=>{
  }
 });
 function renderView(){
+ const letter=legacyApprovalLetter(location.hash);
+ if(letter){location.replace(letter);return Promise.resolve(true);}
  if(!controlScreen.hidden&&route().path[0]==='overview'){
   controlDataChanged=true;
   updateControlScreen();
@@ -446,7 +453,7 @@ function renderView(){
  document.querySelectorAll('[data-nav]').forEach(n=>{const yes=n.dataset.nav===section;n.classList.toggle('selected',yes);if(yes)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current');});
  const settings=$('[data-action="settings"]');if(settings){if(section==='settings')settings.setAttribute('aria-current','page');else settings.removeAttribute('aria-current');}
  const c=counts(d);if($('#project-count'))$('#project-count').textContent=c.projects;if($('#approval-count'))$('#approval-count').textContent=c.pending;
- if(isOverview&&!streaming){$('[data-stat=running] .stat-name').textContent='任务登记';$('[data-stat=running] .micro').textContent='TASK RECORDS';const view=overview(d);for(const [id,v] of Object.entries({'stat-running':jobs(d).length,'stat-approvals':c.pending,'stat-blocked':c.blocked,'stat-artifacts':c.files,'approval-heading-count':c.pending,'artifact-heading-count':c.files}))$('#'+id).textContent=v;for(const [id,v] of Object.entries({'project-rows':view.projects,'agent-list':view.agents,'activity-list':view.activity,'approval-list':view.approvals,'artifact-list':view.files}))$('#'+id).innerHTML=v;}
+ if(isOverview&&!streaming){$('[data-stat=running] .stat-name').textContent='任务登记';$('[data-stat=running] .micro').textContent='TASK RECORDS';const view=overview(d);for(const [id,v] of Object.entries({'stat-running':jobs(d).length,'stat-blocked':c.blocked,'stat-artifacts':c.files,'artifact-heading-count':c.files}))$('#'+id).textContent=v;for(const [id,v] of Object.entries({'project-rows':view.projects,'agent-list':view.agents,'activity-list':view.activity,'artifact-list':view.files}))$('#'+id).innerHTML=v;}
  else if(!streaming&&!fullPage)$('#route-view').innerHTML=state.loading&&!state.hasLoaded?`<div class="page-heading"><div><h2 id="page-title" tabindex="-1">${e(pageTheme.label)}</h2></div></div>`:renderPage(d,path,q,state.mode);
  if(state.loading&&!state.hasLoaded&&isOverview&&!streaming){$('#project-rows').innerHTML='<tr><td colspan="5">正在读取已保存项目…</td></tr>';for(const id of ['agent-list','activity-list','approval-list','artifact-list'])$('#'+id).replaceChildren();}
  if(state.loading){$('#workspace-scope-bar p').textContent=state.hasLoaded?'正在刷新，显示上次读取的记录…':'';$('#workspace-scope-bar p').hidden=!state.hasLoaded;if(!state.hasLoaded)document.querySelectorAll('.stat-value,.nav-count,#approval-heading-count,#artifact-heading-count').forEach(x=>x.textContent='—');}
@@ -582,7 +589,7 @@ document.addEventListener('click',async event=>{
  if(b.dataset.action==='new-project'&&(!controlScreen.contains(b)||controlScreen.hidden)||b.dataset.mode==='CREATE')return;
  if(state.scope==='local'&&b.dataset.action==='edit-project'){localProjectDialog(b.dataset.project);return;}
 
- if(b.hasAttribute('data-noor-connect')){if(!isMacWorkspace)return;if(!state.error)textTaskDialog(undefined,b.dataset.project||'');return;}
+ if(b.hasAttribute('data-noor-connect')){location.assign(letterUrl({projectId:b.dataset.project}));return;}
  if(b.dataset.textTask!==undefined){textTaskDialog(b.dataset.textTask,b.dataset.project||'');return;}
  if(b.dataset.action==='library-open-local'){if(isMacWorkspace)go('projects');return;}
  if(b.dataset.action==='hermes-run'&&state.scope==='local'&&isMacWorkspace){
@@ -592,7 +599,7 @@ document.addEventListener('click',async event=>{
   b.disabled=true;try{const response=await fetch('/local-api/hermes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({taskId:task.id,confirmed:true})});const value=await response.json();if(!response.ok)throw Error(value.error||'无法启动');void refreshHermes(task.id);}catch(error){b.disabled=false;toast(error.message);}return;
  }
  if(state.scope==='local'&&b.dataset.action?.startsWith('agent-')&&!['agent-info','agent-activity-retry','agent-detail-refresh'].includes(b.dataset.action)){toast('智能体自动执行尚未连接。');return;}
- if(b.dataset.action==='connection-info'){if(isMacWorkspace)textTaskDialog();else location.assign('/connect/');return;}
+ if(b.dataset.action==='connection-info'){location.assign(letterUrl());return;}
  if(publicOwnerAction(b)){showOwnerAccess();return;}
  if(b.dataset.nav)return go(b.dataset.nav);
  if(b.dataset.mode)return go(b.dataset.mode==='REVIEW'?'approvals':'overview');

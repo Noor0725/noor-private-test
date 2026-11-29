@@ -90,7 +90,7 @@
 #control-screen .cc-actions .cc-primary { background: rgb(241 232 220 / .09); border-color: var(--cc-line-hover); color: var(--cc-text); font-weight: 500; }
 #control-screen .cc-actions .cc-primary:disabled { background: var(--cc-inset); border-color: var(--cc-line); color: var(--cc-muted); }
 #control-screen .cc-badge { border-radius: 4px; padding: 1px 4px; background: rgb(205 165 136 / .1); color: var(--cc-orange); font-size: 10px; line-height: 1.3; }
-#control-screen .cc-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--cc-gap); }
+#control-screen .cc-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--cc-gap); }
 #control-screen :is(.cc-kpi, .cc-panel) { min-width: 0; padding: 16px 18px; border: 1px solid var(--cc-line); border-radius: 12px; background: var(--cc-surface); }
 #control-screen .cc-kpi { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 8px; height: 120px; }
 #control-screen .cc-kpi:focus-within { border-color: var(--cc-line-hover); }
@@ -105,6 +105,7 @@
 #control-screen .cc-kpi-foot b, #control-screen .cc-kpi--projects .cc-kpi-foot, #control-screen .cc-agent[data-signal=linked] small {
   font-family: var(--cc-mono); font-variant-numeric: tabular-nums; font-feature-settings: 'tnum';
 }
+#control-screen .cc-kpi--reviews .cc-kpi-foot { display: grid; justify-items: end; gap: 2px; }
 #control-screen .cc-kpi-foot b { color: var(--cc-text); font-size: 11px; font-weight: 500; }
 #control-screen .cc-kpi--projects .cc-kpi-foot { display: flex; align-items: center; justify-content: end; gap: 7px; width: 100%; max-width: 180px; }
 #control-screen .cc-kpi--projects .cc-kpi-foot > span:last-child { flex: none; }
@@ -200,6 +201,7 @@
 @media (max-width: 899px) {
   #control-screen { --cc-gap: 14px; padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
   #control-screen .cc-kpis { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #control-screen .cc-kpi--reviews { grid-column: 1 / -1; }
   #control-screen .cc-main { grid-template-columns: minmax(0,1fr); }
   #control-screen .cc-queue-list { max-height: none; overflow: visible; }
 }

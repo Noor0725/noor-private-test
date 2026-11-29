@@ -28,7 +28,7 @@ test('the published HTML uses the live chapter order and a neutral JavaScript pr
  const html=fs.readFileSync('dist-showcase/index.html','utf8');
  const embedded=JSON.parse(html.match(/const pages=(\{.+?\}),valid=/)[1]);
  const {chapters}=await import('../../public/js/dynamic-stream.js');
- const labels=['总览','项目','待我审批','工作流','活动记录','项目产物','智能体','资料库','设置'];
+ const labels=['总览','项目','工作流','活动记录','项目产物','智能体','资料库','设置'];
  assert.deepEqual(chapters.map(([,label])=>label),labels);
  assert.deepEqual(Object.entries(embedded).map(([route,{label}])=>[route,label]),chapters);
  assert.deepEqual(Object.values(embedded).map(page=>page.chapter),labels.map((_,index)=>'0'+(index+1)));

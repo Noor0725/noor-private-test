@@ -11,6 +11,6 @@ test('one-screen project pages retain every item, filter context and complete de
  assert.equal(ids.size,5);assert.match(render('page=999'),/第 3 \/ 3 页/);assert.match(render('page=-2'),/第 1 \/ 3 页/);
 });
 test('project title has no orbit labels or stepped metrics; signature ink exits while backdrop typography remains visible',()=>{
- const html=demoHeading('projects',1);assert.doesNotMatch(html,/textPath|project-contour-meta|STORIES IN PROGRESS|AWAITING REVIEW/);assert.match(html,/02 \/ 09/);
+ const html=demoHeading('projects',1);assert.doesNotMatch(html,/textPath|project-contour-meta|STORIES IN PROGRESS|AWAITING REVIEW/);assert.match(html,/02 \/ 08/);
  const middle=openingKineticValues(.5),end=openingKineticValues(1);assert.ok(Number(middle['--opening-gesture-opacity'])>0);assert.equal(Number(end['--opening-gesture-opacity']),0);assert.ok(Number(end['--opening-type-opacity'])>.9);
 });

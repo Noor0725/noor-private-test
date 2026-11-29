@@ -12,7 +12,7 @@ test('returned task prefills only a new draft, focuses it, and never submits or 
  assert.equal(focused,1);assert.equal(submitted,0);assert.equal(JSON.stringify(job),snapshot);
  assert.throws(()=>fillReturnedTaskDraft(form,{...job,status:'pending_review'}),/原输入/);
  const js=fs.readFileSync(new URL('../../public/connect/connect.js',import.meta.url),'utf8');
- assert.match(js,/if\(job\.status==='registered'\)\{/);
+ assert.match(js,/if\(job\.status==='registered'&&job\.canSubmit!==false\)\{/);
  assert.doesNotMatch(js,/if\(job\.status==='registered'\|\|job\.status==='returned'\)/);
  assert.match(js,/button\.type='button';\s*retry\.append/);
  assert.doesNotMatch(js,/修改后重新提交/);
@@ -85,8 +85,16 @@ test('project handoff links keep the real project and native delivery identity a
  const cloud=projectHandoffLink(data,'p & 2',{jobId:'ct_upload_a',hostname:'business.ethansilas.com'});
  assert.match(cloud,/\/connect\/\?projectId=p\+%26\+2&amp;jobId=ct_upload_a/);
  const mac=projectHandoffLink(data,'p & 2',{hostname:'localhost'});
- assert.match(mac,/data-noor-connect data-project="p &amp; 2"/);
- assert.doesNotMatch(mac,/href=/);assert.equal(projectHandoffLink(data,'missing'),'');
+ assert.match(mac,/href="\/connect\/index\.html\?projectId=p\+%26\+2"/);
+ const {legacyApprovalLetter}=await import('../../public/js/project-handoff.js');
+ const old='#/approvals?status=done&project=p%20%26%202&selected=a1&q=two+words';
+ for(const [host,path] of [['localhost','/connect/index.html'],['business.ethansilas.com','/connect/']]){
+  const target=new URL(legacyApprovalLetter(old,host),'https://'+host);
+  assert.equal(target.pathname,path);
+  assert.deepEqual(Object.fromEntries(target.searchParams),{projectId:'p & 2',approvalId:'a1',q:'two words',filter:'done'});
+ }
+ assert.equal(legacyApprovalLetter('#/workflows'),null);
+ assert.equal(projectHandoffLink(data,'missing'),'');
 });
 
 test('a superseded text version keeps its identity and appears under the returned filter',async()=>{

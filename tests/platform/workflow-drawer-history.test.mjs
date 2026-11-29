@@ -8,7 +8,7 @@ import {mountDetailNavigation,readRoute} from '../../public/js/detail-navigation
 function fixture(hash='#/workflows?project=p'){
  const listeners=()=>{const map=new Map();return {addEventListener(type,fn){if(!map.has(type))map.set(type,[]);map.get(type).push(fn);},removeEventListener(type,fn){map.set(type,(map.get(type)||[]).filter(x=>x!==fn));},emit(type,event={}){for(const fn of [...map.get(type)||[]]){fn(event);if(event.stopped)break;}}};};
  const frames=new Map(),queued=[];let serial=0,index=0,nav,inspector,nodes=[],lastOpener=null;
- const location={hash,pathname:'/',search:'?display=dynamic',get href(){return this.pathname+this.search+this.hash;}};
+ const location={hash,pathname:'/',search:'?display=dynamic',assign(destination){this.destination=destination;},get href(){return this.pathname+this.search+this.hash;}};
  const entries=[{hash,state:null}];
  const win={...listeners(),location,scrollY:1900,scrollX:0,innerWidth:1440,innerHeight:900,
   matchMedia:()=>({matches:true}),requestAnimationFrame(fn){frames.set(++serial,fn);return serial;},cancelAnimationFrame(id){frames.delete(id);},scrollTo({top,left=0}){win.scrollY=top;win.scrollX=left;}};
@@ -68,23 +68,20 @@ test('template and project changes retain one drawer parent and ignore queued cl
  assert.equal(f.nav.returnHref(),'#/workflows?project=p');f.escape();
  assert.equal(f.win.location.hash,'#/workflows?project=p');assert.equal(f.dialog.open,false);assert.equal(f.doc.activeElement.id,'workflow-node-p-inputs');f.dispose();
 });
-test('approval review returns to the node, while bound source pages return through their real parent history',()=>{
+test('approval links from a node open their exact project letter using normal document navigation',()=>{
  const f=fixture(),node=f.node('content-review');node.focus();f.click(node);
  f.click(f.link('#/approvals?project=p&selected=r&status=pending'));
- assert.match(f.dialog.body,/approval:r/);assert.equal(f.history.state.noorPage.index,2);
- f.escape();assert.equal(f.dialog.body,'workflow:p:content-review');assert.equal(f.dialog.open,true);
- f.click(f.link('#/library?selected=m&version=v1'));
- assert.equal(f.dialog.open,false);assert.equal(f.win.location.hash,'#/library?selected=m&version=v1');
- f.click(f.link(f.nav.returnHref(),{back:true}));
- assert.equal(f.dialog.open,true);assert.equal(f.dialog.body,'workflow:p:content-review');
- f.escape();assert.equal(f.dialog.open,false);assert.equal(f.win.location.hash,'#/workflows?project=p');f.dispose();
+ assert.equal(f.win.location.destination,'/connect/?projectId=p&approvalId=r&filter=pending_review');
+ assert.equal(f.entries.length,2);assert.equal(f.history.state.noorPage.index,1);
+ assert.equal(f.win.location.hash,'#/workflows?project=p&step=content-review');f.dispose();
 });
-test('leaving approval directly for a reading page keeps history indices accurate when closing the restored node',()=>{
+test('bound reading pages return through their genuine workflow parent without a review-drawer history entry',()=>{
  const f=fixture();f.node('inputs').focus();f.click(f.node('inputs'));
- f.click(f.link('#/approvals?project=p&selected=r'));
- f.click(f.link('#/artifacts?selected=f&version=v0.9'));
- assert.equal(f.history.state.noorPage.index,3);
- f.click(f.link(f.nav.returnHref(),{back:true}));assert.equal(f.dialog.body,'workflow:p:inputs');
+ for(const href of ['#/library?selected=m&version=v1','#/artifacts?selected=f&version=v0.9']){
+  f.click(f.link(href));
+  assert.equal(f.dialog.open,false);assert.equal(f.win.location.hash,href);assert.equal(f.history.state.noorPage.index,2);
+  f.click(f.link(f.nav.returnHref(),{back:true}));assert.equal(f.dialog.body,'workflow:p:inputs');assert.equal(f.dialog.open,true);
+ }
  f.escape();assert.equal(f.win.location.hash,'#/workflows?project=p');assert.equal(f.dialog.open,false);f.dispose();
 });
 test('modified node clicks keep browser semantics and reduced motion needs no animation API',()=>{

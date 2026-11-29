@@ -1,4 +1,4 @@
-import {projectHandoffLink} from './project-handoff.js';
+import {projectHandoffLink,letterUrl} from './project-handoff.js';
 // Magazine Timeline DOM adapter. Motion and scramble come from the supplied source.
 import {fileVersion} from './workflow-model.js';
 import {createTimelineCarousel,scrambleTo} from './activity-timeline-engine.js';
@@ -18,9 +18,7 @@ function uploadDestination(event){
  if(saved.target==='library'&&saved.materialId)return link('library','打开资料',{selected:saved.materialId,version:saved.materialVersionId});
  if(saved.target==='artifact'&&saved.fileId)return link('artifacts','打开产物版本',{selected:saved.fileId,version:saved.versionId});
  if(saved.target==='handoff'&&saved.jobId){
-  const query=new URLSearchParams({jobId:saved.jobId});
-  if(saved.projectId)query.set('projectId',saved.projectId);
-  return `<a class="night-text-link" href="/connect/?${e(query)}">打开文字交接</a>`;
+  return `<a class="night-text-link" href="${e(letterUrl({jobId:saved.jobId,projectId:saved.projectId}))}">打开文字交接</a>`;
  }
  return '';
 }

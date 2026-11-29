@@ -99,7 +99,6 @@
       <button class="nav-item selected" data-nav="overview" aria-current="page"><span class="nav-icon sparkle" aria-hidden="true">✦</span><span>总览</span></button>
       <div class="nav-label latin">WORKFLOW</div>
       <button class="nav-item" data-nav="projects"><span class="nav-icon folder" aria-hidden="true"></span><span>项目</span><span class="nav-count" id="project-count">—</span></button>
-      <button class="nav-item" data-nav="approvals"><span class="nav-icon folder" aria-hidden="true"></span><span>待我审批</span><span class="nav-count" id="approval-count">—</span></button>
       <button class="nav-item" data-nav="artifacts"><span class="nav-icon folder" aria-hidden="true"></span><span>项目产物</span></button>
       <button class="nav-item" data-nav="workflows"><span class="nav-icon folder" aria-hidden="true"></span><span>工作流</span></button>
       <button class="nav-item" data-nav="library"><span class="nav-icon folder" aria-hidden="true"></span><span>资料库</span></button>
@@ -107,7 +106,7 @@
       <button class="nav-item" data-nav="agents"><span class="nav-icon circle" aria-hidden="true"></span><span>智能体</span></button>
       <button class="nav-item" data-nav="activity"><span class="nav-icon circle" aria-hidden="true"></span><span>活动记录</span></button>
     </nav>
-    <div class="sidebar-bottom"><button class="settings-link" data-action="settings">设置</button><span class="micro latin">NOOR / 09 PAGES</span><span id="page-theme-label" class="page-theme-label">黑色</span></div>
+    <div class="sidebar-bottom"><button class="settings-link" data-action="settings">设置</button><span class="micro latin">NOOR / 08 PAGES</span><span id="page-theme-label" class="page-theme-label">黑色</span></div>
   </aside>
 
   <main id="workspace" tabindex="-1">
@@ -120,7 +119,6 @@
     <section id="workspace-scope-bar" class="workspace-scope-bar" aria-label="常用操作"></section>
     <section class="stats" aria-label="状态概览">
       <button class="stat" data-stat="running"><span class="stat-copy"><span class="stat-name">执行中</span><span class="micro latin">RUNNING</span></span><span class="stat-value" id="stat-running">—</span></button>
-      <button class="stat" data-stat="approvals"><span class="stat-copy"><span class="stat-name">待我审批</span><span class="micro latin">AWAITING REVIEW</span></span><span class="stat-value" id="stat-approvals">—</span></button>
       <button class="stat" data-stat="blocked"><span class="stat-copy"><span class="stat-name">受阻项目</span><span class="micro latin">BLOCKED</span></span><span class="stat-value gold" id="stat-blocked">—</span></button>
       <button class="stat" data-stat="artifacts"><span class="stat-copy"><span class="stat-name">项目产物</span><span class="micro latin">ARTIFACTS</span></span><span class="stat-value" id="stat-artifacts">—</span></button>
     </section>
@@ -142,18 +140,13 @@
         </section>
       </div>
       <div class="right-column">
-        <section class="panel approvals-panel" id="approvals" aria-labelledby="approvals-title">
-          <div class="panel-header"><div><h2 id="approvals-title">待我审批 · <span id="approval-heading-count">—</span></h2><p class="micro latin">APPROVALS / DECISIONS</p></div><button class="text-link" data-action="approval-info">全部 ›</button></div>
-          <div class="approval-list" id="approval-list"></div>
-          <p class="approval-note">确认当前版本。</p>
-        </section>
         <section class="panel artifacts-panel" id="artifacts" aria-labelledby="artifacts-title">
           <div class="panel-header"><div><h2 id="artifacts-title">项目产物 · <span id="artifact-heading-count">—</span></h2><p class="micro latin">ARTIFACTS / RECENT FILES</p></div><button class="text-link" data-action="artifact-info">全部 ›</button></div>
           <ul class="artifact-list" id="artifact-list"></ul>
         </section>
       </div>
     </div>
-    <div id="route-view" hidden><section data-project-preboot aria-label="项目正在加载"><p class="preboot-title">PROJECTS</p><p class="preboot-eyebrow"><span>02 / 09</span><span>PROJECTS FOR A BIGGER TOMORROW</span></p></section></div>
+    <div id="route-view" hidden><section data-project-preboot aria-label="项目正在加载"><p class="preboot-title">PROJECTS</p><p class="preboot-eyebrow"><span>02 / 08</span><span>PROJECTS FOR A BIGGER TOMORROW</span></p></section></div>
     
   </main>
 

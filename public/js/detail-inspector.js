@@ -1,3 +1,4 @@
+import {legacyApprovalLetter} from './project-handoff.js';
 import {applyDrawerTheme} from './drawer-theme.js';
 import {LANDO_EXPO,flashPress,cancelDialogMotion} from './interaction-motion.js';
 import {internalRoute,isInspectorRoute,motionQuiet} from './chapter-refinements.js';
@@ -7,6 +8,8 @@ import {plainRouteClick,workflowInspectorRoute} from './detail-navigation.js';
 export function mountDetailInspector({doc=document,dialog,render,show,close,navigate,returnToParent}){
  const win=doc.defaultView;let active=false,fromHistory=false,closing=false,animation=null,opener=null,returnScroll=null,restoration='auto',restoreFrame=0,currentHref='',trail=[],restoreOnClose=true,backdropHash='';
  function open(href,trigger,{historyEntry=true,remember=true,animate=true}={}){
+  const letter=legacyApprovalLetter(href,win.location.hostname);
+  if(letter){win.location.assign(letter);return true;}
   const route=internalRoute(href);if(!isInspectorRoute(route))return false;
   const workflow=workflowInspectorRoute(route);
   if(workflow&&doc.querySelector('#workflow-case-dialog')){
