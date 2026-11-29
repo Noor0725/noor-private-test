@@ -540,9 +540,16 @@ function materialDialog(mid,vid){
  const m=state.data.workspace?.materials.find(m=>m.id===mid),v=materialVersion(state.data,mid,vid);if(!m||!v)return toast('未找到输入材料版本');
  show('引用输入材料',`<form id="material-link-form" data-material="${e(mid)}" data-version="${e(vid)}"><p>${e(m.name)} · ${e(v.label)}</p><label>关联项目<select name="project" required>${state.data.projects.filter(p=>p.lifecycle==='active').map(p=>`<option value="${p.id}">${e(p.name)}</option>`).join('')}</select></label><p class="notice">若该项目已引用此材料，将更新其引用版本；其他项目的引用保持不变。不复制、不覆盖来源文件。</p><p class="form-error" role="alert"></p><div class="button-row"><button type="button" class="outline-button" data-action="close-dialog">取消</button><button class="primary-button" type="submit">保存项目引用</button></div></form>`);
 }
-function handoffDialog(pid){
+function handoffDialog(pid,fromCase){
  const run=runForProject(state.data,pid);if(!run?.canHandoff)return toast(run?.reason||'未找到项目');
- show('记录人工交接',`<form id="handoff-form" data-project="${e(pid)}"><p>${e(run.project.name)} · ${run.outputs.length} 份产物与 ${run.inputs.length} 份输入的版本快照</p><label>记录接收方<select name="recipient">${['本人',...AGENTS].map(name=>`<option>${name}</option>`).join('')}</select></label><label>交接说明<textarea name="note" rows="3" required maxlength="2000" placeholder="说明确认的范围与后续注意事项…"></textarea></label><p class="notice">只保存人工交接记录，不发送、不执行，不代表发布或对外交付。</p><p class="form-error" role="alert"></p><div class="button-row"><button type="button" class="outline-button" data-action="close-dialog">取消</button><button class="primary-button" type="submit">保存交接记录</button></div></form>`);
+ show('记录人工交接',`<form id="handoff-form" data-project="${e(pid)}"${fromCase?' data-return-to-case':''}><p>${e(run.project.name)} · ${run.outputs.length} 份产物与 ${run.inputs.length} 份输入的版本快照</p><label>记录接收方<select name="recipient">${['本人',...AGENTS].map(name=>`<option>${name}</option>`).join('')}</select></label><label>交接说明<textarea name="note" rows="3" required maxlength="2000" placeholder="说明确认的范围与后续注意事项…"></textarea></label><p class="notice">只保存人工交接记录，不发送、不执行，不代表发布或对外交付。</p><p class="form-error" role="alert"></p><div class="button-row"><button type="button" class="outline-button" data-action="close-dialog">取消</button><button class="primary-button" type="submit">保存交接记录</button></div></form>`);
+}
+function finishHandoff(form){
+ const fromCase=form.hasAttribute('data-return-to-case');
+ close({restoreFocus:!fromCase});
+ if(fromCase)requestAnimationFrame(()=>{
+  if(!dialog.open&&route().path[0]==='workflows')inspector.open(url('workflows',{project:form.dataset.project,step:'handoff'}),null,{historyEntry:false,remember:false,animate:false});
+ });
 }
 function blobAction(content,mime,name,download){const u=URL.createObjectURL(new Blob([content],{type:mime}));const link=document.createElement('a');link.href=u;if(download)link.download=name;else{link.target='_blank';link.rel='noopener';}link.click();setTimeout(()=>URL.revokeObjectURL(u),60000);}
 async function fileAction(id,vid,download,scope='output'){const f=(scope==='library'?state.data.workspace?.materials:state.data.files)?.find(f=>f.id===id),v=scope==='library'?materialVersion(state.data,id,vid):fileVersion(state.data,id,vid);if(!f||!v)return toast('未找到文件版本');if(v.attachment?.fileId){try{const bytes=await downloadFile(v.attachment);blobAction(bytes,v.attachment.mime,v.attachment.name,true);toast('文件校验通过，已发起下载，请确认实际保存。');}catch(error){toast(error.message);}return;}if(v.attachment){if(!download)return toast('本地文件只提供主动下载。');blobAction(decodeBytes(v.attachment.base64),v.attachment.mime,v.attachment.name,true);return;}if(f.type==='text')blobAction(v.content,'text/plain;charset=utf-8',f.name.replace(/\.[^.]+$/,`_${v.label}.md`),download);else{const link=document.createElement('a');link.href=v.url;if(download)link.download=f.name.replace(/(\.[^.]+)$/,`_${v.label}$1`);else{link.target='_blank';link.rel='noopener';}link.click();}}
@@ -648,7 +655,7 @@ document.addEventListener('click',async event=>{
   case 'apply-restore':await applyRestore();break;
   case 'source-version':sourceDialog(b.dataset.material);break;
   case 'link-material':materialDialog(b.dataset.material,b.dataset.version);break;
-  case 'handoff':handoffDialog(b.dataset.project);break;
+  case 'handoff':handoffDialog(b.dataset.project,Boolean(b.closest('#workflow-case-dialog')));break;
   case 'new-version':versionDialog(b.dataset.file);break;
   case 'export':
    if(state.scope==='local'){blobAction(await localProjects.backup(),'application/json','NOOR-local-workspace.json',true);break;}
@@ -679,7 +686,7 @@ document.addEventListener('submit',async event=>{
   if(form.id==='source-version-form'){let v;await mutate(d=>v=updateSource(d,form.dataset.material,values.content,values.summary,uuid('source-version')));close();go('library',{selected:form.dataset.material,version:v.id});toast('来源新版本已保存；各项目原有引用版本保持不变。');}
   if(form.id==='material-link-form'){await mutate(d=>linkMaterial(d,{materialId:form.dataset.material,versionId:form.dataset.version,projectId:values.project},new Date().toISOString(),uuid('reference')));close();toast('已保存指定来源版本的项目引用。');}
   if(form.id==='template-form'){await mutate(d=>setTemplate(d,values.project,values.template,new Date().toISOString(),uuid('template')));go('workflows',{project:values.project});toast('已保存流程模板选择，未启动执行。');}
-  if(form.id==='handoff-form'){await mutate(d=>recordHandoff(d,form.dataset.project,values.recipient,values.note,new Date().toISOString(),uuid('handoff')));close();toast('已保存交接记录。');}
+  if(form.id==='handoff-form'){await mutate(d=>recordHandoff(d,form.dataset.project,values.recipient,values.note,new Date().toISOString(),uuid('handoff')));finishHandoff(form);toast('已保存交接记录。');}
 
   if(form.id==='new-version-form'){let v;await mutate(d=>v=savePersonalVersion(d,form.dataset.file,values.content,values.summary,new Date().toISOString(),uuid('version')));close();go('artifacts',{selected:form.dataset.file,version:v.id});toast('新版本已保存，尚未送审。');}
   drafts.remove(form.id,form.dataset);
@@ -743,7 +750,7 @@ async function cloudForm(form,values){
  case 'file-source-form':{const file=form.querySelector('[name=file]').files[0];if(form.uploadFile!==file){if(form.uploadId&&form.uploadMultipart)throw Error('请先取消回收旧上传，再选择其他文件');form.uploadMultipart=/\.(pdf|pptx|docx)$/i.test(file?.name||'');form.uploadFile=file;form.uploadId=crypto.randomUUID();}let uploaded;cloudUploading=true;form.uploadControl=new AbortController();const cancelButton=form.querySelector('[data-action=cancel-upload]');cancelButton.hidden=!/\.(pdf|pptx|docx)$/i.test(file?.name||'');cancelButton.textContent='取消上传并回收';form.querySelector('[name=file]').disabled=true;try{uploaded=await uploadFile(file,form.uploadId,{concurrency:Number(values.concurrency||1),signal:form.uploadControl.signal,onProgress:p=>{form.querySelector('[data-upload-progress]').textContent=p.stage==='verifying'?'分片已到齐，正在核对文件完整性…':`已上传 ${(p.loaded/1048576).toFixed(1)} / ${(p.total/1048576).toFixed(1)} MiB`;}});cancelButton.hidden=true;}catch(error){if(error.cancelled){form.uploadId=null;form.uploadFile=null;cancelButton.hidden=true;}throw error;}finally{cloudUploading=false;form.uploadControl=null;form.querySelector('[name=file]').disabled=false;}if(!dialog.open||state.scope!=='personal')throw Error('表单已关闭，文件未加入工作区；可重新选择相同文件继续。');result=await cloudMutate(form.dataset.job?'agentUpload':'sourceFile',{...(form.dataset.job?{jobId:form.dataset.job}:{}),name:values.name,source:values.source,summary:values.summary,fileId:uploaded.attachment.fileId,...(form.dataset.material?{materialId:form.dataset.material}:{})});close();go(form.dataset.job?'agents':'library',{selected:result.id});break;}
  case 'material-link-form':await cloudMutate('referenceSave',{materialId:form.dataset.material,versionId:form.dataset.version,projectId:values.project});close();break;
  case 'template-form':await cloudMutate('templateSave',{projectId:values.project,templateId:values.template});go('workflows',{project:values.project});break;
- case 'handoff-form':await cloudMutate('handoffSave',{projectId:form.dataset.project,recipient:values.recipient,note:values.note});close();break;
+ case 'handoff-form':await cloudMutate('handoffSave',{projectId:form.dataset.project,recipient:values.recipient,note:values.note});finishHandoff(form);break;
  case 'import-backup-form':{const file=form.querySelector('[name=backup]').files[0];if(!file||file.size>MAX_CONTAINER_BYTES)throw Error('请选择不超过 102 MiB 的完整备份');const isManifest=file.name.endsWith('.noor2');if(!isManifest&&file.size>CLOUD_BACKUP_LIMIT)throw Error('旧 JSON 备份仍限制为 32 MiB');const backup=isManifest?await parseManifestFile(file,text=>{form.querySelector('[data-restore-progress]').textContent=text;}):await parseCloudBackup(await file.text());if(dialog.open&&form.isConnected)showRestorePreview(backup);return;}
  default:throw Error('当前表单不属于云端操作');
  }

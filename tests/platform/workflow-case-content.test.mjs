@@ -21,3 +21,24 @@ test('the selected stage and next project follow real order; missing project has
   assert.ok(html.includes(`data-next-project="${d.projects[(i+1)%d.projects.length].id}"`));
  }
 });
+test('the last dynamic stage offers a handoff only for the approved inputs and output versions',async()=>{
+ const {emptyPersonalWorkspace,createPersonalProject,registerTextArtifact,submitVersion}=await import('../../public/js/personal-workspace.js');
+ const {createSource,linkMaterial,recordHandoff}=await import('../../public/js/workspace-model.js');
+ const {decide}=await import('../../public/js/workflow-model.js');
+ const d=emptyPersonalWorkspace(),pid='case-project',now='2026-11-29T01:00:00.000Z';
+ createPersonalProject(d,{name:'技术验收',category:'软件开发'},now,pid);
+ const source=createSource(d,{name:'输入',content:'范围',source:'项目记录'},'case-input');
+ linkMaterial(d,{projectId:pid,materialId:source.id,versionId:source.currentVersionId},now,'case-ref');
+ const output=registerTextArtifact(d,{projectId:pid,name:'输出',content:'结果',summary:'初版'},now,'case-output');
+ assert.doesNotMatch(renderWorkflowCase(d,pid,'inputs'),/data-action="handoff"/);
+ assert.match(renderWorkflowCase(d,pid,'handoff'),/data-action="handoff" data-project="case-project" disabled/);
+ for(const [i,kind] of ['内容审核','初稿定版'].entries()){
+  const review=submitVersion(d,{fileId:output.id,versionId:output.currentVersionId,kind,question:'核对版本'},now,'r'+i);
+  decide(d,review.id,'confirmed','符合要求',now,'decision'+i);
+ }
+ assert.match(renderWorkflowCase(d,pid,'handoff'),/data-action="handoff" data-project="case-project">/);
+ recordHandoff(d,pid,'CODEX','技术归档',now,'case-receipt');
+ const html=renderWorkflowCase(d,pid,'handoff');
+ assert.doesNotMatch(html,/data-action="handoff"/);
+ assert.match(html,/data-workflow-receipt="case-receipt"><h4>CODEX<\/h4>/);
+});
