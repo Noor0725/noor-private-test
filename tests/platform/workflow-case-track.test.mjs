@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {trackProgress,workflowTrackTravel} from '../../public/js/workflow-canvas.js';
+import {workflowCaseReady} from '../../public/js/workflow-case-stage.js';
 import {SLIDER} from '../../public/js/workflow-case-engine.js';
 
 test('an empty or single-card workflow has zero pinned travel in either direction',()=>{
@@ -33,4 +34,17 @@ test('only the multi-card stage sticks; the empty and reduced-motion layouts fol
  assert.match(css,/#chapter-workflows \.workflow-cases-stage\{position:relative;/);
  assert.match(css,/#chapter-workflows\[data-workflow-motion=static\] \.workflow-cases-space\{height:auto;/);
  assert.match(css,/#chapter-workflows\[data-workflow-motion=static\] \.workflow-cases-stage\{height:auto;position:relative;/);
+});
+
+test('an explicit case tap opens at a fractional browser scroll stop once the slider is available',()=>{
+ const span=675.19375;
+ for(const [index,trackTop] of [[0,3775.71875],[1,3775.125]]){
+  const scroll=Math.round(trackTop+index*span);
+  const progress=trackProgress(scroll,trackTop,span,2);
+  assert.notEqual(progress,index,'the browser landed between the ideal CSS-pixel stops');
+  const settled={entry:1,locked:false,openPhase:'idle',targetProgress:progress,outputProgress:progress};
+  assert.equal(workflowCaseReady(settled),true);
+  for(const busy of [{entry:.9},{locked:true},{openPhase:'closing'}])assert.equal(workflowCaseReady({...settled,...busy}),false);
+ }
+ assert.equal(workflowCaseReady(null),false);
 });

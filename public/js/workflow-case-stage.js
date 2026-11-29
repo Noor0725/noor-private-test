@@ -1,6 +1,11 @@
 import {mountReferenceTextMotion} from './reference-text-motion.js';
 // Native replacement for the React CasesView shell. The reference engine owns
 // the open/close Track; the DOM owns readable content, focus and native scrolling.
+// openItem centers the selected mesh. The native scroll position can settle
+// between CSS pixels even when the entry animation is already complete.
+export function workflowCaseReady(state){
+ return Boolean(state&&state.entry>=1&&!state.locked&&state.openPhase==='idle');
+}
 export function mountWorkflowCaseStage({chapter,stage,canvas,cards,getSlider,quiet,onReturn}){
  const doc=chapter.ownerDocument,win=doc.defaultView;
  const dialog=doc.createElement('dialog');dialog.id='workflow-case-dialog';dialog.className='workflow-case-dialog';dialog.setAttribute('aria-labelledby','workflow-case-title');
@@ -37,12 +42,12 @@ export function mountWorkflowCaseStage({chapter,stage,canvas,cards,getSlider,qui
    if(phase==='closing')return;
    scroll.replaceChildren(content);scroll.scrollTop=0;stamp();paint(1);scroll.querySelector('[data-case-flip-stage]')?.setAttribute('tabindex','-1');scroll.querySelector('[data-case-flip-stage]')?.focus({preventScroll:true});return;
   }
-  index=indexWanted;trigger=opener||cards[index]?.querySelector('.workflow-current-link');
+  win.cancelAnimationFrame(pending);index=indexWanted;trigger=opener||cards[index]?.querySelector('.workflow-current-link');
   const target=projectScroll();returnOffset=(win.scrollY-target)/win.innerHeight;
   if(!quiet()&&getSlider()){win.scrollTo({top:target,behavior:'instant'});getSlider().setProgress(index,false);}
   const begin=()=>{
    if(dead)return;const slider=getSlider(),state=canvas.workflowState;
-   if(!quiet()&&slider&&(!state||state.entry<1||Math.abs(state.outputProgress-index)>.00001)){pending=win.requestAnimationFrame(begin);return;}
+   if(!quiet()&&slider&&!workflowCaseReady(state)){pending=win.requestAnimationFrame(begin);return;}
    open=true;phase=quiet()||!slider?'open':'opening';dialog.dataset.phase=phase;chapter.dataset.workflowExpanding='true';chapter.dataset.workflowCaseOpen='true';
    scroll.replaceChildren(content);scroll.scrollTop=0;measure();dialog.append(canvas,dial);dialog.showModal();dial.classList.add('is-close');dial.tabIndex=0;dial.setAttribute('aria-label','关闭项目详情');dial.focus({preventScroll:true});
    stamp();paint(phase==='open'?1:0);canvas.hidden=phase==='open';
