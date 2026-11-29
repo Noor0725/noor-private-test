@@ -92,6 +92,7 @@ export function mountConnect(doc=document){
  const shared=doc.location?.origin==='https://business.ethansilas.com';
  const get=id=>doc.getElementById(id),client=createApiClient({shared}),operations=createOperationCache(),drafts=new Map();
  const notice=get('notice'),workspace=get('workspace'),loginPanel=get('login-panel'),logout=get('logout'),jobsRoot=get('jobs'),createForm=get('create-job');
+ if(projectId){get('back-link').href='/#/projects/'+encodeURIComponent(projectId);get('back-link').setAttribute('aria-label','返回项目');}
  let state=null,writing=false,reading=false,ready=false,activeFilter='all',lastRead='';
  let focusedJob='';
  const retry=get('retry-read'),composer=get('composer'),scopePicker=get('project-select');
@@ -121,7 +122,7 @@ export function mountConnect(doc=document){
   scopePicker.replaceChildren(global);
   for(const [id,name] of choices){const option=element('option',null,name);option.value=id;scopePicker.append(option);}
   scopePicker.value=projectId||'';get('project-picker').hidden=!choices.size;
-  if(projectId&&current?.name){const back=get('back-link');back.href='/#/projects/'+encodeURIComponent(projectId);back.textContent='← '+current.name;}
+  if(projectId&&current?.name)get('back-link').setAttribute('aria-label','返回项目 '+current.name);
  }
  function applyFilter(){
   for(const button of jobsRoot.querySelectorAll('.job-filter'))button.setAttribute('aria-pressed',String(button.dataset.filter===activeFilter));
@@ -292,7 +293,19 @@ export function mountConnect(doc=document){
   return [projectId?state.project?.name:'',selected?.title||state.jobs[0]?.title,state.jobs.length+' 条交接记录'].filter(Boolean);
  },onFocus:()=>{
   if(focusedJob){const row=[...jobsRoot.querySelectorAll('article')].find(n=>n.dataset.jobId===focusedJob);row?.querySelector('h3')?.focus();}
- }})).catch(()=>{doc.body.classList.add('flat-crt');doc.body.dataset.crt='on';get('glass').hidden=false;});
+ }})).catch(()=>{
+  doc.body.classList.add('flat-crt');
+  get('scene-photo').src='/connect/scenes/booth.jpg';
+  const open=value=>{
+   doc.body.dataset.crt=value?'on':'standby';
+   get('glass').hidden=!value;get('power-on').hidden=value;get('power-off').hidden=!value;
+   get(value?'workspace-title':'power-on').focus({preventScroll:true});
+  };
+  get('power-on').addEventListener('click',()=>open(true));
+  get('power-off').addEventListener('click',()=>open(false));
+  doc.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&!get('glass').hidden)open(false);});
+  if(deepLink)open(true);
+ });
  refresh();
  return {refresh,clear:lock};
 }

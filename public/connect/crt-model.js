@@ -1,6 +1,6 @@
 // Native port of the CRT Mac Reveal scene. The case, bezel, pedestal, switch,
-// vents, plastic grain and decal positions use the supplied model dimensions.
-export function createCrtModel(THREE,renderer,scene,screenMaterial,redraw) {
+// vents, and plastic grain use the supplied model dimensions.
+export function createCrtModel(THREE,renderer,scene,screenMaterial) {
   function roundedBox(w, h, d, r) {
     var radius = Math.min(r, w / 2 - 0.001, h / 2 - 0.001);
     var shape = new THREE.Shape();
@@ -35,10 +35,10 @@ export function createCrtModel(THREE,renderer,scene,screenMaterial,redraw) {
     c.height = 512;
     var ctx = c.getContext("2d");
     var gradient = ctx.createRadialGradient(256, 256, 8, 256, 256, 252);
-    gradient.addColorStop(0, "rgba(74, 58, 60, 0.5)");
-    gradient.addColorStop(0.4, "rgba(74, 58, 60, 0.24)");
-    gradient.addColorStop(0.72, "rgba(74, 58, 60, 0.07)");
-    gradient.addColorStop(1, "rgba(74, 58, 60, 0)");
+    gradient.addColorStop(0, "rgba(7, 8, 7, 0.5)");
+    gradient.addColorStop(0.4, "rgba(7, 8, 7, 0.24)");
+    gradient.addColorStop(0.72, "rgba(7, 8, 7, 0.07)");
+    gradient.addColorStop(1, "rgba(7, 8, 7, 0)");
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, 512, 512);
     var texture = new THREE.CanvasTexture(c);
@@ -366,6 +366,7 @@ export function createCrtModel(THREE,renderer,scene,screenMaterial,redraw) {
   // Same plastic as the CRT body (`shellWarm`) so pedestal reads as one piece.
   var base = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.86, 0.08, 48), mat.shellWarm);
   base.position.set(0, 0.04, -0.12);
+  base.receiveShadow=true;
   crtDrop.add(base);
 
   var standRing = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.026, 10, 48), mat.shellWarm);
@@ -393,6 +394,7 @@ export function createCrtModel(THREE,renderer,scene,screenMaterial,redraw) {
 
   var monitor = new THREE.Mesh(roundedBox(2.24, 1.78, 1.68, 0.1), mat.shellWarm);
   monitor.position.set(0, 0.88, -0.1);
+  monitor.castShadow=true;
   monitorPivot.add(monitor);
 
   var bezel = new THREE.Mesh(roundedBox(1.92, 1.48, 0.11, 0.048), mat.bezel);
@@ -491,20 +493,10 @@ export function createCrtModel(THREE,renderer,scene,screenMaterial,redraw) {
   monitorPivot.add(monitorVents);
 
 
-  const stickers=[
-   ['fries', 0.22, 0.22, -0.52, 1.48, 0.83, -0.08],
-   ['claude', 0.19, 0.19, 1.04, 0.46, 0.83, -0.05],
-   ['burger', 0.34, 0.455, -0.82, 1.05, 0.82, 0.12],
-   ['cola', 0.3, 0.3, 0.82, 1.08, 0.82, -0.1]
-  ];
-  const loader = new THREE.TextureLoader();
-  for (const [name,w,h,x,y,z,angle] of stickers) {
-   const texture=loader.load(new URL('./stickers/'+name+'.webp',import.meta.url).href,redraw);
-   texture.encoding=THREE.sRGBEncoding;
-   const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,alphaTest:.05}));
-   mesh.position.set(x,y,z);mesh.rotation.z=angle;monitorPivot.add(mesh);
-  }
-  const ground=new THREE.Mesh(new THREE.PlaneGeometry(6.4,4.4),new THREE.MeshBasicMaterial({map:makeShadowTexture(),transparent:true,opacity:.65,depthWrite:false}));
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(6.4,4.4),new THREE.MeshBasicMaterial({map:makeShadowTexture(),transparent:true,opacity:.88,depthWrite:false}));
   ground.rotation.x=-Math.PI/2;ground.position.set(.1,0,.4);scene.add(ground);
+  const contact=new THREE.Mesh(new THREE.PlaneGeometry(14,14),new THREE.ShadowMaterial({opacity:.17,depthWrite:false}));
+  contact.rotation.x=-Math.PI/2;contact.position.y=.006;contact.receiveShadow=true;
+  scene.add(contact);
   return { machine,monitorPivot,screenMesh,led,powerButton };
 }

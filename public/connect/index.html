@@ -12,15 +12,17 @@
 </head>
 <body class="connect-page" data-crt="standby">
   <main id="crt-stage">
+    <img id="scene-photo" alt="" draggable="false" fetchpriority="high">
     <canvas id="crt-canvas" aria-hidden="true"></canvas>
-    <header class="stage-nav">
-      <a id="back-link" href="/#/overview">← 工作台</a>
-      <button type="button" id="power-off" hidden>退出屏幕 ↙</button>
-    </header>
-    <section class="stage-caption">
-      <h1>文字交接</h1>
-      <button type="button" id="power-on" aria-controls="glass">进入屏幕 ↗</button>
-    </section>
+    <button type="button" id="power-on" aria-label="进入文字交接屏幕" aria-controls="glass"><span aria-hidden="true"></span></button>
+    <nav class="stage-nav" aria-label="文字交接导航">
+      <a id="back-link" href="/#/overview" aria-label="返回工作台">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+      </a>
+      <button type="button" id="power-off" aria-label="退出屏幕" aria-controls="glass" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+      </button>
+    </nav>
     <section id="glass" hidden aria-label="文字交接终端">
       <div class="phosphor">
         <header class="terminal-header"><h2 id="workspace-title" tabindex="-1">文字交接</h2><button type="button" id="logout" class="outline-button" hidden>退出登录</button></header>
