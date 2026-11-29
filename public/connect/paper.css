@@ -58,9 +58,9 @@ button:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible 
 .job[data-expanded=true] .status {padding:5px 21px}
 .job-back {font-size:17px;color:var(--muted);position:absolute;inset:0 auto auto 0}
 .letter-intro {display:grid;gap:4px;margin:clamp(19px,3.1vh,35px) 0}
-.letter-context {font-size:20px;color:var(--ink)}
+.letter-greeting {font-size:21px;color:var(--ink);margin-bottom:9px}
 .body-copy,.review-comment {white-space:pre-wrap;font-size:21px;line-height:1.42;tab-size:3}
-.letter-intro .body-copy {max-height:8.6em;overflow:auto}
+.letter-intro .body-copy {overflow-wrap:anywhere}
 .letter-sections {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,67px)}
 .letter-sections>:only-child {grid-column:1/-1}
 .section-label {font-size:21px;line-height:1.3;margin-bottom:8px;padding-bottom:7px;border-bottom:1px solid var(--rule)}

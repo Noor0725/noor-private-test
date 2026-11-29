@@ -266,11 +266,12 @@ export function mountConnect(doc=document){
    title.append(openJob);heading.append(title,status);article.append(heading,back);
    article.dataset.status=job.status;
    const intro=element('div','letter-intro');
-   const context=[job.projectName||state.projects?.find(p=>p.id===job.projectId)?.name,job.agent].filter(Boolean);
-   if(context.length)intro.append(element('p','letter-context',context.join(' · ')));
-   const lead=job.input?.content||job.review?.question||job.result?.summary;
-   if(lead)intro.append(copyBlock(lead));
-   if(intro.childElementCount)article.append(intro);
+   intro.append(element('p','letter-greeting','Hi Ethan,'));
+   const lead=job.input?.content||job.result?.summary||job.review?.question;
+   const passages=[lead,job.result?.summary,job.review?.question]
+    .filter((text,index,all)=>text?.trim()&&all.findIndex(value=>value?.trim()===text.trim())===index);
+   for(const text of passages)intro.append(copyBlock(text));
+   article.append(intro);
    const sections=element('div','letter-sections');
    sections.append(progress(job));
    const docRecord=job.result||job.input;
@@ -300,7 +301,7 @@ export function mountConnect(doc=document){
    }
    if(job.review){
     const review=element('section','job-section letter-review');review.append(element('h4','section-label','你的批复'));
-    if(job.review.question&&job.review.question!==lead)review.append(element('p','review-question',job.review.question));
+    if(job.review.question&&!passages.includes(job.review.question))review.append(element('p','review-question',job.review.question));
     if(job.review.status==='pending'&&job.result&&job.status==='pending_review'){
      const form=element('form','review-form'),draftKey=key+':review';form.dataset.draftKey=draftKey;
      const comment=field(form,{id:'review-comment-'+index,label:'审批意见（退回时必填）',name:'comment',value:drafts.get(draftKey)?.comment||'',maxLength:2000,textarea:true,rows:3});
