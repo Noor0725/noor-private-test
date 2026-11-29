@@ -72,7 +72,9 @@ test('private UI does not cache content or inject API text as HTML; approval req
  assert.match(js,/jobsRoot\.replaceChildren\(\);createForm\.reset\(\)/);
  assert.match(html,/id="workspace" hidden/);assert.match(html,/id="login-panel"[^>]*hidden/);
  assert.doesNotMatch(html,/<script[^>]+src="https?:|<link[^>]+href="https?:/);
- assert.match(css,/@media\(max-width:850px\)/);assert.match(css,/prefers-reduced-motion:reduce/);
+ const paper=fs.readFileSync(new URL('../../public/connect/paper.css',import.meta.url),'utf8');
+ assert.match(html,/href="\/connect\/paper\.css"/);
+ assert.match(paper,/@media\(max-width:850px\)/);assert.match(css,/prefers-reduced-motion:reduce/);
 });
 
 test('project handoff links keep the real project and native delivery identity across cloud and Mac',async()=>{

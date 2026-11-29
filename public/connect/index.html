@@ -7,18 +7,18 @@
   <meta name="robots" content="noindex,nofollow">
   <title>NOOR · 文字交接</title>
   <link rel="preload" as="image" href="/connect/letter/envelope.jpg">
+  <link rel="preload" as="font" type="font/woff2" href="/connect/letter/chen.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/otf" href="/assets/CosmicSolace-Regular.otf" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="/connect/letter/script-common.woff2" crossorigin>
+  <link rel="stylesheet" href="/connect/letter-fonts.css">
   <link rel="stylesheet" href="/connect/connect.css">
+  <link rel="stylesheet" href="/connect/paper.css">
   <script type="module" src="/connect/connect.js"></script>
 </head>
 <body class="connect-page" data-letter="closed">
   <main id="letter-stage">
     <div class="letter-room" aria-hidden="true">
-      <div class="letter-camera">
-        <div class="envelope-frame">
-          <img class="envelope-photo" src="/connect/letter/envelope.jpg" alt="" draggable="false" fetchpriority="high">
-          <div class="envelope-fold"></div>
-        </div>
-      </div>
+      <img class="envelope-photo" src="/connect/letter/envelope.jpg" alt="" draggable="false" fetchpriority="high">
     </div>
     <button type="button" id="open-letter" aria-label="拆开信件" aria-controls="letter-paper" aria-expanded="false"></button>
     <nav class="stage-nav" aria-label="文字交接导航">
@@ -34,9 +34,6 @@
         <div class="letter-ink">
           <header class="letter-masthead">
             <h1 id="workspace-title" tabindex="-1">文字交接</h1>
-            <p id="notice" class="connect-status" role="status" aria-live="polite">正在读取工作区…</p>
-            <button type="button" id="retry-read" class="outline-button" hidden>重新加载</button>
-            <button type="button" id="logout" class="outline-button" hidden>退出登录</button>
           </header>
           <section id="login-panel" hidden aria-labelledby="login-title">
             <h2 id="login-title">本人工作区</h2>
@@ -46,7 +43,7 @@
             <div id="inbox">
               <div class="workspace-meta">
                 <label id="project-picker" hidden><span class="sr-only">选择交接项目</span><select id="project-select"></select></label>
-                <div class="workspace-tools"><button type="button" class="primary-button" data-compose disabled>登记指令 <span aria-hidden="true">＋</span></button><button type="button" id="refresh" class="outline-button">刷新记录</button></div>
+                <div class="workspace-tools"><button type="button" class="primary-button" data-compose disabled>登记指令 <span aria-hidden="true">＋</span></button></div>
               </div>
               <section aria-label="交接记录"><div id="jobs" class="jobs"></div><p id="empty" hidden>还没有交接记录。</p></section>
             </div>
@@ -60,6 +57,12 @@
               </form>
             </section>
           </section>
+          <footer class="letter-footer">
+            <p id="notice" class="connect-status" role="status" aria-live="polite">正在读取工作区…</p>
+            <button type="button" id="retry-read" class="outline-button" hidden>重新加载</button>
+            <button type="button" id="logout" class="outline-button" hidden>退出登录</button>
+            <button type="button" id="refresh" class="outline-button">刷新记录</button>
+          </footer>
         </div>
       </div>
     </section>

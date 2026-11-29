@@ -67,22 +67,73 @@ function field(form,{id,label,name,value='',rows=4,textarea=false,required=false
  if(textarea)input.rows=rows;else input.autocomplete='off';if(maxLength)input.maxLength=maxLength;
  group.append(caption,input);form.append(group);return input;
 }
-const STEPS=['登记指令','提交结果','审批','完成'];
-function progress(status){
- const completed={registered:1,pending_review:2,confirmed:4,returned:3}[statusFilter(status)];
+const stampFormat=new Intl.DateTimeFormat('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
+function stamp(value){
+ if(!value)return '';
+ const date=new Date(value);return Number.isNaN(date.getTime())?'':stampFormat.format(date);
+}
+const iconPaths={
+ input:'M5 4h12l3 3v13H5z M8 9h6m-6 4h9m-9 3h6',
+ submit:'M3 18h18v3H3z M12 15V3m-5 5 5-5 5 5',
+ review:'M5 3h12l3 3v15H5z M8 12l3 3 5-6',
+ done:'M4 6h16v12H4z M4 7l8 6 8-6',
+};
+function lineIcon(name){
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+ const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',iconPaths[name]);svg.append(path);return svg;
+}
+function progress(job){
+ const section=element('section','letter-progress');
+ section.append(element('h4','section-label','交付进度'));
  const list=element('ol','job-progress');
- list.setAttribute('aria-label','交接进度');
- STEPS.forEach((label,index)=>{
-  const returned=statusFilter(status)==='returned'&&index===3;
-  const item=element('li',null,returned?statusLabel(status):label);
-  item.dataset.state=returned?'returned':index<completed?'done':index===completed?'current':'todo';
-  if(item.dataset.state==='current')item.setAttribute('aria-current','step');
-  list.append(item);
- });
- return list;
+ const outcome=statusFilter(job.status);
+ const pending=outcome==='pending_review',returned=outcome==='returned',confirmed=outcome==='confirmed';
+ const history=[
+  {icon:'input',label:'登记指令',detail:job.input?.name,state:'done'},
+  {icon:'submit',label:'提交结果',detail:job.agent||job.result?.name,state:job.result?'done':'current'},
+  {icon:'review',label:'版本审批',detail:job.review?.kind,state:confirmed||returned?'done':pending?'current':'waiting'},
+  {icon:'done',label:returned?statusLabel(job.status):'完成交接',detail:confirmed||returned?stamp(job.at):'',state:returned?'returned':confirmed?'done':'waiting'}
+ ];
+ // A standalone version review begins with its submission; it has no instruction to register.
+ if(job.source==='review'&&!job.input)history.shift();
+ for(const row of history){
+  const item=element('li');item.dataset.state=row.state;
+  const copy=element('div');copy.append(element('strong',null,row.label));
+  if(row.detail)copy.append(element('small',null,row.detail));
+  item.append(lineIcon(row.icon),copy);
+  const mark=element('span','step-mark');mark.setAttribute('aria-label',{done:'已完成',current:'当前步骤',waiting:'待处理',returned:'已退回'}[row.state]);
+  if(row.state==='current')item.setAttribute('aria-current','step');
+  item.append(mark);list.append(item);
+ }
+ section.append(list);return section;
 }
 function details(label,content,open=false){const node=element('details','job-section');node.open=open;node.append(element('summary',null,label),content);return node}
 function copyBlock(value){const p=element('pre','body-copy',value||'');p.tabIndex=0;return p}
+
+function previewDocument(docRecord){
+ const face=element('div','document-preview');
+ const raw=docRecord.content||docRecord.summary||'';
+ const lines=raw.split(/\r?\n/);
+ const heading=lines.find(line=>/^#{1,6}\s+/.test(line));
+ const name=docRecord.name||heading?.replace(/^#{1,6}\s+/,'');
+ if(name)face.append(element('p','document-name',name));
+ const paragraphs=lines.filter(line=>line.trim()&&!/^\s*(?:#{1,6}\s|\||```)/.test(line))
+  .slice(0,2).map(line=>line.replace(/`([^`]+)`/g,'$1').replace(/^\s*[-*]\s+/,'').trim());
+ const excerpt=docRecord.summary||paragraphs.join(' ')||heading?.replace(/^#{1,6}\s+/,'');
+ if(excerpt)face.append(element('p','document-excerpt',excerpt));
+ const tools=element('div','document-tools');
+ if(raw){
+  const full=element('details','document-original');
+  full.append(element('summary',null,'完整原文'));
+  full.addEventListener('toggle',()=>{
+   if(full.open&&!full.querySelector('pre'))full.append(copyBlock(raw));
+  });
+  tools.append(full);
+ }
+ if(docRecord.versionLabel)tools.append(element('small','document-version',docRecord.versionLabel));
+ face.append(tools);return face;
+}
 
 export function mountConnect(doc=document){
  const currentUrl=new URL(doc.location.href);
@@ -92,6 +143,7 @@ export function mountConnect(doc=document){
  const wanted={id:params.get('jobId'),approval:params.get('approvalId')};
  if(!wanted.id&&currentUrl.hash){try{wanted.id=decodeURIComponent(currentUrl.hash.slice(1));}catch{}}
  let startQueue=params.get('queue')==='1';
+ let openFirst=!params.has('filter')&&!params.has('q')&&params.get('screen')!=='1';
  const query=(params.get('q')||'').trim();
  const initialFilter=params.get('filter');
  let activeFilter=Object.hasOwn(STATUS_LABELS,initialFilter)||initialFilter==='done'?initialFilter:'all';
@@ -213,33 +265,32 @@ export function mountConnect(doc=document){
    openJob.type='button';openJob.addEventListener('click',()=>focusLetter(job));
    title.append(openJob);heading.append(title,status);article.append(heading,back);
    article.dataset.status=job.status;
-   const context=[job.projectName||state.projects?.find(p=>p.id===job.projectId)?.name,job.agent,job.review?.kind,job.result?.versionLabel].filter(Boolean);
-   if(context.length)article.append(element('p','letter-context',context.join(' · ')));
-   if(job.source!=='review'||job.input)article.append(progress(job.status));
    const metadata=element('div','record-meta');metadata.append(element('code',null,'记录 '+(job.review?.id||job.id)));
+   const intro=element('div','letter-intro');
+   const context=[job.projectName||state.projects?.find(p=>p.id===job.projectId)?.name,job.agent].filter(Boolean);
+   if(context.length)intro.append(element('p','letter-context',context.join(' · ')));
+   const lead=job.input?.content||job.review?.question||job.result?.summary;
+   if(lead)intro.append(copyBlock(lead));
+   if(intro.childElementCount)article.append(intro);
+   if(job.input?.sha256)metadata.append(element('code',null,'指令 SHA256 '+job.input.sha256));
    const sections=element('div','letter-sections');
-   if(job.input?.content){
-    const section=element('section','letter-instruction');
-    section.append(element('h4',null,'指令'),copyBlock(job.input.content));sections.append(section);
-    if(job.input.sha256)metadata.append(element('code',null,'指令 SHA256 '+job.input.sha256));
-   }
-   if(job.result){
-    const result=element('section','letter-result');
-    result.append(element('h4',null,job.result.name||'交付结果'));
-    if(job.result.content)result.append(copyBlock(job.result.content));
-    if(job.result.summary&&job.result.summary!==job.result.content)result.append(element('p','review-comment',job.result.summary));
-    if(job.projectId&&(job.result.materialId||job.result.fileId)){
-     const library=!!job.result.materialId;
-     const link=element('a','letter-preview',library?'查看来源资料 ↗':'查看项目产物 ↗');
-     const params=new URLSearchParams({selected:library?job.result.materialId:job.result.fileId});
-     const version=library?job.result.materialVersionId:job.result.versionId;if(version)params.set('version',version);
-     link.href='/#/'+(library?'library':'artifacts')+'?'+params;result.append(link);
+   sections.append(progress(job));
+   const docRecord=job.result||job.input;
+   if(docRecord){
+    const result=element('section','letter-result');result.append(element('h4','section-label','文档预览'));
+    const preview=previewDocument(docRecord);
+    if(job.projectId&&(docRecord.materialId||docRecord.fileId)){
+     const library=!!docRecord.materialId;
+     const link=element('a','letter-preview','↗');link.setAttribute('aria-label',library?'查看来源资料':'查看项目产物');
+     const params=new URLSearchParams({selected:library?docRecord.materialId:docRecord.fileId});
+     const version=library?docRecord.materialVersionId:docRecord.versionId;if(version)params.set('version',version);
+     link.href='/#/'+(library?'library':'artifacts')+'?'+params;preview.querySelector('.document-tools').append(link);
     }
-    if(job.result.versionId)metadata.append(element('code',null,'版本 '+job.result.versionId));
-    if(job.result.sha256)metadata.append(element('code',null,'结果 SHA256 '+job.result.sha256));
-    sections.append(result);
+    result.append(preview);sections.append(result);
+    if(job.result?.versionId)metadata.append(element('code',null,'版本 '+job.result.versionId));
+    if(job.result?.sha256)metadata.append(element('code',null,'结果 SHA256 '+job.result.sha256));
    }
-   if(sections.childElementCount)article.append(sections);
+   article.append(sections);
    // This minimal handoff accepts one result per task. Returned results remain
    // readable and can seed a new task, never overwrite their original review.
    if(job.status==='registered'&&job.canSubmit!==false){
@@ -252,11 +303,14 @@ export function mountConnect(doc=document){
     const disclosure=details('提交文字结果',form,drafts.get(key+':submit-open')?.open??!job.result);disclosure.dataset.openKey=key+':submit-open';article.append(disclosure);
    }
    if(job.review){
-    const review=element('section','job-section letter-review');review.append(element('h4',null,'批复'));
-    if(job.review.question)review.append(element('p','review-question',job.review.question));
+    const review=element('section','job-section letter-review');review.append(element('h4','section-label','你的批复'));
+    if(job.review.question&&job.review.question!==lead)review.append(element('p','review-question',job.review.question));
     if(job.review.status==='pending'&&job.result&&job.status==='pending_review'){
      const form=element('form','review-form'),draftKey=key+':review';form.dataset.draftKey=draftKey;
-     field(form,{id:'review-comment-'+index,label:'审批意见（退回时必填，最多 2000 字）',name:'comment',value:drafts.get(draftKey)?.comment||'',maxLength:2000,textarea:true,rows:3});
+     const comment=field(form,{id:'review-comment-'+index,label:'审批意见（退回时必填）',name:'comment',value:drafts.get(draftKey)?.comment||'',maxLength:2000,textarea:true,rows:3});
+     const count=element('output','comment-count');count.setAttribute('for',comment.id);
+     const updateCount=()=>{count.textContent=comment.value.length+' / '+comment.maxLength;};
+     updateCount();comment.addEventListener('input',updateCount);comment.parentElement.append(count);
      const buttons=element('div','button-row');for(const [decision,label]of [['confirmed','确认通过当前版本'],['returned','退回修改']]){const button=element('button',decision==='confirmed'?'primary-button':'outline-button',label);button.type='submit';button.name='decision';button.value=decision;button.dataset.decision=decision;buttons.append(button)}form.append(buttons);
      form.addEventListener('submit',event=>{event.preventDefault();if(!ready||reading||writing)return;const decision=event.submitter?.value;if(!['confirmed','returned'].includes(decision))return;const comment=form.elements.namedItem('comment').value.trim();if(decision==='returned'&&!comment){inform('请填写退回意见，再提交决定。','error');form.elements.namedItem('comment').focus();return}if(!textFits(comment)){inform('审批意见超过文字上限。','error');return}if(!window.confirm((decision==='confirmed'?'确认通过':'确认退回')+'当前结果版本？\n'+job.result.versionId+'\n此操作会保存你的审批决定。'))return;write(draftKey,'/reviews/'+encodeURIComponent(job.review.id),{decision,comment},()=>drafts.delete(draftKey),job)});
      review.append(form);
@@ -275,9 +329,11 @@ export function mountConnect(doc=document){
   const target=next.jobs.find(job=>wanted.approval?job.review?.id===wanted.approval:wanted.id&&job.id===wanted.id);
   const requestMissing=(wanted.id||wanted.approval)&&!target;
   if(target)focusedJob=rowKey(target);
-  else if(startQueue&&queueRows().length)focusedJob=rowKey(queueRows()[0]);
+  else if(!requestMissing&&(startQueue||openFirst)){
+   const first=queueRows()[0]||(openFirst&&next.jobs[0]);focusedJob=first?rowKey(first):'';
+  }
   else if(!next.jobs.some(job=>rowKey(job)===focusedJob))focusedJob='';
-  wanted.id=null;wanted.approval=null;startQueue=false;
+  wanted.id=null;wanted.approval=null;startQueue=false;openFirst=false;
   applyFilter();workspace.hidden=false;
   if(target&&doc.body.dataset.letter==='open')focusLetter(target);
   if(requestMissing){get('empty').hidden=false;get('empty').textContent='此工作区未找到指定记录。';}
