@@ -24,6 +24,17 @@ test('bundled input is synthetic and the public build serves only dynamic',()=>{
  }
  assert.equal(fs.existsSync('dist-showcase/js/legacy/night-business-list.js'),true);
 });
+test('the published HTML uses the live chapter order and a neutral JavaScript prompt',async()=>{
+ const html=fs.readFileSync('dist-showcase/index.html','utf8');
+ const embedded=JSON.parse(html.match(/const pages=(\{.+?\}),valid=/)[1]);
+ const {chapters}=await import('../../public/js/dynamic-stream.js');
+ const labels=['总览','项目','待我审批','工作流','活动记录','项目产物','智能体','资料库','设置'];
+ assert.deepEqual(chapters.map(([,label])=>label),labels);
+ assert.deepEqual(Object.entries(embedded).map(([route,{label}])=>[route,label]),chapters);
+ assert.deepEqual(Object.values(embedded).map(page=>page.chapter),labels.map((_,index)=>'0'+(index+1)));
+ assert.match(html,/<noscript><div class="noscript">请启用 JavaScript 以查看工作台。<\/div><\/noscript>/);
+ assert.doesNotMatch(html,/本地交互原型|未连接任何真实服务/);
+});
 test('retired entry redirects without replacing the client-side route and retired code is unavailable',async()=>{
  for(const old of ['/static','/static/','/static.html','/?display=static','/index.html?display=static']){
   const response=await worker.fetch(new Request('https://ethansilas.com'+old+(old.includes('?')?'&':'?')+'keep=yes'));

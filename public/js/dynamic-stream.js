@@ -19,7 +19,8 @@ import {mountNarrativeMotion} from './narrative-motion.js';
 import {nightSceneHeading,mountNightScenes} from './night-scenes.js';
 import {mountChapterNavigation} from './chapter-navigation.js';
 import {studyVariantFor} from './study-layout.js';
-export const chapters=[['overview','总览'],['projects','项目'],['approvals','待我审批'],['workflows','工作流'],['activity','活动记录'],['artifacts','项目产物'],['agents','智能体'],['library','资料库'],['settings','设置']];
+import {PAGE_THEMES} from './page-theme-config.js';
+export const chapters=Object.entries(PAGE_THEMES).map(([id,page])=>[id,page.label]);
 const chapterCopy={overview:['THE BEGINNING','审批与进展','从此刻的决定，走向下一步。'],projects:['IN PROGRESS','项目与下一步','目标、材料与下一步，在这里汇合。'],approvals:['YOUR DECISION','核对版本，再审批','看清材料，留下你的决定。'],artifacts:['THE COLLECTION','文件与版本','每一次完成，都留下一个版本。'],workflows:['THE PROCESS','从输入到人工交接','从一份输入，到一次确认。'],library:['SOURCE BOOK','来源与引用','收藏线索，让下一次创作有迹可循。'],agents:['WORKING TOGETHER','任务与最近提交','一起工作的角色，各自留下的进展。'],activity:['THE RECORD','操作与结果','把工作串成一条可回看的时间线。'],settings:['MAKE IT YOURS','浏览器与工作区偏好','为下一次开始，整理好这里。']};
 // Dynamic chapters have their own art direction. Static theme preferences and
 // their saved values are deliberately not read or written by this presentation.
