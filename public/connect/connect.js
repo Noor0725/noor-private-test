@@ -265,14 +265,12 @@ export function mountConnect(doc=document){
    openJob.type='button';openJob.addEventListener('click',()=>focusLetter(job));
    title.append(openJob);heading.append(title,status);article.append(heading,back);
    article.dataset.status=job.status;
-   const metadata=element('div','record-meta');metadata.append(element('code',null,'记录 '+(job.review?.id||job.id)));
    const intro=element('div','letter-intro');
    const context=[job.projectName||state.projects?.find(p=>p.id===job.projectId)?.name,job.agent].filter(Boolean);
    if(context.length)intro.append(element('p','letter-context',context.join(' · ')));
    const lead=job.input?.content||job.review?.question||job.result?.summary;
    if(lead)intro.append(copyBlock(lead));
    if(intro.childElementCount)article.append(intro);
-   if(job.input?.sha256)metadata.append(element('code',null,'指令 SHA256 '+job.input.sha256));
    const sections=element('div','letter-sections');
    sections.append(progress(job));
    const docRecord=job.result||job.input;
@@ -287,8 +285,6 @@ export function mountConnect(doc=document){
      link.href='/#/'+(library?'library':'artifacts')+'?'+params;preview.querySelector('.document-tools').append(link);
     }
     result.append(preview);sections.append(result);
-    if(job.result?.versionId)metadata.append(element('code',null,'版本 '+job.result.versionId));
-    if(job.result?.sha256)metadata.append(element('code',null,'结果 SHA256 '+job.result.sha256));
    }
    article.append(sections);
    // This minimal handoff accepts one result per task. Returned results remain
@@ -323,7 +319,6 @@ export function mountConnect(doc=document){
     button.addEventListener('click',()=>{if(!ready||reading||writing)return;try{openComposer(job);fillReturnedTaskDraft(createForm,job);inform('已载入原指令。')}catch(error){handleError(error)}});
     article.append(retry);
    }
-   const info=details('记录信息',metadata,drafts.get(key+':meta-open')?.open??false);info.dataset.openKey=key+':meta-open';article.append(info);
    jobsRoot.append(article);
   });
   const target=next.jobs.find(job=>wanted.approval?job.review?.id===wanted.approval:wanted.id&&job.id===wanted.id);

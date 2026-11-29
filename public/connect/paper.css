@@ -5,7 +5,7 @@
   --rule:#815c4642;
   --wax:#793a2a;
   --pressed:#52291f;
-  --script:"Letter Hand","Letter Companion","Letter Script Fallback","Letter Extended",Arial,"Helvetica Neue","Kaiti SC",STKaiti,KaiTi,sans-serif;
+  --script:"Letter English","Letter Hand","Letter Companion","Letter Script Fallback","Letter Extended",Arial,"Helvetica Neue","Kaiti SC",STKaiti,KaiTi,sans-serif;
 }
 html,body,button,input,textarea,select,option,pre,code,kbd,small,output {
   font-family:var(--script);font-synthesis:none;
@@ -24,6 +24,8 @@ button:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible 
 .letter-footer {display:flex;align-items:baseline;justify-content:flex-end;gap:7px 15px;flex-wrap:wrap;margin-top:18px}
 .connect-status,.hint,.record-meta,#compose-status,#refresh,#retry-read,#logout {color:var(--muted);font-size:16px}
 .connect-status {margin-right:auto}
+#notice[data-tone=normal],#refresh {display:none}
+.letter-footer:has(#notice[data-tone=error]) #refresh {display:inline-block}
 #notice[data-tone=error],#compose-status {color:#7b2e27}
 #compose-status:empty {display:none}
 .workspace-meta,.workspace-tools,#composer>header,.job-heading,.button-row {display:flex;align-items:center;justify-content:space-between;gap:10px}
