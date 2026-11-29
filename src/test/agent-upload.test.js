@@ -8,6 +8,7 @@ import {BUSINESS_OWNER_ID} from '../../lib/noor/upload-workspace.mjs';
 import {CONNECT_OWNER_ID} from '../../lib/noor/connect-auth.mjs';
 import {strictPersonal} from '../../public/js/personal-schema.js';
 import {classify} from '../../public/js/agent-activity-client.js';
+import showcase from '../../worker/showcase.mjs';
 
 const migration = readFileSync(new URL('../../drizzle/0101_agent_uploads.sql',import.meta.url),'utf8');
 const secrets = {antigravity:'alpha-test-token',codex:'codex-test-token','grok-bot':'grok-test-token'};
@@ -224,6 +225,47 @@ it('deduplicates multiaction retries of the same failure report', async t => {
 });
 
 const published={visibility:'workspace',projectId:'project-abc',projectName:'编辑项目'};
+
+it('opens shared activity, agent details and event links only on Business, without exposing private audit rows',async t=>{
+  const f=fixture(t);
+  const shared={...text,...published,title:'共享交件',idempotencyKey:'shared-test-01'};
+  assert.equal((await f.post('codex','handoff',shared)).status,201);
+  assert.equal((await f.post('codex','library',{...file,...published,idempotencyKey:'shared-test-02'})).status,201);
+  assert.equal((await f.post('codex','handoff',{...text,title:'私有标题',idempotencyKey:'private-test-01'})).status,201);
+  assert.equal((await f.post('grok-bot','handoff',{...text,title:'另一私有标题'})).status,201);
+  assert.equal((await f.post('codex','status',{status:'failed',target:'handoff',title:'私有故障',code:'task_failed'})).status,201);
+  assert.equal((await f.post('codex','handoff',shared,secrets.antigravity)).status,401);
+  const events=f.events();
+  const handoff=events.find(row=>row.title===shared.title);
+  const privateEvent=events.find(row=>row.title==='私有标题');
+  const path='/api/noor/agent-upload/v1/activity';
+  const business='https://business.ethansilas.com';
+  const send=(query,origin=business,headers)=>showcase.fetch(new Request(origin+path+query,{headers}),f.env);
+  const list=await send('?limit=1');
+  assert.equal(list.status,200);
+  assert.equal(list.headers.get('cache-control'),'no-store');
+  const {items,latestSubmissions}=await list.json();
+  assert.equal(items.length,1);
+  assert.ok(items[0].workspace);
+  assert.deepEqual(latestSubmissions.map(row=>row.agent),['codex']);
+  const scoped=await (await send('?agent=codex&limit=10')).json();
+  assert.deepEqual(new Set(scoped.items.map(row=>row.target)),new Set(['handoff','library']));
+  assert.equal((await send('?view=event&id='+handoff.id)).status,200);
+  assert.equal((await send('?view=event&id='+privateEvent.id)).status,404);
+  const {fetchAgentDetail}=await import('../../public/js/agent-detail-data.js');
+  const detail=await fetchAgentDetail('CODEX',{fetchImpl:(input,init)=>showcase.fetch(new Request(business+input,init),f.env)});
+  assert.equal(detail.scope,'workspace');
+  assert.deepEqual(detail.stats,{uploads:2,handoffs:1});
+  assert.equal(detail.items.length,2);
+  assert.equal(detail.latestFailure,null);
+  assert.deepEqual(detail.channel,{configured:true,verifiedAt:detail.latestSuccess.at});
+  assert.equal((await send('?view=detail&agent=codex','https://ethansilas.com')).status,401);
+  assert.equal((await send('','https://noor-private-test.pages.dev')).status,401);
+  const tokenRead=await send('?agent=codex',business,{Authorization:'Bearer read-test-token'});
+  assert.ok((await tokenRead.json()).items.some(row=>row.id===privateEvent.id));
+  const ownerRead=await f.activity('?view=event&id='+privateEvent.id,null,{ownerSession:async()=>true});
+  assert.equal(ownerRead.status,200);
+});
 
 it('publishes a real project, reference and exact file version in one receipt; old private rows stay private',async t=>{
   const f=fixture(t);

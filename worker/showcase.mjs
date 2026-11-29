@@ -24,7 +24,7 @@ export default {
   if(path===uploadRoot||path.startsWith(uploadRoot+'/')){
    const route=path.slice(uploadRoot.length+1).split('/');
    try{
-    if(route.length===1&&route[0]==='activity')return await handleActivity(request,env,{ownerSession});
+    if(route.length===1&&route[0]==='activity')return await handleActivity(request,env,{ownerSession,allowSharedRead:shared});
     if(route.length===2&&route.every(Boolean))return await handleUpload(request,env,...route);
     return deny(404,'not_found','未知的上传路径');
    }catch{return deny(503,'upload_unavailable','上传服务暂时无法读取记录');}

@@ -104,16 +104,19 @@ export async function fetchAgentDetail(value,{local=false,data,fetchImpl=globalT
       const params=new URLSearchParams({view:'detail',agent:identity.slug,limit:String(recentLimit)});
       const r=await getJSON(ACTIVITY_PATH+'?'+params,fetchImpl,current);
       if(r.state!=='ok')return model(identity,r.state==='missing'?'unconfigured':r.state);
-      const {agent,stats,items,latestSuccess,latestFailure,channel,readAt}=r.body;
+      const {agent,stats,items,latestSuccess,latestFailure,channel,readAt,scope}=r.body;
+      const shared=scope==='workspace';
+      const counts=shared?['uploads','handoffs']:['uploads','total','success','failed','duplicates'];
+      const channelFlags=shared?['configured']:['configured','tokenConfigured','d1Bound','r2Bound'];
+      const dates=shared?[channel?.verifiedAt]:[stats?.lastEventAt,channel?.verifiedAt];
       if(!r.body.ok || agent!==identity.slug || !Array.isArray(items) || !dateValid(readAt) ||
-        !['uploads','total','success','failed','duplicates'].every(k=>countValid(stats?.[k])) ||
-        !['configured','tokenConfigured','d1Bound','r2Bound'].every(k=>typeof channel?.[k]==='boolean') ||
-        ![stats.lastEventAt,channel.verifiedAt].every(t=>t===null||dateValid(t)))throw Error('Invalid agent detail');
+        !counts.every(k=>countValid(stats?.[k])) || !channelFlags.every(k=>typeof channel?.[k]==='boolean') ||
+        !dates.every(t=>t===null||dateValid(t)))throw Error('Invalid agent detail');
       const item=row=>{
         if(row.agent!==agent)throw Error('Wrong agent');
         return eventWithLink(row);
       };
-      return {...result,state:stats.total||stats.uploads?'ok':'empty',items:items.map(item),stats,channel,readAt,
+      return {...result,scope,state:stats.total||stats.uploads?'ok':'empty',items:items.map(item),stats,channel,readAt,
         latestSuccess:latestSuccess?item(latestSuccess):null,latestFailure:latestFailure?item(latestFailure):null};
     });
   }catch{return identity.id==='HERMES'?{...result,reportState:'error'}:model(identity,'error');}

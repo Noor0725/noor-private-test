@@ -28,8 +28,7 @@ export async function fetchAgentActivity({fetchImpl=globalThis.fetch,agent}={}){
   return classify(response.status,await response.json().catch(()=>null));
  }catch{return {state:'error',items:[]};}
 }
-// Upload audit entries belong to the signed-in reader. They are joined only
-// for rendering and never included in the editable workspace document.
+// Join the activity feed for display, separately from the editable workspace document.
 export function withUploadActivity(data, result) {
  const rows = new Map(result.items.map(row=>[row.id,row]));
  for(const row of result.latestSubmissions||[])if(!rows.has(row.id))rows.set(row.id,row);

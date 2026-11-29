@@ -52,12 +52,16 @@ function controls(id) {
 function identityCard(identity, result, access, local, busy) {
   const stats = result.stats;
   const latest = result.latestSuccess?.at;
+  const shared = result.scope === 'workspace';
+  const breakdown = shared
+    ? `<div><dt>文字交接</dt><dd>${number(stats?.handoffs)}</dd></div>`
+    : `<div><dt>成功 / 失败</dt><dd><b class="${stats?.success ? 'ad-success' : ''}">${number(stats?.success)}</b><em>/</em><b class="${stats?.failed ? 'ad-failure' : ''}">${number(stats?.failed)}</b></dd></div>`;
   const source = local ? '本机工作区' : identity.upload ? '云端上传活动' : identity.id === 'HERMES' ? '共享工作区 · 来源状态' : '共享工作区';
   return `<section class="ad-card ad-identity" aria-labelledby="detail-page-title">
     <div class="ad-person"><h2 id="detail-page-title" tabindex="-1">${escape(identity.name)}</h2><p class="ad-role">${escape(identity.role)}</p>${status(access.label, access.tone)}</div>
     <div class="ad-read"><span>${source}</span><button type="button" data-action="agent-detail-refresh" data-agent="${escape(identity.id)}"${busy ? ' disabled aria-busy="true"' : ''}><span aria-hidden="true">↻</span> 刷新</button></div>
-    <dl class="ad-metrics"><div><dt>累计上传</dt><dd>${number(stats?.uploads)}</dd></div>
-    <div><dt>成功 / 失败</dt><dd><b class="${stats?.success ? 'ad-success' : ''}">${number(stats?.success)}</b><em>/</em><b class="${stats?.failed ? 'ad-failure' : ''}">${number(stats?.failed)}</b></dd></div>
+    <dl class="ad-metrics"><div><dt>${shared ? '共享提交' : '累计上传'}</dt><dd>${number(stats?.uploads)}</dd></div>
+    ${breakdown}
     <div><dt>最近上传时间</dt><dd class="ad-date">${timestamp(latest)}</dd></div></dl></section>`;
 }
 function recordDestination(row) {
