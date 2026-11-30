@@ -33,6 +33,6 @@ export function workflowBackground(project={},projectIndex=0){
   const url=new URL(custom.src,currentOrigin);
   if(!['https:','http:'].includes(url.protocol)||url.username||url.password)return fallback;
   if(currentOrigin==='https://business.ethansilas.com'&&url.origin==='https://ethansilas.com')url.hostname='business.ethansilas.com';
-  return {id:'custom',src:url.href,focalPoint:custom.focalPoint||fallback.focalPoint};
+  return {id:'custom',src:url.href,fallback:fallback.src,focalPoint:custom.focalPoint||fallback.focalPoint};
  }catch{return fallback;}
 }

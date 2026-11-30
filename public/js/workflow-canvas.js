@@ -26,6 +26,8 @@ export function mountWorkflowCanvas(root,_clock,{onProject=()=>{}}={}){
  cards.forEach((card,i)=>{
   const scene=doc.createElement('div'),img=doc.createElement('img');scene.dataset.scene=String(i);
   if(i===0)scene.className='is-active';
+  const fallback=card.dataset.workflowBgFallback;
+  if(fallback)img.addEventListener('error',()=>{img.src=fallback;},{once:true});
   img.src=card.dataset.workflowBgSrc||WORKFLOW_BG_POOL[i%WORKFLOW_BG_POOL.length].src;
   img.alt='';img.decoding='async';img.loading=i===0?'eager':'lazy';
   img.style.cssText=card.dataset.workflowBgFocal||focalStyle(WORKFLOW_BG_POOL[i%WORKFLOW_BG_POOL.length].focalPoint);

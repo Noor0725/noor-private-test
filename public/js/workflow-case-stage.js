@@ -1,4 +1,5 @@
 import {mountReferenceTextMotion} from './reference-text-motion.js';
+import {mountRoundScene} from './round-scene.js';
 // Native replacement for the React CasesView shell. The reference engine owns
 // the open/close Track; the DOM owns readable content, focus and native scrolling.
 // openItem centers the selected mesh. The native scroll position can settle
@@ -13,6 +14,14 @@ export function mountWorkflowCaseStage({chapter,stage,canvas,cards,getSlider,qui
  const dial=doc.createElement('button');dial.type='button';dial.className='workflow-dial';dial.tabIndex=-1;dial.setAttribute('aria-label','工作流滚动位置');
  dial.innerHTML='<span class="workflow-dial-ring"><span class="workflow-dial-tick"></span><span class="workflow-dial-x"></span></span>';stage.append(dial);
  let open=false,phase='idle',index=0,trigger=null,returnOffset=0,flips=[],pending=0,dead=false,finish=null,closingPromise=null;
+ let scene=null,stopScene=()=>{};
+ function clearScene(){stopScene();scene?.remove();scene=null;stopScene=()=>{};}
+ function install(content){
+  clearScene();
+  scene=content.querySelector('.round-scene');
+  if(scene){dialog.prepend(scene);stopScene=mountRoundScene(dialog,scene.querySelector('img'));}
+  scroll.replaceChildren(content);scroll.scrollTop=0;
+ }
  function rect(){const mobile=win.innerWidth<760,w=Math.min(1040,win.innerWidth-(mobile?32:160)),y=Math.min(mobile?48:50,win.innerHeight*.12);return{x:(win.innerWidth-w)/2,y,width:w,height:win.innerHeight-2*y};}
  function projectScroll(){
   if(chapter.dataset.workflowMotion==='static'){
@@ -40,7 +49,7 @@ export function mountWorkflowCaseStage({chapter,stage,canvas,cards,getSlider,qui
   if(open){
    if(indexWanted!==index){close().then(()=>request(indexWanted,content,opener));return;}
    if(phase==='closing')return;
-   scroll.replaceChildren(content);scroll.scrollTop=0;stamp();paint(1);scroll.querySelector('[data-case-flip-stage]')?.setAttribute('tabindex','-1');scroll.querySelector('[data-case-flip-stage]')?.focus({preventScroll:true});return;
+   install(content);stamp();paint(1);scroll.querySelector('[data-case-flip-stage]')?.setAttribute('tabindex','-1');scroll.querySelector('[data-case-flip-stage]')?.focus({preventScroll:true});return;
   }
   win.cancelAnimationFrame(pending);index=indexWanted;trigger=opener||cards[index]?.querySelector('.workflow-current-link');
   const target=projectScroll();returnOffset=(win.scrollY-target)/win.innerHeight;
@@ -49,14 +58,14 @@ export function mountWorkflowCaseStage({chapter,stage,canvas,cards,getSlider,qui
    if(dead)return;const slider=getSlider(),state=canvas.workflowState;
    if(!quiet()&&slider&&!workflowCaseReady(state)){pending=win.requestAnimationFrame(begin);return;}
    open=true;phase=quiet()||!slider?'open':'opening';dialog.dataset.phase=phase;chapter.dataset.workflowExpanding='true';chapter.dataset.workflowCaseOpen='true';
-   scroll.replaceChildren(content);scroll.scrollTop=0;measure();dialog.append(canvas,dial);dialog.showModal();dial.classList.add('is-close');dial.tabIndex=0;dial.setAttribute('aria-label','关闭项目详情');dial.focus({preventScroll:true});
+   install(content);measure();dialog.append(canvas,dial);dialog.showModal();dial.classList.add('is-close');dial.tabIndex=0;dial.setAttribute('aria-label','关闭项目详情');dial.focus({preventScroll:true});
    stamp();paint(phase==='open'?1:0);canvas.hidden=phase==='open';
    if(phase==='opening'){canvas.hidden=false;slider.openItem(index);}
   };begin();
  }
  function closed(restore=true){
   if(!open)return;open=false;phase='idle';dialog.dataset.phase='idle';dialog.close();stage.append(canvas,dial);dial.classList.remove('is-close');dial.tabIndex=-1;dial.setAttribute('aria-label','工作流滚动位置');
-  delete chapter.dataset.workflowExpanding;delete chapter.dataset.workflowCaseOpen;canvas.hidden=quiet();if(restore){win.scrollTo({top:projectScroll()+returnOffset*win.innerHeight,behavior:'instant'});onReturn(index);trigger?.isConnected&&trigger.focus({preventScroll:true});}flips=[];scroll.replaceChildren();finish?.();finish=null;closingPromise=null;
+  delete chapter.dataset.workflowExpanding;delete chapter.dataset.workflowCaseOpen;canvas.hidden=quiet();if(restore){win.scrollTo({top:projectScroll()+returnOffset*win.innerHeight,behavior:'instant'});onReturn(index);trigger?.isConnected&&trigger.focus({preventScroll:true});}flips=[];scroll.replaceChildren();clearScene();finish?.();finish=null;closingPromise=null;
  }
  function close({immediate=false,restore=true}={}){
   if(!open)return Promise.resolve();if(closingPromise&&!immediate)return closingPromise;
