@@ -20,6 +20,21 @@ button[data-noor-route]{font:inherit;color:inherit;text-align:inherit;cursor:poi
 :root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-count small{display:block;line-height:1}
 
 
+/* Keep the chapter introduction compact so the agent cards start higher. */
+:root[data-display-mode=dynamic] #route-view #chapter-agents{padding-top:clamp(64px,4.6vw,94px)!important}
+:root[data-display-mode=dynamic] #route-view #chapter-agents>.demo-heading{margin-bottom:36px!important}
+:root[data-display-mode=dynamic] #route-view #chapter-agents .demo-eyebrow{font-size:11px;margin-bottom:16px}
+:root[data-display-mode=dynamic] #route-view #chapter-agents .demo-english{font-size:clamp(68px,7vw,126px)!important}
+:root[data-display-mode=dynamic] #route-view #chapter-agents .demo-title h2{font-size:34px}
+:root[data-display-mode=dynamic] #route-view #chapter-agents .demo-description{font-size:clamp(12px,.95vw,15px)}
+@media(max-width:767px){
+ :root[data-display-mode=dynamic] #route-view #chapter-agents{padding-top:calc(var(--mobile-nav-clearance) - 12px)!important}
+ :root[data-display-mode=dynamic] #route-view #chapter-agents>.demo-heading{margin-bottom:24px!important}
+ :root[data-display-mode=dynamic] #route-view #chapter-agents .demo-english{font-size:clamp(40px,11vw,75px)!important}
+ :root[data-display-mode=dynamic] #route-view #chapter-agents .demo-title h2{font-size:32px}
+ :root[data-display-mode=dynamic] #route-view #chapter-agents .demo-description{font-size:14px}
+}
+
 /* Match the one-viewport crop even when the agent deck makes the chapter taller. */
 :root[data-display-mode=dynamic] #route-view #chapter-agents{position:relative;isolation:isolate;overflow:clip}
 /* Only the chapter's own atmosphere pseudo-element consumes these values.
