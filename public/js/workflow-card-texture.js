@@ -41,15 +41,14 @@ export async function workflowCardTexture(card,index,count,firstLinkId){
  // WebKit's foreignObject rasterizer can omit overflow corner clipping.
  // Reapply the existing progress geometry/colors from the DOM, without restyling.
  const track=card.querySelector('.workflow-progress-track'),fill=track?.firstElementChild;
- const paintProgress=()=>{
-  if(!track||!fill)return;
+ ctx.drawImage(image,0,0,width,height);
+ if(track&&fill){
   const r=track.getBoundingClientRect(),f=fill.getBoundingClientRect(),style=getComputedStyle(track),x=r.x-bounds.x,y=r.y-bounds.y;
   ctx.save();ctx.beginPath();ctx.roundRect(x,y,r.width,r.height,parseFloat(style.borderRadius)||0);ctx.clip();
   ctx.fillStyle=style.backgroundColor;ctx.fillRect(x,y,r.width,r.height);
   ctx.fillStyle=getComputedStyle(fill).backgroundColor;ctx.fillRect(f.x-bounds.x,f.y-bounds.y,f.width,f.height);
   ctx.restore();
- };
- ctx.drawImage(image,0,0,width,height);paintProgress();
+ }
  const pick=document.createElement('canvas');pick.width=width;pick.height=height;const p=pick.getContext('2d'),links=[];p.fillStyle=`rgba(255,255,255,${firstLinkId*pickStride/255})`;p.beginPath();p.roundRect(0,0,width,height,parseFloat(cardStyle.borderRadius)||0);p.fill();
  // Alpha encodes an integer ID. Replace each hit rectangle instead of blending
  // it with the whole-card hit area, which would add the two IDs together.
@@ -58,11 +57,5 @@ export async function workflowCardTexture(card,index,count,firstLinkId){
  card.querySelectorAll('.workflow-card-node').forEach(hit);
  const grain=()=>{let seed=7351;ctx.save();ctx.fillStyle='#f3e5d4';for(let n=0;n<width*height/22;n++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const x=seed%width;seed=(Math.imul(seed,1664525)+1013904223)>>>0;ctx.globalAlpha=.018;ctx.fillRect(x,seed%height,.55,.55)}ctx.restore()};grain();
  const [texture,pickImage]=await Promise.all([blob(canvas),blob(pick)]);
- // The title and stage move as live FLIP text during expansion. A second
- // raster keeps the rest of the panel identical without duplicate text ghosts.
- for(const el of clone.querySelectorAll('.workflow-order-copy h3,.workflow-order-copy h3 *,.workflow-order-status>p,.workflow-order-status>p *'))el.style.setProperty('visibility','hidden','important');
- const lift=new Image();lift.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><foreignObject width="100%" height="100%">${new XMLSerializer().serializeToString(clone)}</foreignObject></svg>`);await lift.decode();
- ctx.clearRect(0,0,width,height);ctx.drawImage(lift,0,0,width,height);paintProgress();
- grain();const liftImage=await blob(canvas);
- return {image:texture,liftImage,pickImage,links,imageSize:{width:canvas.width,height:canvas.height}};
+ return {image:texture,pickImage,links,imageSize:{width:canvas.width,height:canvas.height}};
 }

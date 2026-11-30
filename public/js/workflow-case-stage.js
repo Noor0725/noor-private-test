@@ -41,7 +41,7 @@ export function mountWorkflowCaseStage({chapter,stage,canvas,cards,getSlider,qui
   }
  }
  function paint(k){
-  k=Math.max(0,Math.min(1,k));dialog.style.setProperty('--case-open',String(k));dialog.style.setProperty('--case-content',String(Math.max(0,(k-.55)/.45)));
+  k=Math.max(0,Math.min(1,k));dialog.style.setProperty('--case-open',String(k));
   for(const {target,dx,dy,ratio}of flips){target.style.transform=`translate(${dx*(1-k)}px,${dy*(1-k)}px) scale(${ratio+(1-ratio)*k})`;target.style.opacity='1';}
  }
  function request(indexWanted,content,opener){
@@ -58,20 +58,20 @@ export function mountWorkflowCaseStage({chapter,stage,canvas,cards,getSlider,qui
    if(dead)return;const slider=getSlider(),state=canvas.workflowState;
    if(!quiet()&&slider&&!workflowCaseReady(state)){pending=win.requestAnimationFrame(begin);return;}
    open=true;phase=quiet()||!slider?'open':'opening';dialog.dataset.phase=phase;chapter.dataset.workflowExpanding='true';chapter.dataset.workflowCaseOpen='true';
-   install(content);measure();dialog.append(canvas,dial);dialog.showModal();dial.classList.add('is-close');dial.tabIndex=0;dial.setAttribute('aria-label','关闭项目详情');dial.focus({preventScroll:true});
-   stamp();paint(phase==='open'?1:0);canvas.hidden=phase==='open';
-   if(phase==='opening'){canvas.hidden=false;slider.openItem(index);}
+   install(content);measure();dialog.append(dial);dialog.showModal();dial.classList.add('is-close');dial.tabIndex=0;dial.setAttribute('aria-label','关闭项目详情');dial.focus({preventScroll:true});
+   stamp();paint(phase==='open'?1:0);
+   if(phase==='opening')slider.openItem(index);
   };begin();
  }
  function closed(restore=true){
-  if(!open)return;open=false;phase='idle';dialog.dataset.phase='idle';dialog.close();stage.append(canvas,dial);dial.classList.remove('is-close');dial.tabIndex=-1;dial.setAttribute('aria-label','工作流滚动位置');
-  delete chapter.dataset.workflowExpanding;delete chapter.dataset.workflowCaseOpen;canvas.hidden=quiet();if(restore){win.scrollTo({top:projectScroll()+returnOffset*win.innerHeight,behavior:'instant'});onReturn(index);trigger?.isConnected&&trigger.focus({preventScroll:true});}flips=[];scroll.replaceChildren();clearScene();finish?.();finish=null;closingPromise=null;
+  if(!open)return;open=false;phase='idle';dialog.dataset.phase='idle';dialog.close();stage.append(dial);dial.classList.remove('is-close');dial.tabIndex=-1;dial.setAttribute('aria-label','工作流滚动位置');
+  delete chapter.dataset.workflowExpanding;delete chapter.dataset.workflowCaseOpen;if(restore){win.scrollTo({top:projectScroll()+returnOffset*win.innerHeight,behavior:'instant'});onReturn(index);trigger?.isConnected&&trigger.focus({preventScroll:true});}flips=[];scroll.replaceChildren();clearScene();finish?.();finish=null;closingPromise=null;
  }
  function close({immediate=false,restore=true}={}){
   if(!open)return Promise.resolve();if(closingPromise&&!immediate)return closingPromise;
   win.cancelAnimationFrame(pending);closingPromise=new Promise(resolve=>finish=resolve);
   if(immediate||quiet()||!getSlider()){closed(restore);return closingPromise||Promise.resolve();}
-  scroll.scrollTop=0;stamp();phase='closing';dialog.dataset.phase=phase;canvas.hidden=false;getSlider().closeItem();return closingPromise;
+  scroll.scrollTop=0;stamp();phase='closing';dialog.dataset.phase=phase;getSlider().closeItem();return closingPromise;
  }
  function enginePhase(value){if(!open)return;if(value==='idle'){closed();return;}phase=value;dialog.dataset.phase=value;if(value==='open'){paint(1);delete chapter.dataset.workflowExpanding;}}
  function motion(state){

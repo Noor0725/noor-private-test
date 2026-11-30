@@ -20,7 +20,7 @@
     column-gap:clamp(26px,3vw,48px);
   }
   :root[data-display-mode=dynamic][data-study=selected] #route-view #chapter-artifacts[data-study-variant=c] .study-gallery {
-    margin-top:clamp(44px,5vw,72px);
+    margin-top:0;
     gap:16px;
   }
   :root[data-display-mode=dynamic][data-study=selected] #route-view #chapter-artifacts[data-study-variant=c] .study-tertiary {

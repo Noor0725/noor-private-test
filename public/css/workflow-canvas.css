@@ -44,6 +44,7 @@
 #chapter-workflows:is([data-workflow-keyboard=true],[data-workflow-motion=loading]) .workflow-journey-card[data-workflow-current=true]{opacity:1;pointer-events:auto}
 .workflow-case-canvas{position:absolute;inset:0;z-index:2;display:block;touch-action:pan-y;pointer-events:auto}
 .workflow-case-canvas[hidden]{display:none!important}
+#chapter-workflows[data-workflow-case-open] .workflow-case-canvas{visibility:hidden}
 #chapter-workflows[data-workflow-motion=static] .workflow-cases-space{height:auto;min-height:0}
 #chapter-workflows[data-workflow-motion=static] .workflow-cases-stage{height:auto;position:relative;overflow:visible}
 #chapter-workflows[data-workflow-motion=static] .workflow-rail{display:flex;flex-direction:column;align-items:center;gap:clamp(24px,5dvh,60px);padding:clamp(24px,6dvh,60px) 0}
@@ -100,17 +101,13 @@
 #chapter-workflows :is(button,a):focus-visible{outline-color:#e87a3d}
 .workflow-case-dialog{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;color:#f3e5d4;overflow:hidden;box-shadow:none;--case-open:0;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif}
 .workflow-case-dialog::backdrop{background:#100e0c22;backdrop-filter:none}
-.workflow-case-dialog .workflow-case-canvas{position:absolute;pointer-events:none;z-index:0}
-/* The lift mesh is only needed during the transition. The open reader uses
-   the full-bleed photograph and translucent DOM panels. */
-.workflow-case-dialog[data-phase=open] .workflow-case-canvas{visibility:hidden}
-.workflow-case-scroll{position:absolute;z-index:1;left:var(--case-x);top:var(--case-y);width:var(--case-width);height:var(--case-height);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;border:1px solid #b98e6555;border-radius:18px;background:rgba(23,19,15,var(--case-open));scroll-behavior:auto}
+.workflow-case-scroll{position:absolute;z-index:1;left:var(--case-x);top:var(--case-y);width:var(--case-width);height:var(--case-height);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;border:0;background:transparent;scroll-behavior:auto}
 .workflow-case-project{padding:48px;min-height:100%;box-sizing:border-box}
 .workflow-case-kicker{font:400 11px/1.4 'JetBrains Mono',monospace;letter-spacing:.12em;color:#b89c81;margin:0 0 32px;opacity:var(--case-open)}
 .workflow-case-header h2{font:500 clamp(28px,3vw,44px)/1.2 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;letter-spacing:-.035em;color:#f3e5d4;margin:0 0 24px;transform-origin:left top}
 .workflow-case-stage{font-size:20px;line-height:1.5;margin:0 0 8px;transform-origin:left top;color:#f3e5d4}
 .workflow-case-state{font-size:13px;color:#c1ab96;margin:0 0 40px;opacity:var(--case-open)}
-.workflow-case-body{opacity:var(--case-content,0)}
+.workflow-case-body{opacity:var(--case-open)}
 .workflow-case-node{border-top:1px solid #f3e5d424;padding:28px 0}
 .workflow-case-node dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin:0 0 26px}
 .workflow-case-node dt{font-size:12px;color:#ad937d;margin-bottom:9px}
@@ -155,7 +152,7 @@
 .workflow-dial.is-close .workflow-dial-tick{opacity:0}
 .workflow-dial.is-close .workflow-dial-x{opacity:1;transform:scale(1)}
 .workflow-dial:focus-visible{outline:1px solid #f3e5d4;outline-offset:3px;border-radius:50%}
-.workflow-case-dialog[data-phase=opening] .workflow-case-scroll,.workflow-case-dialog[data-phase=closing] .workflow-case-scroll{overflow:hidden;border-color:transparent;background:transparent}
+.workflow-case-dialog[data-phase=opening] .workflow-case-scroll,.workflow-case-dialog[data-phase=closing] .workflow-case-scroll{overflow:hidden}
 @media(max-width:760px){
  .workflow-dial{right:7px;top:24px;translate:0 0}
  .workflow-case-dialog .workflow-dial{right:10px;top:2px}
@@ -170,7 +167,7 @@
  .workflow-case-document header{flex-direction:column;gap:10px}
  .workflow-case-files{padding-top:38px}
 }
-@media(prefers-reduced-motion:reduce){.workflow-dial *{transition:none!important}.workflow-case-dialog .workflow-case-canvas{display:none!important}}
+@media(prefers-reduced-motion:reduce){.workflow-dial *{transition:none!important}}
 
 /* The original chapter menu is inert beneath the modal; hide its icon so it
    cannot overlap the dial's close state on a narrow viewport. */
@@ -204,12 +201,9 @@
 :root[data-display-mode=dynamic] #workflow-case-dialog .workflow-case-next button:is(:hover,:focus-visible,:active){box-shadow:inset 0 -1px #e87a3d88}
 :root[data-display-mode=dynamic] #workflow-case-dialog .workflow-case-file-actions button:is(:hover,:focus-visible,:active){color:#e87a3d!important}
 #workflow-case-dialog :is(button,a,summary):focus-visible{outline:1px solid #e87a3d;outline-offset:4px}
-#workflow-case-dialog .workflow-case-scroll{background:radial-gradient(ellipse at 100% 0%,rgb(153 86 43 / calc(var(--case-open)*.14)),transparent 55%),rgba(23,19,15,var(--case-open))}
-#workflow-case-dialog:has(.round-project) .workflow-case-scroll{background:transparent;border-color:transparent;border-radius:12px}
 #workflow-case-dialog .round-project :is(button,a,summary):is(:hover,:focus-visible,:active){color:var(--round-accent)!important;border-color:var(--round-accent)!important}
 #workflow-case-dialog .round-project [data-action=round-final]:is(:hover,:focus-visible,:active){color:#141218!important;background-color:var(--round-accent)}
 #workflow-case-dialog:has(.round-project) :is(button,a,summary):focus-visible{outline-color:var(--round-accent)}
-#workflow-case-dialog:is([data-phase=opening],[data-phase=closing]) .workflow-case-scroll{background:transparent}
 @media(max-width:760px){
  #chapter-workflows .workflow-intro{min-height:100svh;align-items:flex-end;padding:80px 24px 90px}
  #chapter-workflows .workflow-intro-copy{width:100%}

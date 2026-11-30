@@ -66,7 +66,7 @@ export function mountWorkflowCanvas(root,_clock,{onProject=()=>{}}={}){
  }
  function visibility(){
   if(navHeld)return;
-  if(caseStage?.isOpen){canvas.hidden=quiet();return;}
+  if(caseStage?.isOpen)return;
   const rect=track.getBoundingClientRect();inView=rect.bottom>0&&rect.top<win.innerHeight;
   chapter.dataset.workflowKeyboard=String(keyboard);
   canvas.hidden=!ready||!inView||quiet()||keyboard||modalOpen();
@@ -108,13 +108,13 @@ export function mountWorkflowCanvas(root,_clock,{onProject=()=>{}}={}){
  async function configure(){
   await caseStage?.close({immediate:true});
   const token=++generation;slider?.destroy();slider=null;ready=false;entryStarted=hasEntered;
-  assets.forEach(a=>{URL.revokeObjectURL(a.image);URL.revokeObjectURL(a.pickImage);URL.revokeObjectURL(a.liftImage);});assets=[];links.clear();
+  assets.forEach(a=>{URL.revokeObjectURL(a.image);URL.revokeObjectURL(a.pickImage);});assets=[];links.clear();
   builtQuiet=quiet();chapter.dataset.workflowMotion=builtQuiet?'static':'loading';canvas.hidden=true;measure();textureSize=width+'x'+height;
   if(quiet()||dead){fallback();return;}
   try{
    await doc.fonts.ready;
    const next=await Promise.all(cards.map((card,i)=>workflowCardTexture(card,i,cards.length,i*8+1)));
-   if(dead||token!==generation){next.forEach(a=>{URL.revokeObjectURL(a.image);URL.revokeObjectURL(a.pickImage);URL.revokeObjectURL(a.liftImage);});return;}
+   if(dead||token!==generation){next.forEach(a=>{URL.revokeObjectURL(a.image);URL.revokeObjectURL(a.pickImage);});return;}
    assets=next;next.forEach(a=>a.links.forEach(({id,link})=>links.set(id,link)));
    lastTarget=trackProgress(win.scrollY,start,span,cards.length);
    slider=createSlider(canvas,{projects:next.map((a,i)=>({...a,id:cards[i].dataset.workflowCard,gallery:[]})),pickImages:next.map(a=>a.pickImage),nativeTrack:true,openRect:()=>caseStage.rect(),onOpenChange:phase=>caseStage.enginePhase(phase),initialProgress:lastTarget,planeWidth:()=>width,planeHeight:()=>height,skipEntry:hasEntered,
@@ -177,5 +177,5 @@ export function mountWorkflowCanvas(root,_clock,{onProject=()=>{}}={}){
  doc.addEventListener('keydown',key,true);doc.addEventListener('pointerdown',pointer,true);rail.addEventListener('focusin',focus);rail.addEventListener('focusout',blur);
  canvas.addEventListener('pointerdown',down,{passive:true});canvas.addEventListener('pointercancel',cancelPointer);canvas.addEventListener('click',pickCard);canvas.addEventListener('pointerleave',leave);
  canvas.addEventListener('webglcontextlost',lost);canvas.addEventListener('webglcontextrestored',restored);configure();
- return()=>{doc.removeEventListener('noor:navigation-toggle',navigation);caseStage.dispose();dead=true;generation++;win.clearTimeout(resizeTimer);slider?.destroy();win.cancelAnimationFrame(measureFrame);io.disconnect();sizeObserver.disconnect();prefs.disconnect();modal.disconnect();win.removeEventListener('scroll',scroll);win.removeEventListener('resize',resize);reduced.removeEventListener('change',configure);doc.removeEventListener('keydown',key,true);doc.removeEventListener('pointerdown',pointer,true);rail.removeEventListener('focusin',focus);rail.removeEventListener('focusout',blur);canvas.remove();backgrounds.remove();grain.remove();assets.forEach(a=>{URL.revokeObjectURL(a.image);URL.revokeObjectURL(a.pickImage);URL.revokeObjectURL(a.liftImage);});delete chapter.dataset.workflowMotion;delete chapter.dataset.workflowReady;delete chapter.dataset.workflowMultiple;track.style.removeProperty('--workflow-travel');};
+ return()=>{doc.removeEventListener('noor:navigation-toggle',navigation);caseStage.dispose();dead=true;generation++;win.clearTimeout(resizeTimer);slider?.destroy();win.cancelAnimationFrame(measureFrame);io.disconnect();sizeObserver.disconnect();prefs.disconnect();modal.disconnect();win.removeEventListener('scroll',scroll);win.removeEventListener('resize',resize);reduced.removeEventListener('change',configure);doc.removeEventListener('keydown',key,true);doc.removeEventListener('pointerdown',pointer,true);rail.removeEventListener('focusin',focus);rail.removeEventListener('focusout',blur);canvas.remove();backgrounds.remove();grain.remove();assets.forEach(a=>{URL.revokeObjectURL(a.image);URL.revokeObjectURL(a.pickImage);});delete chapter.dataset.workflowMotion;delete chapter.dataset.workflowReady;delete chapter.dataset.workflowMultiple;track.style.removeProperty('--workflow-travel');};
 }
