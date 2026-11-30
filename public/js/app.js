@@ -34,7 +34,7 @@ import {applyPageTheme} from './page-theme-shell.js';
 import {themePreferences,THEME_STORAGE_KEY,LEGACY_THEME_KEY} from './theme-preferences.js';
 import {themeStatus} from './theme-editor.js';
 import {AGENTS,counts,fileVersion,decide} from './workflow-model.js';
-import {e,url,overview,renderPage as renderBusinessPage} from './workflow-views.js';
+import {e,url,overview,artifactPreview,renderPage as renderBusinessPage} from './workflow-views.js';
 import {createControlDeskMotion} from './control-desk-motion.js';
 import {managerDeskMarkup,mountManagerDesk,nextPendingApproval,readTime} from './manager-desk.js';
 import {activityFeedMarkup,fetchAgentActivity,withUploadActivity} from './agent-activity-client.js';
@@ -569,7 +569,7 @@ function finishHandoff(form){
  });
 }
 function blobAction(content,mime,name,download){const u=URL.createObjectURL(new Blob([content],{type:mime}));const link=document.createElement('a');link.href=u;if(download)link.download=name;else{link.target='_blank';link.rel='noopener';}link.click();setTimeout(()=>URL.revokeObjectURL(u),60000);}
-async function fileAction(id,vid,download,scope='output'){const f=(scope==='library'?state.data.workspace?.materials:state.data.files)?.find(f=>f.id===id),v=scope==='library'?materialVersion(state.data,id,vid):fileVersion(state.data,id,vid);if(!f||!v)return toast('未找到文件版本');if(v.attachment?.fileId){try{const bytes=await downloadFile(v.attachment);blobAction(bytes,v.attachment.mime,v.attachment.name,true);toast('文件校验通过，已发起下载，请确认实际保存。');}catch(error){toast(error.message);}return;}if(v.attachment){if(!download)return toast('本地文件只提供主动下载。');blobAction(decodeBytes(v.attachment.base64),v.attachment.mime,v.attachment.name,true);return;}if(f.type==='text')blobAction(v.content,'text/plain;charset=utf-8',f.name.replace(/\.[^.]+$/,`_${v.label}.md`),download);else{const link=document.createElement('a');link.href=v.url;if(download)link.download=f.name.replace(/(\.[^.]+)$/,`_${v.label}$1`);else{link.target='_blank';link.rel='noopener';}link.click();}}
+async function fileAction(id,vid,download,scope='output',originalName=false){const f=(scope==='library'?state.data.workspace?.materials:state.data.files)?.find(f=>f.id===id),v=scope==='library'?materialVersion(state.data,id,vid):fileVersion(state.data,id,vid);if(!f||!v)return toast('未找到文件版本');if(v.attachment?.fileId){try{const bytes=await downloadFile(v.attachment);blobAction(bytes,v.attachment.mime,v.attachment.name,true);toast('文件校验通过，已发起下载，请确认实际保存。');}catch(error){toast(error.message);}return;}if(v.attachment){if(!download)return toast('本地文件只提供主动下载。');blobAction(decodeBytes(v.attachment.base64),v.attachment.mime,v.attachment.name,true);return;}if(f.type==='text')blobAction(v.content,'text/plain;charset=utf-8',originalName?f.name:f.name.replace(/\.[^.]+$/,`_${v.label}.md`),download);else{const link=document.createElement('a');link.href=v.url;if(download)link.download=f.name.replace(/(\.[^.]+)$/,`_${v.label}$1`);else{link.target='_blank';link.rel='noopener';}link.click();}}
 
 document.addEventListener('click',async event=>{
  const b=event.target.closest('button');if(!b)return;
@@ -619,9 +619,13 @@ document.addEventListener('click',async event=>{
    const project=state.data.projects.find(item=>item.id===projectId);
    if(!project)return;
    show('发起 Round 01',`<form id="round-start-form" data-project="${e(projectId)}"><label>需求<textarea name="brief" maxlength="2000" required>${e(project.description)}</textarea></label><p class="form-error" role="alert"></p><button type="submit" class="primary-button">发给 Grok Bot</button></form>`);
-  }else if(confirm('将此轮选为交付终版？')){
+  }else if(confirm(b.hasAttribute('data-artifact-final')?'将此轮选为交付终版并标记为已交付？':'将此轮选为交付终版？')){
    b.disabled=true;
-   try{await cloudMutate('roundDecide',{projectId,round:Number(b.dataset.round),decision:'confirmed'});go('projects/'+projectId,{round:b.dataset.round});toast('已确认终版');}
+   try{
+    await cloudMutate('roundDecide',{projectId,round:Number(b.dataset.round),decision:'confirmed'});
+    if(!b.hasAttribute('data-artifact-final'))go('projects/'+projectId,{round:b.dataset.round});
+    toast(b.hasAttribute('data-artifact-final')?'已标记为已交付':'已确认终版');
+   }
    catch(error){b.disabled=false;toast(error.message);}
   }
   return;
@@ -630,7 +634,13 @@ document.addEventListener('click',async event=>{
  if(b.dataset.nav)return go(b.dataset.nav);
  if(b.dataset.mode)return go(b.dataset.mode==='REVIEW'?'approvals':'overview');
  if(b.dataset.stat){if(b.dataset.stat==='running'){const records=jobs(state.data);show('任务登记统计',`<p>共 ${records.length} 项任务登记：人工登记 ${records.filter(j=>j.provenance==='manual').length} 项，自报任务 ${records.filter(j=>j.provenance==='self_report').length} 项，合成测试 ${records.filter(j=>j.provenance==='synthetic').length} 项。</p><p>这是工作区任务登记数量，不是当前执行或在线数量。独立来源状态和公开浏览器自报另行展示，不重复计入任务登记。</p><a class="outline-button" href="#/agents">查看智能体记录</a>`);return;}return go(b.dataset.stat==='blocked'?'projects':b.dataset.stat,b.dataset.stat==='blocked'?{status:'待我处理'}:{});}
- if(b.dataset.open||b.dataset.download)return fileAction(b.dataset.open||b.dataset.download,b.dataset.version,!!b.dataset.download,b.dataset.scope);
+ if(b.dataset.action==='artifact-preview'){
+  const result=artifactPreview(state.data,b.dataset.file,b.dataset.version,b.dataset.scope);
+  if(result)show(result.title,result.html,b);
+  else toast('未找到文件版本');
+  return;
+ }
+ if(b.dataset.open||b.dataset.download)return fileAction(b.dataset.open||b.dataset.download,b.dataset.version,!!b.dataset.download,b.dataset.scope,b.hasAttribute('data-artifact-original-name'));
  if(b.dataset.decision){
   if(event.detail>1||(lastDecisionId===b.dataset.review&&Date.now()<decisionBusyUntil))return;
   const reviewRoot=b.closest('.night-review-detail')||document,comment=reviewRoot.querySelector('#review-comment').value,decision=b.dataset.decision,aid=b.dataset.review,reviewFilters=Object.fromEntries((readRoute(history.state?.noorInspector?.href||location.hash)||route()).q);

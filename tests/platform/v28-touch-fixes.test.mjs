@@ -36,12 +36,13 @@ test('activity cover waits for a decoded frame, remains on pause, returns on buf
  event('playing');paint();assert.equal(figure.dataset.videoFrame,'ready');event('ended');assert.equal(figure.dataset.videoFrame,'ready');
  event('emptied');assert.equal(figure.dataset.videoFrame,'pending');event('playing');stop();assert.equal(callbacks.size,0);assert.equal(events.size,0);
 });
-test('artifact list shows every real file as a thin-row view, preserves filters and opens existing detail',()=>{
- const files=Array.from({length:9},(_,i)=>({id:'f'+i,name:'文件 '+i,projectId:'p',currentVersionId:'v'+i,versions:[{id:'v'+i,label:'v1',at:'2026-10-30T00:00:00Z'}]}));
- const d={isDemo:true,projects:[{id:'p',name:'合成项目'}],files,approvals:[]};
+test('artifact collection keeps older deliverables and existing version-detail return links',()=>{
+ const files=Array.from({length:9},(_,i)=>({id:'f'+i,name:'文件 '+i+'.md',type:'text',projectId:'p',currentVersionId:'v'+i,versions:[{id:'v'+i,label:'v1',at:'2026-10-30T00:00:00Z',content:'交付正文'}]}));
+ const d={isDemo:true,projects:[{id:'p',name:'示例论文',category:'论文'}],files,approvals:[],workspace:{materials:[],handoffs:[]}};
  const opts={page:'artifacts',d,q:new URLSearchParams('project=p&q=keep'),list:files,selected:null,parts:{filters:'filter',detail:'existing-detail'}};
- const html=renderNightBusiness(opts);assert.equal((html.match(/class="night-file-ledger-row"/g)||[]).length,9);assert.doesNotMatch(html,/night-file-group|night-file-icon/);
- assert.match(html,/所属项目/);assert.match(html,/更新时间/);assert.match(html,/#\/artifacts\?project=p&amp;q=keep&amp;selected=f8/);
+ const html=renderNightBusiness(opts);assert.equal((html.match(/class="delivery-file"/g)||[]).length,9);
+ assert.doesNotMatch(html,/night-file-ledger/);
+ assert.match(html,/历史交付 · 未分轮/);assert.match(html,/data-download="f8" data-version="v8"/);
  const detail=renderNightBusiness({...opts,selected:files[8]});assert.match(detail,/existing-detail/);assert.match(detail,/#\/artifacts\?project=p&amp;q=keep/);
 });
 test('dynamic appearance exposes three core cards and nine editable styles in a closed advanced disclosure',()=>{

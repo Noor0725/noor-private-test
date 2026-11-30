@@ -50,6 +50,12 @@ function preview(d,f,versionId,scope='output',formatted=false) {
  const note=f.type==='docx'?'Word 暂不支持直接预览；下方页图由同版本、同内容 PDF 渲染，原 Word 可打开或下载。':f.type==='pdf'?'下方为同版本 PDF 的原色页图；可打开原 PDF 查看、缩放或下载。':'';
  return `<div class="preview-toolbar"><strong>材料预览 <span>${e(v.label)}</span></strong><div><button class="text-link" data-open="${f.id}" data-scope="${scope}" data-version="${v.id}">打开原文件</button><button class="text-link" data-download="${f.id}" data-scope="${scope}" data-version="${v.id}">下载</button></div></div>${note?`<p class="preview-note">${note}</p>`:''}<div class="file-preview">${body}</div><p class="preview-error" role="status" hidden>预览加载失败。请重试或打开／下载原文件；不会替换成其他版本。</p><p class="preview-note">固定规则：保留文件原色，不受深色主题影响。</p>`;
 }
+export function artifactPreview(d,id,version,scope){
+ const file=(scope==='library'?d.workspace.materials:d.files).find(item=>item.id===id);
+ if(!file)return null;
+ const entry=scope==='library'?materialVersion(d,id,version):fileVersion(d,id,version);
+ return entry?{title:entry.attachment?.name||file.name,html:preview(d,file,version,scope,true)}:null;
+}
 export function overview(d) {
  const c=counts(d);
  return {c,projects:d.projects.map(p=>{const pending=currentReviews(d,p.id).filter(a=>a.status==='pending').length;return `<tr><td><a class="row-title" href="${url('projects/'+p.id)}">${e(p.name)}</a></td><td data-label="状态">${badge(projectState(d,p))}</td><td data-label="下一步">${e(p.next)}</td><td data-label="截止"><span class="deadline">${e(p.deadline||'未设置')}</span></td><td data-label="操作">${a(pending?'approvals':'projects/'+p.id,pending?'去审批':'进入项目',pending?{project:p.id}:{})}</td></tr>`;}).join('')||(d.isDemo?'<tr><td colspan="5">暂无演示项目</td></tr>':'<tr><td colspan="5">个人工作区尚无项目。</td></tr>'),
@@ -101,6 +107,7 @@ function filesTable(d,files,params={}) {
  return `<div class="local-table-scroll"><table class="files-table"><thead><tr><th>文件名</th><th>所属项目</th><th>版本</th><th>状态</th><th>更新时间</th></tr></thead><tbody>${files.map(f=>`<tr class="${params.selected===f.id?'selected-row':''}"><td><a href="${e(url('artifacts',{...params,selected:f.id}))}">${e(f.name)}</a></td><td>${e(pName(d,f.projectId))}</td><td>${e(fileVersion(d,f.id).label)}</td><td>${badge(fileState(d,f))}</td><td>${e(time(fileVersion(d,f.id).at))}</td></tr>`).join('')||'<tr><td colspan="5">暂无符合条件的文件</td></tr>'}</tbody></table></div>`;
 }
 function artifacts(d,q) {
+ if(readDisplayMode()==='dynamic'&&!q.get('selected'))return renderNightBusiness({page:'artifacts',d,q});
  const pid=q.get('project')||'',type=q.get('type')||'',status=q.get('status')||'',keyword=(q.get('q')||'').toLowerCase();
  const list=d.files.filter(f=>(!pid||f.projectId===pid)&&(!type||f.type===type)&&(!status||fileState(d,f)===status)&&`${f.name} ${pName(d,f.projectId)}`.toLowerCase().includes(keyword));
  const f=list.find(f=>f.id===q.get('selected'))||(readDisplayMode()==='dynamic'?undefined:list[0]),params={project:pid,type,status,q:q.get('q')||'',...(readDisplayMode()==='dynamic'&&q.get('expanded')?{expanded:q.get('expanded')}:{})};let detail=empty('请选择文件');
@@ -115,7 +122,7 @@ function artifacts(d,q) {
  }
 
  }
- if(readDisplayMode()==='dynamic')return renderNightBusiness({page:'artifacts',d,q,list,selected:f,parts:{filters:`<form class="filters" data-filter="artifacts">${search(q.get('q'))}${select('project','项目',projectOptions(d),pid)}${select('type','文件类型',[['','全部类型'],['text','文字'],['image','图片'],['pdf','PDF'],['docx','Word']],type)}${select('status','审核状态',[['','全部状态'],...['待审核','已确认','已退回','未送审','已归档'].map(x=>[x,x])],status)}</form>`,detail}});
+ if(readDisplayMode()==='dynamic')return renderNightBusiness({page:'artifacts',d,q,selected:f,parts:{detail}});
  return staticViews.artifacts({d,q,pid,type,status,list,f,params,detail},staticUi);
 }
 function agents(d,q) {

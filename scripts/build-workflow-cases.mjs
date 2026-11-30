@@ -22,7 +22,6 @@ inject('{ projects, onFrame, onReady, onOpenChange, onCaseFrame }: Options,','{ 
 inject('  const gl =',`  const PROJECT_COUNT = projects.length;
   const PROJECTS = projects;
   let pickTextures: WebGLTexture[] = [];
-  let liftTextures: WebGLTexture[] = [];
   const gl =`);
 // The host supplies portrait dimensions; upstream timing remains unchanged. Scroll events update a target, never the interpolated output.
 inject('  let planePx = 1;', '  let planePx = 1;\n  let planeWide = 1;');
@@ -101,14 +100,11 @@ inject('    schedule();\n  };\n\n  const startEntry',`    if (inView && !documen
 inject('  Promise.all(projects.map((p) => loadTexture(gl, p.image)))',`  Promise.all([
     Promise.all(projects.map((p) => loadTexture(gl, p.image))),
     Promise.all((pickImages || []).map((src) => loadTexture(gl, src))),
-    Promise.all(projects.map(p => loadTexture(gl, p.liftImage || p.image))),
   ])`);
-inject('    .then((textures) => {',`    .then(([textures, picking, lifted]) => {
-      pickTextures = picking;
-      liftTextures = lifted;`);
+inject('    .then((textures) => {',`    .then(([textures, picking]) => {
+      pickTextures = picking;`);
 inject('        textures.forEach((t) => gl.deleteTexture(t));',`        textures.forEach((t) => gl.deleteTexture(t));
-        picking.forEach((t) => gl.deleteTexture(t));
-        lifted.forEach((t) => gl.deleteTexture(t));`);
+        picking.forEach((t) => gl.deleteTexture(t));`);
 inject('      ready = true;\n      layout();', `      ready = true;\n      if (skipEntry) {\n        entry = 1; locked = false; renderingLocked = false;\n        outputY = virtualY = targetProgress * (planePx + vh * SLIDER.spacingRatio);\n        items.forEach(item => item.sides.forEach(mesh => { mesh.hide = 0; }));\n      }\n      layout();`);
 inject('      console.warn(err);','      onError?.(err);');
 inject('    inView = entry?.isIntersecting ?? true;',`    if (!navigationHeld) inView = entry?.isIntersecting ?? true;
@@ -151,11 +147,10 @@ inject('  return {\n    addDelta:',`  return {
     addDelta:`);
 inject('      io.disconnect();',`      io.disconnect();
       document.removeEventListener('visibilitychange', wake);
-      pickTextures.forEach(texture => gl.deleteTexture(texture));
-      liftTextures.forEach(texture => gl.deleteTexture(texture));`);
+      pickTextures.forEach(texture => gl.deleteTexture(texture));`);
 
 inject('  const drawMesh = (mesh: Mesh, texture: WebGLTexture, time: number, extra?: { grayscale?: number }) => {',`  const drawMesh = (mesh: Mesh, texture: WebGLTexture, time: number, extra?: { grayscale?: number }) => {
-    if (nativeTrack && openIndex !== null && openPhase !== "idle" && !extra && liftTextures[openIndex]) texture = liftTextures[openIndex];`);
+    if (nativeTrack && openPhase !== "idle") return;`);
 
 // Rigid UI panels share the original open/close timing functions and easing.
 // Native DOM scroll owns the expanded content; no gallery/second scroll engine.
@@ -190,8 +185,7 @@ inject('  const startCase = (index: number) => {','  const startCase = (index: n
 inject('  const finishClose = () => {','  const finishClose = () => {\n    surfaceMix=0;');
 inject('    sides: [Mesh, Mesh];', '    sides: Mesh[];');
 inject('          sides: [makeMesh(false, project.imageSize), makeMesh(true, project.imageSize)],', '          sides: nativeTrack ? [makeMesh(false, project.imageSize)] : [makeMesh(false, project.imageSize), makeMesh(true, project.imageSize)],');
-inject('    grayscale: loc(gl, program, "grayscale"),','    surfaceMix: loc(gl, program, "surfaceMix"),\n    grayscale: loc(gl, program, "grayscale"),');
-inject('    gl.uniform1f(u.scaleProgress, mesh.scaleProgress);','    gl.uniform1f(u.surfaceMix, nativeTrack ? Math.min(surfaceMix * 5,1) : 0);\n    gl.uniform1f(u.scaleProgress, nativeTrack ? 0 : mesh.scaleProgress);');
+inject('    gl.uniform1f(u.scaleProgress, mesh.scaleProgress);','    gl.uniform1f(u.scaleProgress, nativeTrack ? 0 : mesh.scaleProgress);');
 inject('    gl.uniform1f(u.ripple, mesh.ripple);','    gl.uniform1f(u.ripple, nativeTrack ? 0 : mesh.ripple);');
 inject('    gl.uniform1f(u.transition, mesh.transition);','    gl.uniform1f(u.transition, nativeTrack ? 0 : mesh.transition);');
 inject('    gl.uniform1f(u.curviness, mesh.curviness);','    gl.uniform1f(u.curviness, nativeTrack && entry >= 1 ? mesh.curviness * 0.65 : mesh.curviness);');

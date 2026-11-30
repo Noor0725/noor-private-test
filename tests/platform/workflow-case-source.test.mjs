@@ -27,9 +27,21 @@ test('the shipped workflow engine excludes the unrelated reference demo project 
  assert.doesNotMatch(bundle,/BG_LOOKS|LOOK_VIDEOS|assets\/stills\/bg-|Retro Military|Surreal Nature/);
 });
 
+test('the detail reader never paints the scrolling deck or an opaque matte during opening or closing',()=>{
+ const bundle=read('public/js/workflow-case-engine.js');
+ const stage=read('public/js/workflow-case-stage.js');
+ const css=read('public/css/workflow-canvas.css');
+ assert.match(bundle,/if \(nativeTrack && openPhase !== "idle"\) return;/);
+ assert.doesNotMatch(bundle,/uniform float surfaceMix|liftTextures|0\.090196,0\.074510/);
+ assert.doesNotMatch(stage,/dialog\.append\(canvas/);
+ assert.match(css,/data-workflow-case-open\] \.workflow-case-canvas\{visibility:hidden\}/);
+ assert.match(css,/\.workflow-case-scroll\{[^}]+border:0;background:transparent/);
+ assert.doesNotMatch(css,/#workflow-case-dialog .*workflow-case-scroll\{background:/);
+});
+
 test('workflow variant removes Z rotation and back faces while bounding each curved depth band',()=>{
  const source=read('vendor/case-transitions/shaders.ts');
- const expected=source.replace('float bulgeAmount=.2;','float bulgeAmount=0.0;').replace('color.rgb+dither*brightness','color.rgb+0.0*brightness').replace('uniform float grayscale;','uniform float grayscale;uniform float surfaceMix;').replace('gl_FragColor=texture;','gl_FragColor=mix(texture,vec4(0.090196,0.074510,0.058824,texture.a),surfaceMix);')
+ const expected=source.replace('float bulgeAmount=.2;','float bulgeAmount=0.0;').replace('color.rgb+dither*brightness','color.rgb+0.0*brightness')
  .replace('uniform int backFace;','').replace('if(backFace==1){coords*=rotateMatrix_1(radians(-180.),vec3(1.0,0.0,0.0),center(planeSize));}','')
  .replace('rotateMatrix_1(radians(25.*fadeOut*0.5*fadeDirMod),vec3(0.0,0.0,1.0),vec3(0.0))*','')
  .replace('coords*=rotateMatrix_1(radians(25.*relProgress*curveAmount*1.2),vec3(0.0,0.0,1.0),bottomLeft(planeSize));','')

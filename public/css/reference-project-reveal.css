@@ -24,7 +24,7 @@ html[data-display-mode="dynamic"] #chapter-overview{padding-bottom:0!important;m
 .round-scene {position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
 .round-scene>img {display:block;width:100%;height:100%;max-width:none;object-fit:cover;object-position:var(--scene-position,50% 50%);border:0;border-radius:0;box-shadow:none}
 .round-scene::after {content:"";position:absolute;inset:0;background:linear-gradient(125deg,#100e13a6 0%,#100e1345 62%,#100e138f 100%)}
-.workflow-case-dialog>.round-scene {position:absolute;opacity:var(--case-content,0)}
+.workflow-case-dialog>.round-scene {position:absolute;opacity:var(--case-open)}
 .workflow-case-dialog>.round-scene::after {background:linear-gradient(125deg,#100e138c,#100e1329 66%,#100e1366)}
 @media(max-width:760px){.round-scene>img{object-position:var(--scene-mobile-position,var(--scene-position,50% 50%))}}
 .round-project h3,.round-project h4,.round-project p,.round-project dl,.round-project dd {margin:0}

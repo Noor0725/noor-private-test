@@ -185,7 +185,7 @@ attribute vec4 vertCoord;attribute vec2 texCoord;uniform mat4 modelViewMatrix;un
 vec3 center_0(vec2 size){return vec3(-size.x*.5,size.y*.5,0.0);}vec4 bentPlane(vec4 coords,vec2 planeSize,float radius,float mixAmount,float rotation){vec4 bentCoords=coords;float angle=-planeSize.y*1.5+bentCoords.y*-M_PI;bentCoords.y=sin(angle)*radius-planeSize.y*.5;bentCoords.z=cos(angle)*radius;vec4 mixedCoords=mix(coords,bentCoords,mixAmount);mixedCoords*=rotateMatrix_0(radians(180.*rotation),vec3(1.0,0.0,0.0),center_0(planeSize));return mixedCoords;}float easeInExpo(float x){return x==0. ? 0. : pow(2.,10.*x-10.);}float parabola(float x){return-4.*pow(x-0.5,2.)+1.;}vec3 center(vec2 size){return vec3(-size.x*.5,size.y*.5,0.0);}vec3 bottomLeft(vec2 size){return vec3(0,size.y,0.0);}void main(){vTexCoord=texCoord;vec4 coords=vertCoord;float relProgress=progress;float absProgress=abs(progress);float curveAmount=curviness;float transitionAmount=transition;float anim=sin(time-1.5)*.5+.5;float fadeDirMod=fadeOutDir>=0 ? 1.0 :-1.0;curveAmount*=(1.0-fadeOut);coords=bentPlane(coords,planeSize,-0.4,fadeOut,-fadeOut*.5);coords.y+=fadeOut*1.5*fadeDirMod;coords.z+=fadeOut*.2;coords.x-=fadeOut*.1;coords*=rotateMatrix_1(radians(-25.*fadeOut*0.5*fadeDirMod),vec3(0.0,1.0,0.0),vec3(0.0));coords=bentPlane(coords,planeSize,-0.4,parabola(transitionAmount),transitionAmount);if(relProgress<0.0){coords=bentPlane(coords,planeSize,-planeSize.y*.3,absProgress*0.7*curveAmount,0.0);coords.x-=absProgress*.4*curveAmount;coords.y+=absProgress*.4*curveAmount;coords*=rotateMatrix_1(radians(-50.*relProgress*curveAmount*1.1),vec3(1.0,0.0,0.0),bottomLeft(planeSize));coords*=rotateMatrix_1(radians(25.*relProgress*curveAmount),vec3(0.0,1.0,0.0),bottomLeft(planeSize));}else if(relProgress>0.0){coords=bentPlane(coords,planeSize,-planeSize.y*.3,absProgress*0.75*curveAmount,0.0);coords.x-=absProgress*.4*curveAmount;coords.y-=absProgress*.25*curveAmount;coords*=rotateMatrix_1(radians(-50.*relProgress*curveAmount*1.2),vec3(1.0,0.0,0.0),vec3(0.0));coords*=rotateMatrix_1(radians(-20.*relProgress*curveAmount*.8),vec3(0.0,1.0,0.0),vec3(0.0));}coords.z=0.2*coords.z/sqrt(coords.z*coords.z+0.04);vec4 position=modelViewMatrix*coords;float dist=length(mousePos.xy-position.xy);float bulgeAmount=0.0;float bulgeRadius=0.9;float falloff=1.0-smoothstep(0.0,bulgeRadius,dist);float displacement=falloff*bulgeAmount*curviness;position.z+=displacement;fragDisplacement=displacement;float cent=length(position.xy-mousePos.xy);float amp=1.0-smoothstep(ripple,ripple*1.5,cent);float freq=7.0;float rip=sin(cent*freq+parabola(ripple))*amp*.25*parabola(ripple);float buld=(1.0-smoothstep(0.0,0.75,length(position.xy)))*1.5*parabola(scaleProgress);position.z-=rip;position.z-=buld;fragDisplacement+=rip*2.-buld*.5;mat4 projection=projectionMatrix;if(scrolling==0){projection[3].y=0.0;}gl_Position=projection*position;}`;
 var fragmentShader = `precision highp float;
 #define GLSLIFY 1
-uniform sampler2D image;uniform float time;uniform float fadeOut;uniform int hide;uniform vec2 planeSize;uniform vec2 offsetScale;uniform vec2 imageSize;uniform float grayscale;uniform float surfaceMix;varying vec2 vTexCoord;varying float fragDisplacement;varying float occlusion;float rand2(vec2 seed){return fract(sin(dot(seed.xy,vec2(12.9898,78.233)))*43758.5453);}vec2 coverTexture(vec2 uv,vec2 imageSize,vec2 planeSize,bool fitHeight){float imgAsp=imageSize.x/imageSize.y;float plnAsp=planeSize.x/planeSize.y;bool match=imgAsp>plnAsp;if(fitHeight){match=imgAsp<plnAsp;}if(match){uv.x=uv.x*plnAsp/imgAsp+(1.-plnAsp/imgAsp)*0.5;}else{uv.y=uv.y*imgAsp/plnAsp+(1.-imgAsp/plnAsp)*0.5;}return uv;}vec2 scaleTexture(vec2 uv,vec2 factor){vec2 scale=2.0-factor;return vec2(uv.x*scale.x+(1.-scale.x)*0.5,uv.y*scale.y+(1.-scale.y)*0.5);}void main(){if(hide==1){discard;}vec2 texCoord=coverTexture(vTexCoord,imageSize,planeSize+planeSize*offsetScale,false);vec4 color=texture2D(image,texCoord);float gray=dot(color.rgb,vec3(0.299,0.587,0.114));float brightness=fragDisplacement;color=mix(color,vec4(gray,gray,gray,1.0),grayscale);float dither=rand2(vec2(vTexCoord.x,vTexCoord.y)+sin(time))*.25;vec4 texture=vec4(color.rgb+0.0*brightness,color.a);gl_FragColor=mix(texture,vec4(0.090196,0.074510,0.058824,texture.a),surfaceMix);}`;
+uniform sampler2D image;uniform float time;uniform float fadeOut;uniform int hide;uniform vec2 planeSize;uniform vec2 offsetScale;uniform vec2 imageSize;uniform float grayscale;varying vec2 vTexCoord;varying float fragDisplacement;varying float occlusion;float rand2(vec2 seed){return fract(sin(dot(seed.xy,vec2(12.9898,78.233)))*43758.5453);}vec2 coverTexture(vec2 uv,vec2 imageSize,vec2 planeSize,bool fitHeight){float imgAsp=imageSize.x/imageSize.y;float plnAsp=planeSize.x/planeSize.y;bool match=imgAsp>plnAsp;if(fitHeight){match=imgAsp<plnAsp;}if(match){uv.x=uv.x*plnAsp/imgAsp+(1.-plnAsp/imgAsp)*0.5;}else{uv.y=uv.y*imgAsp/plnAsp+(1.-imgAsp/plnAsp)*0.5;}return uv;}vec2 scaleTexture(vec2 uv,vec2 factor){vec2 scale=2.0-factor;return vec2(uv.x*scale.x+(1.-scale.x)*0.5,uv.y*scale.y+(1.-scale.y)*0.5);}void main(){if(hide==1){discard;}vec2 texCoord=coverTexture(vTexCoord,imageSize,planeSize+planeSize*offsetScale,false);vec4 color=texture2D(image,texCoord);float gray=dot(color.rgb,vec3(0.299,0.587,0.114));float brightness=fragDisplacement;color=mix(color,vec4(gray,gray,gray,1.0),grayscale);float dither=rand2(vec2(vTexCoord.x,vTexCoord.y)+sin(time))*.25;vec4 texture=vec4(color.rgb+0.0*brightness,color.a);gl_FragColor=texture;}`;
 var galleryVertexShader = `precision mediump float;
 precision mediump int;
 #define GLSLIFY 1
@@ -477,7 +477,6 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
   const PROJECT_COUNT3 = projects.length;
   const PROJECTS3 = projects;
   let pickTextures = [];
-  let liftTextures = [];
   const gl = canvas.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true, depth: true }) || canvas.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: true, depth: true });
   if (!gl) throw new Error("WebGL not supported");
   gl.enable(gl.BLEND);
@@ -510,7 +509,6 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
     bendMult: loc(gl, program, "bendMult"),
     hide: loc(gl, program, "hide"),
     offsetScale: loc(gl, program, "offsetScale"),
-    surfaceMix: loc(gl, program, "surfaceMix"),
     grayscale: loc(gl, program, "grayscale"),
     image: loc(gl, program, "image")
   };
@@ -699,7 +697,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
     return frames;
   };
   const drawMesh = (mesh, texture, time, extra) => {
-    if (nativeTrack && openIndex !== null && openPhase !== "idle" && !extra && liftTextures[openIndex]) texture = liftTextures[openIndex];
+    if (nativeTrack && openPhase !== "idle") return;
     if (mesh.hide) return;
     gl.enable(gl.CULL_FACE);
     gl.useProgram(program);
@@ -712,7 +710,6 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
     gl.uniformMatrix4fv(u.model, false, mesh.model);
     gl.uniformMatrix4fv(u.proj, false, proj);
     gl.uniform1f(u.time, time);
-    gl.uniform1f(u.surfaceMix, nativeTrack ? Math.min(surfaceMix * 5, 1) : 0);
     gl.uniform1f(u.scaleProgress, nativeTrack ? 0 : mesh.scaleProgress);
     gl.uniform1f(u.ripple, nativeTrack ? 0 : mesh.ripple);
     gl.uniform1f(u.fadeOut, mesh.fadeOut);
@@ -1508,15 +1505,12 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
   schedule();
   Promise.all([
     Promise.all(projects.map((p) => loadTexture(gl, p.image))),
-    Promise.all((pickImages || []).map((src) => loadTexture(gl, src))),
-    Promise.all(projects.map((p) => loadTexture(gl, p.liftImage || p.image)))
-  ]).then(([textures, picking, lifted]) => {
+    Promise.all((pickImages || []).map((src) => loadTexture(gl, src)))
+  ]).then(([textures, picking]) => {
     pickTextures = picking;
-    liftTextures = lifted;
     if (disposed) {
       textures.forEach((t) => gl.deleteTexture(t));
       picking.forEach((t) => gl.deleteTexture(t));
-      lifted.forEach((t) => gl.deleteTexture(t));
       return;
     }
     projects.forEach((project, i) => {
@@ -1650,7 +1644,6 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
       io.disconnect();
       document.removeEventListener("visibilitychange", wake);
       pickTextures.forEach((texture) => gl.deleteTexture(texture));
-      liftTextures.forEach((texture) => gl.deleteTexture(texture));
       releaseGalleryDraws();
       items.forEach((item) => item.textures.forEach((t) => gl.deleteTexture(t)));
       textureCache.forEach((t, src) => {
