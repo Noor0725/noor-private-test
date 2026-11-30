@@ -20,13 +20,28 @@ button[data-noor-route]{font:inherit;color:inherit;text-align:inherit;cursor:poi
 :root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-count small{display:block;line-height:1}
 
 
-/* Full chapter artwork; the title and deck own a separate foreground. */
+/* Keep the chapter introduction compact so the agent cards start higher. */
+:root[data-display-mode=dynamic] #route-view #chapter-agents{padding-top:clamp(64px,4.6vw,94px)!important}
+:root[data-display-mode=dynamic] #route-view #chapter-agents>.demo-heading{margin-bottom:36px!important}
+:root[data-display-mode=dynamic] #route-view #chapter-agents .demo-eyebrow{font-size:11px;margin-bottom:16px}
+:root[data-display-mode=dynamic] #route-view #chapter-agents .demo-english{font-size:clamp(68px,7vw,126px)!important}
+:root[data-display-mode=dynamic] #route-view #chapter-agents .demo-title h2{font-size:34px}
+:root[data-display-mode=dynamic] #route-view #chapter-agents .demo-description{font-size:clamp(12px,.95vw,15px)}
+@media(max-width:767px){
+ :root[data-display-mode=dynamic] #route-view #chapter-agents{padding-top:calc(var(--mobile-nav-clearance) - 12px)!important}
+ :root[data-display-mode=dynamic] #route-view #chapter-agents>.demo-heading{margin-bottom:24px!important}
+ :root[data-display-mode=dynamic] #route-view #chapter-agents .demo-english{font-size:clamp(40px,11vw,75px)!important}
+ :root[data-display-mode=dynamic] #route-view #chapter-agents .demo-title h2{font-size:32px}
+ :root[data-display-mode=dynamic] #route-view #chapter-agents .demo-description{font-size:14px}
+}
+
+/* Match the one-viewport crop even when the agent deck makes the chapter taller. */
 :root[data-display-mode=dynamic] #route-view #chapter-agents{position:relative;isolation:isolate;overflow:clip}
 /* Only the chapter's own atmosphere pseudo-element consumes these values.
    Keep its scroll updates from invalidating every portrait and task label. */
 :root[data-display-mode=dynamic] #route-view #chapter-agents > :is(.demo-heading,.stream-chapter-body){--chapter-progress:.5;--atmosphere-shift:0px}
 :root[data-display-mode=dynamic] #route-view #chapter-agents>.demo-heading{position:static!important;isolation:auto}
-:root[data-display-mode=dynamic] #route-view #chapter-agents>.demo-heading .demo-media{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:100dvh;max-height:none!important;aspect-ratio:auto!important;max-width:none!important;margin:0!important;z-index:-1;mask:none!important;-webkit-mask:none!important;mix-blend-mode:normal;opacity:.42;overflow:hidden;pointer-events:none}
+:root[data-display-mode=dynamic] #route-view #chapter-agents>.demo-heading .demo-media{position:absolute!important;inset:0 0 auto!important;width:100%!important;height:100dvh!important;min-height:0!important;max-height:none!important;aspect-ratio:auto!important;max-width:none!important;margin:0!important;z-index:-1;mask:none!important;-webkit-mask:none!important;mix-blend-mode:normal;opacity:.42;overflow:hidden;pointer-events:none}
 :root[data-display-mode=dynamic] #route-view #chapter-agents>.demo-heading .demo-media :is(img,video){width:100%;height:100%;object-fit:cover!important}
 :root[data-display-mode=dynamic] #route-view #chapter-agents>.demo-heading .demo-media::after{background:linear-gradient(180deg,#210c1a22,#210c1a66)!important;mask:none}
 :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-picker{max-width:1380px}

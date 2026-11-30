@@ -99,8 +99,6 @@
 #chapter-workflows .workflow-progress-track>span{background:#e87a3d}
 :root[data-display-mode=dynamic] #route-view #chapter-workflows :is(button,a):is(:hover,:focus-visible,:active){color:#e87a3d!important}
 #chapter-workflows :is(button,a):focus-visible{outline-color:#e87a3d}
-#chapter-workflows .workflow-card-hover{position:absolute;z-index:3;left:50%;top:50%;width:var(--workflow-card-width);height:var(--workflow-card-height);translate:-50% -50%;border:1px solid #f3e5d4;box-shadow:0 0 24px #f3e5d412;border-radius:18px;opacity:0;pointer-events:none;transition:opacity .25s}
-#chapter-workflows[data-card-hover=true] .workflow-card-hover{opacity:.3}
 .workflow-case-dialog{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;color:#f3e5d4;overflow:hidden;box-shadow:none;--case-open:0;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif}
 .workflow-case-dialog::backdrop{background:#100e0c22;backdrop-filter:none}
 .workflow-case-dialog .workflow-case-canvas{position:absolute;pointer-events:none;z-index:0}

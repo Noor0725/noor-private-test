@@ -1,10 +1,12 @@
 import {mountWorkflowCaseStage} from './workflow-case-stage.js';
-import {createSlider,SLIDER} from './workflow-case-engine.js';
+import {createSlider} from './workflow-case-engine.js';
 import {workflowCardTexture} from './workflow-card-texture.js';
 
 import {WORKFLOW_BG_POOL,focalStyle} from './workflow-backgrounds.js';
-export function workflowTrackTravel(count,cardHeight,stageHeight){
- return Math.max(0,count-1)*(cardHeight+stageHeight*SLIDER.spacingRatio);
+// The original six-card stage used 380vh of travel for five changes.
+const referenceCardTravel = .76;
+export function workflowTrackTravel(count,stageHeight){
+ return Math.max(0,count-1)*stageHeight*referenceCardTravel;
 }
 export function trackProgress(scroll,top,span,count){
  if(count<2||span<=0)return 0;
@@ -30,10 +32,10 @@ export function mountWorkflowCanvas(root,_clock,{onProject=()=>{}}={}){
   scene.append(img);backgrounds.append(scene);
  });
  const grain=doc.createElement('div');grain.className='workflow-stage-grain';grain.setAttribute('aria-hidden','true');
- const hover=doc.createElement('div');hover.className='workflow-card-hover';stage.prepend(backgrounds);stage.append(canvas,grain,hover);
+ stage.prepend(backgrounds);stage.append(canvas,grain);
  let caseStage=null,navHeld=false,heldScroll=0,heldAnimations=[];
  let dead=false,slider=null,assets=[],links=new Map(),generation=0,entryStarted=false,hasEntered=false,ready=false;
- let start=0,span=0,width=0,height=0,viewWidth=0,viewHeight=0,textureSize='',builtQuiet=false,inView=false,active=-1,pointerDown=null,keyboard=false,keyMode=false,resizeTimer=0,measureFrame=0,lastTarget=-1;
+ let start=0,span=0,width=0,height=0,viewWidth=0,viewHeight=0,textureSize='',builtQuiet=false,inView=false,active=-1,pointerDown=null,keyboard=false,keyMode=false,resizeTimer=0,measureFrame=0,lastTarget=-1,syncedScroll=null;
  const quiet=()=>reduced.matches||compactReading.matches||html.dataset.reducedMotion==='true';
  const modalOpen=()=>Boolean(doc.querySelector('#detail-dialog[open]'));
  function activate(index){
@@ -49,7 +51,7 @@ export function mountWorkflowCanvas(root,_clock,{onProject=()=>{}}={}){
   const card=cards[0].getBoundingClientRect(),vw=stage.clientWidth,vh=stage.clientHeight;
   const sizeChanged=width!==card.width||height!==card.height||viewWidth!==vw||viewHeight!==vh;
   width=card.width;height=card.height;viewWidth=vw;viewHeight=vh;
-  span=chapter.dataset.workflowMotion==='static'?0:workflowTrackTravel(cards.length,height,vh);
+  span=chapter.dataset.workflowMotion==='static'?0:workflowTrackTravel(cards.length,vh);
   const travel=span+'px';
   if(track.style.getPropertyValue('--workflow-travel')!==travel)track.style.setProperty('--workflow-travel',travel);
   if(sizeChanged){
@@ -74,9 +76,23 @@ export function mountWorkflowCanvas(root,_clock,{onProject=()=>{}}={}){
   if(navHeld){if(Math.abs(win.scrollY-heldScroll)>1)win.scrollTo({top:heldScroll,behavior:'instant'});return;}
   visibility();if(html.dataset.chapterJump==='true'||!slider||quiet()||modalOpen()||keyboard||caseStage?.isOpen)return;
   const value=trackProgress(win.scrollY,start,span,cards.length);
-  if(Math.abs(value-lastTarget)<.00001)return;lastTarget=value;
-  // The document owns the scroll offset, including pauses and direction changes.
-  slider.setProgress(value,false);
+  if(syncedScroll!==null&&Math.abs(win.scrollY-syncedScroll)<2){syncedScroll=null;return;}
+  syncedScroll=null;
+  if(Math.abs(value-lastTarget)<.00001)return;
+  lastTarget=value;
+  // While the stage is pinned, reuse the reference engine's idle card settle.
+  slider.setProgress(value,span>0&&win.scrollY>=start&&win.scrollY<=start+span);
+ }
+ function snap(index){
+  if(dead||navHeld||html.dataset.chapterJump==='true'||!inView||modalOpen()||keyboard||caseStage?.isOpen||span<=0)return;
+  const bounds=track.getBoundingClientRect();
+  if(bounds.top>1||bounds.bottom<stage.clientHeight-1)return;
+  const destination=start+span*index/(cards.length-1);
+  lastTarget=index;
+  if(Math.abs(win.scrollY-destination)>1){
+   syncedScroll=destination;
+   win.scrollTo({top:destination,behavior:'instant'});
+  }
  }
  function frame(items){
   if(dead||navHeld||html.dataset.chapterJump==='true'||!inView||keyboard)return;
@@ -100,16 +116,11 @@ export function mountWorkflowCanvas(root,_clock,{onProject=()=>{}}={}){
    assets=next;next.forEach(a=>a.links.forEach(({id,link})=>links.set(id,link)));
    lastTarget=trackProgress(win.scrollY,start,span,cards.length);
    slider=createSlider(canvas,{projects:next.map((a,i)=>({...a,id:cards[i].dataset.workflowCard,gallery:[]})),pickImages:next.map(a=>a.pickImage),nativeTrack:true,openRect:()=>caseStage.rect(),onOpenChange:phase=>caseStage.enginePhase(phase),initialProgress:lastTarget,planeWidth:()=>width,planeHeight:()=>height,skipEntry:hasEntered,
-    onFrame:frame,onMotion:motion,onReady:()=>{if(dead||token!==generation)return;ready=true;chapter.dataset.workflowMotion='webgl';chapter.dataset.workflowReady='true';measure();slider.setProgress(lastTarget,false);if(navHeld){navHeld=false;visibility();navHeld=true;slider.setNavigationHold(true);}scroll();},
+    onFrame:frame,onMotion:motion,onSnap:snap,onReady:()=>{if(dead||token!==generation)return;ready=true;chapter.dataset.workflowMotion='webgl';chapter.dataset.workflowReady='true';measure();slider.setProgress(lastTarget,false);if(navHeld){navHeld=false;visibility();navHeld=true;slider.setNavigationHold(true);}scroll();},
     onError:()=>{if(dead||token!==generation)return;fallback();slider?.destroy();slider=null;},
    });
    slider.resize(viewWidth,viewHeight);slider.setMouse(-10000,-10000);
   }catch(error){fallback();console.warn('Workflow uses the accessible static view.',error);}
- }
- function pointerMove(event){
-  if(event.pointerType==='touch'||caseStage?.isOpen)return;
-  const s=canvas.workflowState,r=canvas.getBoundingClientRect(),x=event.clientX-r.left,y=event.clientY-r.top;
-  chapter.dataset.cardHover=String(!!s&&Math.abs(s.outputProgress-Math.round(s.outputProgress))<.00001&&Math.abs(x-r.width/2)<width/2&&Math.abs(y-r.height/2)<height/2);
  }
  function pickCard(event){
   if(!pointerDown||Math.hypot(event.clientX-pointerDown.x,event.clientY-pointerDown.y)>8){pointerDown=null;return;}
@@ -117,7 +128,7 @@ export function mountWorkflowCanvas(root,_clock,{onProject=()=>{}}={}){
  }
  const down=event=>{pointerDown={x:event.clientX,y:event.clientY};};
  const cancelPointer=()=>{pointerDown=null;};
- const leave=()=>{chapter.dataset.cardHover='false';slider?.setMouse(-10000,-10000);};
+ const leave=()=>slider?.setMouse(-10000,-10000);
  const key=event=>{if(event.key==='Tab')keyMode=true;};
  const focus=event=>{
   if(!keyMode||quiet())return;const card=event.target.closest('[data-workflow-card]');if(!card)return;
@@ -162,7 +173,7 @@ export function mountWorkflowCanvas(root,_clock,{onProject=()=>{}}={}){
  const dialog=doc.querySelector('#detail-dialog'),modal=new win.MutationObserver(visibility);if(dialog)modal.observe(dialog,{attributes:true,attributeFilter:['open']});
  win.addEventListener('scroll',scroll,{passive:true});win.addEventListener('resize',resize,{passive:true});reduced.addEventListener('change',configure);
  doc.addEventListener('keydown',key,true);doc.addEventListener('pointerdown',pointer,true);rail.addEventListener('focusin',focus);rail.addEventListener('focusout',blur);
- canvas.addEventListener('pointermove',pointerMove,{passive:true});canvas.addEventListener('pointerdown',down,{passive:true});canvas.addEventListener('pointercancel',cancelPointer);canvas.addEventListener('click',pickCard);canvas.addEventListener('pointerleave',leave);
+ canvas.addEventListener('pointerdown',down,{passive:true});canvas.addEventListener('pointercancel',cancelPointer);canvas.addEventListener('click',pickCard);canvas.addEventListener('pointerleave',leave);
  canvas.addEventListener('webglcontextlost',lost);canvas.addEventListener('webglcontextrestored',restored);configure();
- return()=>{doc.removeEventListener('noor:navigation-toggle',navigation);caseStage.dispose();dead=true;generation++;win.clearTimeout(resizeTimer);slider?.destroy();win.cancelAnimationFrame(measureFrame);io.disconnect();sizeObserver.disconnect();prefs.disconnect();modal.disconnect();win.removeEventListener('scroll',scroll);win.removeEventListener('resize',resize);reduced.removeEventListener('change',configure);doc.removeEventListener('keydown',key,true);doc.removeEventListener('pointerdown',pointer,true);rail.removeEventListener('focusin',focus);rail.removeEventListener('focusout',blur);canvas.remove();backgrounds.remove();grain.remove();hover.remove();assets.forEach(a=>{URL.revokeObjectURL(a.image);URL.revokeObjectURL(a.pickImage);URL.revokeObjectURL(a.liftImage);});delete chapter.dataset.workflowMotion;delete chapter.dataset.workflowReady;delete chapter.dataset.workflowMultiple;track.style.removeProperty('--workflow-travel');};
+ return()=>{doc.removeEventListener('noor:navigation-toggle',navigation);caseStage.dispose();dead=true;generation++;win.clearTimeout(resizeTimer);slider?.destroy();win.cancelAnimationFrame(measureFrame);io.disconnect();sizeObserver.disconnect();prefs.disconnect();modal.disconnect();win.removeEventListener('scroll',scroll);win.removeEventListener('resize',resize);reduced.removeEventListener('change',configure);doc.removeEventListener('keydown',key,true);doc.removeEventListener('pointerdown',pointer,true);rail.removeEventListener('focusin',focus);rail.removeEventListener('focusout',blur);canvas.remove();backgrounds.remove();grain.remove();assets.forEach(a=>{URL.revokeObjectURL(a.image);URL.revokeObjectURL(a.pickImage);URL.revokeObjectURL(a.liftImage);});delete chapter.dataset.workflowMotion;delete chapter.dataset.workflowReady;delete chapter.dataset.workflowMultiple;track.style.removeProperty('--workflow-travel');};
 }

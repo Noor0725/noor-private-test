@@ -8,8 +8,8 @@ export function chapterCoverOffset(nextTop,height,reduced=false){
 }
 export function mountReferenceChapterCover(root,clock){
  const outgoing=root.querySelector('#chapter-agents');
- const incoming=outgoing?.nextElementSibling;
- if(!incoming?.matches('.dynamic-chapter[data-chapter]'))return ()=>{};
+ const incoming=root.querySelector('#chapter-activity');
+ if(!incoming||outgoing?.nextElementSibling!==incoming)return ()=>{};
  const view=root.ownerDocument.defaultView,html=root.ownerDocument.documentElement;
  const preference=view.matchMedia('(prefers-reduced-motion: reduce)');
  let disposed=false,frame=0,focusFrame=0,keyboardHeld=false,lastTop='';
