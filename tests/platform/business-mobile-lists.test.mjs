@@ -32,15 +32,31 @@ test('approval title has a full row and the native detail cue retains a 44px tar
  assert.match(html,/审阅详情/);assert.match(html,/selected=/);assert.match(html,/status=pending/);
 });
 
-test('artifact compact grid retains all five cells, labels, full names and timestamp values',()=>{
- assert.match(css,/content:attr\(data-label\);\s*display:inline/);
- assert.match(rule('#chapter-artifacts .night-file-ledger-row > span:nth-child(5) {'),/grid-column:2/);
- const d=seed(),file=d.files[0];file.name='论文格式整理与参考文献字段核对清单_用于测试长中文文件名的本地无敏感示例.md';
- const html=renderNightBusiness({page:'artifacts',d,q:new URLSearchParams(),list:[file],parts:{filters:''}});
- for(const label of ['文件名称','所属项目','版本','状态','更新时间'])assert.match(html,new RegExp(`role="cell" data-label="${label}"`));
- assert.ok(html.includes(file.name));assert.match(html,/class="night-file-content-link"/);
- assert.ok(html.includes(new Date(file.versions.find(v=>v.id===file.currentVersionId).at).toLocaleString('zh-CN',{hour12:false})));
- assert.equal((html.match(/role="cell"/g)||[]).length,5);
+test('artifact card groups and filters deliveries, and keeps both agent lanes aligned',()=>{
+ const d=seed(),project=d.projects.find(p=>p.category==='论文'),at='2026-11-28T10:20:00.000Z';
+ d.isDemo=false;
+ d.workspace={materials:[],references:[],handoffs:[]};
+ d.projectRounds=[{projectId:project.id,finalRound:null,rounds:[{decision:null,assignments:[
+  {agent:'codex',jobId:'codex-job'},{agent:'antigravity',jobId:'anti-job'},
+ ]}]}];
+ const names=['论文格式整理与参考文献字段核对清单_用于保留完整中文名称.md','分析数据.json','浏览器视口测试日志.log'];
+ const [codex,antigravity,noise]=names.map((name,index)=>({id:'delivery-'+index,projectId:project.id,type:'text',name,currentVersionId:'out-'+index,
+  versions:[{id:'out-'+index,at,content:'客户交付正文'}]}));
+ const delivery=file=>({fileId:file.id,versionId:file.currentVersionId,approvalId:'review-'+file.id});
+ d.files.push(codex,antigravity,noise);
+ d.approvals.push(...[codex,antigravity].map(file=>({id:'review-'+file.id,projectId:project.id,fileId:file.id,versionId:file.currentVersionId,status:'pending'})));
+ d.agentWork={jobs:[{id:'codex-job',projectId:project.id,deliveries:[delivery(codex)]},{id:'anti-job',projectId:project.id,deliveries:[delivery(antigravity)]}]};
+ const before=JSON.stringify(d);
+ const html=renderNightBusiness({page:'artifacts',d,q:new URLSearchParams('category=paper')});
+ assert.match(html,/aria-label="业务品类"/);
+ assert.match(html,/category=paper" aria-current="page"/);
+ assert.match(html,/Codex 交付[\s\S]*论文格式整理[\s\S]*Antigravity 交付[\s\S]*分析数据\.json/);
+ assert.ok(html.includes(names[0]));assert.ok(html.includes(at));
+ assert.match(html,/jobId=round%3A1">拆信审阅并批注/);
+ assert.match(html,/data-artifact-final[^>]+data-round="1">标记为已交付/);
+ assert.match(html,/data-download="delivery-1" data-version="out-1" data-scope="output" data-artifact-original-name/);
+ assert.doesNotMatch(html,/视口测试日志|night-file-ledger/);
+ assert.equal(JSON.stringify(d),before);
 });
 
 test('settings centres radio labels without replacing their original keyboard/change contracts',()=>{

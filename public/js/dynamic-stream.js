@@ -83,8 +83,15 @@ export function streamMarkup(d,path,q,renderPage,overview,{loading=false,readFai
 export function updateStreamMarkup(root,markup){
  const template=document.createElement('template');template.innerHTML=markup;
  const pairs=chapters.map(([id])=>[root.querySelector('#chapter-'+id),template.content.querySelector('#chapter-'+id)]);
+ function placeArtifactHud(chapter){
+  const gallery=chapter?.querySelector('.study-gallery');
+  if(!gallery)return;
+  gallery.querySelector('[data-artifact-hud]')?.remove();
+  const hud=chapter.querySelector('.stream-chapter-body [data-artifact-hud]');
+  if(hud)gallery.append(hud);
+ }
  if(!root.querySelector('.stream-nav')||pairs.some(([old,next])=>!old||!next)){
-  stopVideos();stopVideos=()=>{};videoRoot=null;root.replaceChildren(template.content);return;
+  stopVideos();stopVideos=()=>{};videoRoot=null;placeArtifactHud(template.content.querySelector('#chapter-artifacts'));root.replaceChildren(template.content);return;
  }
  for(const [old,next] of pairs){
   old.dataset.context=next.dataset.context;
@@ -93,6 +100,7 @@ export function updateStreamMarkup(root,markup){
   if(index&&freshIndex)index.replaceChildren(...freshIndex.childNodes);
   const body=old.querySelector('.stream-chapter-body'),fresh=next.querySelector('.stream-chapter-body');
   body.replaceChildren(...fresh.childNodes);
+  if(old.id==='chapter-artifacts')placeArtifactHud(old);
   if(old.id==='chapter-agents'){old.querySelector('.reference-agent-workspace')?.remove();const workspace=next.querySelector('.reference-agent-workspace');if(workspace)body.before(workspace);}
   const counts=old.querySelector('.narrative-now'),newCounts=next.querySelector('.narrative-now');
   if(counts&&newCounts)counts.replaceChildren(...newCounts.childNodes);

@@ -1,7 +1,8 @@
 import {projectBackgroundMarkup} from './project-background-transform.js';
-import {currentReviews,projectState,fileVersion,fileState,approvalLabel} from './workflow-model.js';
+import {fileVersion,approvalLabel} from './workflow-model.js';
 import {renderReferenceActivity} from './reference-activity.js';
 import {renderNightBusiness as renderLegacyBusiness} from './legacy/night-business-list.js';
+import {artifactCollectionMarkup} from './artifact-collection.js';
 
 // Remove accidental repeated Chinese separators only in rendered prose. The
 // stored audit event and its raw JSON remain verbatim (including URLs/ellipsis).
@@ -13,7 +14,6 @@ const route=(path,params={})=>'#/'+path+(Object.keys(params).length?'?'+new URLS
 const link=(path,label,params={},cls='night-text-link')=>`<a class="${cls}" href="${escape(route(path,params))}">${escape(label)}</a>`;
 const paramsWithout=(q,keys=['selected','version','tab'])=>{const params=Object.fromEntries(q);for(const key of keys)delete params[key];return params;};
 const projectName=(d,id)=>d.projects.find(p=>p.id===id)?.name||'—';
-const sourceLabel=source=>source==='personal'?'个人记录':'记录';
 const noResults=text=>`<p class="night-empty" role="status">${escape(text)}</p>`;
 const missingSelection=(requested,selected)=>requested&&!selected?noResults('所选记录不在当前结果中，请调整筛选或重新选择。'):'';
 const tools=(filters,actions='')=>`<details class="night-tools"><summary aria-label="筛选与功能" title="筛选与功能"><svg class="night-tools-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M9 4v6M15 14v6"/></svg></summary><div class="night-tools-content">${filters}${actions?`<div class="button-row">${actions}</div>`:''}</div></details>`;
@@ -65,14 +65,10 @@ function approvals({d,q,list,selected,parts}){
  const queueError=d.textQueue===null&&!q.get('project')?'<p role="status">文字审批暂时读不到。 <button class="text-link" data-action="retry">重新加载</button></p>':'';
  return `<div class="night-business night-approvals">${heading((q.get('status')||'pending')==='pending'?'待处理审批':'已处理审批',list.length+textJobs.length,parts.filters)}${missingSelection(q.get('selected'),selected)}<div class="night-review-layout ${selected?'has-selection':''}"><div class="night-review-list" role="list" aria-label="审批列表">${list.map(r=>{const f=d.files.find(f=>f.id===r.fileId),v=fileVersion(d,r.fileId,r.versionId);return `<a class="night-review-row ${selected?.id===r.id?'is-selected':''}" role="listitem" ${selected?.id===r.id?'aria-current="true"':''} href="${escape(route('approvals',{...params,selected:r.id}))}"><span class="night-review-title"><strong>${escape(f?.name||r.kind)}</strong><small>${escape(projectName(d,r.projectId))} · ${escape(r.kind)}</small></span><span class="night-review-version">${escape(v?.label||'—')}</span><span class="night-review-state">${escape(approvalLabel(r))}</span><span class="night-row-action">审阅详情</span></a>`;}).join('')+textRows||noResults('暂无符合条件的审批。')}${queueError}</div>${detail}</div></div>`;
 }
-function fileIcon(type){
- const label={text:'TXT',pdf:'PDF',docx:'DOC',image:'IMG'}[type]||'FILE';
- return `<svg class="night-file-icon night-file-icon-${escape(type)}" viewBox="0 0 24 30" aria-hidden="true"><path d="M3 1h11l7 7v21H3z"/><path d="M14 1v7h7"/><text x="12" y="21" text-anchor="middle">${label}</text></svg>`;
-}
-function artifacts({d,q,list,selected,parts}){
- const params=paramsWithout(q),actions=d.isDemo?'':`<button class="primary-button" data-action="new-artifact" data-project="${escape(q.get('project')||'')}">＋ 登记文字产物</button>`;
+function artifacts({d,q,selected,parts}){
+ const params=paramsWithout(q);
  if(selected)return `<div class="night-business night-artifacts night-detail-view">${back('artifacts',params,'项目产物')}<section class="night-file-detail file-detail panel page-panel">${parts.detail}</section></div>`;
- return `<div class="night-business night-artifacts">${heading('项目产物',list.length,parts.filters,actions)}${missingSelection(q.get('selected'),selected)}<div class="night-file-ledger" role="table" aria-label="项目产物列表"><div class="night-file-ledger-head" role="row"><span role="columnheader">文件名称</span><span role="columnheader">所属项目</span><span role="columnheader">版本</span><span role="columnheader">状态</span><span role="columnheader">更新时间</span></div>${list.map(f=>{const v=fileVersion(d,f.id);return `<div class="night-file-ledger-row" role="row"><span role="cell" data-label="文件名称"><a class="night-file-content-link" aria-label="打开 ${escape(f.name)}" title="打开文件详情" href="${escape(route('artifacts',{...params,selected:f.id}))}">${escape(f.name)}</a></span><span role="cell" data-label="所属项目">${escape(projectName(d,f.projectId))}</span><span role="cell" data-label="版本">${escape(v.label)}</span><span role="cell" data-label="状态">${escape(fileState(d,f))}</span><span role="cell" data-label="更新时间">${escape(v.at?new Date(v.at).toLocaleString('zh-CN',{hour12:false}):'—')}</span></div>`;}).join('')||noResults('暂无符合条件的项目产物。')}</div></div>`;
+ return missingSelection(q.get('selected'),selected)+artifactCollectionMarkup(d,q);
 }
 export function renderNightBusiness(options){if(options.page==='activity')return options.q.get('view')==='list'?renderLegacyBusiness(options):renderReferenceActivity(options);return ({projects,approvals,artifacts})[options.page](options);}
 export function collapseNightAgentTools(markup){
