@@ -101,6 +101,9 @@
 .workflow-case-dialog{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;color:#f3e5d4;overflow:hidden;box-shadow:none;--case-open:0;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif}
 .workflow-case-dialog::backdrop{background:#100e0c22;backdrop-filter:none}
 .workflow-case-dialog .workflow-case-canvas{position:absolute;pointer-events:none;z-index:0}
+/* The lift mesh is only needed during the transition. The open reader uses
+   the full-bleed photograph and translucent DOM panels. */
+.workflow-case-dialog[data-phase=open] .workflow-case-canvas{visibility:hidden}
 .workflow-case-scroll{position:absolute;z-index:1;left:var(--case-x);top:var(--case-y);width:var(--case-width);height:var(--case-height);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;border:1px solid #b98e6555;border-radius:18px;background:rgba(23,19,15,var(--case-open));scroll-behavior:auto}
 .workflow-case-project{padding:48px;min-height:100%;box-sizing:border-box}
 .workflow-case-kicker{font:400 11px/1.4 'JetBrains Mono',monospace;letter-spacing:.12em;color:#b89c81;margin:0 0 32px;opacity:var(--case-open)}
