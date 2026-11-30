@@ -1,7 +1,9 @@
 import {projectRounds,projectPhase,phaseLabel,roundResults,roundName} from './project-rounds.js';
 import {projectBackground} from './project-background-transform.js';
+import {workflowBackground,focalStyle} from './workflow-backgrounds.js';
 import {roundDownloadName} from './local-files.js';
 import {letterUrl} from './project-handoff.js';
+import {jobs,agentJobState} from './agent-work.js';
 
 const e=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const agentNames={codex:'Codex',antigravity:'Antigravity'};
@@ -31,15 +33,17 @@ export function projectRoundMarkup(data,project,{selected,workflow=false}={}){
  const local=['localhost','127.0.0.1','[::1]'].includes(globalThis.location?.hostname);
  const active=!local&&project.lifecycle==='active'&&!record?.finalRound;
  const canReview=active&&submitted.length>0&&submitted.length===results.length&&(!round.decision||round.decision.status==='returned');
- const bg=projectBackground(project,data).src;
+ const scene=workflow?workflowBackground(project,data.projects.findIndex(row=>row.id===project.id)):projectBackground(project,data);
  const refs=data.workspace.references.filter(row=>row.projectId===project.id);
  const receipts=data.workspace.handoffs.filter(row=>row.projectId===project.id);
  const canStart=active&&!record;
  const agents=round?.assignments.map(item=>agentNames[item.agent])||[];
  const finalLabel=record?.finalRound?roundName(record.finalRound)+' · 终版':'';
  const historic=oldFiles.map(file=>fileCard({file,version:file.versions.find(v=>v.id===file.currentVersionId)})).join('');
- return `<section class="round-project${workflow?' round-project-workflow':''}"${workflow?'':` style="--round-background:url('${e(bg)}')"`}>
-  <header class="round-toolbar"><div>${workflow?'':'<a class="round-back" href="#/projects" data-detail-return>← 返回项目列表</a>'}<small>${e(project.category)}</small><h3${workflow?' id="workflow-case-title" data-case-flip-title':''}>${e(project.name)}</h3><span class="round-id">${e(project.id)}</span></div><div class="round-toolbar-actions"><span class="round-phase"${workflow?' data-case-flip-stage':''} data-phase="${phase}">${phaseLabel[phase]}${number?' · '+roundName(number):''}</span><button type="button" data-action="retry">刷新流水线</button>${workflow?`<a href="${projectHref(project.id,number)}">项目详情 ↗</a>`:''}</div></header>
+ const related=data.isDemo?[]:jobs(data).filter(job=>job.projectId===project.id);
+ return `<section class="round-project${workflow?' round-project-workflow':''}">
+  <div class="round-scene" aria-hidden="true"><img src="${e(scene.src)}"${scene.fallback&&scene.fallback!==scene.src?` data-scene-fallback="${e(scene.fallback)}"`:''} style="${focalStyle(scene.focalPoint)}" alt="" decoding="async"></div>
+  <header class="round-toolbar">${workflow?'':'<a class="round-back" href="#/projects" data-detail-return aria-label="返回项目列表" title="返回项目列表"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 12H4m7-7-7 7 7 7"/></svg></a>'}<div class="round-heading"><small>${e(project.category)}</small><h3${workflow?' id="workflow-case-title" data-case-flip-title':''}>${e(project.name)}</h3><span class="round-id">${e(project.id)}</span></div><div class="round-toolbar-actions"><span class="round-phase"${workflow?' data-case-flip-stage':''} data-phase="${phase}">${phaseLabel[phase]}${number?' · '+roundName(number):''}</span><button type="button" data-action="retry">刷新流水线</button>${workflow?`<a href="${projectHref(project.id,number)}">项目详情 ↗</a>`:''}</div></header>
   <section class="round-overview"><dl>
     <div><dt>业务分类</dt><dd>${e(project.category)}</dd></div><div><dt>交付截止时间</dt><dd>${e(project.deadline||'未设置')}</dd></div>
     <div><dt>负责人</dt><dd>${e(project.owner)}</dd></div><div><dt>协同智能体</dt><dd>${agents.length?'Grok Bot · '+agents.join(' · '):'—'}</dd></div>
@@ -64,5 +68,6 @@ export function projectRoundMarkup(data,project,{selected,workflow=false}={}){
    }).join('')}</div></section>`).join('')}</details>
   <details class="round-disclosure"><summary>原始需求与素材 <span>${refs.length}</span></summary><p>${e(project.description)}</p>
    ${refs.map(row=>{const source=data.workspace.materials.find(item=>item.id===row.materialId);return `<a href="#/library?selected=${encodeURIComponent(row.materialId)}&version=${encodeURIComponent(row.versionId)}">${e(source?.name)}</a>`;}).join('')}</details>
+  ${related.length?`<section class="round-panel round-related"><h4>关联的智能体任务登记</h4><div class="button-row">${related.map(job=>`<a class="outline-button" href="#/agents?selected=${encodeURIComponent(job.id)}">${e(job.agent)} · ${e(job.title)} · ${e(agentJobState(data,job).label)}</a>`).join('')}</div><p class="subtle">来源见任务记录：人工登记、合成测试或未经核验的 Agent 自报；不代表后台已连接。</p></section>`:''}
  </section>`;
 }
