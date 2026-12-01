@@ -61,6 +61,29 @@ test('wrong bytes, truncated bodies, no-store and credential-vary responses neve
 test('decoded HTTP compression uses actual digest/length, not the compressed Content-Length',async()=>{
  const h=setup({fetchImpl:()=>full('0123456789',{'content-encoding':'gzip','content-length':'5'})});await h.handle(req('/assets/movie.mp4'));await h.flush();assert.ok(await h.runtime.read(asset('movie.mp4','0123456789')));
 });
+test('an interrupted, visible film resumes at the missing byte and reopens entirely from cache',async()=>{
+ const bytes=Buffer.alloc(320*1024,57),cut=109731,item=asset('large.mp4',bytes);
+ const h=setup({assets:[item],fetchImpl:request=>{
+  const range=request.headers.get('range');
+  if(range==='bytes=0-')return new Response(bytes.subarray(0,cut),{status:206,headers:{'Content-Range':`bytes 0-${bytes.length-1}/${bytes.length}`,'Content-Length':String(bytes.length)}});
+  assert.equal(range,`bytes=${cut}-`);
+  return new Response(bytes.subarray(cut),{status:206,headers:{'Content-Range':`bytes ${cut}-${bytes.length-1}/${bytes.length}`}});
+ }});
+ const response=await h.handle(req(item.path,'bytes=0-'));
+ assert.deepEqual(Buffer.from(await response.arrayBuffer()),bytes);
+ await h.flush();
+ const repeat=await h.handle(req(item.path,'bytes=30-35'));
+ assert.deepEqual(Buffer.from(await repeat.arrayBuffer()),bytes.subarray(30,36));
+ assert.equal(h.calls.length,2);
+});
+test('a mismatched resumed byte range never enters the visual cache',async()=>{
+ const bytes=Buffer.alloc(300*1024,42),item=asset('large.png',bytes);
+ const h=setup({assets:[item],fetchImpl:request=>request.headers.has('range')
+  ?new Response(bytes.subarray(0,16),{status:206,headers:{'Content-Range':`bytes 0-15/${bytes.length}`}})
+  :full(bytes.subarray(0,128),{'Content-Length':String(bytes.length)})});
+ await assert.rejects((await h.handle(req(item.path))).arrayBuffer(),/incomplete_visual_stream/);
+ await h.flush();assert.equal(await h.runtime.read(item),null);
+});
 test('storage denial, quota failure and eviction all retain working network fallback',async()=>{
  for(const kind of ['failOpen','failPut']){const storage=new MemoryStorage();storage[kind]=true;const h=setup({storage});assert.equal(await (await h.handle(req('/assets/movie.mp4'))).text(),'0123456789');await h.flush();assert.equal(await h.runtime.read(asset('movie.mp4','0123456789')),null);}
  const h=setup();await h.handle(req('/assets/movie.mp4'));await h.flush();await h.storage.delete(MEDIA_CACHE);await h.handle(req('/assets/movie.mp4'));assert.equal(h.calls.length,2);await h.flush();

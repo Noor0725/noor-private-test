@@ -19,6 +19,7 @@ const revealed = new WeakSet();
 const mediaSelector = '[data-chapter-src]';
 let root, observer, firstPaint, playbackReady, idleReady = false, draining = false, preferred = '', revision = 0;
 let lastComplete = -1, frame = 0, entryRoute = '', screenSettled = false;
+let retryTimer = 0, retryDelay = 1000;
 const idle = () => new Promise(resolve => {
  if (window.requestIdleCallback) window.requestIdleCallback(resolve, {timeout: 650});
  else setTimeout(resolve, 32);
@@ -128,7 +129,15 @@ async function drain() {
    catch {failed.add(next.url);}
    await idle();
   }
- } finally {draining = false;}
+ } finally {
+  draining = false;
+  if (failed.size && !retryTimer && navigator.onLine && !document.hidden) {
+   retryTimer = setTimeout(() => {retryTimer = 0;void drain();}, retryDelay);
+   retryDelay = Math.min(retryDelay * 2,60000);
+  } else if (!failed.size) {
+   clearTimeout(retryTimer);retryTimer = 0;retryDelay = 1000;
+  }
+ }
 }
 function chapterFonts() {
  const link=document.querySelector('link[data-chapter-fonts]');

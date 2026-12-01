@@ -20,6 +20,43 @@ export function isCompleteResponse(response,item){
  const range=/^bytes 0-(\d+)\/(\d+)$/i.exec(response.headers.get('content-range')||'');
  return Boolean(range&&Number(range[1])===item.size-1&&Number(range[2])===item.size);
 }
+// Keep a visible film or a large image streaming across a dropped connection.
+// Byte offsets apply only to identity-encoded, immutable representations.
+function resumableResponse(response,request,item,fetchImpl){
+ const encoding=response.headers.get('content-encoding');
+ if(!response.body||item.size<256*1024||encoding&&encoding!=='identity'||!/^(image|video)\//.test(item.type))return response;
+ const etag=response.headers.get('etag');
+ let reader=response.body.getReader(),offset=0,retries=0,cancelled=false;
+ const stream=new ReadableStream({
+  async pull(controller){
+   while(!cancelled){
+    try{
+     const {done,value}=await reader.read();
+     if(done){
+      if(offset!==item.size)throw Error('incomplete_visual_stream');
+      controller.close();return;
+     }
+     if(offset+value.byteLength>item.size)throw Error('oversized_visual_stream');
+     offset+=value.byteLength;controller.enqueue(value);return;
+    }catch(error){
+     if(cancelled)return;
+     if(request.signal.aborted||retries>=3||offset>=item.size)throw error;
+     retries++;
+     const headers=new Headers({Range:`bytes=${offset}-`});
+     if(etag&&!etag.startsWith('W/'))headers.set('If-Range',etag);
+     const next=await fetchImpl(new Request(request.url,{headers,signal:request.signal,credentials:request.credentials,mode:'same-origin',cache:'no-store',redirect:'error'}));
+     const range=`bytes ${offset}-${item.size-1}/${item.size}`;
+     if(next.status!==206||next.headers.get('content-range')!==range||!next.body){
+      void next.body?.cancel().catch(()=>{});throw error;
+     }
+     reader.releaseLock();reader=next.body.getReader();
+    }
+   }
+  },
+  cancel(reason){cancelled=true;return reader.cancel(reason);}
+ });
+ return new Response(stream,{status:response.status,statusText:response.statusText,headers:response.headers});
+}
 export async function rangedResponse(response,request){
  const value=request.headers.get('range');
  if(!value)return response;
@@ -101,8 +138,9 @@ export function createVisualCache({manifest,origin,cacheStorage=globalThis.cache
    // A seek/probe needs an exact native Range now, not a completed warm blob.
    if(!warming.claimed)warming.controller.abort();
   }
-  const response=await fetchImpl(request);
+  let response=await fetchImpl(request);
   if(isCompleteResponse(response,item)){
+   response=resumableResponse(response,request,item,fetchImpl);
    // Tee the actual native response. Never issue another full GET merely to
    // cache a video, and never store a partial 206 as a complete representation.
    const capture=store(response.clone(),item).catch(()=>{});waitUntil(capture);
