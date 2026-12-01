@@ -259,6 +259,11 @@ detailPage.addEventListener('input',event=>{
  input.form.querySelector('.archive-clear').hidden=!input.value;
  if(!event.isComposing)searchTimer=setTimeout(()=>filterArchive(input),150);
 });
+// Keep the search expanded until a pressed shelf or clear button receives
+// its click. WebKit can otherwise hide or move the button on mousedown.
+detailPage.addEventListener('mousedown',event=>{
+ if(event.button===0&&event.target.closest('.archive-tabs :is(button,a),.archive-clear')&&detailPage.querySelector('.library-loop-tools form:focus-within'))event.preventDefault();
+});
 detailPage.addEventListener('click',event=>{
  if(!event.target.closest('.archive-clear'))return;
  clearTimeout(searchTimer);
