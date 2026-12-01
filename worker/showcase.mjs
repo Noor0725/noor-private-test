@@ -84,7 +84,7 @@ export default {
   const response=await env.ASSETS.fetch(assetRequest);
   const headers=new Headers(response.headers);
   if(headers.get('Content-Type')?.includes('text/html'))headers.set('Cache-Control','no-store');
-  else if(path==='/noor-visual-sw.js')headers.set('Cache-Control','no-cache');
+  else if(path==='/noor-visual-sw.js')headers.set('Cache-Control','private, no-store');
   else if((response.ok||response.status===304)&&(/^\/noor-visual\/[a-f\d]{24}\//.test(path)||path.startsWith('/assets/')))headers.set('Cache-Control','public, max-age=31536000, immutable');
   return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
  }
