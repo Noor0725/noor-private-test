@@ -345,14 +345,15 @@ function disableUnsupportedLocal(root){
 
 async function load({feedReady=false}={}){
  if(state.loading)return;state.loading=true;state.error='';render();
- const activity=Promise.all([feedReady?undefined:refreshUploadActivity(),readTextQueue()]);
+ let activityReady=false;
+ const activity=Promise.all([feedReady?undefined:refreshUploadActivity(),readTextQueue()]).then(()=>{activityReady=true;});
  const workspaceSignal=detailSource(route())?AbortSignal.timeout(15000):undefined;
  try{
   if(state.scope==='local'){localSnapshot=await localProjects.read(workspaceSignal);state.data=localSnapshot.data;state.publicReadOnly=false;}
   else{if(!sharedCloud&&!showcaseOwnerAccess)throw Error('此地址未连接云端工作区。');if(showcaseOwnerAccess&&!ownerCloud.authenticated)throw Error('请登录后读取云端工作区。');const loaded=await cloudRequest('state',undefined,{signal:workspaceSignal});state.data=loaded.data;state.publicReadOnly=loaded.publicReadOnly===true;cloudRevision=loaded.revision;}
   state.mode='normal';state.hasLoaded=true;state.lastReadAt=new Date().toISOString();
  }catch(error){if(error.status===401){drafts.clear();discardPending();state.hasLoaded=false;}if(!state.hasLoaded)state.data=blank(state.scope);state.error=(state.scope==='personal'&&!sharedCloud&&!showcaseOwnerAccess&&error.status!==401)?'这个地址没有连接 NOOR 云端后台，请在 business.ethansilas.com 使用。':(error.message||'云端读取未完成；已保存记录保持不变。');}
- finally{await activity;state.loading=false;render();if(isMacWorkspace&&state.hasLoaded&&!state.error&&route().q.get('textTasks')==='1'){location.replace(letterUrl());}}
+ finally{state.loading=false;render();if(!activityReady){await activity;render();}if(isMacWorkspace&&state.hasLoaded&&!state.error&&route().q.get('textTasks')==='1'){location.replace(letterUrl());}}
 }
 function navigatePage(change={}){
  if(location.hash==='#/control'){
@@ -784,8 +785,9 @@ window.addEventListener('storage',event=>{if(state.scope==='local'&&(event.key==
 document.addEventListener('error',event=>{const n=event.target;if(n.matches?.('[data-preview-resource],.local-file-image')){n.hidden=true;const msg=n.closest('.file-preview')?.nextElementSibling;if(msg)msg.hidden=false;}},true);
 async function readOwnerCloud(){if(!showcaseOwnerAccess&&!sharedCloud)return;try{const response=await fetch('/api/noor/auth/session',{credentials:'same-origin',cache:'no-store'});const body=await response.json();ownerCloud=body?.authenticated===true&&/^[a-f0-9]{64}$/.test(body.csrf||'')?{authenticated:true,csrf:body.csrf}:{authenticated:false,csrf:''};}catch{ownerCloud={authenticated:false,csrf:''};}setCloudWriteCsrf(ownerCloud.csrf);}
 await presentationReady;
-await readOwnerCloud();
-
+if(sharedCloud){
+ void readOwnerCloud().then(()=>{if(ownerCloud.authenticated)render();});
+}else await readOwnerCloud();
 load();
 
 function fileSourceDialog(mid,jobId,shelf){const shelfAttribute=['incoming','templates'].includes(shelf)?`data-shelf="${e(shelf)}"`:'';if(!['personal','local'].includes(state.scope))return;if(state.scope==='local'){show('添加本机文件',`<form id="file-source-form" ${shelfAttribute}><label>资料名称<input name="name" required maxlength="160"></label><label>资料来源<input name="source" required value="本人提供" maxlength="200"></label><label>选择文件<input name="file" type="file" accept=".txt,.md,.tex,.dxf,.png,.jpg,.jpeg,.webp,.pdf,.docx,.pptx" required></label><label>版本说明<textarea name="summary" required maxlength="1000">首次文件入库</textarea></label><p>保存到这台 Mac。支持 TXT/MD/TEX、文本 DXF、PNG/JPEG/WebP、PDF、DOCX、PPTX；每份不超过 5 MiB，全部历史附件合计不超过 20 MiB。Office 文件仅保存和下载，不提供预览。</p><p class="form-error" role="alert"></p><button type="button" class="outline-button" data-action="close-dialog">取消</button><button type="submit" class="primary-button">保存到本机</button></form>`);return;}const m=state.data.workspace.materials.find(m=>m.id===mid);show(m?'选择文件创建来源新版':'选择文件保存到云端',`<form id="file-source-form" ${shelfAttribute} ${jobId?`data-job="${e(jobId)}"`:''} ${m?`data-material="${e(mid)}"`:''}>${jobId?`<p class="notice">上传后关联任务：${e(jobs(state.data).find(j=>j.id===jobId)?.title)}，并引用到其所属项目。</p>`:''}<label>资料名称<input name="name" required maxlength="160" ${m?'readonly':''} value="${e(m?.name||'')}"></label><label>资料来源<input name="source" required maxlength="200" ${m?'readonly':''} value="${e(m?.source||'本人提供')}"></label><label>选择文件<input type="file" name="file" required accept=".txt,.md,.tex,.dxf,.png,.jpg,.jpeg,.webp,.pdf,.pptx,.docx"></label><label>上传并发<select name="concurrency"><option value="1">1 路 · 节省内存</option><option value="2">2 路 · 本地测试</option></select></label><p data-upload-progress role="status"></p><button type="button" data-action="cancel-upload" class="outline-button" hidden>取消上传并回收</button><label>版本说明<textarea name="summary" required maxlength="1000">${m?'':'首次文件入库'}</textarea></label><p class="notice">${e(FILE_LIMIT_NOTE)} ${sharedCloud?'文件将保存到共享云端。打开业务站即可查看和下载。':isShowcase?'点击保存时，只上传本次选择的文件到本人云端。匿名访客不能读取这些文件。':'点击保存时，仅上传本次明确选择的文件到当前公开站点；资料和附件可免登录查看。'}不自动导入旧文件。新版保留原文件与各项目原引用，并要求重新核对。</p><p class="form-error" role="alert"></p><div class="button-row"><button type="button" data-action="close-dialog" class="outline-button">取消</button><button type="submit" class="primary-button">保存到当前云端</button></div></form>`);}

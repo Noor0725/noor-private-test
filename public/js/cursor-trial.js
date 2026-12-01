@@ -9,7 +9,7 @@ const paletteName={color:'低饱和彩色',champagne:'冷银 × 香槟金'};
 const previewImages=new WeakMap(),paletteCache=new Map();
 let sourcePromise=null,rendererPalette=null;
 function getTexture(kind){
- if(!sourcePromise)sourcePromise=sourceImage(new URL('../assets/cursors/locked-vortex.png',import.meta.url).href).then(original=>{if(original.naturalWidth!==1349||original.naturalHeight!==1166)throw new Error('Unexpected source dimensions');return original;}).catch(error=>{sourcePromise=null;throw error;});
+ if(!sourcePromise)sourcePromise=sourceImage(new URL('/assets/cursors/locked-vortex-96-v1.png',import.meta.url).href).then(original=>{if(original.naturalWidth!==96||original.naturalHeight!==83)throw new Error('Unexpected source dimensions');return original;}).catch(error=>{sourcePromise=null;throw error;});
  if(!paletteCache.has(kind))paletteCache.set(kind,sourcePromise.then(original=>texture(original,kind==='champagne'?0:1)).catch(error=>{paletteCache.delete(kind);throw error;}));
  return paletteCache.get(kind);
 }
@@ -28,6 +28,7 @@ function statusText(){
 }
 function renderPreviews(){
  document.querySelectorAll('[data-cursor-palette-preview]').forEach(node=>{
+  if(node.closest('[hidden],[aria-hidden=true]'))return;
   const kind=node.dataset.cursorPalettePreview;
   if(!Object.hasOwn(paletteName,kind)||previewImages.get(node)===kind)return;
   previewImages.set(node,kind);

@@ -66,7 +66,7 @@ export function assertOriginalVideo(html,id){
  const file=originalVideoFiles[id];assert.ok(file,`unknown retained video: ${id}`);
  assert.match(html,new RegExp(`data-video-id="${id}"`));
  assert.ok(html.includes(`data-src="/assets/motion/${file}.mp4"`));
- assert.ok(html.includes(`poster="/assets/motion/${file}.jpg"`));
+ assert.ok(html.includes(`poster="/assets/motion/${file}-first-v1.webp"`));
  assert.ok(bytes('motion',`${file}.mp4`).length>0);
  assert.ok(bytes('motion',`${file}.jpg`).length>0);
 }

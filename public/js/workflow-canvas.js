@@ -1,3 +1,4 @@
+import {stageChapterImage,revealChapterImage} from './chapter-assets.js';
 import {mountWorkflowCaseStage} from './workflow-case-stage.js';
 import {createSlider} from './workflow-case-engine.js';
 import {workflowCardTexture} from './workflow-card-texture.js';
@@ -28,7 +29,7 @@ export function mountWorkflowCanvas(root,_clock,{onProject=()=>{}}={}){
   if(i===0)scene.className='is-active';
   const fallback=card.dataset.workflowBgFallback;
   if(fallback)img.addEventListener('error',()=>{img.src=fallback;},{once:true});
-  img.src=card.dataset.workflowBgSrc||WORKFLOW_BG_POOL[i%WORKFLOW_BG_POOL.length].src;
+  stageChapterImage(img,card.dataset.workflowBgSrc||WORKFLOW_BG_POOL[i%WORKFLOW_BG_POOL.length].src);
   img.alt='';img.decoding='async';img.loading=i===0?'eager':'lazy';
   img.style.cssText=card.dataset.workflowBgFocal||focalStyle(WORKFLOW_BG_POOL[i%WORKFLOW_BG_POOL.length].focalPoint);
   scene.append(img);backgrounds.append(scene);
@@ -43,7 +44,7 @@ export function mountWorkflowCanvas(root,_clock,{onProject=()=>{}}={}){
  function activate(index){
   if(index===active||index<0)return;active=index;
   const card=cards[index];canvas.dataset.activeProject=card.dataset.workflowCard;
-  backgrounds.querySelectorAll('[data-scene]').forEach((scene,i)=>scene.classList.toggle('is-active',i===index));
+  backgrounds.querySelectorAll('[data-scene]').forEach((scene,i)=>{scene.classList.toggle('is-active',i===index);if(i===index&&inView)revealChapterImage(scene.querySelector('img'));});
   cards.forEach((c,i)=>{c.dataset.workflowCurrent=String(i===index);});
   if(!modalOpen())onProject(card.dataset.workflowCard);
  }
@@ -105,7 +106,9 @@ export function mountWorkflowCanvas(root,_clock,{onProject=()=>{}}={}){
   canvas.workflowState=state;caseStage?.motion(state);
   chapter.dataset.workflowEntry=state.entry>=1?'complete':'playing';
  }
+ let nearStage=false;
  async function configure(){
+  if(!nearStage){builtQuiet=quiet();chapter.dataset.workflowMotion=builtQuiet?'static':'loading';measure();return;}
   await caseStage?.close({immediate:true});
   const token=++generation;slider?.destroy();slider=null;ready=false;entryStarted=hasEntered;
   assets.forEach(a=>{URL.revokeObjectURL(a.image);URL.revokeObjectURL(a.pickImage);});assets=[];links.clear();
@@ -169,7 +172,7 @@ export function mountWorkflowCanvas(root,_clock,{onProject=()=>{}}={}){
   chapter.dataset.workflowNavHeld=String(next);
  };
  doc.addEventListener('noor:navigation-toggle',navigation);
- const io=new win.IntersectionObserver(visibility,{rootMargin:'200px',threshold:[0,.2,.8,1]});io.observe(track);
+ const io=new win.IntersectionObserver(entries=>{visibility();if(!nearStage&&entries.some(entry=>entry.isIntersecting)){nearStage=true;void configure();}},{rootMargin:'200px',threshold:[0,.2,.8,1]});io.observe(track);
  const sizeObserver=new win.ResizeObserver(requestMeasure);sizeObserver.observe(root);sizeObserver.observe(stage);
  const prefs=new win.MutationObserver(configure);prefs.observe(html,{attributes:true,attributeFilter:['data-reduced-motion']});
  const dialog=doc.querySelector('#detail-dialog'),modal=new win.MutationObserver(visibility);if(dialog)modal.observe(dialog,{attributes:true,attributeFilter:['open']});

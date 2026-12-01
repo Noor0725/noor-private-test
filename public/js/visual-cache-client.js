@@ -2,12 +2,11 @@
 let registrationPromise;
 export function startVisualCache(){
  if(typeof navigator==='undefined'||!navigator.serviceWorker||!globalThis.isSecureContext)return Promise.resolve(null);
- if(!registrationPromise)registrationPromise=navigator.serviceWorker.register('/noor-visual-sw.js',{scope:'/',type:'module',updateViaCache:'none'}).then(registration=>{
+ if(!registrationPromise)registrationPromise=navigator.serviceWorker.register('/noor-visual-sw.js',{scope:'/',type:'module',updateViaCache:'imports'}).then(registration=>{
   // Browser lifecycle keeps a completed update waiting while old pages are open.
   // Updates never skipWaiting, claim a page, reload it or ask for persistent storage.
-  let lastCheck=0;
+  let lastCheck=Date.now();
   const check=()=>{const now=Date.now();if(document.hidden||now-lastCheck<5*60_000)return;lastCheck=now;void registration.update().catch(()=>{});};
-  check();
   document.addEventListener('visibilitychange',check);
   // Long visible sessions prepare updates too, without relying on a new visit.
   // Hidden pages do no periodic network work; checks are at least 5 min apart.
@@ -45,4 +44,21 @@ export async function warmVisualAsset(path,{signal}={}){
   signal?.addEventListener('abort',abort,{once:true});
   try{worker.postMessage({type:'NOOR_VISUAL_WARM',id,path:url.pathname},[channel.port2]);}catch{finish(false);}
  });
+}
+
+// Populate the active release with first-paint files fetched before it claimed this tab.
+export async function seedVisibleAssets(worker, paths) {
+ if (!worker || !paths.length) return false;
+ return new Promise(resolve=>{
+  const channel=new MessageChannel();
+  const finish=ok=>{clearTimeout(timer);channel.port1.close();resolve(ok);};
+  const timer=setTimeout(()=>finish(false),8000);
+  channel.port1.onmessage=e=>finish(e.data?.ok===true);
+  try {worker.postMessage({type:'NOOR_VISUAL_SEED',paths},[channel.port2]);} catch {finish(false);}
+ });
+}
+export function visualController() {
+ if(typeof navigator==='undefined'||!navigator.serviceWorker)return Promise.resolve(null);
+ if(navigator.serviceWorker.controller){void startVisualCache();return Promise.resolve(navigator.serviceWorker.controller);}
+ return controllerReady();
 }

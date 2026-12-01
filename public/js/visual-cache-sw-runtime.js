@@ -39,7 +39,7 @@ export function createVisualCache({manifest,origin,cacheStorage=globalThis.cache
  const inflight=new Map(),clientJobs=new Map();
  const key=item=>new URL(item.path+(assets.has(item.path)?'?__noor_sha='+item.sha256:''),origin).href;
  const lookup=request=>{let url;try{url=new URL(request.url);}catch{return null;}if(request.method!=='GET'||url.origin!==origin||url.search)return null;return core.get(url.pathname)||assets.get(url.pathname)||null;};
- const normalized=(bytes,item)=>new Response(bytes,{status:200,headers:{'content-type':item.type,'content-length':String(item.size),'accept-ranges':'bytes','etag':'"'+item.sha256+'"','x-noor-sha256':item.sha256,'x-noor-cached-at':String(now())}});
+ const normalized=(bytes,item)=>new Response(bytes,{status:200,headers:{'content-type':item.type,'cache-control':'public, max-age=31536000, immutable','content-length':String(item.size),'accept-ranges':'bytes','etag':'"'+item.sha256+'"','x-noor-sha256':item.sha256,'x-noor-cached-at':String(now())}});
  async function verified(response,item){
   if(!isCompleteResponse(response,item))throw Error('not_a_complete_visual');
   const declared=response.headers.get('content-length'),encoding=response.headers.get('content-encoding');if(declared&&(!encoding||encoding==='identity')&&Number(declared)!==item.size)throw Error('visual_size_mismatch');
@@ -68,8 +68,9 @@ export function createVisualCache({manifest,origin,cacheStorage=globalThis.cache
   let ready=false;
   try{
    const cache=await cacheStorage.open(coreName);ready=Boolean(await cache.match(readyURL));
+   const needed=firstInstall&&manifest.runtimeShell?[]:manifest.core;
    let cursor=0;
-   const worker=async()=>{while(cursor<manifest.core.length){const item=manifest.core[cursor++];if(await read(item))continue;const response=await fetchImpl(new Request(new URL(item.path,origin),{credentials:'omit',cache:'default',redirect:'error'}));await store(response,item,{required:true});}};
+   const worker=async()=>{while(cursor<needed.length){const item=needed[cursor++];if(await read(item))continue;const response=await fetchImpl(new Request(new URL(item.path,origin),{credentials:'same-origin',cache:'force-cache',redirect:'error'}));await store(response,item,{required:true});}};
    const results=await Promise.allSettled(Array.from({length:3},worker));
    const failed=results.find(result=>result.status==='rejected');if(failed)throw failed.reason;
    await cache.put(readyURL,Response.json({release:manifest.release,at:now(),firstInstall}));
@@ -135,5 +136,18 @@ export function createVisualCache({manifest,origin,cacheStorage=globalThis.cache
   try{return (await job.promise).cached;}catch{return false;}
  }
 
- return {matches:request=>Boolean(lookup(request)),install,activate,handle,warm,cancel,read,coreName};
+ // Fetch through the browser's immutable HTTP cache to bridge the first install.
+ async function seed(paths){
+  if(!Array.isArray(paths)||paths.length>64)return false;
+  for(const path of new Set(paths)){
+   const item=core.get(path)||assets.get(path);
+   if(!item||item.type==='video/mp4'||await read(item))continue;
+   const url=new URL(item.path,origin);
+   const response=await fetchImpl(new Request(url,{credentials:'same-origin',cache:'force-cache',redirect:'error',priority:'low'}));
+   await store(response,item,{required:true});
+  }
+  return true;
+ }
+
+ return {matches:request=>Boolean(lookup(request)),install,activate,handle,warm,cancel,seed,read,coreName};
 }

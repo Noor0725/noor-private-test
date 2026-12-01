@@ -112,15 +112,15 @@ test('build emits immutable same-release JS/CSS paths without copying media, and
  fs.writeFileSync(path.join(root,'public/js/other.js'),'export const x=2;');assert.notEqual(buildVisualRelease({root}).release,first.release);
  fs.writeFileSync(path.join(root,'public/assets/scene.mp4'),'changed');assert.throws(()=>buildVisualRelease({root}),/new versioned filename/);
 });
-test('client checks immediately and during long visible sessions, with five-minute visibility throttling',async()=>{
+test('registration performs the initial check and later checks respect visibility throttling',async()=>{
  const names=['navigator','document','isSecureContext','setInterval'],prior=new Map(names.map(name=>[name,Object.getOwnPropertyDescriptor(globalThis,name)])),oldNow=Date.now;
  let at=1_000_000,updates=0,periodic;const listeners=new Map(),doc={hidden:false,addEventListener:(name,fn)=>listeners.set(name,fn)};
  const registration={update:()=>{updates++;return Promise.resolve();}};
  const values={navigator:{serviceWorker:{register:()=>Promise.resolve(registration)}},document:doc,isSecureContext:true,setInterval:(fn,ms)=>{assert.equal(ms,15*60_000);periodic=fn;return 1;}};
  try{
   for(const [name,value] of Object.entries(values))Object.defineProperty(globalThis,name,{value,writable:true,configurable:true});Date.now=()=>at;
-  const client=await import('../../public/js/visual-cache-client.js?update-test');await client.startVisualCache();assert.equal(updates,1);
-  listeners.get('visibilitychange')();assert.equal(updates,1);at+=5*60_000;doc.hidden=true;periodic();assert.equal(updates,1);
-  doc.hidden=false;listeners.get('visibilitychange')();assert.equal(updates,2);at+=15*60_000;periodic();assert.equal(updates,3);
+  const client=await import('../../public/js/visual-cache-client.js?update-test');await client.startVisualCache();assert.equal(updates,0);
+  listeners.get('visibilitychange')();assert.equal(updates,0);at+=5*60_000;doc.hidden=true;periodic();assert.equal(updates,0);
+  doc.hidden=false;listeners.get('visibilitychange')();assert.equal(updates,1);at+=15*60_000;periodic();assert.equal(updates,2);
  }finally{Date.now=oldNow;for(const [name,descriptor] of prior){if(descriptor)Object.defineProperty(globalThis,name,descriptor);else delete globalThis[name];}}
 });

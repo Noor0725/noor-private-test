@@ -1,3 +1,4 @@
+import {revealChapterImage} from './chapter-assets.js';
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Adapted from the supplied LiamHome.tsx. See vendor/bg-transform/PORT.md.
 export const PROJECT_BG_POOL=Object.freeze([
@@ -55,7 +56,7 @@ export function mountProjectBackgroundTransform(root){
  function setActive(row,source=null){
   active=row;mode=source;home.classList.toggle('is-active',!!row);bg.classList.toggle('is-active',!!row);base.classList.toggle('is-active',!row);
   for(const item of rows)item.classList.toggle('is-hovered',item===row);
-  for(const image of images)image.classList.toggle('is-active',image.dataset.bgProject===row?.dataset.projectId);
+  for(const image of images){const selected=image.dataset.bgProject===row?.dataset.projectId;image.classList.toggle('is-active',selected);if(selected)revealChapterImage(image);}
   band.style.opacity=row?'1':'0';position();
  }
  const enter=e=>{if(e.pointerType!=='mouse')return;if(!lastMouse)lastMouse={x:e.clientX,y:e.clientY};if(!scrolling()&&win.matchMedia('(any-hover: hover)').matches)setActive(e.currentTarget,'hover');};
@@ -86,7 +87,7 @@ export function mountProjectBackgroundTransform(root){
  const blur=e=>{if(mode==='focus'&&!e.currentTarget.contains(e.relatedTarget))setActive(null);};
  const route=()=>setActive(null);
  const errors=[];
- for(const image of images){const fallback=()=>{if(image.getAttribute('src')!==image.dataset.bgFallback)image.src=image.dataset.bgFallback;};image.addEventListener('error',fallback);errors.push(()=>image.removeEventListener('error',fallback));if(image.complete&&!image.naturalWidth)fallback();}
+ for(const image of images){const fallback=()=>{if(image.getAttribute('src')!==image.dataset.bgFallback)image.src=image.dataset.bgFallback;};image.addEventListener('error',fallback);errors.push(()=>image.removeEventListener('error',fallback));if(!image.dataset.chapterSrc&&image.complete&&!image.naturalWidth)fallback();}
  for(const row of rows){row.addEventListener('pointerenter',enter);row.addEventListener('pointerleave',leave);row.addEventListener('focusin',focus);row.addEventListener('focusout',blur);}
  home.addEventListener('pointerdown',down);
  // The shared router listens on document capture; consume a first touch before

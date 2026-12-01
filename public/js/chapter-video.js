@@ -1,5 +1,5 @@
 import {mountVideoFrameCover} from './video-frame-cover.js';
-import {warmVisualAsset} from './visual-cache-client.js';
+import {afterPosterAndCache} from './chapter-assets.js';
 // Sources and posters are local, silent exports. State lasts for this app session,
 // including route redraws; no storage or external media service is involved.
 export const CHAPTER_VIDEOS = Object.freeze({
@@ -153,13 +153,13 @@ export function chapterVideoMarkup(requestedId) {
  return `<figure class="chapter-video" data-chapter-video data-video-id="${id}" data-video-state="poster" data-video-mode="${config.behavior}" data-video-time="0.00" data-video-duration="0.00">
   <div class="chapter-video-stage" data-chapter-video-stage style="aspect-ratio:1280/${config.height}">
    ${id==='activity'?`<img class="chapter-video-fallback" data-chapter-video-fallback src="/assets/motion/${config.file}.jpg" alt="" loading="lazy" decoding="async">`: ''}
-   <video data-chapter-video-media muted playsinline webkit-playsinline preload="none" width="1280" height="${config.height}" poster="/assets/motion/${config.file}.jpg" data-src="/assets/motion/${config.file}.mp4" tabindex="0" role="button" aria-pressed="false" aria-label="播放 ${config.title}" aria-describedby="chapter-video-status-${id}" style="display:block;width:100%;height:100%;object-fit:contain"></video>
+   <video data-chapter-video-media muted playsinline webkit-playsinline preload="none" width="1280" height="${config.height}" poster="/assets/motion/${config.file}-first-v1.webp" data-src="/assets/motion/${config.file}.mp4" tabindex="0" role="button" aria-pressed="false" aria-label="播放 ${config.title}" aria-describedby="chapter-video-status-${id}" style="display:block;width:100%;height:100%;object-fit:contain"></video>
   </div>
   <figcaption class="chapter-video-status" id="chapter-video-status-${id}" data-chapter-video-status role="status" hidden></figcaption>
  </figure>`;
 }
 
-export function mountChapterVideos(root,{warmAsset=warmVisualAsset}={}) {
+export function mountChapterVideos(root) {
  if (!root || typeof window === 'undefined') return () => {};
  mounts.get(root)?.();
  const figures = [...root.querySelectorAll('[data-chapter-video]')];
@@ -180,7 +180,7 @@ export function mountChapterVideos(root,{warmAsset=warmVisualAsset}={}) {
   || document.documentElement.dataset.reducedMotion === 'true');
  let preferences = readChapterVideoPreferences();
  let disposed = false, frame = 0, active = null, manualFocus = null;
- let warmedFrom=null,warmController=null;
+ let canAutoplay=false;
  const removeListeners = [];
  const listen = (target, type, handler, options) => {
   target.addEventListener(type, handler, options);
@@ -260,7 +260,7 @@ export function mountChapterVideos(root,{warmAsset=warmVisualAsset}={}) {
   entry.video.load();
  };
  const play = (entry, manual = false) => {
-  if (disposed || document.hidden || preferences.paused || active !== entry || !eligible(entry) || !manual && restricted()) return;
+  if (disposed || document.hidden || preferences.paused || active !== entry || !eligible(entry) || !manual && (!canAutoplay || restricted())) return;
   load(entry);
   entry.video.defaultMuted = true;
   entry.video.muted = true;
@@ -276,7 +276,7 @@ export function mountChapterVideos(root,{warmAsset=warmVisualAsset}={}) {
   catch { promise = Promise.reject(new Error('Playback unavailable')); }
   Promise.resolve(promise).then(() => {
    if (serial !== entry.serial) return;
-   if (disposed || document.hidden || preferences.paused || active !== entry || !eligible(entry) || !manual && restricted()) {
+   if (disposed || document.hidden || preferences.paused || active !== entry || !eligible(entry) || !manual && (!canAutoplay || restricted())) {
     pause(entry);
     return;
    }
@@ -312,20 +312,6 @@ export function mountChapterVideos(root,{warmAsset=warmVisualAsset}={}) {
     && !entry.error && !entry.autoplayBlocked && entry.video.paused && !entry.pendingPlay) play(entry);
    render(entry);
   });
-  prepareNext();
- };
- // Once the visible clip is fully buffered, prepare at most its next scene.
- // This is not a second fetch of the visible movie and never cascades through
- // all chapters. Changing chapter/hiding the tab cancels pending preparation.
- const prepareNext = () => {
-  if(warmedFrom&&warmedFrom!==active){warmController?.abort();warmController=null;warmedFrom=null;}
-  if(!active||!eligible(active)||document.hidden||preferences.paused||restricted()||warmedFrom===active)return;
-  const video=active.video,ranges=mediaRanges(video.buffered),duration=video.duration;
-  if(!Number.isFinite(duration)||duration<=0||!ranges.some(([start,end])=>start<=.05&&end>=duration-.1))return;
-  const next=entries[entries.indexOf(active)+1];
-  if(!next||next.loaded||!eligible(next))return;
-  warmedFrom=active;warmController=new AbortController();
-  void Promise.resolve(warmAsset(`/assets/motion/${next.config.file}.mp4`,{signal:warmController.signal})).catch(()=>{});
  };
  const schedule = () => {
   if (!frame && !disposed) frame = window.requestAnimationFrame(reconcile);
@@ -397,7 +383,7 @@ export function mountChapterVideos(root,{warmAsset=warmVisualAsset}={}) {
     toggle();
    }
   });
-  const updateTime = () => { if (!disposed) { recordTime(entry); render(entry);prepareNext(); } };
+  const updateTime = () => { if (!disposed) { recordTime(entry); render(entry); } };
   listen(video, 'loadedmetadata', () => {
    if (!entry.loaded || disposed) return;
    entry.ready = Number.isFinite(video.duration) && video.duration > 0;
@@ -405,7 +391,7 @@ export function mountChapterVideos(root,{warmAsset=warmVisualAsset}={}) {
    updateTime();
   });
   listen(video, 'timeupdate', updateTime);
-  listen(video, 'progress', prepareNext);
+
   listen(video, 'pause', updateTime);
   listen(video, 'playing', () => {
    if (disposed || active !== entry || !eligible(entry) || document.hidden || preferences.paused || state.userPaused
@@ -460,7 +446,6 @@ export function mountChapterVideos(root,{warmAsset=warmVisualAsset}={}) {
  listen(window, 'resize', schedule, {passive: true});
  listen(document, 'visibilitychange', () => {
   if (document.hidden) {
-   warmController?.abort();warmController=null;warmedFrom=null;
    active = null;
    manualFocus = null;
    entries.forEach(pause);
@@ -478,11 +463,12 @@ export function mountChapterVideos(root,{warmAsset=warmVisualAsset}={}) {
  const resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
  entries.forEach(entry => resizeObserver?.observe(entry.stage));
  renderSettings();
+ void afterPosterAndCache().then(()=>{canAutoplay=true;schedule();});
  preferencesChanged();
  const cleanup = () => {
   if (disposed) return;
   disposed = true;
-  warmController?.abort();
+
   window.cancelAnimationFrame(frame);
   removeListeners.forEach(remove => remove());
   preferenceObserver?.disconnect();

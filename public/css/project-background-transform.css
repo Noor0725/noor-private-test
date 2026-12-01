@@ -236,3 +236,11 @@ html[data-display-mode=dynamic] #chapter-projects .bt-project:is(:hover,:focus-v
     flex-direction: column;
   }
 }
+
+/* Reserve space for the first record rows while the live workspace is read. */
+.dynamic-chapter .chapter-pending {width:100%;max-width:76rem;margin-inline:auto;padding:clamp(12px,3vw,40px);box-sizing:border-box}
+.chapter-pending > div {display:grid;gap:12px}
+.chapter-pending i {display:block;min-height:2.3rem;border:1px solid currentColor;border-radius:3px;opacity:.09;background:linear-gradient(90deg,currentColor,transparent 48%)}
+#chapter-workflows .chapter-pending i {min-height:4rem}
+#chapter-projects[data-projects-loading] {background-color:#1d1813}
+@media(min-width:768px){#chapter-library .chapter-pending > div,#chapter-activity .chapter-pending > div{grid-template-columns:repeat(3,minmax(0,1fr))}}

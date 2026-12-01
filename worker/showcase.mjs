@@ -78,6 +78,14 @@ export default {
    headers.set('X-Frame-Options','DENY');
    return new Response(response.body,{status:response.status,headers});
   }
-  return env.ASSETS.fetch(request);
+  const versioned=/^\/assets\/v-[a-f\d]{16}\//.test(path);
+  let assetRequest=request;
+  if(versioned){const physical=new URL(request.url);physical.pathname=path.replace(/^\/assets\/v-[a-f\d]{16}\//,'/assets/');assetRequest=new Request(physical,request);}
+  const response=await env.ASSETS.fetch(assetRequest);
+  const headers=new Headers(response.headers);
+  if(headers.get('Content-Type')?.includes('text/html'))headers.set('Cache-Control','no-store');
+  else if(path==='/noor-visual-sw.js')headers.set('Cache-Control','no-cache');
+  else if((response.ok||response.status===304)&&(/^\/noor-visual\/[a-f\d]{24}\//.test(path)||path.startsWith('/assets/')))headers.set('Cache-Control','public, max-age=31536000, immutable');
+  return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
  }
 };

@@ -4,12 +4,13 @@ import path from 'node:path';
 import {execFileSync,spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {build} from 'esbuild';
+import {bundleChapters} from './bundle-chapters.mjs';
 import {retiredStaticClient} from '../public/js/showcase-dynamic-only.js';
 const output=path.resolve('dist-showcase');
 if(fs.existsSync(output))throw Error('dist-showcase already exists; do not overwrite an existing build');
 const shell=spawnSync(process.execPath,['scripts/build-shell.mjs','--public-dynamic-only'],{stdio:'inherit'});
 if(shell.status!==0)throw Error('Shell build failed');
-const {default:dynamicHtml,shellScriptHashes}=await import('../lib/noor/shell-dynamic.mjs');
+const {default:dynamicHtml}=await import('../lib/noor/shell-dynamic.mjs');
 const showcaseHtml=html=>html.replace('<html ','<html data-showcase="true" ');
 fs.cpSync('public',output,{recursive:true,errorOnExist:true,force:false,filter:source=>{
  const relative=path.relative('public',source).split(path.sep).join('/');
@@ -21,6 +22,7 @@ fs.cpSync('public',output,{recursive:true,errorOnExist:true,force:false,filter:s
 }});
 // Keep previously published immutable module URLs available to open tabs.
 const previousReleases={
+ 'f61820b9dc38206b93c7e59f':'9e3461e2fec2e6e165d626bed0543b26568f9f5f277c86b99b8b46dd6756956a',
  '43a7c271abd373c3a5b5bd5f':'13719e7baa49efbf511cfdd987a5c7c063b09e36a74fe8f1e629353d70be1117',
  'a399e01d8161e8118a1a5664':'5acc3890391daec1562ec66d786fb1782bc59fc9a49ca57e86a375b00542da05',
  'b606dd5b4f26547e4e4d2d72':'69a990d3eabea4916c969b8126f856d380f67982c9a9c2650e2f74578582fd53',
@@ -45,11 +47,12 @@ for(const [release,digest] of Object.entries(previousReleases)){
  if(createHash('sha256').update(fs.readFileSync(previousArchive)).digest('hex')!==digest)throw Error('Visual release archive differs: '+release);
  if(!fs.existsSync(path.join(output,'noor-visual',release)))execFileSync('tar',['-xzf',previousArchive,'-C',path.join(output,'noor-visual')]);
 }
-fs.writeFileSync(path.join(output,'index.html'),showcaseHtml(dynamicHtml),{flag:'wx'});
+const {html,scriptHashes:shellScriptHashes}=await bundleChapters(output,showcaseHtml(dynamicHtml));
+fs.writeFileSync(path.join(output,'index.html'),html,{flag:'wx'});
 await build({stdin:{contents:"export {default} from './worker/showcase.mjs'",resolveDir:process.cwd(),sourcefile:'pages-entry.mjs'},outfile:path.join(output,'_worker.js'),bundle:true,format:'esm',platform:'browser',target:'es2022',conditions:['worker','browser'],logLevel:'warning'});
 fs.writeFileSync(path.join(output,'public-submit.html'),'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/"><title>NOOR</title><body><a href="/">返回工作台</a></body></html>',{flag:'wx'});
 // Pages uses _worker.js as the advanced-mode script. Workers assets must not publish it.
 fs.writeFileSync(path.join(output,'.assetsignore'),'_worker.js\n',{flag:'wx'});
 const policy=`default-src 'self'; script-src 'self' ${shellScriptHashes.join(' ')}; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'`;
-fs.writeFileSync(path.join(output,'_headers'),`/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: same-origin\n  Content-Security-Policy: ${policy}\n/connect/*\n  Cache-Control: private, no-store\n  Referrer-Policy: no-referrer\n`,{flag:'wx'});
+fs.writeFileSync(path.join(output,'_headers'),`/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: same-origin\n  Content-Security-Policy: ${policy}\n/\n  Cache-Control: no-store\n/index.html\n  Cache-Control: no-store\n/noor-visual-sw.js\n  Cache-Control: no-cache\n/noor-visual/*\n  Cache-Control: public, max-age=31536000, immutable\n/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n/connect/*\n  Cache-Control: private, no-store\n  Referrer-Policy: no-referrer\n`,{flag:'wx'});
 console.log('Built the NOOR workspace and its Cloudflare worker.');

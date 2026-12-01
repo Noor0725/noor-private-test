@@ -1,12 +1,9 @@
 import {CHAPTER_COUNT,PAGE_THEMES} from './page-theme-config.js';
 import {WORKFLOW_HEADER_BG,focalStyle} from './workflow-backgrounds.js';
 import {studyHeading,STUDY_CHAPTERS,editorialHeading} from './study-layout.js';
-import {gsap} from './vendor/gsap-3.12.5/index.js';
-import {ScrollTrigger} from './vendor/gsap-3.12.5/ScrollTrigger.js';
-import {mountWorkflowGallery} from './workflow-gallery-motion.js';
 import {chapterVideoMarkup,CHAPTER_VIDEOS} from './chapter-video.js';
-if(typeof window!=='undefined')gsap.registerPlugin(ScrollTrigger);
-export const demoTicker=gsap.ticker;
+import {afterFirstScreen} from './chapter-assets.js';
+export const demoTicker=null;
 const copy={
  projects:[['PROJECTS'],'项目','PROJECTS FOR A BIGGER TOMORROW','从故事到世界，<br>在这里发生。'],
  artifacts:[['THE','COLLECTION'],'项目产物','THE COLLECTION','所有的过程，都将汇聚成可被保存的成果。'],
@@ -29,36 +26,9 @@ export function demoHeading(id,index){
  const background=`<div class="demo-media" data-stream-scene="${id}" style="--demo-media-ratio:${id==='agents'?'3456 / 1948':`1280 / ${CHAPTER_VIDEOS[id].height}`}"><div class="demo-parallax-media">${media}</div></div>`;
  return `<header class="demo-heading" data-demo-heading="${id}">${background}<div class="demo-shade" aria-hidden="true"></div><div class="demo-title"><p class="demo-eyebrow">${String(index+1).padStart(2,'0')} / ${CHAPTER_COUNT}${id==='projects'?'':' — '+c[2]}</p><p class="demo-english chapter-display-title chapter-hero-title" aria-hidden="true">${c[0].map(line=>`<span>${line}</span>`).join('')}</p><h2 id="stream-title-${id}" tabindex="-1">${c[1]}</h2><p class="demo-description">${c[3]}</p></div>${id==='settings'?'<div class="demo-setting-note"><p><strong>此刻</strong><span>让工具贴合你的习惯。</span></p><p><strong>下一次</strong><span>保留这份偏好，继续出发。</span></p></div>':''}</header>`;
 }
-// Exact scroll ranges from the supplied demo; no pinning and no video seeking.
-// Decorative effects share the existing ticker; the browser owns wheel/touch scrolling.
 export function mountDemoMotion(root,clock){
- const reduced=matchMedia('(prefers-reduced-motion: reduce)'),coarse=matchMedia('(pointer: coarse)');
- let context,dead=false,refreshFrame=0,nearby;
- const stopGallery=root.querySelector('[data-reference-workflow]')?()=>{}:mountWorkflowGallery(root,clock,{gsap,ScrollTrigger});
- function configure(){
-  nearby?.disconnect();context?.revert();
-  for(const media of root.querySelectorAll('.demo-parallax-media'))media.style.willChange='auto';
-  const quiet=reduced.matches||document.documentElement.dataset.reducedMotion==='true';
-  context=gsap.context(()=>{
-   if(quiet)return;
-   for(const section of root.querySelectorAll('.demo-chapter')){
-    const media=section.querySelector('.demo-parallax-media');
-    if(media)gsap.fromTo(media,{yPercent:-3,scale:1.08},{yPercent:3,scale:1,ease:'none',scrollTrigger:{trigger:section,start:'top bottom',end:'bottom top',scrub:true}});
-    // Heading lines illuminate in the shared narrative clock without moving text.
-   }
-  },root);
-  if(!quiet&&typeof IntersectionObserver!=='undefined'){nearby=new IntersectionObserver(items=>{for(const item of items){const media=item.target.querySelector('.demo-parallax-media');if(media)media.style.willChange=item.isIntersecting?'transform':'auto';}},{rootMargin:'50% 0px'});for(const section of root.querySelectorAll('.demo-chapter'))nearby.observe(section);}
-  ScrollTrigger.refresh(true);clock.request();
- }
- const requestRefresh=()=>{cancelAnimationFrame(refreshFrame);refreshFrame=requestAnimationFrame(()=>{if(!dead&&!root.querySelector('[data-workflow-expanding=true]')){ScrollTrigger.refresh(true);clock.request();}});};
- const resize=new ResizeObserver(requestRefresh);resize.observe(root);
- const preferences=new MutationObserver(configure);preferences.observe(document.documentElement,{attributes:true,attributeFilter:['data-reduced-motion']});
- reduced.addEventListener('change',configure);coarse.addEventListener('change',configure);
- root.addEventListener('load',requestRefresh,true);root.addEventListener('loadedmetadata',requestRefresh,true);
- // ScrollTrigger already owns a native scroll listener. Calling update again
- // on every shared decorative tick repeated all trigger work, including idle
- // text-arrival frames. Lenis retains its own explicit update when applicable.
- configure();
- document.fonts?.ready.then(()=>{if(!dead)requestRefresh();});
- return()=>{stopGallery();dead=true;cancelAnimationFrame(refreshFrame);nearby?.disconnect();context?.revert();resize.disconnect();preferences.disconnect();reduced.removeEventListener('change',configure);coarse.removeEventListener('change',configure);root.removeEventListener('load',requestRefresh,true);root.removeEventListener('loadedmetadata',requestRefresh,true);};
+ let disposed=false,stop;
+ const start=()=>{if(!disposed)void import('./demo-motion.js').then(module=>{if(!disposed)stop=module.mountDemoMotion(root,clock);}).catch(()=>{});};
+ void afterFirstScreen().then(()=>{if(window.requestIdleCallback)window.requestIdleCallback(start,{timeout:700});else setTimeout(start,0);});
+ return ()=>{disposed=true;stop?.();};
 }

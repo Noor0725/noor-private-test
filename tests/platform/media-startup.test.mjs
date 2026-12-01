@@ -11,7 +11,7 @@ async function mediaFixture(){
  const names=['window','document','navigator','localStorage','MutationObserver','ResizeObserver'];
  const prior=new Map(names.map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
  class Node extends EventTarget{constructor(){super();this.dataset={};this.attrs=new Map();}setAttribute(k,v){this.attrs.set(k,v);}removeAttribute(k){this.attrs.delete(k);}querySelectorAll(){return [];}matches(){return false;}emit(type){this.dispatchEvent(new Event(type));}}
- const win=new Node(),doc=new Node(),root=new Node(),frames=new Map(),warmed=[];let frame=0;
+ const win=new Node(),doc=new Node(),root=new Node(),frames=new Map();let frame=0;
  Object.assign(win,{innerHeight:800,requestAnimationFrame:fn=>{frames.set(++frame,fn);return frame;},cancelAnimationFrame:id=>frames.delete(id),matchMedia:()=>Object.assign(new Node(),{matches:false})});
  doc.documentElement={dataset:{},clientHeight:800};doc.hidden=false;
  const entries=['overview','projects','workflows'].map((id,index)=>{
@@ -26,9 +26,9 @@ async function mediaFixture(){
  root.querySelectorAll=s=>s==='[data-chapter-video]'?entries.map(x=>x.figure):[];
  const values={window:win,document:doc,navigator:{},localStorage:{getItem:()=>null},MutationObserver:class{observe(){}disconnect(){}},ResizeObserver:class{observe(){}disconnect(){}}};
  for(const [k,value]of Object.entries(values))Object.defineProperty(globalThis,k,{value,writable:true,configurable:true});
- const stop=mountChapterVideos(root,{warmAsset:(path,{signal})=>{warmed.push({path,signal});return Promise.resolve(true);}});
+ const stop=mountChapterVideos(root);
  const paint=async()=>{const work=[...frames.values()];frames.clear();work.forEach(fn=>fn());await Promise.resolve();};
- return {root,entries,win,doc,warmed,paint,cleanup(){stop();for(const[k,d]of prior){if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k];}}};
+ return {root,entries,win,doc,paint,cleanup(){stop();for(const[k,d]of prior){if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k];}}};
 }
 test('loading markup keeps eight original films and the agents still without fabricated records or collage media',()=>{
  const html=streamMarkup(emptyPersonalWorkspace(),['overview'],new URLSearchParams(),renderPage,overview,{loading:true});
@@ -47,23 +47,23 @@ test('loading markup keeps eight original films and the agents still without fab
  assert.match(failed,/记录暂不可读取/);assert.doesNotMatch(failed,/正在读取已保存记录/);
  assert.equal((failed.match(/data-chapter-video-media/g)||[]).length,8);
 });
-test('visible loading starts once; full buffer warms only one next chapter, never the current clip',async()=>{
+test('visible playback starts once and buffered video leaves offscreen clips unloaded',async()=>{
  const f=await mediaFixture();try{
   await f.paint();const first=f.entries[0].video;
   assert.equal(first.loads,1);assert.equal(first.plays,1);assert.equal(first.loop,false);
-  assert.equal(f.warmed.length,0);
+  assert.equal(f.entries[1].video.loads,0);
   first.emit('loadedmetadata');first.buffered={length:1,start:()=>0,end:()=>10};first.emit('progress');first.emit('timeupdate');
-  assert.equal(f.warmed.length,1);assert.match(f.warmed[0].path,/projects-source/);
+  assert.equal(f.entries[1].video.loads,0);assert.equal(f.entries[2].video.loads,0);
   f.root.emit('noor:content-update');await f.paint();
   assert.equal(first.loads,1);assert.equal(first.plays,1);
  }finally{f.cleanup();}
 });
-test('hiding pauses/cancels warmup; return and fast chapter jumps retain native source and position',async()=>{
+test('hiding pauses playback, and chapter jumps retain native source and position',async()=>{
  const f=await mediaFixture();try{
   await f.paint();const first=f.entries[0].video,second=f.entries[1].video;
   first.emit('loadedmetadata');first.currentTime=3.25;first.buffered={length:1,start:()=>0,end:()=>10};first.emit('progress');
   f.doc.hidden=true;f.doc.emit('visibilitychange');await f.paint();
-  assert.equal(first.paused,true);assert.equal(f.warmed[0].signal.aborted,true);
+  assert.equal(first.paused,true);assert.equal(second.loads,0);
   f.doc.hidden=false;f.doc.emit('visibilitychange');await f.paint();assert.equal(first.paused,false);assert.equal(first.currentTime,3.25);assert.equal(first.loads,1);
   f.entries[0].setTop(-1000);f.entries[1].setTop(0);f.win.emit('scroll');await f.paint();assert.equal(first.paused,true);assert.equal(second.loads,1);
   f.entries[0].setTop(0);f.entries[1].setTop(1000);f.win.emit('scroll');await f.paint();assert.equal(first.loads,1);assert.equal(first.currentTime,3.25);
@@ -81,7 +81,7 @@ test('manual pause and ended clips do not restart after visibility or business u
 test('startup overlaps CSS/module loading while writes remain uncached and revision-bound',()=>{
  const read=p=>fs.readFileSync(new URL('../../'+p,import.meta.url),'utf8');
  assert.match(read('public/js/boot.js'),/Promise\.all\(\[presentationReady,import\('\.\/app\.js'\)\]\)/);
- assert.match(read('public/js/app.js'),/await presentationReady;\s*load\(\)/);
+ assert.match(read('public/js/app.js'),/if\(sharedCloud\)\{\s*void readOwnerCloud\(\)/);
  assert.match(read('public/js/cloud-client.js'),/cache:'no-store'/);
  assert.match(read('public/js/cloud-client.js'),/expectedRevision:revision/);
  assert.match(String(updateStreamMarkup),/body\.replaceChildren/);
