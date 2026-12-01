@@ -1,8 +1,22 @@
 // Optional visual cache only. No business state, auth or private files enter it.
 let registrationPromise;
+async function registerVisualWorker(){
+ for(const delay of [0,1000,4000,12000]){
+  if(delay)await new Promise(resolve=>setTimeout(resolve,delay));
+  if(document.hidden)await new Promise(resolve=>{
+   const visible=()=>{if(!document.hidden){document.removeEventListener('visibilitychange',visible);resolve();}};
+   document.addEventListener('visibilitychange',visible);visible();
+  });
+  try{return await navigator.serviceWorker.register('/noor-visual-sw.js',{scope:'/',type:'module',updateViaCache:'imports'});}
+  catch(error){if(error?.name==='SecurityError')break;}
+ }
+ registrationPromise=undefined;
+ return null;
+}
 export function startVisualCache(){
  if(typeof navigator==='undefined'||!navigator.serviceWorker||!globalThis.isSecureContext)return Promise.resolve(null);
- if(!registrationPromise)registrationPromise=navigator.serviceWorker.register('/noor-visual-sw.js',{scope:'/',type:'module',updateViaCache:'imports'}).then(registration=>{
+ if(!registrationPromise)registrationPromise=registerVisualWorker().then(registration=>{
+  if(!registration)return null;
   // Browser lifecycle keeps a completed update waiting while old pages are open.
   // Updates never skipWaiting, claim a page, reload it or ask for persistent storage.
   let lastCheck=Date.now();

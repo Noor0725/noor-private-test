@@ -179,8 +179,17 @@ export function createVisualCache({manifest,origin,cacheStorage=globalThis.cache
   if(!Array.isArray(paths)||paths.length>64)return false;
   for(const path of new Set(paths)){
    const item=core.get(path)||assets.get(path);
-   if(!item||item.type==='video/mp4'||await read(item))continue;
+   if(!item||await read(item))continue;
    const url=new URL(item.path,origin);
+   if(item.type==='video/mp4'){
+    // A clip may already have played before a late first installation. Only
+    // copy it if the HTTP cache has the complete file, without opening a connection.
+    try{
+     const fromDisk=await fetchImpl(new Request(url,{mode:'same-origin',credentials:'same-origin',cache:'only-if-cached'}));
+     if(isCompleteResponse(fromDisk,item))await store(fromDisk,item);
+    }catch{}
+    continue;
+   }
    const response=await fetchImpl(new Request(url,{credentials:'same-origin',cache:'force-cache',redirect:'error',priority:'low'}));
    await store(response,item,{required:true});
   }

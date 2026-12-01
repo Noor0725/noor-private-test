@@ -195,10 +195,14 @@ export function refreshChapterAssets(view) {
   void firstPaint.then(idle).then(async()=>{
    const worker=await controller;
    // Only the worker's integrity-checked public allowlist is accepted.
-   const early=performance.getEntriesByType('resource').map(r=>new URL(r.name, location.href))
-    .filter(u=>u.origin===location.origin && (/^\/noor-visual\//.test(u.pathname)||u.pathname.startsWith('/assets/')))
-    .map(u=>u.pathname);
-   void seedVisibleAssets(worker,[...new Set(early)]);
+   const seedLoaded=active=>{
+    const early=performance.getEntriesByType('resource').map(r=>new URL(r.name, location.href))
+     .filter(u=>u.origin===location.origin && (/^\/noor-visual\//.test(u.pathname)||u.pathname.startsWith('/assets/')))
+     .map(u=>u.pathname);
+    void seedVisibleAssets(active,[...new Set(early)]);
+   };
+   if(worker||navigator.serviceWorker?.controller)seedLoaded(worker||navigator.serviceWorker.controller);
+   else navigator.serviceWorker?.addEventListener('controllerchange',()=>seedLoaded(navigator.serviceWorker.controller),{once:true});
    performance.mark('noor-prefetch-start');
    chapterFonts();
    idleReady = true;
