@@ -11,9 +11,9 @@ const copy={
  projects:[['PROJECTS'],'项目','PROJECTS FOR A BIGGER TOMORROW','从故事到世界，<br>在这里发生。'],
  artifacts:[['THE','COLLECTION'],'项目产物','THE COLLECTION','所有的过程，都将汇聚成可被保存的成果。'],
  workflows:[['STEP BY STEP'],'工作流','STEP BY STEP','从想法，到被看见的每一步，都有清晰的路径。'],
- library:[['SOURCE BOOK'],'资料库','SOURCE BOOK','灵感、素材与文档，在这里沉淀，也在这里启发新的创作。'],
+ library:[['SOURCE ARCHIVE'],'资料库','SOURCE ARCHIVE','接单来件、标准母版与定稿留档。智能体按单调取，终版自动归档。'],
  agents:[['WORKING','TOGETHER'],'智能体','WORKING TOGETHER','不同角色，一同创造更远的可能。'],
- activity:[['WORK','IN TIME'],'活动记录','AUDIT TRAIL','每一次推进，都让想法更接近完成。'],
+ activity:[['WORK IN TIME'],'活动记录','AUDIT TRAIL','智能体协同审计与时间轴追踪'],
  settings:[['MAKE','IT YOURS'],'设置','PREFERENCES','此刻，调整属于你的节奏。下一次，继续出发。']
 };
 export function workflowIntroMarkup(){

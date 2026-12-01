@@ -3,7 +3,7 @@
  :root[data-display-mode=dynamic] #route-view #chapter-overview :is(.narrative-now,.narrative-opening-note){position:absolute;z-index:3}
 }
 #detail-dialog.noor-inspector .library-inspector-upload:not(:disabled){opacity:1;cursor:pointer;border:1px solid currentColor;border-radius:10px}
-:root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-tools{justify-content:flex-end}
+:root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-tools{justify-content:space-between}
 
 /* Let the existing library scene continue behind all three transparent entries. */
 :root[data-display-mode=dynamic] #route-view #chapter-library .editorial-heading{position:static!important;background:transparent!important}

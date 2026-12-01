@@ -1,0 +1,70 @@
+import {roundName, roundResults} from './project-rounds.js';
+
+export const shelves = [
+  {id:'incoming', name:'来件原档', label:'01 / INCOMING BRIEFS', unit:'份', description:'客户需求、课程要求与原始文件'},
+  {id:'templates', name:'标准母版', label:'02 / BASE TEMPLATES', unit:'套', description:'演示母版、论文模板与 CAD 图框'},
+  {id:'final', name:'定稿归档', label:'03 / FINAL ARCHIVE', unit:'项', description:'确认交付的终版与固定交付规程'}
+];
+export const archiveCategories = [
+  ['', '全部'], ['slides','PPT 与演示', /PPT|演示文稿|演示母版|路演/i],
+  ['paper','学术论文',/论文|LaTeX|\.tex\b/i], ['coursework','课程作业', /课程作业|课程报告|guideline/i],
+  ['business','商业文案 / CAD', /文案|商业|CAD|图框|工程图|\.dxf\b|\.dw[gt]\b/i],
+  ['video','视频剪辑', /剪辑|视频|成片/]
+];
+
+export function archiveEntries(d) {
+  const projects = new Map(d.projects.map(p=>[p.id,p]));
+  const entries = new Map(d.workspace.materials.map(m=>[m.id,{
+    material:m, version:m.versions.find(v=>v.id===m.currentVersionId), projects:new Set(), claimed:false,
+    shelf:m.archiveShelf || (/母版|模板|图框/.test(m.name)?'templates':/交付规程/.test(m.name)?'final':'incoming')
+  }]));
+  function bind(id,projectId,claimed=false) {
+    const entry=entries.get(id);
+    if(entry && projects.has(projectId))entry.projects.add(projectId);
+    if(entry && claimed)entry.claimed=true;
+  }
+  for(const ref of d.workspace.references)bind(ref.materialId,ref.projectId);
+  const submitted=new Map();
+  for(const job of d.agentWork?.jobs||[]){
+    for(const input of job.inputs)bind(input.materialId,job.projectId,true);
+    for(const row of job.deliveries){
+      submitted.set(row.fileId+'/'+row.versionId,row);
+      bind(row.materialId,job.projectId);
+      const entry=entries.get(row.materialId);
+      if(entry && !entry.material.archiveShelf)entry.shelf='';
+    }
+  }
+  const finals=new Map(), finalizedMaterials=new Set();
+  function addFinal(projectId,fileId,versionId,round){
+    const file=d.files.find(f=>f.id===fileId);
+    const output=file?.versions.find(v=>v.id===versionId);
+    if(!output)return;
+    const row=submitted.get(fileId+'/'+versionId);
+    const source=entries.get(row?.materialId);
+    const version=source?.material.versions.find(v=>v.id===row.materialVersionId)||output;
+    const material=source?.material || file;
+    const key=material.id+'/'+version.id;
+    if(source?.version===version)finalizedMaterials.add(material.id);
+    finals.set(key,{material,version,projects:new Set([projectId]),shelf:'final',round,
+      destination:source?'library':'artifacts',claimed:true});
+  }
+  for(const h of d.workspace.handoffs||[])for(const row of h.outputs)addFinal(h.projectId,row.fileId,row.versionId);
+  for(const record of d.projectRounds||[]){
+    if(!record.finalRound)continue;
+    for(const row of roundResults(d,record.rounds[record.finalRound-1])){
+      if(row.delivery)addFinal(record.projectId,row.delivery.fileId,row.delivery.versionId,record.finalRound);
+    }
+  }
+  return [...finals.values(),...[...entries.values()].filter(entry=>!finalizedMaterials.has(entry.material.id))].map(entry=>{
+    const {material,version}=entry;
+    const title=version?.attachment?.name||material.name;
+    const categories=archiveCategories.filter(([, ,pattern])=>pattern && (
+      [...entry.projects].some(id=>pattern.test(projects.get(id)?.category||'') || pattern.test(projects.get(id)?.name||'')) || pattern.test(title+' '+material.name)
+    )).map(([id])=>id);
+    const ext=title.match(/\.([a-z\d]{1,8})$/i)?.[1];
+    const format=/规程/.test(title)?'规程':ext?.toLowerCase()==='tex'?'LaTeX':ext?.toUpperCase()||({text:'TXT',pdf:'PDF',image:'IMG',restricted:'FILE'}[material.type]);
+    const meta=entry.round?roundName(entry.round)+' 定稿':entry.shelf==='final'&&entry.destination?'交付定稿':
+      [material.source,version?.label].filter(Boolean).join(' · ');
+    return {...entry,categories,format,meta,title};
+  });
+}

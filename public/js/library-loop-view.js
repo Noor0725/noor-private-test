@@ -1,3 +1,4 @@
+import {shelves} from './source-archive.js';
 import {libraryPage} from './library-index.js';
 
 const names={text:'文字资料',image:'图片素材',pdf:'PDF',restricted:'文档',documents:'文档与附件'};
@@ -60,15 +61,31 @@ export function materialPreview(m,v,palette){
 }
 export function libraryLoopItems(d,q,paging=libraryPage(d,q),palette){
  const params=Object.fromEntries([...q].filter(([,value])=>value.trim()));delete params.selected;delete params.version;delete params.page;params.view='files';
- return paging.filtered.map(m=>{
-  const v=paging.index.versions.get(m.id)?.get(m.currentVersionId);
-  return {text:m.name,img:materialPreview(m,v,palette),link:'#/library?'+new URLSearchParams({...params,selected:m.id})};
+ return paging.entries.map(({material:m,version:v,title,destination})=>{
+  const page=destination||'library';
+  const query=new URLSearchParams({...page==='library'?params:{},selected:m.id});
+  if(destination)query.set('version',v.id);
+  return {text:m.name,img:materialPreview(m,v,palette),paper:m.type==='text'?v?.content:null,label:v?.label,title,
+    link:'#/'+page+'?'+query};
  });
 }
 export function renderLibraryLoop(d,q,paging,{e}){
- const type=q.get('type')||'',project=q.get('project')||'';
+ const type=q.get('type')||'',project=q.get('project')||'',category=q.get('category')||'',shelf=q.get('shelf')||'';
+ const query=new URLSearchParams(q);
+ for(const key of ['type','page','selected','version'])query.delete(key);
+ query.set('view','files');
+ const tabs=[{id:'',name:'全部'},...shelves].map(({id,name})=>{
+  if(id)query.set('shelf',id);else query.delete('shelf');
+  return `<a aria-pressed="${!type&&id===shelf}" href="#/library?${e(query)}">${name}</a>`;
+ }).join('');
+ const hidden=['view','category','shelf','type'].map(key=>`<input type="hidden" name="${key}" value="${e(key==='view'?'files':q.get(key)||'')}">`).join('');
+ const back='#/library'+(category?'?'+new URLSearchParams({view:'categories',category}):'');
  return `<section class="night-workspace night-library night-library-list library-loop" data-reference-text-motion="off" aria-label="资料列表">
-  <div class="library-loop-tools"><form data-filter="library" role="search" aria-label="查找资料"><input type="hidden" name="view" value="files"><input type="hidden" name="type" value="${e(type)}"><label class="library-loop-search"><span class="sr-only">搜索资料</span><input type="search" name="q" value="${e(q.get('q')||'')}" placeholder="搜索资料" aria-label="搜索资料" autocomplete="off"></label><label class="library-loop-project"><span class="sr-only">关联项目</span><select name="project" aria-label="关联项目"><option value="">全部项目</option>${d.projects.map(p=>`<option value="${e(p.id)}" ${project===p.id?'selected':''}>${e(p.name)}</option>`).join('')}</select></label><button type="submit" class="outline-button">搜索</button></form></div>
-  ${paging.total?`<div class="vloop"><div id="library-loop-list" class="vloop__scrolling-container" role="listbox" tabindex="0" aria-label="${e(names[type]||'全部资料')}，${paging.total} 份。上下方向键浏览，回车打开资料"><div class="vloop__scrolling-content"></div></div><div class="vloop__cadre" role="img" aria-label="资料封面"></div></div>`:'<div class="library-loop-empty"><p class="night-empty" role="status">暂无符合条件的资料，可调整类型、项目或关键词。</p></div>'}
+  <div class="library-loop-tools"><a class="archive-back" href="${e(back)}">← 资料库</a><nav class="archive-tabs" aria-label="选择分库">${tabs}</nav>
+  <form data-filter="library" role="search">${hidden}<label class="library-loop-search">
+  <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="6.5" cy="6.5" r="4.6"/><path d="m10 10 4 4"/></svg>
+  <input id="archive-search" name="q" type="search" value="${e(q.get('q')||'')}" placeholder="搜索资料" aria-label="搜索资料" autocomplete="off"></label><button class="archive-clear" type="button" aria-label="清空检索" ${q.get('q')?'':'hidden'}>×</button>
+  <label class="library-loop-project"><select name="project" aria-label="关联项目"><option value="">全部项目</option>${d.projects.map(p=>`<option value="${e(p.id)}" ${project===p.id?'selected':''}>${e(p.name)}</option>`).join('')}</select></label></form></div>
+  ${paging.total?`<div class="vloop"><div id="library-loop-list" class="vloop__scrolling-container" role="listbox" tabindex="0" aria-label="${e(names[type]||'全部资料')}，${paging.total} 份。上下方向键浏览，回车打开资料"><div class="vloop__scrolling-content"></div></div><div class="vloop__cadre" role="group" aria-label="资料封面"></div></div>`:'<div class="library-loop-empty"><p class="night-empty" role="status">暂无符合条件的资料，可调整类型、项目或关键词。</p></div>'}
  </section>`;
 }

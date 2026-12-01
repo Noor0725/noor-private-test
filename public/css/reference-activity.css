@@ -402,3 +402,75 @@ html[data-display-mode="dynamic"][data-reduced-motion="true"] #route-view #chapt
  border:0;border-bottom:1px solid currentColor;background:transparent;color:inherit;font:inherit;
  padding:.3rem 0;text-decoration:none;cursor:pointer;
 }
+
+/* Audit header, shared ruler and selected record. */
+:root[data-display-mode=dynamic] #route-view #chapter-activity:has(.reference-activity-opening){
+ --audit-pad:clamp(18px,4vw,72px);color:#dbe4e5;min-height:100svh;
+ background:linear-gradient(110deg,rgba(11,26,30,.89),rgba(10,23,27,.94)),url('/assets/motion/activity-source-hq-web-20261028.jpg') center/cover;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-activity .reference-activity-opening{
+ display:flex!important;align-items:flex-end;justify-content:space-between;gap:24px;box-sizing:border-box;
+ padding:clamp(54px,9vh,100px) var(--audit-pad) 22px!important;background:none;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-activity .reference-activity-title{
+ display:block!important;width:auto!important;padding:0!important;margin:0!important;min-height:0!important;color:#edf4f4;text-align:left;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-activity .reference-activity-title .demo-english{
+ display:block!important;font-size:clamp(44px,3.5vw,54px)!important;line-height:.95!important;margin:0!important;letter-spacing:.015em;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-activity .reference-activity-title .demo-eyebrow{font:11px/1.5 var(--operational-mono);letter-spacing:.13em;margin:0 0 12px}
+:root[data-display-mode=dynamic] #route-view #chapter-activity .reference-activity-title h2{font-size:24px!important;line-height:1.3;margin:9px 0 0}
+:root[data-display-mode=dynamic] #route-view #chapter-activity .reference-activity-title .demo-description{display:block;font-size:13px;margin:4px 0 0;color:#b0c1c5}
+:root[data-display-mode=dynamic] #route-view #chapter-activity:has(.reference-activity-opening)>.stream-chapter-body{padding:0 var(--audit-pad)!important}
+#chapter-activity .audit-controls{display:grid;gap:12px;justify-items:end;max-width:100%;margin:0}
+#chapter-activity .audit-telemetry,#chapter-activity .audit-controls form{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap;margin:0}
+#chapter-activity .audit-telemetry{font:12px/1.6 var(--operational-mono);font-variant-numeric:tabular-nums;color:#bccbcf}
+#chapter-activity .audit-signal{display:inline-flex;align-items:center;gap:7px;border:1px solid #9cc8b62b;border-radius:20px;padding:2px 8px}
+#chapter-activity .audit-signal::before,#chapter-activity .audit-status::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#96a3a7}
+#chapter-activity .audit-signal[data-live=true]::before{background:#81ceb0;animation:audit-pulse 2.6s ease-in-out infinite}
+@keyframes audit-pulse{50%{box-shadow:0 0 0 3px #81ceb01a}}
+#chapter-activity .audit-waiting{color:#dec18d}
+#chapter-activity .audit-controls form{gap:5px}
+#chapter-activity .audit-controls :is(select,button),#chapter-activity .audit-actions :is(a,button){appearance:auto;height:32px;width:auto;max-width:220px;min-width:0;border:1px solid #ffffff21;border-radius:6px;background:#18292ec9;color:#dbe6e7;padding:5px 10px;font:12px/1.5 var(--font-ui);text-decoration:none}
+#route-view #chapter-activity .activity-timeline{height:274px;color:#eef4f4}
+#route-view #chapter-activity .activity-timeline .timeline-stage{inset:0 0 auto;height:184px;align-items:center;padding:0;mask-image:linear-gradient(to right,transparent 0%,black 3%,black 95%,transparent 100%)}
+#route-view #chapter-activity .activity-timeline .timeline-slide{width:clamp(250px,19.3vw,280px);min-width:0;max-width:none;margin-right:14px}
+#route-view #chapter-activity .audit-card{display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:5px;width:100%;height:160px;box-sizing:border-box;border:1px solid rgba(255,255,255,.09);border-radius:10px;padding:13px 14px 11px;text-align:left;color:#f1f5f5;background:rgba(18,28,32,.72);backdrop-filter:blur(10px);cursor:pointer;white-space:normal}
+#route-view #chapter-activity .is-selected .audit-card{border-color:rgba(217,160,91,.55);box-shadow:0 0 12px #d9a05b12}
+#chapter-activity .audit-card-top,#chapter-activity .audit-card-foot{display:flex;justify-content:space-between;align-items:center;gap:6px;min-width:0;font:10px/1.4 var(--operational-mono);color:#bfced1}
+#chapter-activity .audit-card-top>*,#chapter-activity .audit-actor,#chapter-activity .audit-card>strong{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#chapter-activity .audit-card-top :is(i,small){font:inherit;max-width:46%;border:1px solid #ffffff23;padding:1px 5px;border-radius:10px;flex:none}
+#chapter-activity .audit-card-top i,#chapter-activity .audit-card-top small:empty,#chapter-activity .is-selected .audit-card-top small{display:none}
+#chapter-activity .is-selected .audit-card-top i{display:inline;color:#ddc398}
+#chapter-activity .audit-actor{font:10px/1.5 var(--operational-mono);letter-spacing:.06em;color:#9bb7bc}
+#chapter-activity .audit-card>strong{font:600 16px/1.35 var(--font-ui);min-width:0}
+#chapter-activity .audit-summary{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;align-self:start;color:#b6c4c7;font:12px/1.45 var(--font-ui);overflow-wrap:anywhere}
+#chapter-activity .audit-card-foot{border-top:1px solid #ffffff12;padding-top:5px}
+#chapter-activity .audit-status{display:inline-flex;align-items:center;gap:5px;font-size:11px}
+#chapter-activity [data-tone=saved]::before{background:#8cc5ac}#chapter-activity [data-tone=pending]::before{background:#d8b77a}#chapter-activity [data-tone=working]::before{background:#87b7db}#chapter-activity [data-tone=returned]::before{background:#dc9085}
+#route-view #chapter-activity .activity-timeline .timeline-sticks{bottom:38px}
+#route-view #chapter-activity .timeline-sticks__lbl{font-size:10px;opacity:.55;top:4px}
+#chapter-activity .audit-readout{position:absolute;bottom:0;left:50%;transform:translateX(-50%);font:12px/1.5 var(--operational-mono);letter-spacing:.09em}
+#route-view #chapter-activity .audit-dossier.activity-record-detail{margin:22px 0!important;padding:clamp(14px,2vw,26px)!important;min-height:0;border:1px solid rgba(217,160,91,.28);border-radius:10px;background:rgba(18,32,36,.72);backdrop-filter:blur(10px);overflow-wrap:anywhere}
+#chapter-activity .audit-dossier header,#chapter-activity .audit-dossier-state{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#chapter-activity .audit-dossier header small,#chapter-activity .audit-dossier-state{font:11px/1.5 var(--operational-mono);color:#b6c7cb}
+#chapter-activity .audit-dossier h3{font-size:18px;line-height:1.4;margin:4px 0}
+#chapter-activity .audit-dossier-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.3fr) auto;margin-top:14px;border-top:1px solid #ffffff17;padding-top:14px}
+#chapter-activity .audit-dossier-grid>:not(:first-child){border-left:1px solid #ffffff17;padding-left:18px;margin-left:18px}
+#chapter-activity .audit-dossier dl,#chapter-activity .audit-dossier ul{margin:0;padding:0;list-style:none;font-size:12px}
+#chapter-activity .audit-dossier dl div{display:flex;gap:10px;margin-bottom:5px}#chapter-activity .audit-dossier dt{color:#98aeb2;flex:none}#chapter-activity .audit-dossier dd{margin:0}
+#chapter-activity .audit-dossier li{display:grid;gap:4px}#chapter-activity .audit-dossier li+li{padding-top:6px}
+#chapter-activity .audit-dossier li span,#chapter-activity .audit-dossier li small{font:11px/1.5 var(--operational-mono);color:#a9bdc0}
+#chapter-activity .audit-actions{display:grid;gap:7px;align-content:start}#chapter-activity .audit-actions>div{display:flex;gap:5px}
+#chapter-activity .audit-actions :is(a,button){box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center}
+#chapter-activity .audit-actions .audit-review{background:#34454a91}
+@media(max-width:760px){
+ :root[data-display-mode=dynamic] #route-view #chapter-activity .reference-activity-opening{flex-direction:column;align-items:stretch;gap:15px;padding-top:56px!important}
+ #chapter-activity .audit-controls{justify-items:start}
+ #chapter-activity .audit-telemetry,#chapter-activity .audit-controls form{justify-content:flex-start;gap:5px 8px}
+ #chapter-activity .audit-controls select{max-width:145px}
+ #chapter-activity .audit-dossier header{display:grid}#chapter-activity .audit-dossier-state{justify-content:flex-start;flex-wrap:wrap}
+ #chapter-activity .audit-dossier-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+ #chapter-activity .audit-dossier-grid>:not(:first-child){border:0;border-top:1px solid #ffffff17;padding:12px 0 0;margin:0}
+}
+@media(prefers-reduced-motion:reduce){#chapter-activity .audit-signal::before{animation:none!important}}

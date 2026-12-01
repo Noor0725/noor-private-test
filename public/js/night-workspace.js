@@ -1,3 +1,4 @@
+import {shelves,archiveCategories} from './source-archive.js';
 import {projectPhase,phaseLabel,projectRounds,roundName} from './project-rounds.js';
 import {projectHandoffLink} from './project-handoff.js';
 import {workflowBackground,focalStyle} from './workflow-backgrounds.js';
@@ -15,35 +16,37 @@ export function renderNightWorkspacePage(d,path,q,ui){
  return '';
 }
 
-function libraryActions(d){
- return `<details class="night-library-actions"><summary class="night-library-action-toggle" aria-label="资料操作" title="资料操作"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg></summary><div class="button-row night-library-action-list">${d.isDemo?'<button type="button" class="outline-button" data-action="library-open-local">打开本机资料库</button>':'<button type="button" class="outline-button" data-action="new-source">添加文字资料</button><button type="button" class="outline-button" data-action="file-source">选择本地文件</button><button type="button" class="outline-button" data-action="reclaim-uploads">回收超过一天未活动的上传</button>'}</div></details>`;
-}
-
-function renderLibraryAtlas(d,params,counts,ui){
- const {e,url,a}=ui;
- const link=type=>e(url('library',{...params,view:'files',type,page:1}));
- const artwork=name=>`<span class="library-atlas-artwork" data-library-artwork="${name}" aria-hidden="true"><span class="library-atlas-artwork-crop"><img src="./assets/night-sketches/${name}.jpeg" alt="" width="707" height="1536" loading="lazy" decoding="async"></span></span>`;
- return `<section class="night-workspace night-library night-library-home library-catalog-page library-atlas-home" aria-label="资料分类">
-  <div class="library-atlas-tools"><div>${a('library','全部资料 / 搜索',{...params,view:'files',type:'',page:1},'text-link library-atlas-search')}${libraryActions(d)}</div></div>
-  <nav class="library-atlas" aria-label="按资料类型浏览">
-   <a class="library-atlas-entry library-atlas-text" href="${link('text')}"><span class="library-atlas-index">01</span><span class="library-atlas-title"><strong>文字资料</strong><small>文字与来源版本</small></span><span class="library-atlas-count"><strong>${counts.text}</strong><small>份</small></span>${artwork('door')}</a>
-   <a class="library-atlas-entry library-atlas-image" href="${link('image')}"><span class="library-atlas-index">02</span><span class="library-atlas-title"><strong>图片素材</strong><small>图像与项目引用</small></span><span class="library-atlas-count"><strong>${counts.image}</strong><small>份</small></span>${artwork('butterfly')}</a>
-   <a class="library-atlas-entry library-atlas-documents${counts.documents?'':' is-empty'}" href="${link('documents')}"><span class="library-atlas-index">03</span><span class="library-atlas-title"><strong>文档与附件</strong><small>PDF 与受限附件</small></span><span class="library-atlas-count"><strong>${counts.documents}</strong><small>份</small></span>${artwork('vortex')}</a>
-  </nav>
- </section>`;
+function renderLibraryAtlas(d,q,paging,{e,url}){
+ const category=q.get('category')||'';
+ const categoryLink=id=>url('library',{view:'categories',...(id?{category:id}:{})});
+ const rows=paging.index.entries.filter(entry=>!category||entry.categories.includes(category));
+ const filters=archiveCategories.map(([id,label])=>`<a href="${e(categoryLink(id))}" aria-pressed="${id===category}">${label}</a>`).join('');
+ const cards=shelves.map(({id,label,name,unit,description})=>{
+  const items=rows.filter(entry=>entry.shelf===id);
+  const count=id==='incoming'?'待智能体领用：'+items.filter(x=>!x.claimed).length+' 份':
+   id==='templates'?'已被项目引用：'+items.filter(x=>x.projects.size).length+' 套':'已归档规程：'+items.filter(x=>x.format==='规程').length+' 条';
+  const index=items.slice(-3).reverse().map(entry=>`<span class="archive-line"><small>${e(entry.format)}</small><span>${e(entry.title)}</span><time>${e(entry.meta)}</time></span>`).join('');
+  return `<a class="library-atlas-entry archive-shelf" href="${e(url('library',{view:'files',shelf:id,...(category?{category}:{})}))}">
+   <span class="library-atlas-index">${label}</span><span class="library-atlas-count"><strong>${items.length}</strong><small>${unit}</small></span>
+   <span class="library-atlas-title"><strong>${name}</strong><small>${description}</small></span>
+   <span class="archive-lines">${index}</span><span class="archive-foot"><span>${count}</span><span>进入分库 →</span></span></a>`;
+ }).join('');
+ return `<section class="night-workspace night-library night-library-home library-atlas-home" aria-label="资料分类">
+  <div class="library-atlas-tools"><div class="archive-categories" aria-label="业务品类">${filters}</div>
+  <div class="archive-actions"><button type="button" data-action="file-source" data-shelf="incoming">+ 投递来件</button><button type="button" data-action="file-source" data-shelf="templates">+ 上传母版</button></div></div>
+  <nav class="library-atlas" aria-label="资料分库">${cards}</nav></section>`;
 }
 
 function renderLibrary(d,q,ui){
  const {e,url,a,select}=ui;
  const type=q.get('type')||'',project=q.get('project')||'',keyword=q.get('q')||'';
- const paging=libraryPage(d,q),params=Object.fromEntries(Object.entries({view:'files',type,project,q:keyword,page:paging.page}).filter(([,value])=>String(value).trim()));
+ const paging=libraryPage(d,q),params=Object.fromEntries(Object.entries({...Object.fromEntries(q),view:'files',type,project,q:keyword,page:paging.page}).filter(([,value])=>String(value).trim()));
  const categories=q.get('view')==='categories'||!['type','project','q','page','selected'].some(key=>q.get(key))&&q.get('view')!=='files';
- const categoryParams={view:'categories',project,q:keyword};
+ delete params.selected;delete params.version;
+ const categoryParams={view:'categories',category:q.get('category')||''};
  const requested=q.get('selected'),material=requested&&paging.selected?.id===requested?paging.selected:null;
  if(material)return renderMaterial(d,material,q,params,categoryParams,paging,ui);
- const materials=d.workspace.materials;
- const counts={all:materials.length,text:materials.filter(m=>m.type==='text').length,image:materials.filter(m=>m.type==='image').length,documents:materials.filter(m=>['pdf','restricted'].includes(m.type)).length};
- if(categories)return renderLibraryAtlas(d,params,counts,ui);
+ if(categories)return renderLibraryAtlas(d,q,paging,ui);
  return renderLibraryLoop(d,q,paging,ui);
 }
 

@@ -41,14 +41,3 @@ export function withUploadActivity(data, result) {
  const activities = [...data.activities, ...uploads].sort((a,b) => b.at.localeCompare(a.at));
  return {...data, activities};
 }
-
-export function activityFeedMarkup(result) {
- const label = {
-  loading: '正在读取上传活动…', unauthorized: '登录后查看上传活动。',
-  error: '上传活动读取失败。', unconfigured: '上传接口尚未启用。'
- }[result.state];
- if (result.state === 'local') return '<a href="https://business.ethansilas.com/#/activity">云端上传活动 ↗</a>';
- const login = result.state === 'unauthorized' ? '<a href="/api/noor/auth/github/start">使用 GitHub 登录</a>' : '';
- const retry = result.state === 'loading' ? '' : '<button type="button" class="text-link" data-action="agent-activity-retry">重新读取</button>';
- return `<div class="timeline-source"><span>上传活动</span>${label ? '<span role="status">'+label+'</span>' : ''}${login}${retry}</div>`;
-}

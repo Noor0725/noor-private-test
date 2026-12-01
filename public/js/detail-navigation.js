@@ -34,7 +34,7 @@ export function parentRoute(route){
  if(page==='workflows')for(const key of ['step','template','view'])q.delete(key);
  if(page==='library'){
   if(route.q.get('selected'))q.set('view','files');
-  else for(const key of ['view','type','project','q','page'])q.delete(key);
+  else for(const key of ['view','type','project','q','page','shelf'])q.delete(key);
  }
  return '#/'+page+(q.size?'?'+q:'');
 }

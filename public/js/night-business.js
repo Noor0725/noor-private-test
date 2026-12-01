@@ -20,36 +20,7 @@ const tools=(filters,actions='')=>`<details class="night-tools"><summary aria-la
 const heading=(label,count,filters,actions='')=>`<div class="night-list-heading"><h3>${escape(label)} <small>${count}</small></h3>${tools(filters,actions)}</div>`;
 const back=(page,params,label='返回列表')=>`<div class="night-detail-back">${link(page,'← '+label,params)}</div>`;
 
-// Markdown is rendered from escaped text with a small fixed tag vocabulary.
-// Raw HTML and image syntax never create elements or remote resource requests.
-function inlineMarkdown(value){
- const tokens=[];
- let text=escape(value).replace(/`([^`]+)`/g,(_,code)=>{tokens.push(`<code>${code}</code>`);return `\u0000${tokens.length-1}\u0000`;});
- text=text.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/__([^_]+)__/g,'<strong>$1</strong>').replace(/\*([^*\n]+)\*/g,'<em>$1</em>');
- return text.replace(/\u0000(\d+)\u0000/g,(_,i)=>tokens[Number(i)]||'');
-}
-export function renderNightMarkdown(value){
- const lines=String(value??'').replace(/\r\n?/g,'\n').split('\n'),out=[];
- let paragraph=[],items=[],listType='',code=null;
- const flushParagraph=()=>{if(paragraph.length){out.push(`<p>${paragraph.map(inlineMarkdown).join('<br>')}</p>`);paragraph=[];}};
- const flushList=()=>{if(items.length){out.push(`<${listType}>${items.map(item=>`<li>${inlineMarkdown(item)}</li>`).join('')}</${listType}>`);items=[];listType='';}};
- const flush=()=>{flushParagraph();flushList();};
- for(const line of lines){
-  if(/^\s*```/.test(line)){flush();if(code===null)code=[];else{out.push(`<pre><code>${escape(code.join('\n'))}</code></pre>`);code=null;}continue;}
-  if(code!==null){code.push(line);continue;}
-  if(!line.trim()){flush();continue;}
-  const heading=/^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
-  if(heading){flush();const level=Math.min(heading[1].length+2,6);out.push(`<h${level}>${inlineMarkdown(heading[2])}</h${level}>`);continue;}
-  const item=/^\s*(?:([-+*])|\d+[.)])\s+(.+)$/.exec(line);
-  if(item){flushParagraph();const type=item[1]?'ul':'ol';if(listType&&listType!==type)flushList();listType=type;items.push(item[2]);continue;}
-  flushList();
-  if(/^\s*>\s?/.test(line)){flushParagraph();out.push(`<blockquote><p>${inlineMarkdown(line.replace(/^\s*>\s?/,''))}</p></blockquote>`);continue;}
-  if(/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line)){flush();out.push('<hr>');continue;}
-  paragraph.push(line);
- }
- flush();if(code!==null)out.push(`<pre><code>${escape(code.join('\n'))}</code></pre>`);
- return `<article class="night-document" aria-label="格式化文字正文">${out.join('')}</article>`;
-}
+export {renderNightMarkdown} from './night-markdown.js';
 
 function projects({d,q,list,selected,selectedId,parts}){
  const params=paramsWithout(q);

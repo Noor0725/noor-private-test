@@ -66,7 +66,7 @@ function chapterHeading(id,label,i){
  const [en,headline,description]=chapterCopy[id];
  return `<header class="stream-chapter-heading narrative-chapter-heading"><div class="stream-heading-copy"><p class="stream-kicker"><span>${String(i+1).padStart(2,'0')} / ${CHAPTER_COUNT}</span><span>${en}</span></p><h2 id="stream-title-${id}" tabindex="-1">${label}</h2><p class="stream-headline">${headline}</p><p class="stream-description">${description}</p></div><div class="stream-chapter-art" data-stream-scene="${id}">${artwork(id)}</div><span class="narrative-chapter-word chapter-display-title chapter-hero-title" aria-hidden="true">${({projects:'PROJECTS',approvals:'MY DECISION',artifacts:'COLLECTION',workflows:'STEP BY STEP',library:'SOURCE BOOK',agents:'TOGETHER',activity:'IN TIME',settings:'NOOR'})[id]}</span></header>`;
 }
-export function streamMarkup(d,path,q,renderPage,overview,{loading=false,readFailed=false,hasIndependentEvent=false,uploadTools=''}={}){
+export function streamMarkup(d,path,q,renderPage,overview,{loading=false,readFailed=false,hasIndependentEvent=false}={}){
  const active=path[0];contexts.set(active,{path,q:new URLSearchParams(q)});
  const v=overview(d);
  if(loading)v.c={...v.c,pending:'—',projects:'—',blocked:'—',files:'—'};
@@ -74,7 +74,7 @@ export function streamMarkup(d,path,q,renderPage,overview,{loading=false,readFai
  const c=contexts.get(id)||{path:[id],q:new URLSearchParams()},scene=scenes[id];
   return `<section class="dynamic-chapter ${['projects','artifacts','activity'].includes(id)?'study-target':''} stream-layout-${id} ${id!=='overview'?'demo-chapter':''}" id="chapter-${id}" data-chapter="${id}" ${id==='projects'&&loading?'data-projects-loading="true"':''} data-study-variant="${studyVariantFor(id)}" data-context="${encodeURIComponent(c.path.join('/')+'?'+c.q.toString())}" ${nightSceneHeading(id,i)?'data-night-layout="true"':''} data-chapter-theme="${scene.theme}" data-stream-palette="${scene.palette}" aria-labelledby="stream-title-${id}">
   ${id==='workflows'?workflowIntroMarkup(d.projects)+'<div class="workflow-cases-space" data-workflow-cases><div class="workflow-cases-stage">':''}${id==='overview'?openingMarkup(v):chapterHeading(id,label,i)}
-  <div class="stream-chapter-body"${id==='settings'?' id="settings-content"':''}>${id==='overview'?'':loading&&!(id==='activity'&&hasIndependentEvent)?`<p class="subtle stream-read-failed" role="status" data-stream-loading${readFailed?'':' hidden'}>${readFailed?'这一部分的记录暂时读不到。<button type="button" class="outline-button" data-action="retry">重新加载</button>':''}</p>`:renderPage(d,c.path,c.q).replaceAll('id="page-title"',`id="chapter-title-${id}"`)+(id==='activity'&&!hasIndependentEvent?'<div data-agent-activity>'+uploadTools+'</div>':'')}</div>${id==='workflows'?'</div></div>':''}</section>`;
+  <div class="stream-chapter-body"${id==='settings'?' id="settings-content"':''}>${id==='overview'?'':loading&&!(id==='activity'&&hasIndependentEvent)?`<p class="subtle stream-read-failed" role="status" data-stream-loading${readFailed?'':' hidden'}>${readFailed?'这一部分的记录暂时读不到。<button type="button" class="outline-button" data-action="retry">重新加载</button>':''}</p>`:renderPage(d,c.path,c.q).replaceAll('id="page-title"',`id="chapter-title-${id}"`)}</div>${id==='workflows'?'</div></div>':''}</section>`;
  }).join('')+settingsOverlayMarkup(renderPage(d,['settings'],contexts.get('settings')?.q||new URLSearchParams()).replaceAll('id="page-title"','id="chapter-title-settings"'),chapterHeading('settings','设置',chapters.length-1)));
 }
 // Only business bodies and live overview counts change on a read/filter/write.
@@ -83,6 +83,13 @@ export function streamMarkup(d,path,q,renderPage,overview,{loading=false,readFai
 export function updateStreamMarkup(root,markup){
  const template=document.createElement('template');template.innerHTML=markup;
  const pairs=chapters.map(([id])=>[root.querySelector('#chapter-'+id),template.content.querySelector('#chapter-'+id)]);
+ function placeAuditControls(chapter){
+  if(!chapter)return;
+  const header=chapter.querySelector('.reference-activity-opening');
+  header?.querySelector('[data-audit-controls]')?.remove();
+  const controls=chapter.querySelector('.stream-chapter-body [data-audit-controls]');
+  if(controls&&header)header.append(controls);
+ }
  function placeArtifactHud(chapter){
   const gallery=chapter?.querySelector('.study-gallery');
   if(!gallery)return;
@@ -91,7 +98,7 @@ export function updateStreamMarkup(root,markup){
   if(hud)gallery.append(hud);
  }
  if(!root.querySelector('.stream-nav')||pairs.some(([old,next])=>!old||!next)){
-  stopVideos();stopVideos=()=>{};videoRoot=null;placeArtifactHud(template.content.querySelector('#chapter-artifacts'));root.replaceChildren(template.content);return;
+  stopVideos();stopVideos=()=>{};videoRoot=null;placeAuditControls(template.content.querySelector('#chapter-activity'));placeArtifactHud(template.content.querySelector('#chapter-artifacts'));root.replaceChildren(template.content);return;
  }
  for(const [old,next] of pairs){
   old.dataset.context=next.dataset.context;
@@ -100,13 +107,14 @@ export function updateStreamMarkup(root,markup){
   if(index&&freshIndex)index.replaceChildren(...freshIndex.childNodes);
   const body=old.querySelector('.stream-chapter-body'),fresh=next.querySelector('.stream-chapter-body');
   body.replaceChildren(...fresh.childNodes);
+  if(old.id==='chapter-activity')placeAuditControls(old);
   if(old.id==='chapter-artifacts')placeArtifactHud(old);
   if(old.id==='chapter-agents'){old.querySelector('.reference-agent-workspace')?.remove();const workspace=next.querySelector('.reference-agent-workspace');if(workspace)body.before(workspace);}
   const counts=old.querySelector('.narrative-now'),newCounts=next.querySelector('.narrative-now');
   if(counts&&newCounts)counts.replaceChildren(...newCounts.childNodes);
  }
 }
-export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mountDemoMotion,fromControl=false}={}){
+export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mountDemoMotion,fromControl=false,data}={}){
  // Presentation is independent of the business request. Loading affects data
  // labels and context synchronization, never the videos or visual clock.
  if(readDisplayMode()!=='dynamic')return;
@@ -119,11 +127,11 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
  const activityEntry=location.hash.split('?')[0]==='#/activity';
  const activitySelected=activityEntry&&new URLSearchParams(location.hash.split('?')[1]).has('selected');
  if(!ready&&activityEntry)activityEntryPending=true;
- const stopSettingsMotion=mountSettingsMotion(root),stopFlowSurfaces=mountFlowSurfaces(document),stopActivityTimeline=mountActivityTimeline(root);
+ const stopSettingsMotion=mountSettingsMotion(root),stopFlowSurfaces=mountFlowSurfaces(document),stopActivityTimeline=mountActivityTimeline(root,data);
  for(const s of drafts){const chapter=root.querySelector(`[data-chapter="${s.chapter}"]`);for(const n of chapter?.querySelectorAll('input:not([type=file]),textarea,select')||[])if(matchesStreamField(s,chapter,n)){n.value=s.value;if(n.type==='checkbox')n.checked=s.checked;}}
  let settings,navigation,scrollClock,entryAnchor=null,interactionChapter=null,stopRefinements=()=>{},stopProjects=()=>{};
  settings=mountReferenceSettings(root,{manageScroll:false,onClose:()=>{interactionChapter=null;if(settingsReturnPosition){window.scrollTo({...settingsReturnPosition,behavior:'instant'});settingsReturnPosition=null;}if(location.hash.startsWith('#/settings')){history.replaceState(history.state,'',chapterURL(settingsReturnHash));lastRoute=location.hash;const id=location.hash.replace(/^#\//,'').split(/[/?]/)[0];navigation?.setCurrent(id,chapters.find(([key])=>key===id)?.[1]||'');if(typeof document.title==='string')document.title='NOOR · '+(chapters.find(([key])=>key===id)?.[1]||'总览')+(document.title.includes('')?'':'');window.dispatchEvent(new Event('noor:route-context'));}}});
- const jump=(id,focus=false,smooth=false)=>{if(id==='settings'){if(!settings.isOpen&&!settingsReturnPosition)settingsReturnPosition={top:window.scrollY,left:window.scrollX||0};navigation?.close();interactionChapter='settings';navigation?.setCurrent('settings','设置');settings.open({trigger:toggle});return;}if(settings.isOpen)settings.close({notify:false,restoreFocus:false,immediate:true});settingsReturnPosition=null;interactionChapter=null;scrollClock?.cancelMomentum();navigation?.close();const section=document.getElementById('chapter-'+id);if(focus)section?.querySelector(`#stream-title-${id}`)?.focus({preventScroll:true});const activityTitle=id==='activity'?section?.querySelector('.reference-activity-title'):null;const source=section?.dataset.chapterCoverSource,top=activityTitle?window.scrollY+activityTitle.getBoundingClientRect().top:id==='overview'?0:Math.max(0,source?window.scrollY+(section.nextElementSibling?.getBoundingClientRect().top||0)-section.offsetHeight-Number(section.dataset.chapterCoverGap||0):window.scrollY+(section?.getBoundingClientRect().top||0));if(smooth&&scrollClock)scrollClock.scrollTo(top,{duration:.9,onComplete:()=>highlightArrival(section)});else if(id==='overview'||source||activityTitle)window.scrollTo({top,behavior:'instant'});else section?.scrollIntoView({behavior:'instant',block:'start'});navigation?.close();};
+ const jump=(id,focus=false,smooth=false)=>{if(id==='settings'){if(!settings.isOpen&&!settingsReturnPosition)settingsReturnPosition={top:window.scrollY,left:window.scrollX||0};navigation?.close();interactionChapter='settings';navigation?.setCurrent('settings','设置');settings.open({trigger:toggle});return;}if(settings.isOpen)settings.close({notify:false,restoreFocus:false,immediate:true});settingsReturnPosition=null;interactionChapter=null;scrollClock?.cancelMomentum();navigation?.close();const section=document.getElementById('chapter-'+id);if(focus)section?.querySelector(`#stream-title-${id}`)?.focus({preventScroll:true});const activityTitle=id==='activity'?section?.querySelector('.reference-activity-opening'):null;const source=section?.dataset.chapterCoverSource,top=activityTitle?window.scrollY+activityTitle.getBoundingClientRect().top:id==='overview'?0:Math.max(0,source?window.scrollY+(section.nextElementSibling?.getBoundingClientRect().top||0)-section.offsetHeight-Number(section.dataset.chapterCoverGap||0):window.scrollY+(section?.getBoundingClientRect().top||0));if(smooth&&scrollClock)scrollClock.scrollTo(top,{duration:.9,onComplete:()=>highlightArrival(section)});else if(id==='overview'||source||activityTitle)window.scrollTo({top,behavior:'instant'});else section?.scrollIntoView({behavior:'instant',block:'start'});navigation?.close();};
  navigation=mountChapterNavigation(nav,{jump:id=>{if(id==='settings'&&!location.hash.startsWith('#/settings'))settingsReturnHash=location.hash||'#/overview';const next='#/'+id;if(location.hash!==next){history.pushState(history.state,'',chapterURL(next));lastRoute=location.hash;window.dispatchEvent?.(new Event('noor:route-context'));}jump(id,true,true);},toStatic:()=>navigateDisplayMode('static')});
  const click=e=>{
   if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
@@ -158,9 +166,8 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
   // Restore a deep link before choosing its first visible movie: no hidden
   // overview download when the user opens another chapter directly.
   scrollClock=mountDynamicScroll(root,{ticker});
-  // A background canvas may finish loading while a library route is active.
-  // Preserve that category/history entry instead of claiming its hash.
-  const stopWorkflow=mountWorkflowCanvas(root,scrollClock,{onProject:id=>{if(settings.isOpen||location.hash.startsWith('#/settings')||location.hash.startsWith('#/library'))return;const q=new URLSearchParams({project:id});contexts.set('workflows',{path:['workflows'],q});interactionChapter='workflows';history.replaceState(history.state,'',chapterURL('#/workflows?'+q));lastRoute=location.hash;window.dispatchEvent(new Event('noor:route-context'));}});
+  // A late workflow canvas callback must preserve archive and audit deep links.
+  const stopWorkflow=mountWorkflowCanvas(root,scrollClock,{onProject:id=>{if(settings.isOpen||location.hash.startsWith('#/settings')||location.hash.startsWith('#/library')||location.hash.startsWith('#/activity'))return;const q=new URLSearchParams({project:id});contexts.set('workflows',{path:['workflows'],q});interactionChapter='workflows';history.replaceState(history.state,'',chapterURL('#/workflows?'+q));lastRoute=location.hash;window.dispatchEvent(new Event('noor:route-context'));}});
   const stopChapterCover=mountReferenceChapterCover(root,scrollClock);
   if(videoRoot!==root){stopVideos();videoRoot=root;stopVideos=mountChapterVideos(root);}
   else root.dispatchEvent?.(new Event('noor:content-update'));
@@ -194,6 +201,6 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
    const section=document.getElementById('chapter-library');
    if(section){navigation.setCurrent('library','资料库');entryAnchor=anchorChapterEntry(root,section);}
   });
- }else if(fromControl||route!==lastRoute||activityReadyEntry){const id=route.replace(/^#\//,'').split(/[/?]/)[0],prior=lastRoute.replace(/^#\//,'').split(/[/?]/)[0];restoreFrame=restore(()=>{if(activityReadyEntry||(id==='activity'&&activityEntry)){jump('activity');if(ready){const detail=activitySelected&&root.querySelector('#chapter-activity .activity-record-detail');entryAnchor=anchorChapterEntry(root,detail||root.querySelector('.reference-activity-title'));}}else if(id===prior&&id!=='overview'&&id!=='settings'){const section=document.getElementById('chapter-'+id);const detail=section?.querySelector('.night-review-detail,.night-file-detail,.night-detail-view,.night-material-view,.night-event.is-open');(detail||section?.querySelector('.stream-chapter-body'))?.scrollIntoView({behavior:'instant',block:'start'});}else jump(id||'overview');});lastRoute=route;}else if(viewportAnchor){const anchor=viewportAnchor;restoreFrame=restore(()=>{const section=document.getElementById(anchor.id);if(section)window.scrollBy(0,section.getBoundingClientRect().top-anchor.top);});}else startMotion();
+ }else if(fromControl||route!==lastRoute||activityReadyEntry){const id=route.replace(/^#\//,'').split(/[/?]/)[0],prior=lastRoute.replace(/^#\//,'').split(/[/?]/)[0];restoreFrame=restore(()=>{if(activityReadyEntry||(id==='activity'&&activityEntry)){jump('activity');if(ready){const detail=activitySelected&&root.querySelector('#chapter-activity .activity-record-detail');entryAnchor=anchorChapterEntry(root,detail||root.querySelector('.reference-activity-opening'));}}else if(id===prior&&id!=='overview'&&id!=='settings'){const section=document.getElementById('chapter-'+id);const detail=section?.querySelector('.night-review-detail,.night-file-detail,.night-detail-view,.night-material-view,.night-event.is-open');(detail||section?.querySelector('.stream-chapter-body'))?.scrollIntoView({behavior:'instant',block:'start'});}else jump(id||'overview');});lastRoute=route;}else if(viewportAnchor){const anchor=viewportAnchor;restoreFrame=restore(()=>{const section=document.getElementById(anchor.id);if(section)window.scrollBy(0,section.getBoundingClientRect().top-anchor.top);});}else startMotion();
  dispose=()=>{if(libraryEntry&&entryAnchor&&!entryAnchor.active())libraryEntryPending=false;entryAnchor?.dispose();stopActivityTimeline();settings.dispose();stopFlowSurfaces();stopSettingsMotion();disposed=true;cancelAnimationFrame(restoreFrame);motionCleanup();nightCleanup();stopRefinements();stopProjects();scrollClock?.dispose();navigation.dispose();window.removeEventListener('wheel',releaseContext);window.removeEventListener('touchmove',releaseContext);window.removeEventListener('keydown',releaseContext);root.removeEventListener('pointerdown',context,true);root.removeEventListener('focusin',context,true);root.removeEventListener('click',click);};
 }

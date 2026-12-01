@@ -138,7 +138,7 @@ function createTimelineCarousel(root, options) {
     if (v < 0) v += b;
     const q = Math.floor((stick.U - v) / b);
     const baseY = stick.h - 1;
-    const center = stick.w * 0.5;
+    const center2 = stick.w * 0.5;
     const near = p.stickNear * b;
     const n = Math.ceil(stick.w / b) + 4;
     if (n !== stick.heights.length) {
@@ -149,7 +149,7 @@ function createTimelineCarousel(root, options) {
     const prevQ = tickSticks.q ?? q;
     shiftHeights(prevQ, q);
     tickSticks.q = q;
-    const X = Math.round((stick.U + center) / b);
+    const X = Math.round((stick.U + center2) / b);
     if (stick.pattern.length && X !== stick.lastBeat) {
       let i = X % stick.pattern.length;
       if (i < 0) i += stick.pattern.length;
@@ -231,8 +231,14 @@ function createTimelineCarousel(root, options) {
     } else {
       total = Math.max(1, (lastOfSet?.end ?? 0) + margin - (first?.left ?? 0));
     }
+    center = centerOffset();
     resizeSticks();
   }
+  function centerOffset() {
+    const first = recs[0], bounds = root.getBoundingClientRect();
+    return first ? (first.left + first.end) / 2 - bounds.left - bounds.width / 2 : 0;
+  }
+  let activeIndex = -1, center = 0;
   function apply(dt) {
     if (!enabled) {
       tickSticks(dt);
@@ -242,7 +248,12 @@ function createTimelineCarousel(root, options) {
     sx = options.quiet ? x : damp(sx, x, p.lerp, dt);
     vel = sx - x;
     const scale = recs.length ? stick.pattern.length * p.stickLabelStep / total : 1;
-    stick.U = sx * scale;
+    stick.U = (sx - center) * scale - stick.w / 2;
+    const index = wrap(0, setCount, Math.round((sx - center) * setCount / total));
+    if (index !== activeIndex) {
+      activeIndex = index;
+      options.onSelect?.(index);
+    }
     const offset = wrap(0, total, sx);
     slides.style.transform = `translate3d(${-offset}px, 0, 0)`;
     recs.forEach((rec) => {
@@ -358,7 +369,7 @@ function createTimelineCarousel(root, options) {
   const observer = new ResizeObserver(onResize);
   observer.observe(root);
   measure();
-  x = options.initial || 0;
+  x = options.initialIndex == null ? options.initial || 0 : center + total * options.initialIndex / setCount;
   sx = x;
   const loop = (now) => {
     const dt = Math.min(0.05, (now - last) / 1e3);
@@ -369,6 +380,10 @@ function createTimelineCarousel(root, options) {
   raf = requestAnimationFrame(loop);
   return {
     position: () => sx,
+    select(index) {
+      const target = center + total * index / setCount;
+      x = target + Math.round((sx - target) / total) * total;
+    },
     destroy() {
       cancelAnimationFrame(raf);
       observer.disconnect();

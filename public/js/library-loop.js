@@ -1,3 +1,4 @@
+import {renderNightMarkdown} from './night-markdown.js';
 import {createVerticalLoop} from './library-loop-engine.js';
 import {libraryLoopItems, libraryLoopEligible} from './library-loop-view.js';
 
@@ -8,6 +9,9 @@ export function mountLibraryLoop(root, data, query) {
   const host = root.querySelector('.library-loop');
   if (!host) return () => {};
   root.classList.add('has-library-loop');
+  const tabs=host.querySelector('.archive-tabs');
+  const selectedTab=tabs?.querySelector('[aria-pressed="true"]');
+  if(selectedTab)tabs.scrollLeft+=selectedTab.getBoundingClientRect().right-tabs.getBoundingClientRect().right;
   if (!libraryLoopEligible(data, query)) return () => root.classList.remove('has-library-loop');
 
   const doc = root.ownerDocument;
@@ -21,7 +25,7 @@ export function mountLibraryLoop(root, data, query) {
     ink: token('--business-accent'), edge: `rgb(${token('--business-rgb')})`
   };
   const items = libraryLoopItems(data, query, undefined, palette);
-  const key = JSON.stringify([doc.documentElement.dataset.projectSource, query.get('type'), query.get('project'), query.get('q')]);
+  const key = JSON.stringify([doc.documentElement.dataset.projectSource, query.get('type'), query.get('shelf'), query.get('category'), query.get('project'), query.get('q')]);
   const index = Math.max(0, items.findIndex(item => item.link === positions.get(key)));
   let request = 0;
   let active = null;
@@ -34,6 +38,16 @@ export function mountLibraryLoop(root, data, query) {
     if (item === shown) return;
     shown = item;
     const pending = ++request;
+    if(item.paper){
+      const paper=doc.createElement('div');
+      paper.className='archive-paper';
+      paper.innerHTML='<header><b>NOOR</b><small></small></header><div class="archive-paper-body">'+renderNightMarkdown(item.paper)+'</div>';
+      paper.querySelector('small').textContent=item.label||'';
+      preview.replaceChildren(paper);
+      preview.setAttribute('aria-label',item.text+' · 预览');
+      preview.removeAttribute('aria-busy');
+      return;
+    }
     const image = doc.createElement('img');
     image.alt = '';
     image.decoding = 'async';
