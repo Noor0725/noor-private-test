@@ -22,6 +22,7 @@ fs.cpSync('public',output,{recursive:true,errorOnExist:true,force:false,filter:s
 }});
 // Keep previously published immutable module URLs available to open tabs.
 const previousReleases={
+ 'd1a411d9e60447391d52ecfc':'a6db4485161b97a8970ef1f79b4cdb51c195cac0930380030130f487e3d7a2bc',
  'f2e1f8294ed731cec1967382':'f9ff11abca45e3943408b3a41750cdbfc64f26441d7d8afc11ff01bf92ee8337',
  '17c25ddaac6b8566321c8af4':'921a7bfcd298cd4b6e2776b1f6da468ff2811bb4e1510d69275bf54168a795d1',
  'f61820b9dc38206b93c7e59f':'9e3461e2fec2e6e165d626bed0543b26568f9f5f277c86b99b8b46dd6756956a',

@@ -208,4 +208,5 @@ export function refreshChapterAssets(view) {
 }
 export function afterPosterAndCache() {return playbackReady || Promise.resolve();}
 export function afterFirstScreen() {return firstPaint || Promise.resolve();}
+export function afterFirstScreenIdle() {return afterFirstScreen().then(idle);}
 export function revealChapterImage(el) {if (el?.dataset.chapterSrc) reveal(el);}

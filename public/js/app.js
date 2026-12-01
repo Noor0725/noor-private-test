@@ -38,6 +38,7 @@ import {e,url,overview,artifactPreview,renderPage as renderBusinessPage} from '.
 import {createControlDeskMotion} from './control-desk-motion.js';
 import {managerDeskMarkup,mountManagerDesk,nextPendingApproval,readTime} from './manager-desk.js';
 import {fetchAgentActivity,withUploadActivity} from './agent-activity-client.js';
+import {afterFirstScreenIdle} from './chapter-assets.js';
 const stream=readDisplayMode()==='dynamic'?await import('./dynamic-stream.js'):null;
 const captureStream=()=>stream?.captureStream();
 const streamMarkup=(...args)=>stream.streamMarkup(...args);
@@ -351,7 +352,10 @@ function disableUnsupportedLocal(root){
 async function load({feedReady=false}={}){
  if(state.loading)return;state.loading=true;state.error='';render();
  let activityReady=false;
- const activity=Promise.all([feedReady?undefined:refreshUploadActivity(),readTextQueue()]).then(()=>{activityReady=true;});
+ const sideFeeds=()=>Promise.all([feedReady?undefined:refreshUploadActivity(),readTextQueue()]);
+ const entry=route();
+ const deferFeeds=sharedCloud&&stream&&!state.hasLoaded&&entry.path.length===1&&['overview','workflows','projects','artifacts','library'].includes(entry.path[0])&&!detailSource(entry)&&!openBookmarkedControl;
+ const activity=(deferFeeds?afterFirstScreenIdle().then(sideFeeds):sideFeeds()).then(()=>{activityReady=true;});
  const workspaceSignal=detailSource(route())?AbortSignal.timeout(15000):undefined;
  try{
   if(state.scope==='local'){localSnapshot=await localProjects.read(workspaceSignal);state.data=localSnapshot.data;state.publicReadOnly=false;}
