@@ -83,7 +83,12 @@ export function auditControls(d,q,ctx){
  }
  const state=d.uploadActivity?.state||'local',live=state==='ok'||state==='empty';
  const label=live?'流水实时连通':({loading:'正在读取流水',unauthorized:'流水需要登录',local:'本机活动记录',unconfigured:'流水尚未配置',error:'流水读取失败'}[state]||'流水读取失败');
- const options=(list,value)=>list.map(([id,name])=>`<option value="${e(id)}" ${value===id?'selected':''}>${e(name)}</option>`).join('');
- return `<div class="audit-controls" data-audit-controls><div class="audit-telemetry"><span class="audit-signal" data-live="${live}">${label}</span><span>共 ${d.activities?.length??0} 条记录</span><span>并行在途 ${busy.size} 单</span><span class="${ctx.pending.size?'audit-waiting':''}">待我审批 ${ctx.pending.size} 项</span></div>
- <form data-filter="activity"><select name="event" aria-label="事件筛选">${options([['','全部事件'],['pending','待我审批'],['upload','产物上传'],['returned','打回修改']],q.get('event')||'')}</select><select name="project" aria-label="项目筛选">${options([['','全部项目'],...d.projects.map(p=>[p.id,p.name])],q.get('project')||'')}</select><button type="button" data-action="agent-activity-retry" aria-label="刷新事件流">↻</button></form></div>`;
+ function picker(name,label,choices){
+  const value=q.get(name)||'',selected=choices.find(([id])=>id===value)||choices[0];
+  const options=choices.map(([id,text])=>`<button type="button" data-audit-option="${e(id)}" aria-pressed="${id===selected[0]}">${e(text)}</button>`).join('');
+  return `<details class="audit-picker"><summary aria-label="${label}，${e(selected[1])}"><span>${e(selected[1])}</span></summary>
+   <input type="hidden" name="${name}" value="${e(selected[0])}"><div class="audit-options" role="group" aria-label="${label}">${options}</div></details>`;
+ }
+ return `<div class="audit-controls" data-audit-controls data-reference-text-motion="off"><div class="audit-telemetry"><span class="audit-signal" data-live="${live}">${label}</span><span>共 ${d.activities?.length??0} 条记录</span><span>并行在途 ${busy.size} 单</span><span class="${ctx.pending.size?'audit-waiting':''}">待我审批 ${ctx.pending.size} 项</span></div>
+ <form data-filter="activity">${picker('event','事件筛选',[['','全部事件'],['pending','待我审批'],['upload','产物上传'],['returned','打回修改']])}${picker('project','项目筛选',[['','全部项目'],...d.projects.map(p=>[p.id,p.name])])}<button type="button" data-action="agent-activity-retry" aria-label="刷新事件流">↻</button></form></div>`;
 }

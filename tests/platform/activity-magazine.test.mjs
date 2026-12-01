@@ -11,6 +11,15 @@ test('real records sort chronologically without mutating the data, with escaped 
  const records=[{...d.activities[0],id:'later',at:'2026-11-02T12:00:00Z',title:'<unsafe>'},{...d.activities[1],id:'earlier',at:'2026-10-01T12:00:00Z'}];
  const html=render(records);assert.ok(html.indexOf('data-event-id="earlier"')<html.indexOf('data-event-id="later"'));assert.equal(records[0].id,'later');assert.match(html,/&lt;unsafe&gt;/);assert.doesNotMatch(html,/<unsafe>/);
 });
+test('selecting two events in the same minute shows their own time, slider position and dossier',()=>{
+ const records=['05','48'].map(seconds=>({...d.activities[0],id:'event-'+seconds,at:`2026-11-29T02:15:${seconds}Z`}));
+ for(const [index,event] of records.entries()){
+  const html=render(records,'selected='+event.id);
+  assert.ok(html.includes(`aria-valuemax="2" aria-valuenow="${index+1}"`));
+  assert.ok(html.includes(`<time class="audit-readout" datetime="${event.at}">2026.11.29 10:15:${event.at.slice(17,19)}</time>`));
+  assert.ok(html.includes(`class="activity-record-detail audit-dossier" data-event-id="${event.id}"`));
+ }
+});
 test('a dossier opens the bound artifact version and keeps external preview URLs out of cards',()=>{
  const item={...d.activities.find(x=>x.fileId==='prototype'),versionId:'prototype-v1'};
  const html=render([item]);

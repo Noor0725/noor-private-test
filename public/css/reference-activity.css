@@ -409,8 +409,11 @@ html[data-display-mode="dynamic"][data-reduced-motion="true"] #route-view #chapt
  background:linear-gradient(110deg,rgba(11,26,30,.89),rgba(10,23,27,.94)),url('/assets/motion/activity-source-hq-web-20261028.jpg') center/cover;
 }
 :root[data-display-mode=dynamic] #route-view #chapter-activity .reference-activity-opening{
- display:flex!important;align-items:flex-end;justify-content:space-between;gap:24px;box-sizing:border-box;
- padding:clamp(54px,9vh,100px) var(--audit-pad) 22px!important;background:none;
+ display:block!important;box-sizing:border-box;padding:0!important;background:none;
+}
+#route-view #chapter-activity .audit-heading-row{
+ display:flex;align-items:flex-end;justify-content:space-between;gap:24px;
+ padding:clamp(32px,6vh,64px) var(--audit-pad) 22px;position:relative;z-index:11;
 }
 :root[data-display-mode=dynamic] #route-view #chapter-activity .reference-activity-title{
  display:block!important;width:auto!important;padding:0!important;margin:0!important;min-height:0!important;color:#edf4f4;text-align:left;
@@ -431,7 +434,7 @@ html[data-display-mode="dynamic"][data-reduced-motion="true"] #route-view #chapt
 @keyframes audit-pulse{50%{box-shadow:0 0 0 3px #81ceb01a}}
 #chapter-activity .audit-waiting{color:#dec18d}
 #chapter-activity .audit-controls form{gap:5px}
-#chapter-activity .audit-controls :is(select,button),#chapter-activity .audit-actions :is(a,button){appearance:auto;height:32px;width:auto;max-width:220px;min-width:0;border:1px solid #ffffff21;border-radius:6px;background:#18292ec9;color:#dbe6e7;padding:5px 10px;font:12px/1.5 var(--font-ui);text-decoration:none}
+#chapter-activity .audit-actions :is(a,button){appearance:auto;height:32px;width:auto;max-width:220px;min-width:0;border:1px solid #ffffff21;border-radius:6px;background:#18292ec9;color:#dbe6e7;padding:5px 10px;font:12px/1.5 var(--font-ui);text-decoration:none}
 #route-view #chapter-activity .activity-timeline{height:274px;color:#eef4f4}
 #route-view #chapter-activity .activity-timeline .timeline-stage{inset:0 0 auto;height:184px;align-items:center;padding:0;mask-image:linear-gradient(to right,transparent 0%,black 3%,black 95%,transparent 100%)}
 #route-view #chapter-activity .activity-timeline .timeline-slide{width:clamp(250px,19.3vw,280px);min-width:0;max-width:none;margin-right:14px}
@@ -450,7 +453,7 @@ html[data-display-mode="dynamic"][data-reduced-motion="true"] #route-view #chapt
 #chapter-activity [data-tone=saved]::before{background:#8cc5ac}#chapter-activity [data-tone=pending]::before{background:#d8b77a}#chapter-activity [data-tone=working]::before{background:#87b7db}#chapter-activity [data-tone=returned]::before{background:#dc9085}
 #route-view #chapter-activity .activity-timeline .timeline-sticks{bottom:38px}
 #route-view #chapter-activity .timeline-sticks__lbl{font-size:10px;opacity:.55;top:4px}
-#chapter-activity .audit-readout{position:absolute;bottom:0;left:50%;transform:translateX(-50%);font:12px/1.5 var(--operational-mono);letter-spacing:.09em}
+
 #route-view #chapter-activity .audit-dossier.activity-record-detail{margin:22px 0!important;padding:clamp(14px,2vw,26px)!important;min-height:0;border:1px solid rgba(217,160,91,.28);border-radius:10px;background:rgba(18,32,36,.72);backdrop-filter:blur(10px);overflow-wrap:anywhere}
 #chapter-activity .audit-dossier header,#chapter-activity .audit-dossier-state{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #chapter-activity .audit-dossier header small,#chapter-activity .audit-dossier-state{font:11px/1.5 var(--operational-mono);color:#b6c7cb}
@@ -465,12 +468,80 @@ html[data-display-mode="dynamic"][data-reduced-motion="true"] #route-view #chapt
 #chapter-activity .audit-actions :is(a,button){box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center}
 #chapter-activity .audit-actions .audit-review{background:#34454a91}
 @media(max-width:760px){
- :root[data-display-mode=dynamic] #route-view #chapter-activity .reference-activity-opening{flex-direction:column;align-items:stretch;gap:15px;padding-top:56px!important}
+ #route-view #chapter-activity .audit-heading-row{flex-direction:column;align-items:stretch;gap:15px;padding-top:26px}
  #chapter-activity .audit-controls{justify-items:start}
  #chapter-activity .audit-telemetry,#chapter-activity .audit-controls form{justify-content:flex-start;gap:5px 8px}
- #chapter-activity .audit-controls select{max-width:145px}
  #chapter-activity .audit-dossier header{display:grid}#chapter-activity .audit-dossier-state{justify-content:flex-start;flex-wrap:wrap}
  #chapter-activity .audit-dossier-grid{grid-template-columns:minmax(0,1fr);gap:12px}
  #chapter-activity .audit-dossier-grid>:not(:first-child){border:0;border-top:1px solid #ffffff17;padding:12px 0 0;margin:0}
 }
 @media(prefers-reduced-motion:reduce){#chapter-activity .audit-signal::before{animation:none!important}}
+
+/* One physical card per event. The end gutters let the first and last
+   cards center naturally, including during native iOS momentum scrolling. */
+#route-view #chapter-activity .activity-timeline{--card-width:clamp(250px,19.3vw,280px);height:278px;touch-action:auto;cursor:auto}
+#route-view #chapter-activity .activity-timeline .timeline-carousel{
+ overflow-x:auto;overflow-y:hidden;min-width:0;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;
+ scrollbar-width:none;touch-action:pan-x pan-y pinch-zoom;perspective:none;
+}
+#route-view #chapter-activity .timeline-carousel::-webkit-scrollbar{display:none}
+#route-view #chapter-activity .timeline-carousel.is-direct{scroll-snap-type:none}
+#route-view #chapter-activity .activity-timeline .timeline-slides{
+ box-sizing:content-box;padding:6px max(0px,calc(50% - var(--card-width) / 2));gap:14px;will-change:auto;cursor:grab
+}
+#route-view #chapter-activity .activity-timeline .timeline-slide{
+ flex:0 0 var(--card-width);width:var(--card-width);margin:0;scroll-snap-align:center;perspective:none;transform-style:flat
+}
+#route-view #chapter-activity .activity-timeline .timeline-slide__content{transform-style:flat}
+#route-view #chapter-activity .activity-timeline.is-grabbing :is(.timeline-slides,.audit-card,.timeline-sticks){cursor:grabbing}
+#route-view #chapter-activity .activity-timeline .timeline-sticks{
+ bottom:0;height:84px;touch-action:pan-y pinch-zoom;cursor:ew-resize;outline:0
+}
+#route-view #chapter-activity .timeline-sticks__host{height:52px}
+#route-view #chapter-activity .audit-readout{
+ position:absolute;top:55px;white-space:nowrap;color:#dce7e6;font:11px/1.6 var(--operational-mono);
+ letter-spacing:.045em;font-variant-numeric:tabular-nums;pointer-events:none
+}
+#route-view #chapter-activity .timeline-sticks:focus-visible .audit-readout{text-decoration:underline;text-underline-offset:4px}
+:root[data-display-mode=dynamic] #route-view #chapter-activity .reference-activity-opening:has(.audit-picker[open]){z-index:6}
+#route-view #chapter-activity .audit-controls{position:relative;max-width:100%;z-index:3}
+#route-view #chapter-activity .audit-controls form{
+ display:flex;align-items:center;justify-content:flex-end;flex-wrap:nowrap;gap:16px;width:auto;max-width:100%;min-width:0;
+ background:none;border:0;padding:0;box-shadow:none
+}
+#route-view #chapter-activity .audit-picker{position:relative;min-width:0;max-width:min(21em,48vw);padding:0;margin:0;background:none;border:0;box-shadow:none}
+#route-view #chapter-activity .audit-controls :is(summary,button){
+ font:12px/1.4 var(--font-ui);color:#c8d6d8;cursor:pointer;box-sizing:border-box;border:0!important;border-radius:0!important;
+ box-shadow:none!important;outline:0!important;background:transparent!important;letter-spacing:.02em
+}
+#route-view #chapter-activity .audit-picker summary{
+ display:flex;align-items:center;gap:9px;list-style:none;min-height:40px;padding:0 1px
+}
+#route-view #chapter-activity .audit-picker summary::-webkit-details-marker{display:none}
+#route-view #chapter-activity .audit-picker summary span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#route-view #chapter-activity .audit-picker summary::after{
+ content:'';display:block;width:6px;height:6px;flex:none;border:solid currentColor;border-width:0 1px 1px 0;
+ transform:translateY(-2px) rotate(45deg);opacity:.72
+}
+#route-view #chapter-activity .audit-picker[open] summary::after{transform:translateY(2px) rotate(225deg)}
+#route-view #chapter-activity .audit-controls :is(summary,button):focus-visible{
+ color:white;text-decoration:underline;text-underline-offset:5px
+}
+#route-view #chapter-activity .audit-controls form>button{flex:none;width:36px;min-height:40px;padding:0;font-size:17px}
+#route-view #chapter-activity .audit-options{
+ position:absolute;top:100%;right:0;z-index:5;width:max-content;min-width:9em;max-width:min(22em,82vw);
+ max-height:min(46svh,320px);overflow:auto;overscroll-behavior:contain;padding:4px 8px;
+ background:#16282c;border:1px solid #b8cbcc29;border-radius:4px;box-shadow:0 8px 25px #06131638
+}
+#route-view #chapter-activity .audit-options button{
+ display:block;width:100%;min-height:40px;padding:7px 11px;text-align:left;white-space:normal;overflow-wrap:anywhere
+}
+#route-view #chapter-activity .audit-options button[aria-pressed=true]{color:#e4ceaa}
+#route-view #chapter-activity .audit-options button:is(:hover,:focus-visible){background:#ffffff0c!important}
+@media(max-width:760px){
+ #route-view #chapter-activity .audit-controls form{justify-content:flex-start;gap:14px}
+ #route-view #chapter-activity .audit-options{left:0;right:auto;max-width:min(19em,64vw)}
+}
+@media(pointer:coarse){
+ #route-view #chapter-activity .audit-picker summary,#route-view #chapter-activity .audit-controls button{min-height:44px}
+}

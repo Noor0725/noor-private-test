@@ -1,438 +1,182 @@
-// Generated from vendor/magazine-timeline by scripts/build-activity-timeline.mjs. Do not hand-edit.
-const MT_PHYSICS = {
-  dragGainDesktop: 2,
-  dragGainMobile: 3.5,
-  lerp: 0.1,
-  rotateY: 0.05,
-  clickSlop: 10,
-  stickGap: 10,
-  stickLw: 1,
-  stickMh: 12,
-  stickMjh: 22,
-  stickAlpha: 0.25,
-  stickNear: 10,
-  stickBoost: 18,
-  stickFall: 0.55,
-  stickEase: 0.1,
-  stickLabelStep: 11,
-  stickImagesPerBeat: 9
-};
-function damp(current, target, lambda, dt) {
-  return current + (target - current) * (1 - Math.pow(1 - lambda, dt * 60));
+// The card rail uses the browser's native touch scrolling. Its scroll offset
+// is the single position used by the ruler, keyboard controls and dossier.
+import {MT_PHYSICS as physics,damp} from './activity-timeline-physics.js';
+export {MT_PHYSICS,scrambleTo} from './activity-timeline-physics.js';
+
+const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
+
+export function createTimelineCarousel(root,{count,initialIndex=0,quiet=false,onSelect}){
+ const rail=root.querySelector('.timeline-carousel');
+ const ruler=root.querySelector('.timeline-sticks');
+ const canvas=ruler.querySelector('canvas'),ctx=canvas.getContext('2d');
+ const readout=ruler.querySelector('time');
+ const lastIndex=count-1;
+ const cleanup=[];
+ let limit=0,index=clamp(initialIndex,0,lastIndex),selected=-1;
+ let width=0,height=0,hover=-1,lastPaint=-1,ink='';
+ let drawFrame=0,motionFrame=0,destination=null,drag=null,suppressClick=false;
+
+ function listen(target,type,fn,options){
+  target.addEventListener(type,fn,options);
+  cleanup.push(()=>target.removeEventListener(type,fn,options));
+ }
+ function paint(progress){
+  if(!ctx||!width||!height)return;
+  ctx.clearRect(0,0,width,height);
+  const inset=8,span=Math.max(1,width-2*inset),cursor=inset+span*progress;
+  const step=physics.stickGap+physics.stickLw;
+  const stride=Math.max(1,Math.ceil(lastIndex*step/span));
+  const subdivisions=lastIndex?clamp(Math.floor(span*stride/lastIndex/(step*.65)),1,physics.stickImagesPerBeat):1;
+  const intervals=lastIndex?Math.ceil(lastIndex*subdivisions/stride):1;
+  ctx.strokeStyle=ink;
+  function stroke(x,h,alpha,lineWidth=physics.stickLw){
+   ctx.globalAlpha=alpha;
+   ctx.lineWidth=lineWidth;
+   const px=Math.round(x)+.5;
+   ctx.beginPath();ctx.moveTo(px,height-1);ctx.lineTo(px,height-1-h);ctx.stroke();
+  }
+  if(lastIndex){
+   for(let i=0;i<=intervals;i++){
+    const x=inset+Math.min(1,i*stride/(subdivisions*lastIndex))*span;
+    const major=i%subdivisions===0||i===intervals;
+    const distance=Math.abs(x-(hover>=0?hover:cursor));
+    const fall=Math.max(0,1-distance/(physics.stickNear*step));
+    const h=(major?physics.stickMjh:physics.stickMh)+physics.stickBoost*.5*Math.pow(fall,1/physics.stickFall);
+    stroke(x,h,major ? .52 : physics.stickAlpha);
+   }
+  }
+  stroke(cursor,height-4,1,1.5);
+  ctx.globalAlpha=1;
+ }
+ function sync(force=false){
+  const progress=limit?clamp(rail.scrollLeft/limit,0,1):.5;
+  index=lastIndex?Math.round(progress*lastIndex):0;
+  if(index!==selected){
+   selected=index;
+   ruler.setAttribute('aria-valuenow',String(index+1));
+   onSelect(index);
+  }
+  if(force||Math.abs(progress-lastPaint)>0.000001){
+   lastPaint=progress;
+   readout.style.left=(100*progress)+'%';
+   readout.style.transform='translateX('+(-100*progress)+'%)';
+   paint(progress);
+  }
+ }
+ function schedule(){
+  if(!drawFrame)drawFrame=requestAnimationFrame(()=>{drawFrame=0;sync();});
+ }
+ function measure(){
+  if(!rail.clientWidth)return;
+  const nextLimit=Math.max(0,rail.scrollWidth-rail.clientWidth);
+  if(nextLimit!==limit){limit=nextLimit;rail.scrollLeft=lastIndex?index*limit/lastIndex:0;}
+  width=canvas.clientWidth;height=canvas.clientHeight;
+  const ratio=Math.min(2,devicePixelRatio||1);
+  canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);
+  ctx?.setTransform(ratio,0,0,ratio,0,0);
+  ink=getComputedStyle(root).color;
+  sync(true);
+ }
+ function stopMotion(){
+  cancelAnimationFrame(motionFrame);motionFrame=0;destination=null;
+  rail.classList.remove('is-direct');
+ }
+ function animateTo(offset){
+  destination=clamp(offset,0,limit);
+  rail.classList.add('is-direct');
+  if(motionFrame)return;
+  let before=performance.now(),position=rail.scrollLeft;
+  function step(now){
+   position=quiet?destination:damp(position,destination,physics.lerp,Math.min(.05,(now-before)/1000));
+   before=now;
+   if(Math.abs(position-destination)<.8){
+    rail.scrollLeft=destination;stopMotion();sync();return;
+   }
+   rail.scrollLeft=position;sync();
+   motionFrame=requestAnimationFrame(step);
+  }
+  motionFrame=requestAnimationFrame(step);
+ }
+ function select(next){
+  if(!lastIndex)return;
+  animateTo(clamp(next,0,lastIndex)*limit/lastIndex);
+ }
+ function wheel(event){
+  if(event.ctrlKey||!limit||drag)return;
+  // Trackpads scroll the native rail horizontally. A mouse wheel can also
+  // advance it. A vertical gesture on a touch device scrolls the page.
+  if(event.shiftKey||Math.abs(event.deltaX)>Math.abs(event.deltaY)||matchMedia('(pointer:coarse)').matches)return;
+  const unit=event.deltaMode===1?16:event.deltaMode===2?rail.clientWidth:1;
+  const base=destination??rail.scrollLeft,delta=event.deltaY*unit;
+  const step=limit/lastIndex;
+  const target=clamp(base+Math.sign(delta)*Math.max(Math.abs(delta),Math.abs(delta)>=40?step:0),0,limit);
+  if(!delta||target===base)return;
+  event.preventDefault();animateTo(target);
+ }
+ function key(event){
+  const base=destination!==null&&limit?Math.round(destination/limit*lastIndex):index;
+  const target={ArrowLeft:base-1,ArrowRight:base+1,Home:0,End:lastIndex,PageUp:base-5,PageDown:base+5}[event.key];
+  if(target===undefined||event.altKey||event.ctrlKey||event.metaKey)return;
+  event.preventDefault();select(target);
+ }
+ function seekRuler(clientX){
+  const rect=ruler.getBoundingClientRect();
+  const progress=clamp((clientX-rect.left-8)/Math.max(1,rect.width-16),0,1);
+  rail.scrollLeft=progress*limit;sync();
+ }
+ function down(event){
+  if(!event.isPrimary||event.button!==0||!limit)return;
+  stopMotion();suppressClick=false;
+  const scrub=ruler.contains(event.target);
+  if(!scrub&&event.pointerType!=='mouse')return;
+  drag={id:event.pointerId,startX:event.clientX,startY:event.clientY,offset:rail.scrollLeft,scrub,moved:false};
+ }
+ function move(event){
+  if(!drag||drag.id!==event.pointerId)return;
+  const dx=event.clientX-drag.startX,dy=event.clientY-drag.startY;
+  if(!drag.moved){
+   if(Math.abs(dx)<5&&Math.abs(dy)<5)return;
+   if(Math.abs(dy)>Math.abs(dx)){drag=null;return;}
+   drag.moved=true;root.setPointerCapture(event.pointerId);
+   rail.classList.add('is-direct');root.classList.add('is-grabbing');
+  }
+  if(event.cancelable)event.preventDefault();
+  if(drag.scrub)seekRuler(event.clientX);
+  else{rail.scrollLeft=drag.offset-dx*physics.dragGainDesktop;sync();}
+ }
+ function finish(event){
+  if(!drag||drag.id!==event.pointerId)return;
+  const {scrub,moved}=drag;drag=null;
+  if(root.hasPointerCapture(event.pointerId))root.releasePointerCapture(event.pointerId);
+  root.classList.remove('is-grabbing');
+  if(event.type==='pointercancel'){rail.classList.remove('is-direct');return;}
+  if(scrub){
+   rail.classList.add('is-direct');seekRuler(event.clientX);
+   ruler.focus({preventScroll:true});
+  }
+  if(scrub||moved){suppressClick=moved;select(index);}
+ }
+ function click(event){
+  if(suppressClick){suppressClick=false;event.preventDefault();event.stopPropagation();return;}
+  const button=event.target.closest('[data-select-node]');
+  if(button)select(Number(button.dataset.selectNode));
+ }
+ function pointerHover(event){
+  if(event.pointerType!=='mouse')return;
+  hover=event.type==='pointerleave'?-1:event.clientX-ruler.getBoundingClientRect().left;
+  paint(lastPaint);
+ }
+ listen(rail,'scroll',schedule,{passive:true});
+ listen(rail,'wheel',wheel,{passive:false});
+ listen(root,'pointerdown',down);
+ listen(window,'pointermove',move,{passive:false});
+ listen(window,'pointerup',finish);listen(window,'pointercancel',finish);
+ listen(root,'click',click,true);listen(root,'keydown',key);
+ listen(ruler,'pointermove',pointerHover);listen(ruler,'pointerleave',pointerHover);
+ const resize=new ResizeObserver(measure);resize.observe(rail);resize.observe(canvas);
+ root.classList.add('has-entered');measure();
+ return {select,destroy(){
+  resize.disconnect();cancelAnimationFrame(drawFrame);stopMotion();
+  for(const remove of cleanup)remove();
+ }};
 }
-function wrap(min, max, value) {
-  const range = max - min;
-  return (range + (value - min) % range) % range + min;
-}
-function createTimelineCarousel(root, options) {
-  const p = MT_PHYSICS;
-  const carousel = root.querySelector(".timeline-carousel");
-  const slidesEl = root.querySelector(".timeline-slides");
-  const canvas = root.querySelector(".timeline-sticks__canvas");
-  const labelsTrack = root.querySelector(".timeline-sticks__track");
-  if (!carousel || !slidesEl || !canvas) {
-    return { destroy() {
-    }, setEnabled() {
-    }, resize() {
-    } };
-  }
-  const stage = root;
-  const cv = canvas;
-  const slides = slidesEl;
-  const slideEls = [...root.querySelectorAll(".timeline-slide")];
-  const contentEls = [...root.querySelectorAll(".timeline-slide__content")];
-  const setCount = options.count;
-  let enabled = false;
-  let dragging = false;
-  let raf = 0;
-  let last = performance.now();
-  let x = 0;
-  let sx = 0;
-  let vel = 0;
-  let downX = 0;
-  let downY = 0;
-  let originX = 0;
-  let startX = 0;
-  let total = 1;
-  let margin = 0;
-  let gain = window.innerWidth < 650 ? p.dragGainMobile : p.dragGainDesktop;
-  let recs = [];
-  let year = -1;
-  let moved = false;
-  let activePointer = null;
-  let downTarget = null;
-  const stick = {
-    ctx: canvas.getContext("2d"),
-    w: 0,
-    h: 0,
-    dpr: 1,
-    step: p.stickLw + p.stickGap,
-    U: 0,
-    pattern: new Uint8Array(0),
-    heights: new Float32Array(0),
-    hover: false,
-    mx: -1,
-    lastBeat: -1,
-    audios: [],
-    audioI: 0
-  };
-  {
-    const labels = options.labels;
-    const pat = [];
-    const totalTicks = options.count * p.stickImagesPerBeat;
-    for (let i = 0; i < labels.length; i++) {
-      const span = Math.max(1, (labels[i + 1]?.index ?? totalTicks) - labels[i].index);
-      pat.push(1);
-      for (let j = 1; j < span; j++) pat.push(0);
-    }
-    stick.pattern = Uint8Array.from(pat);
-  }
-  function playBeat() {
-    if (!stick.audios.length) return;
-    const a = stick.audios[stick.audioI++ % stick.audios.length];
-    a.currentTime = 0;
-    a.play().catch(() => {
-    });
-  }
-  function resizeSticks() {
-    const host = cv.parentElement;
-    if (!host || !stick.ctx) return;
-    stick.w = host.clientWidth;
-    stick.h = host.clientHeight;
-    stick.dpr = Math.min(2, window.devicePixelRatio || 1);
-    cv.width = Math.floor(stick.w * stick.dpr);
-    cv.height = Math.floor(stick.h * stick.dpr);
-    stick.ctx.setTransform(stick.dpr, 0, 0, stick.dpr, 0, 0);
-    stick.ctx.strokeStyle = getComputedStyle(root).color;
-    stick.ctx.lineWidth = p.stickLw;
-    const n = Math.ceil(stick.w / stick.step) + 4;
-    if (n !== stick.heights.length) stick.heights = new Float32Array(n);
-    if (labelsTrack) {
-      const width = stick.pattern.length * p.stickLabelStep;
-      labelsTrack.style.width = `${width * 2}px`;
-    }
-  }
-  function shiftHeights(from, to) {
-    const n = stick.heights.length;
-    if (!n) return;
-    const d = to - from;
-    if (Math.abs(d) >= n) {
-      stick.heights.fill(0);
-      return;
-    }
-    if (d > 0) {
-      stick.heights.copyWithin(0, d, n);
-      stick.heights.fill(0, n - d, n);
-    } else if (d < 0) {
-      const v = -d;
-      stick.heights.copyWithin(v, 0, n + d);
-      stick.heights.fill(0, 0, v);
-    }
-  }
-  function tickSticks(dt) {
-    const ctx = stick.ctx;
-    if (!ctx || stick.w <= 0) return;
-    ctx.clearRect(0, 0, stick.w, stick.h);
-    const b = stick.step;
-    let v = stick.U % b;
-    if (v < 0) v += b;
-    const q = Math.floor((stick.U - v) / b);
-    const baseY = stick.h - 1;
-    const center2 = stick.w * 0.5;
-    const near = p.stickNear * b;
-    const n = Math.ceil(stick.w / b) + 4;
-    if (n !== stick.heights.length) {
-      const next = new Float32Array(n);
-      next.set(stick.heights.subarray(0, Math.min(n, stick.heights.length)));
-      stick.heights = next;
-    }
-    const prevQ = tickSticks.q ?? q;
-    shiftHeights(prevQ, q);
-    tickSticks.q = q;
-    const X = Math.round((stick.U + center2) / b);
-    if (stick.pattern.length && X !== stick.lastBeat) {
-      let i = X % stick.pattern.length;
-      if (i < 0) i += stick.pattern.length;
-      if (stick.pattern[i] === 1) playBeat();
-      stick.lastBeat = X;
-    }
-    const ease = p.stickEase * dt * 60;
-    const centerEase = 0.2 * dt * 60;
-    for (let O = -v, e = 0; O <= stick.w + b; O += b, e++) {
-      const t = q + e;
-      let tall = false;
-      if (stick.pattern.length) {
-        let i = t % stick.pattern.length;
-        if (i < 0) i += stick.pattern.length;
-        tall = stick.pattern[i] === 1;
-      }
-      const baseH = tall ? p.stickMjh : p.stickMh;
-      let extra = 0;
-      if (t === X) extra += 50 - baseH;
-      else if (stick.hover && stick.mx >= 0) {
-        const dist = Math.abs(O - stick.mx);
-        if (dist < near) {
-          const fall = 1 / Math.max(1e-3, p.stickFall);
-          extra = p.stickBoost * Math.pow(1 - dist / near, fall);
-        }
-      }
-      const prev = stick.heights[e] || 0;
-      const k = t === X ? centerEase : ease;
-      stick.heights[e] = prev + (extra - prev) * Math.min(1, k);
-      const h = baseH + stick.heights[e];
-      let a = p.stickAlpha;
-      if (t === X) {
-        const u = Math.max(0, Math.min(1, (h - baseH) / Math.max(1, 50 - baseH)));
-        a = p.stickAlpha + u * (1 - p.stickAlpha);
-      }
-      ctx.globalAlpha = a;
-      const px = Math.round(O) + 0.5;
-      ctx.beginPath();
-      ctx.moveTo(px, baseY);
-      ctx.lineTo(px, baseY - h);
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-    if (labelsTrack) {
-      const width = stick.pattern.length * p.stickLabelStep;
-      if (width) {
-        let c = stick.U % width;
-        if (c < 0) c += width;
-        labelsTrack.style.transform = `translate3d(${-c}px, 0, 0)`;
-      }
-    }
-  }
-  function measure() {
-    gain = window.innerWidth < 650 ? p.dragGainMobile : p.dragGainDesktop;
-    slides.style.transform = "translate3d(0,0,0)";
-    slideEls.forEach((el) => {
-      el.style.transform = "translate3d(0,0,0)";
-    });
-    recs = slideEls.map((el, i) => {
-      const box = el.getBoundingClientRect();
-      const mr = parseFloat(getComputedStyle(el).marginRight) || 0;
-      if (i === (setCount || slideEls.length) - 1) margin = mr;
-      return {
-        el,
-        content: contentEls[i],
-        start: box.left - window.innerWidth,
-        end: box.right,
-        left: box.left,
-        out: true,
-        firstYear: el.dataset.firstYear,
-        video: el.querySelector("video")
-      };
-    });
-    const first = recs[0];
-    const loopAt = recs[setCount];
-    const lastOfSet = recs[setCount - 1];
-    if (loopAt && first) {
-      total = Math.max(1, loopAt.left - first.left);
-    } else {
-      total = Math.max(1, (lastOfSet?.end ?? 0) + margin - (first?.left ?? 0));
-    }
-    center = centerOffset();
-    resizeSticks();
-  }
-  function centerOffset() {
-    const first = recs[0], bounds = root.getBoundingClientRect();
-    return first ? (first.left + first.end) / 2 - bounds.left - bounds.width / 2 : 0;
-  }
-  let activeIndex = -1, center = 0;
-  function apply(dt) {
-    if (!enabled) {
-      tickSticks(dt);
-      return;
-    }
-    const prev = sx;
-    sx = options.quiet ? x : damp(sx, x, p.lerp, dt);
-    vel = sx - x;
-    const scale = recs.length ? stick.pattern.length * p.stickLabelStep / total : 1;
-    stick.U = (sx - center) * scale - stick.w / 2;
-    const index = wrap(0, setCount, Math.round((sx - center) * setCount / total));
-    if (index !== activeIndex) {
-      activeIndex = index;
-      options.onSelect?.(index);
-    }
-    const offset = wrap(0, total, sx);
-    slides.style.transform = `translate3d(${-offset}px, 0, 0)`;
-    recs.forEach((rec) => {
-      if (rec.content && window.innerWidth >= 650 && !options.quiet) {
-        rec.content.style.transform = `rotateY(${vel * p.rotateY}deg)`;
-      }
-      const box = rec.el.getBoundingClientRect();
-      const vis = box.right > 0 && box.left < window.innerWidth;
-      if (vis && rec.out) {
-        rec.out = false;
-        rec.el.classList.add("is-active");
-        rec.video?.play().catch(() => {
-        });
-        if (rec.firstYear != null) {
-          const y = parseInt(rec.firstYear, 10);
-          if (y !== year) {
-            year = y;
-            options.onYear?.(y);
-          }
-        }
-      } else if (!vis && !rec.out) {
-        rec.out = true;
-        rec.el.classList.remove("is-active");
-        rec.video?.pause();
-      }
-    });
-    if (Math.abs(sx - prev) > 0.01 || dragging) tickSticks(dt);
-    else tickSticks(dt);
-  }
-  function onDown(e) {
-    if (!enabled || !e.isPrimary || e.button !== 0 || e.target.closest(".night-tools")) return;
-    dragging = true;
-    moved = false;
-    activePointer = e.pointerId;
-    downTarget = e.target;
-    downX = originX = e.clientX;
-    downY = e.clientY;
-    startX = x + e.clientX * gain;
-    stage.classList.add("is-grabbing");
-  }
-  function onMove(e) {
-    if (!dragging || !enabled || e.pointerId !== activePointer) return;
-    const dx = e.clientX - downX, dy = e.clientY - downY;
-    if (!moved && Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > p.clickSlop) {
-      onUp(e);
-      return;
-    }
-    if (Math.abs(dx) > p.clickSlop) {
-      moved = true;
-      stage.setPointerCapture?.(e.pointerId);
-    }
-    if (!moved) return;
-    if (e.cancelable) e.preventDefault();
-    x = startX - e.clientX * gain;
-  }
-  function onUp(e) {
-    if (e.pointerId !== activePointer) return;
-    dragging = false;
-    stage.classList.remove("is-grabbing");
-    if (stage.hasPointerCapture?.(e.pointerId)) stage.releasePointerCapture(e.pointerId);
-    activePointer = null;
-  }
-  function onClick(e) {
-    if (moved && stage.contains(e.target)) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-    }
-    moved = false;
-  }
-  function onWheel(e) {
-    if (!enabled || e.ctrlKey || e.target.closest(".night-tools")) return;
-    e.preventDefault();
-    e.stopPropagation();
-    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? root.clientWidth : 1;
-    x += (e.deltaY + e.deltaX) * unit;
-  }
-  function onKey(e) {
-    if (!root.contains(document.activeElement) || e.target.matches("input,select,textarea") || !enabled || e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-    if (!recs.length) return;
-    e.preventDefault();
-    const step = (recs[0]?.end ?? 0) - (recs[0]?.left ?? 0) + margin;
-    x += e.key === "ArrowRight" ? step : -step;
-  }
-  function onResize() {
-    const keep = total ? sx / total : 0;
-    measure();
-    x = keep * total;
-    sx = x;
-  }
-  const listeners = [];
-  function listen(el, type, fn, options2) {
-    el.addEventListener(type, fn, options2);
-    listeners.push(() => el.removeEventListener(type, fn, options2));
-  }
-  listen(stage, "pointerdown", onDown);
-  listen(window, "pointermove", onMove, { passive: false });
-  listen(window, "pointerup", onUp);
-  listen(window, "pointercancel", onUp);
-  listen(window, "click", onClick, true);
-  listen(stage, "wheel", onWheel, { passive: false });
-  listen(stage, "keydown", onKey);
-  listen(cv, "mouseenter", () => {
-    stick.hover = true;
-  });
-  listen(cv, "mouseleave", () => {
-    stick.hover = false;
-    stick.mx = -1;
-  });
-  listen(cv, "mousemove", (e) => {
-    stick.mx = e.offsetX;
-  });
-  listen(window, "resize", onResize);
-  const observer = new ResizeObserver(onResize);
-  observer.observe(root);
-  measure();
-  x = options.initialIndex == null ? options.initial || 0 : center + total * options.initialIndex / setCount;
-  sx = x;
-  const loop = (now) => {
-    const dt = Math.min(0.05, (now - last) / 1e3);
-    last = now;
-    apply(dt);
-    raf = requestAnimationFrame(loop);
-  };
-  raf = requestAnimationFrame(loop);
-  return {
-    position: () => sx,
-    select(index) {
-      const target = center + total * index / setCount;
-      x = target + Math.round((sx - target) / total) * total;
-    },
-    destroy() {
-      cancelAnimationFrame(raf);
-      observer.disconnect();
-      listeners.forEach((stop) => stop());
-      stage.removeEventListener("wheel", onWheel);
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("resize", onResize);
-      stick.audios = [];
-    },
-    setEnabled(on) {
-      const was = enabled;
-      enabled = on;
-      if (on && !was) {
-        const keep = total ? sx / total : 0;
-        measure();
-        x = keep * total;
-        sx = x;
-      }
-    },
-    resize: onResize
-  };
-}
-const CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-function scrambleTo(el, next, duration = 0.45) {
-  let raf = 0;
-  let stopped = false;
-  const from = el.textContent || "";
-  const len = Math.max(from.length, next.length);
-  const start = performance.now();
-  const tick = (now) => {
-    if (stopped) return;
-    const t = Math.min(1, (now - start) / (duration * 1e3));
-    let out = "";
-    for (let i = 0; i < len; i++) {
-      if (t > i / len) out += next[i] ?? "";
-      else out += CHARS[Math.random() * CHARS.length | 0];
-    }
-    el.textContent = out;
-    if (t < 1) raf = requestAnimationFrame(tick);
-    else el.textContent = next;
-  };
-  raf = requestAnimationFrame(tick);
-  return () => {
-    stopped = true;
-    cancelAnimationFrame(raf);
-  };
-}
-export {
-  MT_PHYSICS,
-  createTimelineCarousel,
-  scrambleTo
-};
