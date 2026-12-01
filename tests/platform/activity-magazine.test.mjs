@@ -37,3 +37,8 @@ test('timeline omits the count row and visible operation hint',()=>{
  assert.doesNotMatch(html,/night-list-heading|night-tools|activity-timeline-hint|左右拖动 · 滚轮浏览|stream-title-activity|activity-timeline-heading|WORK IN TIME/);
  assert.match(html,/data-activity-timeline/);
 });
+test('cards and ruler share the scroll track and opt out of site-wide decorative effects',()=>{
+ const html=render(d.activities);
+ assert.match(html,/data-reference-activity data-reference-text-motion="off" data-native-cursor/);
+ assert.match(html,/<div class="timeline-track"><div class="timeline-slides">[\s\S]*?<\/article><\/div>\s*<div class="timeline-sticks is-on" role="slider"/);
+});

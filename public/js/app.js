@@ -349,8 +349,23 @@ function disableUnsupportedLocal(root){
  for(const button of root.querySelectorAll('button[data-action]'))if(button.dataset.action?.startsWith('agent-')&&!['agent-info','agent-activity-retry','agent-detail-refresh'].includes(button.dataset.action)){button.disabled=true;button.title='智能体自动执行尚未连接';}
 }
 
+// A new background receipt can arrive while the user is dragging or while
+// iOS is coasting. Replace the data view after that gesture has settled.
+async function waitForAuditScroll(){
+ const rail=document.querySelector('#chapter-activity .timeline-carousel');
+ if(!rail)return;
+ let previous=rail.scrollLeft,previousY=window.scrollY;
+ while(rail.isConnected&&!document.hidden&&route().path[0]==='activity'){
+  await new Promise(resolve=>setTimeout(resolve,120));
+  const position=rail.scrollLeft,y=window.scrollY;
+  if(position===previous&&y===previousY&&!rail.matches(':active')&&!rail.closest('.is-grabbing,[data-audit-touching]'))return;
+  previous=position;previousY=y;
+ }
+}
+
 async function load({feedReady=false}={}){
- if(state.loading)return;state.loading=true;state.error='';render();
+ if(state.loading)return;state.loading=true;state.error='';
+ if(!feedReady)render();
  let activityReady=false;
  const sideFeeds=()=>Promise.all([feedReady?undefined:refreshUploadActivity(),readTextQueue()]);
  const entry=route();
@@ -362,7 +377,12 @@ async function load({feedReady=false}={}){
   else{if(!sharedCloud&&!showcaseOwnerAccess)throw Error('此地址未连接云端工作区。');if(showcaseOwnerAccess&&!ownerCloud.authenticated)throw Error('请登录后读取云端工作区。');const loaded=await cloudRequest('state',undefined,{signal:workspaceSignal});state.data=loaded.data;state.publicReadOnly=loaded.publicReadOnly===true;cloudRevision=loaded.revision;}
   state.mode='normal';state.hasLoaded=true;state.lastReadAt=new Date().toISOString();
  }catch(error){if(error.status===401){drafts.clear();discardPending();state.hasLoaded=false;}if(!state.hasLoaded)state.data=blank(state.scope);state.error=(state.scope==='personal'&&!sharedCloud&&!showcaseOwnerAccess&&error.status!==401)?'这个地址没有连接 NOOR 云端后台，请在 business.ethansilas.com 使用。':(error.message||'云端读取未完成；已保存记录保持不变。');}
- finally{state.loading=false;render();if(!activityReady){await activity;render();}if(isMacWorkspace&&state.hasLoaded&&!state.error&&route().q.get('textTasks')==='1'){location.replace(letterUrl());}}
+ finally{
+  if(feedReady&&state.hasLoaded&&!state.error){await activity;await waitForAuditScroll();}
+  state.loading=false;render();
+  if(!activityReady){await activity;render();}
+  if(isMacWorkspace&&state.hasLoaded&&!state.error&&route().q.get('textTasks')==='1'){location.replace(letterUrl());}
+ }
 }
 function navigatePage(change={}){
  if(location.hash==='#/control'){

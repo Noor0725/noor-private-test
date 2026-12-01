@@ -51,6 +51,15 @@ export function suspendStream(){stopVideos();stopVideos=()=>{};videoRoot=null;}
 export function captureStream(){
  const visible=[...document.querySelectorAll('.dynamic-chapter')].map(n=>({id:n.id,top:n.getBoundingClientRect().top,bottom:n.getBoundingClientRect().bottom})).findLast(n=>n.top<=100&&n.bottom>100);
  viewportAnchor=visible?{id:visible.id,top:visible.top}:null;
+ if(location.hash===lastRoute&&lastRoute.split('?')[0]==='#/activity'){
+  for(const selector of ['.activity-timeline','.audit-dossier']){
+   const rect=document.querySelector(selector)?.getBoundingClientRect();
+   if(rect&&rect.bottom>0&&rect.top<window.innerHeight){
+    viewportAnchor={id:'chapter-activity',selector,top:rect.top,route:lastRoute};
+    break;
+   }
+  }
+ }
  const filterForm=document.querySelector('[data-audit-controls] form[data-restore-filter]');
  if(filterForm){
   const name=filterForm.dataset.restoreFilter;
@@ -141,7 +150,8 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
  const activityEntry=location.hash.split('?')[0]==='#/activity';
  const activitySelected=activityEntry&&new URLSearchParams(location.hash.split('?')[1]).has('selected');
  if(!ready&&activityEntry)activityEntryPending=true;
- const stopSettingsMotion=mountSettingsMotion(root),stopFlowSurfaces=mountFlowSurfaces(document),stopActivityTimeline=mountActivityTimeline(root,data);
+ const auditReading=activityEntry&&viewportAnchor?.route===location.hash&&!fromControl?viewportAnchor:null;
+ const stopSettingsMotion=mountSettingsMotion(root),stopFlowSurfaces=mountFlowSurfaces(document),stopActivityTimeline=mountActivityTimeline(root,data,{restoreReading:Boolean(auditReading)});
  for(const s of drafts){const chapter=root.querySelector(`[data-chapter="${s.chapter}"]`);for(const n of chapter?.querySelectorAll('input:not([type=file]),textarea,select')||[])if(matchesStreamField(s,chapter,n)){n.value=s.value;if(n.type==='checkbox')n.checked=s.checked;}}
  let settings,navigation,scrollClock,entryAnchor=null,interactionChapter=null,stopRefinements=()=>{},stopProjects=()=>{};
  settings=mountReferenceSettings(root,{manageScroll:false,onClose:()=>{interactionChapter=null;if(settingsReturnPosition){window.scrollTo({...settingsReturnPosition,behavior:'instant'});settingsReturnPosition=null;}if(location.hash.startsWith('#/settings')){history.replaceState(history.state,'',chapterURL(settingsReturnHash));lastRoute=location.hash;const id=location.hash.replace(/^#\//,'').split(/[/?]/)[0];navigation?.setCurrent(id,chapters.find(([key])=>key===id)?.[1]||'');if(typeof document.title==='string')document.title='NOOR · '+(chapters.find(([key])=>key===id)?.[1]||'总览')+(document.title.includes('')?'':'');window.dispatchEvent(new Event('noor:route-context'));}}});
@@ -217,7 +227,13 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
   startMotion();
  });
  const activityReadyEntry=ready&&activityEntryPending&&activityEntry;if(activityReadyEntry)activityEntryPending=false;
- if(activityEntry&&viewportAnchor?.filter){
+ if(auditReading){
+  // Pinned chapters above the reader temporarily collapse during disposal.
+  // Rebuild their layout and restore the visible row in this same paint.
+  lastRoute=route;interactionChapter='activity';navigation.setCurrent('activity','活动记录');
+  startMotion();
+  entryAnchor=anchorChapterEntry(root,root.querySelector(auditReading.selector),auditReading.top);
+ }else if(activityEntry&&viewportAnchor?.filter){
   const saved=viewportAnchor;
   lastRoute=route;restoreFrame=restore(()=>{
    const input=root.querySelector('[data-audit-controls] form')?.elements.namedItem(saved.filter);

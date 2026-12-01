@@ -368,8 +368,7 @@ html[data-display-mode="dynamic"][data-reduced-motion="true"] #route-view #chapt
 #route-view #chapter-activity .activity-timeline .timeline-sticks__lbl{font-size:11px;white-space:nowrap}
 #route-view #chapter-activity .activity-record-detail{margin:0!important;padding:40px max(24px,8vw)!important;border:0;min-height:50svh;background:transparent}
 #route-view #chapter-activity .activity-record-detail pre{white-space:pre-wrap;overflow-wrap:anywhere}
-#route-view #chapter-activity .activity-timeline .timeline-stage{inset:32px 0 148px;align-items:center;opacity:0;transform:translateY(70px);transition:opacity .7s,transform 1.5s cubic-bezier(.19,1,.22,1)}
-#route-view #chapter-activity .activity-timeline.has-entered .timeline-stage{opacity:1;transform:none}
+#route-view #chapter-activity .activity-timeline .timeline-stage{inset:32px 0 148px;align-items:center}
 @media(max-width:649px){
  #route-view #chapter-activity .activity-timeline .timeline-stage{align-items:center;padding-top:0}
  #route-view #chapter-activity .activity-timeline .timeline-slide{min-width:240px;max-width:240px;margin-right:16px}
@@ -438,8 +437,10 @@ html[data-display-mode="dynamic"][data-reduced-motion="true"] #route-view #chapt
 #route-view #chapter-activity .activity-timeline{height:274px;color:#eef4f4}
 #route-view #chapter-activity .activity-timeline .timeline-stage{inset:0 0 auto;height:184px;align-items:center;padding:0;mask-image:linear-gradient(to right,transparent 0%,black 3%,black 95%,transparent 100%)}
 #route-view #chapter-activity .activity-timeline .timeline-slide{width:clamp(250px,19.3vw,280px);min-width:0;max-width:none;margin-right:14px}
-#route-view #chapter-activity .audit-card{display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:5px;width:100%;height:160px;box-sizing:border-box;border:1px solid rgba(255,255,255,.09);border-radius:10px;padding:13px 14px 11px;text-align:left;color:#f1f5f5;background:rgba(18,28,32,.72);backdrop-filter:blur(10px);cursor:pointer;white-space:normal}
-#route-view #chapter-activity .is-selected .audit-card{border-color:rgba(217,160,91,.55);box-shadow:0 0 12px #d9a05b12}
+#route-view #chapter-activity .audit-card{display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:5px;width:100%;height:160px;box-sizing:border-box;border:1px solid rgba(255,255,255,.09);border-radius:10px;padding:13px 14px 11px;text-align:left;color:#f1f5f5;background:rgba(18,29,33,.93);cursor:inherit;white-space:normal;transition:none;transform:none;-webkit-tap-highlight-color:transparent}
+#route-view #chapter-activity .is-selected .audit-card{border-color:rgba(217,160,91,.65);box-shadow:none}
+#route-view #chapter-activity .audit-card:focus:not(:focus-visible){outline:none}
+#route-view #chapter-activity .audit-card:focus-visible{outline:1px solid #dcbd8f;outline-offset:-4px}
 #chapter-activity .audit-card-top,#chapter-activity .audit-card-foot{display:flex;justify-content:space-between;align-items:center;gap:6px;min-width:0;font:10px/1.4 var(--operational-mono);color:#bfced1}
 #chapter-activity .audit-card-top>*,#chapter-activity .audit-actor,#chapter-activity .audit-card>strong{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #chapter-activity .audit-card-top :is(i,small){font:inherit;max-width:46%;border:1px solid #ffffff23;padding:1px 5px;border-radius:10px;flex:none}
@@ -477,32 +478,48 @@ html[data-display-mode="dynamic"][data-reduced-motion="true"] #route-view #chapt
 }
 @media(prefers-reduced-motion:reduce){#chapter-activity .audit-signal::before{animation:none!important}}
 
-/* One physical card per event. The end gutters let the first and last
-   cards center naturally, including during native iOS momentum scrolling. */
-#route-view #chapter-activity .activity-timeline{--card-width:clamp(250px,19.3vw,280px);height:278px;touch-action:auto;cursor:auto}
-#route-view #chapter-activity .activity-timeline .timeline-carousel{
- overflow-x:auto;overflow-y:hidden;min-width:0;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;
- scrollbar-width:none;touch-action:pan-x pan-y pinch-zoom;perspective:none;
+/* The cards, their gutters, the ticks and the date share a native scrollport.
+   The scale stays in view while its marks move with their corresponding events. */
+#route-view #chapter-activity .activity-timeline {
+ --card-width:clamp(250px,19.3vw,280px); --card-row:194px; --timeline-view:100vw;
+ width:auto; max-width:none; margin-inline:calc(-1 * var(--audit-pad)); height:278px;
+ touch-action:pan-x pan-y pinch-zoom; overflow-anchor:none; cursor:grab;
+}
+#route-view #chapter-activity .activity-timeline .timeline-stage {
+ inset:0; display:block; height:100%; padding:0;
+ mask-image:linear-gradient(to right,transparent,#000 3%,#000 97%,transparent),linear-gradient(#000,#000);
+ mask-size:100% var(--card-row),100% calc(100% - var(--card-row)); mask-position:top,bottom; mask-repeat:no-repeat;
+}
+#route-view #chapter-activity .activity-timeline .timeline-carousel {
+ width:100%; height:100%; overflow-x:auto; overflow-y:hidden; overscroll-behavior-x:contain;
+ scrollbar-width:none; scroll-behavior:auto; touch-action:pan-x pan-y pinch-zoom; perspective:none;
 }
 #route-view #chapter-activity .timeline-carousel::-webkit-scrollbar{display:none}
-#route-view #chapter-activity .timeline-carousel.is-direct{scroll-snap-type:none}
-#route-view #chapter-activity .activity-timeline .timeline-slides{
- box-sizing:content-box;padding:6px max(0px,calc(50% - var(--card-width) / 2));gap:14px;will-change:auto;cursor:grab
+#route-view #chapter-activity .timeline-track {width:max-content; min-width:100%}
+#route-view #chapter-activity .activity-timeline .timeline-slides {
+ box-sizing:content-box; height:var(--card-row); padding:0 max(0px,calc((var(--timeline-view) - var(--card-width)) / 2));
+ align-items:center; gap:14px; will-change:auto; cursor:inherit;
 }
-#route-view #chapter-activity .activity-timeline .timeline-slide{
- flex:0 0 var(--card-width);width:var(--card-width);margin:0;scroll-snap-align:center;perspective:none;transform-style:flat
+#route-view #chapter-activity .activity-timeline .timeline-slide {
+ flex:0 0 var(--card-width); width:var(--card-width); margin:0; perspective:none; transform-style:flat;
 }
 #route-view #chapter-activity .activity-timeline .timeline-slide__content{transform-style:flat}
-#route-view #chapter-activity .activity-timeline.is-grabbing :is(.timeline-slides,.audit-card,.timeline-sticks){cursor:grabbing}
-#route-view #chapter-activity .activity-timeline .timeline-sticks{
- bottom:0;height:84px;touch-action:pan-y pinch-zoom;cursor:ew-resize;outline:0
+#route-view #chapter-activity .activity-timeline.is-grabbing :is(.timeline-carousel,.timeline-slides,.audit-card,.timeline-sticks,.timeline-thumb){cursor:grabbing}
+#route-view #chapter-activity .activity-timeline .timeline-sticks {
+ position:sticky; inset:auto; left:0; width:var(--timeline-view); height:84px; opacity:1;
+ touch-action:pan-x pan-y pinch-zoom; cursor:grab; outline:0; -webkit-tap-highlight-color:transparent;
 }
-#route-view #chapter-activity .timeline-sticks__host{height:52px}
-#route-view #chapter-activity .audit-readout{
- position:absolute;top:55px;white-space:nowrap;color:#dce7e6;font:11px/1.6 var(--operational-mono);
- letter-spacing:.045em;font-variant-numeric:tabular-nums;pointer-events:none
+#route-view #chapter-activity .activity-timeline .timeline-sticks__host{height:52px}
+#route-view #chapter-activity .timeline-thumb {
+ position:absolute; z-index:1; top:0; bottom:0; width:44px; transform:translateX(-50%);
+ touch-action:pan-y pinch-zoom; cursor:ew-resize;
+}
+#route-view #chapter-activity .audit-readout {
+ position:absolute; top:55px; white-space:nowrap; color:#dce7e6; font:11px/1.6 var(--operational-mono);
+ letter-spacing:.045em; font-variant-numeric:tabular-nums; pointer-events:none;
 }
 #route-view #chapter-activity .timeline-sticks:focus-visible .audit-readout{text-decoration:underline;text-underline-offset:4px}
+#chapter-activity .audit-dossier{overflow-anchor:none}
 :root[data-display-mode=dynamic] #route-view #chapter-activity .reference-activity-opening:has(.audit-picker[open]){z-index:6}
 #route-view #chapter-activity .audit-controls{position:relative;max-width:100%;z-index:3}
 #route-view #chapter-activity .audit-controls form{

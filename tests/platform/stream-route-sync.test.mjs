@@ -86,6 +86,26 @@ test('initial deep link survives synchronous motion setup and is restored before
  }finally{f.cleanup();}
 });
 
+test('an audit refresh restores the visible timeline before the next paint',async()=>{
+ const f=await fixture();
+ try{
+  f.mount();f.paint();
+  let pageTop=f.scrollY()+190;
+  const timeline={getBoundingClientRect(){const top=pageTop-f.scrollY();return {top,bottom:top+278};}};
+  for(const node of [f.doc,f.root]){
+   const query=node.querySelector;
+   node.querySelector=selector=>selector==='.activity-timeline'?timeline:query(selector);
+  }
+  f.stream.captureStream();
+  pageTop+=1107;
+  f.renderRoute();f.mount();
+  assert.equal(timeline.getBoundingClientRect().top,190);
+  f.paint();
+  assert.equal(timeline.getBoundingClientRect().top,190);
+  assert.equal(f.loc.hash,'#/activity');
+ }finally{f.cleanup();}
+});
+
 test('loading chapters start presentation and restore their deep link before data is ready',async()=>{
  const hash='#/agents';
  const f=await fixture({hash});try{

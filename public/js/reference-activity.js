@@ -14,11 +14,11 @@ export function renderReferenceActivity({d,q,list}){
  const index=requested>=0?requested:records.length-1;
  const row=records[index],scope=new URLSearchParams(q);
  scope.delete('selected');
- return controls+`<div class="night-business night-activity reference-activity" data-reference-activity>
+ return controls+`<div class="night-business night-activity reference-activity" data-reference-activity data-reference-text-motion="off" data-native-cursor>
  <div class="activity-timeline" data-activity-timeline data-initial="${index}" data-requested="${requested}" data-identity="${e(scope)}" tabindex="0" role="region" aria-label="活动时间轴">
- <div class="timeline-stage"><div class="timeline-carousel"><div class="timeline-slides">${records.map(auditCard).join('')}</div></div></div>
+ <div class="timeline-stage"><div class="timeline-carousel"><div class="timeline-track"><div class="timeline-slides">${records.map(auditCard).join('')}</div>
  <div class="timeline-sticks is-on" role="slider" tabindex="0" aria-label="活动时间游标" aria-valuemin="1" aria-valuemax="${records.length}" aria-valuenow="${index+1}" aria-valuetext="${e(row.stamp+' '+row.title)}">
- <div class="timeline-sticks__host"><canvas class="timeline-sticks__canvas" aria-hidden="true"></canvas></div><time class="audit-readout" datetime="${e(row.item.at)}">${timeLabel(row)}</time></div></div>
+ <div class="timeline-sticks__host"><canvas class="timeline-sticks__canvas" aria-hidden="true"></canvas></div><span class="timeline-thumb" aria-hidden="true"></span><time class="audit-readout" datetime="${e(row.item.at)}">${timeLabel(row)}</time></div></div></div></div></div>
  <section class="activity-record-detail audit-dossier" data-event-id="${e(row.item.id)}">${auditDossier(d,row,index)}</section></div>`;
 }
 
@@ -64,15 +64,17 @@ function mountFilters(root){
  };
 }
 
-export function mountActivityTimeline(root,data){
+export function mountActivityTimeline(root,data,{restoreReading=false}={}){
  const disposeFilters=mountFilters(root),host=root.querySelector('[data-activity-timeline]');
  if(!host||!data)return disposeFilters;
  const slides=[...host.querySelectorAll('.timeline-slide')],panel=host.parentElement.querySelector('.audit-dossier');
  const ruler=host.querySelector('.timeline-sticks'),readout=ruler.querySelector('time');
  const events=new Map(data.activities.map(item=>[item.id,item])),context=auditContext(data);
  const rows=slides.map(slide=>auditRecord(data,events.get(slide.dataset.eventId),context));
- const identity=host.dataset.identity,remembered=slides.findIndex(n=>n.dataset.eventId===positions.get(identity));
- const initialIndex=Number(host.dataset.requested)>=0||remembered<0?Number(host.dataset.initial):remembered;
+ const identity=host.dataset.identity,saved=positions.get(identity);
+ const remembered=slides.findIndex(n=>n.dataset.eventId===saved?.id);
+ const useSaved=remembered>=0&&(restoreReading||Number(host.dataset.requested)<0);
+ const initialIndex=useSaved?remembered+saved.offset:Number(host.dataset.initial);
  let current=-1;
  function mark(index,on){
   if(index<0)return;
@@ -88,7 +90,7 @@ export function mountActivityTimeline(root,data){
   ruler.setAttribute('aria-valuetext',row.stamp+' '+row.title);
  }
  const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.dataset.reducedMotion==='true';
- select(initialIndex);
+ select(Math.max(0,Math.min(rows.length-1,Math.round(initialIndex))));
  const engine=createTimelineCarousel(host,{count:rows.length,initialIndex,quiet,onSelect:select});
  // Preserve the reading position across tablet rotation as the preceding
  // chapters change height. Browser chrome height changes leave it alone.
@@ -113,7 +115,8 @@ export function mountActivityTimeline(root,data){
  window.addEventListener('scroll',rememberReadingPosition,{passive:true});
  window.addEventListener('resize',resize);
  return ()=>{
-  positions.set(identity,rows[current].item.id);
+  const position=engine.cardPosition(),nearest=Math.round(position);
+  positions.set(identity,{id:rows[nearest].item.id,offset:position-nearest});
   if(positions.size>10)positions.delete(positions.keys().next().value);
   cancelAnimationFrame(resizeFrame);window.removeEventListener('scroll',rememberReadingPosition);
   window.removeEventListener('resize',resize);engine.destroy();disposeFilters();
