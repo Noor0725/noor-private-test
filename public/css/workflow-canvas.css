@@ -26,14 +26,14 @@
 }
 #chapter-workflows .workflow-order-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:0;border:0}
 #chapter-workflows .workflow-order-heading>small{min-width:0;color:rgba(255,244,234,.52);font:400 11.5px/1.4 var(--card-mono);letter-spacing:.06em}
-.workflow-card-phase,.round-project-workflow .round-phase{
+.workflow-card-phase,.round-project .round-phase{
  --phase-bg:rgba(255,244,234,.06);--phase-line:rgba(255,244,234,.20);--phase-ink:#c6b8a9;
  display:inline-flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;flex:none;
  padding:3px 10px;border:1px solid var(--phase-line);border-radius:999px;background:var(--phase-bg);color:var(--phase-ink);font:500 12px/1.5 system-ui,sans-serif;white-space:nowrap;
 }
-:is(.workflow-card-phase,.round-project-workflow .round-phase)[data-phase=review]{--phase-bg:rgba(224,122,63,.14);--phase-line:rgba(224,122,63,.45);--phase-ink:#f08c52}
-:is(.workflow-card-phase,.round-project-workflow .round-phase)[data-phase=working]{--phase-bg:rgba(217,160,91,.12);--phase-line:rgba(217,160,91,.36);--phase-ink:#d9a05b}
-:is(.workflow-card-phase,.round-project-workflow .round-phase)[data-phase=delivered]{--phase-bg:rgba(94,168,122,.14);--phase-line:rgba(94,168,122,.4);--phase-ink:#7bc095}
+:is(.workflow-card-phase,.round-project .round-phase)[data-phase=review]{--phase-bg:rgba(224,122,63,.14);--phase-line:rgba(224,122,63,.45);--phase-ink:#f08c52}
+:is(.workflow-card-phase,.round-project .round-phase)[data-phase=working]{--phase-bg:rgba(217,160,91,.12);--phase-line:rgba(217,160,91,.36);--phase-ink:#d9a05b}
+:is(.workflow-card-phase,.round-project .round-phase)[data-phase=delivered]{--phase-bg:rgba(94,168,122,.14);--phase-line:rgba(94,168,122,.4);--phase-ink:#7bc095}
 .workflow-card-phase>i{display:block;width:6px;height:6px;border-radius:50%;background:currentColor}
 .workflow-card-phase[data-phase=working]>i{animation:workflow-pulse 2.3s ease-in-out infinite}
 @keyframes workflow-pulse{50%{box-shadow:0 0 0 3px rgba(217,160,91,.12)}}

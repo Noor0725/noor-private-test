@@ -1,4 +1,4 @@
-import {revealChapterImage} from './chapter-assets.js';
+import {afterFirstScreenIdle,prepareProjectPhoto} from './chapter-assets.js';
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Adapted from the supplied LiamHome.tsx. See vendor/bg-transform/PORT.md.
 export const PROJECT_BG_POOL=Object.freeze([
@@ -29,69 +29,117 @@ export function projectBackground(project,data){
 }
 export function projectBackgroundMarkup({d,list,params={}}){
  const empty=list.length?'':'<p class="bt-project-empty" role="status">'+(d.projects.length?'没有符合筛选条件的项目。':'还没有项目。')+'</p>';
- return `<div class="bt-home" data-reference-text-motion="off"><div class="bt-home-bg" aria-hidden="true"><div class="bt-home-plate"><img class="bt-home-base is-active" src="${PROJECT_DEFAULT_BACKGROUND}" alt="" draggable="false">${list.map(p=>{const {src,fallback}=projectBackground(p,d);return `<img data-bg-project="${escape(p.id)}" src="${escape(src)}" data-bg-fallback="${escape(fallback)}" alt="" draggable="false">`;}).join('')}<div class="bt-home-bg-veil"></div></div></div><span class="bt-hover-band" aria-hidden="true"></span><ul class="bt-projects bt-fade-in" aria-label="项目列表">${list.map(p=>`<li><button type="button" class="bt-project" data-project-id="${escape(p.id)}" data-noor-route="${escape('#/projects/'+p.id+(Object.keys(params).length?'?'+new URLSearchParams(params):''))}" aria-label="查看 ${escape(p.name)} 详情"><span class="bt-project-title">${escape(p.name)}</span><span class="bt-project-client">${escape(p.description)}</span><span class="bt-project-industry">${escape(p.category||p.stage||'')}</span></button></li>`).join('')}</ul>${empty}</div>`;
+ return `<div class="bt-home bt-fade-in" data-reference-text-motion="off"><div class="bt-home-bg" aria-hidden="true"><div class="bt-home-plate"><img class="bt-home-base is-active" src="${PROJECT_DEFAULT_BACKGROUND}" alt="" draggable="false"><div class="bt-photo-crossfade">${list.map(p=>{const {src,fallback}=projectBackground(p,d);return `<img data-bg-project="${escape(p.id)}" src="${escape(src)}" data-bg-fallback="${escape(fallback)}" alt="" draggable="false">`;}).join('')}</div><div class="bt-home-bg-veil"></div></div></div><span class="bt-hover-band" aria-hidden="true"></span><ul class="bt-projects" aria-label="项目列表">${list.map(p=>`<li><button type="button" class="bt-project" data-project-id="${escape(p.id)}" data-noor-route="${escape('#/projects/'+p.id+(Object.keys(params).length?'?'+new URLSearchParams(params):''))}" aria-label="查看 ${escape(p.name)} 详情"><span class="bt-project-title">${escape(p.name)}</span><span class="bt-project-client">${escape(p.description)}</span><span class="bt-project-industry">${escape(p.category||p.stage||'')}</span></button></li>`).join('')}</ul>${empty}</div>`;
 }
-export function mountProjectBackgroundTransform(root,touchedProjectId){
+export function mountProjectBackgroundTransform(root,selection){
  const section=root.querySelector('#chapter-projects'),home=section?.querySelector('.bt-home');
  if(!home)return()=>{};
- const doc=root.ownerDocument,win=doc.defaultView,band=home.querySelector('.bt-hover-band'),bg=home.querySelector('.bt-home-bg');
- const rows=[...home.querySelectorAll('.bt-project')],images=[...bg.querySelectorAll('[data-bg-project]')],base=bg.querySelector('.bt-home-base');
- section.prepend(bg);
+ const doc=root.ownerDocument,win=doc.defaultView;
+ const band=home.querySelector('.bt-hover-band'),bg=home.querySelector('.bt-home-bg');
+ const rows=[...home.querySelectorAll('.bt-project')];
+ const photos=new Map([...bg.querySelectorAll('[data-bg-project]')].map(image=>[image.dataset.bgProject,image]));
+ const pending=new Set(photos.values()),ready=new Set(),failed=new Set();
  const stopTools=mountProjectMenuTools(section,root);
- let active=null,mode=null,lastPointer='',lastMouse=null,lastScroll=-Infinity,scrollTimer=0;
- const scrolling=()=>win.performance.now()-lastScroll<150;
- function setActive(row,source=null){
-  if(row===active&&mode===source)return;
-  if(row&&source==='touch')home.dataset.touchProject=row.dataset.projectId;
-  else delete home.dataset.touchProject;
-  active=row;mode=source;home.classList.toggle('is-active',!!row);bg.classList.toggle('is-active',!!row);base.classList.toggle('is-active',!row);
-  for(const item of rows)item.classList.toggle('is-hovered',item===row);
-  for(const image of images){const selected=image.dataset.bgProject===row?.dataset.projectId;image.classList.toggle('is-active',selected);if(selected)revealChapterImage(image);}
-  (row||home).append(band);band.style.opacity=row?'1':'0';
+ section.prepend(bg);
+ let active=null,mode=null,shown=null,pointer='',mouse=null,frame=0,downloads=0,disposed=false;
+ let restoring=Boolean(selection),warming=false;
+
+ function showPhoto(image){
+  delete bg.dataset.holding;
+  if(image===shown)return;
+  shown?.classList.remove('is-active');
+  image?.classList.add('is-active');
+  shown=image;
  }
- const enter=e=>{if(e.pointerType!=='mouse')return;if(!lastMouse)lastMouse={x:e.clientX,y:e.clientY};if(!scrolling()&&win.matchMedia('(any-hover: hover)').matches)setActive(e.currentTarget,'hover');};
- const leave=e=>{if(!scrolling()&&e.pointerType==='mouse'&&mode==='hover')setActive(null);};
- const move=e=>{if(e.pointerType!=='mouse')return;const moved=!lastMouse||lastMouse.x!==e.clientX||lastMouse.y!==e.clientY;lastMouse={x:e.clientX,y:e.clientY};if(!moved)return;lastPointer='mouse';const row=e.target.closest('.bt-project');if(row&&home.contains(row))setActive(row,'hover');else if(mode==='hover')setActive(null);};
- const scroll=()=>{
-  lastScroll=win.performance.now();
-  if(!lastMouse||lastPointer==='touch'||lastPointer==='pen')return;
-  win.clearTimeout(scrollTimer);
-  scrollTimer=win.setTimeout(()=>{
-   if(!lastMouse||lastPointer==='touch'||lastPointer==='pen')return;
-   const target=doc.elementFromPoint(lastMouse.x,lastMouse.y),row=target?.closest('.bt-project');
-   if(row&&home.contains(row))setActive(row,'hover');else if(mode==='hover')setActive(null);
-  },150);
- };
- const down=e=>{lastPointer=e.pointerType;};
- const click=e=>{
-  const row=e.target.closest('.bt-project');
-  if(!row||!home.contains(row)||e.defaultPrevented)return;
-  // Let the existing delegated route handler own mouse/keyboard navigation.
-  // Touch/pen consumes only the first tap; the second tap on this row opens it.
-  // WebKit can label the compatibility click as mouse after a touch pointerdown.
-  const pointer=lastPointer||e.pointerType;
-  if(e.detail===0||!['touch','pen'].includes(pointer)||active===row&&mode==='touch')return;
-  e.preventDefault();e.stopPropagation();setActive(row,'touch');
- };
- const outside=e=>{if(!e.target.closest('.bt-project')||!home.contains(e.target))setActive(null);};
- const key=e=>{if(e.key==='Escape')setActive(null);};
- const focus=e=>{if(e.target.matches(':focus-visible'))setActive(e.currentTarget,'focus');};
- const blur=e=>{if(mode==='focus'&&!e.currentTarget.contains(e.relatedTarget))setActive(null);};
- const route=()=>setActive(null);
- const errors=[];
- for(const image of images){const fallback=()=>{if(image.getAttribute('src')!==image.dataset.bgFallback)image.src=image.dataset.bgFallback;};image.addEventListener('error',fallback);errors.push(()=>image.removeEventListener('error',fallback));if(!image.dataset.chapterSrc&&image.complete&&!image.naturalWidth)fallback();}
- for(const row of rows){row.addEventListener('pointerenter',enter);row.addEventListener('pointerleave',leave);row.addEventListener('focusin',focus);row.addEventListener('focusout',blur);}
- home.addEventListener('pointerdown',down);
- // The shared router listens on document capture; consume a first touch before
- // it reaches that handler, without changing navigation for any other chapter.
+ function pump(){
+  while(!disposed&&warming&&downloads<2&&pending.size){
+   const preferred=photos.get(active?.dataset.projectId);
+   const image=pending.has(preferred)?preferred:pending.values().next().value;
+   pending.delete(image);downloads++;
+   prepareProjectPhoto(image).then(ok=>{
+    if(!disposed&&ok){
+     ready.add(image);image.dataset.photoReady='true';
+     if(photos.get(active?.dataset.projectId)===image)showPhoto(image);
+    }
+   }).catch(()=>{if(!disposed)failed.add(image);}).finally(()=>{downloads--;pump();});
+  }
+ }
+ function paint(){
+  frame=0;
+  if(!active)return;
+  const y=active.offsetTop,height=active.offsetHeight,trackHeight=home.offsetHeight;
+  if(trackHeight)band.style.transform=`translate3d(0,${y}px,0) scaleY(${height/trackHeight})`;
+ }
+ function schedule(){if(!frame)frame=win.requestAnimationFrame(paint);}
+ function select(row,source=null){
+  if(row===active&&mode===source)return;
+  active?.classList.remove('is-hovered');active=row;mode=source;
+  if(row){row.classList.add('is-hovered');home.dataset.activeProject=row.dataset.projectId;}
+  else delete home.dataset.activeProject;
+  if(source==='touch')home.dataset.touchProject=row.dataset.projectId;
+  else delete home.dataset.touchProject;
+  home.classList.toggle('is-active',!!row);bg.classList.toggle('is-active',!!row);
+  if(!row){showPhoto(null);return;}
+  schedule();
+  const image=photos.get(row.dataset.projectId);
+  if(ready.has(image))showPhoto(image);
+ }
+ function move(event){
+  if(event.pointerType!=='mouse')return;
+  if(mouse&&mouse.x===event.clientX&&mouse.y===event.clientY)return;
+  mouse={x:event.clientX,y:event.clientY};pointer='mouse';restoring=false;
+  const row=event.target.closest('.bt-project');
+  if(row&&home.contains(row))select(row,'hover');
+  else if(!home.contains(event.target)&&(mode==='hover'||mode==='return'))select(null);
+ }
+ function down(event){
+  pointer=event.pointerType;
+  if(!home.contains(event.target))select(null);
+ }
+ function click(event){
+  const row=event.target.closest('.bt-project');
+  if(!row||!home.contains(row)||event.defaultPrevented||event.detail===0)return;
+  if(!['touch','pen'].includes(pointer||event.pointerType)||active===row&&mode==='touch')return;
+  event.preventDefault();event.stopPropagation();restoring=false;select(row,'touch');
+ }
+ function focus(event){
+  const row=event.target.closest('.bt-project');
+  if(row&&row.matches(':focus-visible')&&!restoring)select(row,'focus');
+ }
+ function blur(event){if(mode==='focus'&&!home.contains(event.relatedTarget))select(null);}
+ function key(event){restoring=false;if(event.key==='Escape')select(null);}
+ function route(){if(!/^#\/projects(?:\?|$)/.test(win.location.hash))select(null);}
+ function warm(){
+  for(const image of failed)pending.add(image);
+  failed.clear();pump();
+ }
+ const near=new win.IntersectionObserver(entries=>{
+  warming=entries.some(entry=>entry.isIntersecting);
+  if(!warming)return;
+  if(win.location.hash.startsWith('#/projects'))warm();
+  else void afterFirstScreenIdle().then(warm);
+ },{rootMargin:'65% 0px'});
+ near.observe(section);win.addEventListener('online',warm);
+ const resize=new win.ResizeObserver(schedule);
+ resize.observe(home);for(const row of rows)resize.observe(row);
+ doc.addEventListener('pointermove',move,{passive:true});
+ doc.addEventListener('pointerdown',down,true);
+ doc.addEventListener('keydown',key);
+ home.addEventListener('focusin',focus);home.addEventListener('focusout',blur);
  win.addEventListener('click',click,true);
- doc.addEventListener('pointerdown',outside);doc.addEventListener('keydown',key);doc.addEventListener('pointermove',move);
- const visibility=new win.IntersectionObserver(entries=>{if(!entries[0].isIntersecting&&active)setActive(null);});
- visibility.observe(section);
- const touchedRow=touchedProjectId&&rows.find(row=>row.dataset.projectId===touchedProjectId);
- if(touchedRow){lastPointer='touch';setActive(touchedRow,'touch');}
- win.addEventListener('scroll',scroll,{passive:true});win.addEventListener('hashchange',route);win.addEventListener('noor:route-context',route);
- return()=>{stopTools();visibility.disconnect();bg.remove();band.remove();win.clearTimeout(scrollTimer);errors.forEach(stop=>stop());for(const row of rows){row.removeEventListener('pointerenter',enter);row.removeEventListener('pointerleave',leave);row.removeEventListener('focusin',focus);row.removeEventListener('focusout',blur);}home.removeEventListener('pointerdown',down);win.removeEventListener('click',click,true);doc.removeEventListener('pointerdown',outside);doc.removeEventListener('keydown',key);doc.removeEventListener('pointermove',move);win.removeEventListener('scroll',scroll);win.removeEventListener('hashchange',route);win.removeEventListener('noor:route-context',route);};
+ win.addEventListener('hashchange',route);win.addEventListener('noor:route-context',route);
+ const selected=selection&&rows.find(row=>row.dataset.projectId===selection.id);
+ if(selected){
+  if(selection.photo){bg.dataset.holding='true';bg.style.setProperty('--project-return-photo',selection.photo);}
+  select(selected,selection.touch?'touch':'return');
+  win.cancelAnimationFrame(frame);paint();band.getAnimations().forEach(animation=>animation.finish());
+ }
+ return ()=>{
+  disposed=true;win.removeEventListener('online',warm);near.disconnect();resize.disconnect();stopTools();win.cancelAnimationFrame(frame);bg.remove();
+  doc.removeEventListener('pointermove',move);doc.removeEventListener('pointerdown',down,true);doc.removeEventListener('keydown',key);
+  home.removeEventListener('focusin',focus);home.removeEventListener('focusout',blur);win.removeEventListener('click',click,true);
+  win.removeEventListener('hashchange',route);win.removeEventListener('noor:route-context',route);
+ };
 }
 
 // Project controls live in the existing top navigation panel and use its buttons.

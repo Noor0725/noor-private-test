@@ -10,6 +10,7 @@ import {revealDialog,cancelDialogMotion} from './interaction-motion.js';
 import {mountDetailInspector} from './detail-inspector.js';
 import {readRoute,detailPresentation,readingTransition,mountDetailNavigation,plainRouteClick} from './detail-navigation.js';
 import {mountReferencePageTransition} from './reference-page-transition.js';
+import {mountProjectReaderTransition,projectPhotoURL} from './project-reader-transition.js';
 import {mountLibraryLoop} from './library-loop.js';
 import {detailPageMarkup} from './detail-page.js';
 import {mountRoundScene} from './round-scene.js';
@@ -68,6 +69,7 @@ const controlMotion=createControlDeskMotion(controlScreen);
 let controlReturn=null,controlDataChanged=false,arrivingFromControl=false,openBookmarkedControl=location.hash==='#/control';
 if(openBookmarkedControl)history.replaceState(history.state,'',location.pathname+location.search+'#/overview');
 const pageTransition=stream?mountReferencePageTransition(document.body):null;
+const projectTransition=stream?mountProjectReaderTransition(document):null;
 let displayedHref=location.hash||'#/overview',viewRendered=false,queuedRender=false,navigationGeneration=0;
 const blank=emptyPersonalWorkspace;
 const localProjects=createDiskProjectStore();
@@ -413,6 +415,22 @@ function navigatePage(change={}){
  // animation frames. Ordinary browsing keeps the existing animated curtain.
  if(change.direction==='local-save'){pageTransition?.cancel();queuedRender=false;void renderView();return;}
  const from=readRoute(document.documentElement.dataset.detailPage?displayedHref:change.from||displayedHref),to=route();
+ projectTransition?.cancel();
+ if(projectTransition&&viewRendered&&state.hasLoaded&&from?.path[0]==='projects'&&to.path[0]==='projects'&&Boolean(from.path[1])!==Boolean(to.path[1])){
+  pageTransition.cancel();
+  const returning=!to.path[1],id=to.path[1]||from.path[1];
+  void projectTransition.run({id,returning,commit:photo=>{
+   if(generation!==navigationGeneration)return false;
+   if(returning){
+    const mark=history.state?.noorPage?.projectList;
+    stream.restoreProjectList({...mark,id,photo});
+   }
+   queuedRender=false;return renderView({projectChange:true,returningProject:returning});
+  }}).finally(()=>{
+   if(generation===navigationGeneration&&queuedRender){queuedRender=false;void renderView();}
+  });
+  return;
+ }
  // A Flow drawer does not rebuild or unpin the background reading track.
  if(detailPresentation(from)==='case'&&to.path[0]!=='workflows')document.dispatchEvent(new Event('noor:workflow-case-leave'));
  if(viewRendered&&state.hasLoaded&&readDisplayMode()==='dynamic'&&from?.path[0]==='workflows'&&to.path[0]==='workflows'&&([from,to].some(r=>['case','inspector'].includes(detailPresentation(r))))&&document.querySelector('[data-workflow-journey]')){
@@ -433,7 +451,7 @@ function navigatePage(change={}){
 function render(){
  // Reads/preferences may finish while the curtain is covering the old page.
  // Commit the freshest state once covered; do not expose a mid-transition render.
- if(pageTransition?.busy){queuedRender=true;return Promise.resolve(false);}
+ if(pageTransition?.busy||projectTransition?.busy){queuedRender=true;return Promise.resolve(false);}
  if(route().path[0]==='workflows'&&document.querySelector('#chapter-workflows[data-workflow-render-held]')){
   workflowRedraw=true;
   if(document.querySelector('#workflow-case-dialog[open][data-phase=open]'))inspector.sync();
@@ -492,7 +510,7 @@ document.addEventListener('keydown',event=>{
   event.preventDefault();closeControlScreen();
  }
 });
-function renderView(){
+function renderView({projectChange=false,returningProject=false}={}){
  const letter=legacyApprovalLetter(location.hash);
  if(letter){location.replace(letter);return Promise.resolve(true);}
  if(!controlScreen.hidden&&route().path[0]==='overview'){
@@ -560,6 +578,8 @@ function renderView(){
  const projectRound=fullPage&&section==='projects'?detailPage.querySelector('.round-project'):null;
  const sceneImage=projectRound?.querySelector('.round-scene img');
  if(sceneImage){
+  const backdrop=document.documentElement.style.getPropertyValue('--project-transition-photo')||'url('+JSON.stringify(projectPhotoURL(sceneImage))+')';
+  sceneImage.parentElement.style.backgroundImage=backdrop;
   // Wait for the photograph's pixels before the historical sampler reads its canvas.
   const mount=()=>{if(detailPage.contains(sceneImage))cleanupRoundScene=mountRoundScene(projectRound,sceneImage);};
   if(sceneImage.decode)sceneImage.decode().then(mount,mount);
@@ -577,7 +597,7 @@ function renderView(){
  mountDisplayMode(render);
  if(!fullPage)mountStream(render,state.hasLoaded,{fromControl,data:d});else if(section==='agents'&&!source?.identity)cleanupDetailVideos=stream.mountAgentDetailVideo(detailPage);
  if(fullPage&&section==='library'&&!q.get('selected'))cleanupLibraryLoop=mountLibraryLoop(detailPage,d,q);
- const restored=navigation.afterRender({ready:state.hasLoaded||!!state.error,fullPage});
+ const restored=navigation.afterRender({ready:state.hasLoaded||!!state.error,fullPage,preserveViewport:returningProject,immediate:projectChange});
  if(streaming&&!fullPage){
   const opening=$('#chapter-overview .narrative-opening');
   if(opening&&opening.nextElementSibling!==controlScreen)opening.after(controlScreen);
@@ -725,7 +745,7 @@ document.addEventListener('click',async event=>{
  if(b.dataset.mode)return go(b.dataset.mode==='REVIEW'?'approvals':'overview');
  if(b.dataset.stat){if(b.dataset.stat==='running'){const records=jobs(state.data);show('任务登记统计',`<p>共 ${records.length} 项任务登记：人工登记 ${records.filter(j=>j.provenance==='manual').length} 项，自报任务 ${records.filter(j=>j.provenance==='self_report').length} 项，合成测试 ${records.filter(j=>j.provenance==='synthetic').length} 项。</p><p>这是工作区任务登记数量，不是当前执行或在线数量。独立来源状态和公开浏览器自报另行展示，不重复计入任务登记。</p><a class="outline-button" href="#/agents">查看智能体记录</a>`);return;}return go(b.dataset.stat==='blocked'?'projects':b.dataset.stat,b.dataset.stat==='blocked'?{status:'待我处理'}:{});}
  if(b.dataset.action==='artifact-preview'){
-  const result=artifactPreview(state.data,b.dataset.file,b.dataset.version,b.dataset.scope,{links:Boolean(b.closest('#workflow-case-dialog'))});
+  const result=artifactPreview(state.data,b.dataset.file,b.dataset.version,b.dataset.scope,{links:Boolean(b.closest('#workflow-case-dialog,#detail-page .round-project-detail'))});
   if(result)show(result.title,result.html,b);
   else toast('未找到文件版本');
   return;

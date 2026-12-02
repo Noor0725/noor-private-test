@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {renderWorkflowCase} from '../../public/js/workflow-case-content.js';
+import {projectRoundMarkup} from '../../public/js/project-round-view.js';
 import {emptyPersonalWorkspace,createPersonalProject,registerTextArtifact,submitVersion} from '../../public/js/personal-workspace.js';
 import {createSource,linkMaterial,recordHandoff} from '../../public/js/workspace-model.js';
 import {decide} from '../../public/js/workflow-model.js';
@@ -42,4 +43,13 @@ test('a project without rounds uses version-bound file rows and the shared Markd
  assert.equal((panel.match(/data-download=/g)||[]).length,2);
  assert.doesNotMatch(panel,/<small>/);
  assert.doesNotMatch(panel,/\|---|# 验收|\[NOOR Business\]/);
+ const project=projectRoundMarkup(data,data.projects[0]);
+ assert.match(project,/data-detail-return/);
+ assert.match(project,/关键时间线与活动记录/);
+ assert.match(project,/class="round-disclosures"/);
+ assert.match(project,/<td class="cell-right">8<\/td>/);
+ assert.match(project,/<a href="https:\/\/business\.ethansilas\.com\/"/);
+ assert.match(project,/from=project/);
+ assert.doesNotMatch(project,/workflow-case-title|from=workflow/);
+ assert.doesNotMatch(html,/关键时间线与活动记录/);
 });

@@ -68,11 +68,18 @@ export function mountDetailNavigation({doc=document,onNavigate}){
   if(route)return {route,index:[...doc.querySelectorAll('[data-noor-route],a[href]')].filter(n=>(n.dataset.noorRoute||n.getAttribute('href'))===route).indexOf(node)};
   return null;
  }
- function remember(){
+ function remember(projectId){
   // During a deferred route commit the visible DOM still belongs to the source.
   // Never record that source's scroll/focus against the newly pushed destination.
   if(settledHref!==href()&&(pending||settlement))return current()||{href:href(),index:lastIndex};
   const prior=current(),entry={...prior,href:href(),index:prior?.index??0,scroll:{top:win.scrollY,left:win.scrollX},viewportWidth:win.innerWidth,focus:focusToken(doc.activeElement)};
+  if(typeof projectId==='string'&&readRoute(href())?.path.join('/')==='projects'){
+   const section=doc.getElementById('chapter-projects'),home=section?.querySelector('.bt-home');
+   if(home){
+    const rect=section.getBoundingClientRect();
+    entry.projectList={id:projectId,top:Math.max(Math.min(0,rect.top),Math.min(0,win.innerHeight-rect.height)),touch:home.dataset.touchProject===projectId};
+   }
+  }
   positions.set(positionKey(entry),entry);
   history.replaceState({...history.state,noorPage:entry},'',address(href()));return entry;
  }
@@ -82,7 +89,8 @@ export function mountDetailNavigation({doc=document,onNavigate}){
   if(next==='#workflows')next='#/workflows';
   if(!readRoute(next))return false;
   if(next===href()){onNavigate({from:href(),to:next,direction:'refresh'});return true;}
-  const previous=remember(),same=detailIdentity(readRoute(next))&&detailIdentity(readRoute(next))===detailIdentity(readRoute(previous.href));
+  const route=readRoute(next);
+  const previous=remember(route.path[0]==='projects'&&route.path[1]),same=detailIdentity(route)&&detailIdentity(route)===detailIdentity(readRoute(previous.href));
   const parent=detailIdentity(readRoute(next))?(same?previous.parent:{href:previous.href,index:previous.index}):null;
   const entry={href:next,index:previous.index+(replace?0:1),parent,...(keepPosition?{scroll:previous.scroll,viewportWidth:previous.viewportWidth,focus:previous.focus}:{})};
   positions.delete(positionKey(entry));
@@ -123,14 +131,14 @@ export function mountDetailNavigation({doc=document,onNavigate}){
    if(entry&&href()===at&&!pending&&!settlement&&!history.state?.noorInspector)positions.set(positionKey(entry),{...entry,scroll:{top:win.scrollY,left:win.scrollX},viewportWidth:win.innerWidth,focus:focusToken(doc.activeElement)});
   });
  };
- function afterRender({ready=true,fullPage=false,preserveViewport=false}={}){
+ function afterRender({ready=true,fullPage=false,preserveViewport=false,immediate=false}={}){
   if(!ready)return Promise.resolve(false);
   if(!pending)return settlement?.promise||Promise.resolve(true);
   const change=pending;pending=null;cancelRestoration();
   if(preserveViewport){settledHref=href();return Promise.resolve(true);}
   const revision=generation;let resolve;
   const promise=new Promise(done=>{resolve=done;});settlement={promise,resolve};
-  frame=win.requestAnimationFrame(()=>{
+  const apply=()=>{
    frame=0;
    if(revision!==generation||href()!==change.href&&!(change.href===''&&href()==='#/overview')){if(settlement?.promise===promise)settlement=null;resolve(false);return;}
    const entry=change.restore?current():null,saved=entry?(positions.get(positionKey(entry))||entry):null;
@@ -148,7 +156,8 @@ export function mountDetailNavigation({doc=document,onNavigate}){
    else if(fullPage)win.scrollTo({top:0,left:0,behavior:'instant'});
    if(!doc.querySelector('dialog[open]'))target?.focus({preventScroll:true});
    settledHref=href();if(settlement?.promise===promise)settlement=null;resolve(true);
-  });
+  };
+  if(immediate)apply();else frame=win.requestAnimationFrame(apply);
   return promise;
  }
  if(!current())remember();lastHash=win.location.hash;pending.href=href();

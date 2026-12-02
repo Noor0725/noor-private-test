@@ -85,7 +85,7 @@ function activate(id, target = false) {
  if (!chapter) return;
  chapter.removeAttribute('data-chapter-deferred');
  for (const el of chapter.querySelectorAll(mediaSelector)) {
-  if (el.matches('[data-bg-project]:not(.is-active),[data-scene]:not(.is-active) img') || el.closest('[hidden]')) continue;
+  if (el.matches('[data-bg-project],[data-scene]:not(.is-active) img') || el.closest('[hidden]')) continue;
   if (inView.has(el) || (target && hero[id] && el.matches(hero[id]))) reveal(el);
  }
 }
@@ -95,7 +95,7 @@ function scan() {
  if (!screenSettled){activate(entryRoute,true);return;}
  for (const el of inView) {
   if (el.matches('.dynamic-chapter,[data-reference-settings]')) el.removeAttribute('data-chapter-deferred');
-  else if (!el.matches('[data-bg-project]:not(.is-active),[data-scene]:not(.is-active) img') && !el.closest('[hidden]')) reveal(el);
+  else if (!el.matches('[data-bg-project],[data-scene]:not(.is-active) img') && !el.closest('[hidden]')) reveal(el);
  }
 }
 function scheduleScan() {if (!frame && root) frame = requestAnimationFrame(scan);}
@@ -225,3 +225,12 @@ export function afterPosterAndCache() {return playbackReady || Promise.resolve()
 export function afterFirstScreen() {return firstPaint || Promise.resolve();}
 export function afterFirstScreenIdle() {return afterFirstScreen().then(idle);}
 export function revealChapterImage(el) {if (el?.dataset.chapterSrc) reveal(el);}
+
+export async function prepareProjectPhoto(image){
+ const url=image.dataset.chapterSrc||image.getAttribute('src');
+ await fetchImage(url,'low');
+ if(!image.isConnected)return false;
+ if(image.getAttribute('src')!==url)image.src=url;
+ await image.decode();
+ return image.isConnected&&image.naturalWidth>0;
+}

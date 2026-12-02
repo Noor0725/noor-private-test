@@ -100,42 +100,43 @@ html[data-display-mode="dynamic"] #chapter-overview{padding-bottom:0!important;m
 .round-agents li {position:relative}
 .round-agents li::before {content:"";position:absolute;left:-19px;top:16px;width:9px;height:9px;border-radius:50%;background:var(--round-accent)}
 
-/* Workflow project overlay. */
-.round-project-workflow{
+/* Shared project and workflow reading surfaces. */
+.round-project{
  --round-ink:#fff4ea;--round-muted:rgba(255,244,234,.64);--round-accent:#d9a05b;
  --round-border:rgba(255,255,255,.09);--round-surface:rgba(28,22,18,.78);--round-inset:rgba(255,255,255,.05);
  --file-line:rgba(255,255,255,.07);--chip-line:rgba(255,255,255,.14);
 }
-.round-project-workflow :is(.round-overview,.round-panel,.round-disclosures){
+.round-project :is(.round-overview,.round-panel,.round-disclosures){
  min-width:0;border:1px solid var(--round-border);border-radius:14px;background:var(--round-surface);backdrop-filter:blur(12px);
 }
-.round-project-workflow .round-layout{align-items:start}
-.round-project-workflow .round-toolbar-actions{justify-content:flex-end;align-items:center;gap:8px}
-.round-project-workflow .round-toolbar-actions :is(.round-phase,button,a){display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:30px;min-height:30px}
-.round-project-workflow :is(.round-toolbar-actions button,.round-toolbar-actions a,.round-panel>button,.round-related .outline-button,.round-file-actions button){
+.round-project .round-layout{align-items:start}
+.round-project .round-toolbar-actions{justify-content:flex-end;align-items:center;gap:8px}
+.round-project .round-toolbar-actions :is(.round-phase,button,a){display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:30px;min-height:30px}
+.round-project :is(.round-toolbar-actions button,.round-toolbar-actions a,.round-panel>button,.round-related .outline-button,.round-file-actions button){
  border:1px solid var(--chip-line);border-radius:4px;background:transparent;padding:4px 10px;text-decoration:none;color:var(--round-ink);font:400 12px/1.4 system-ui,sans-serif;
 }
+.round-project-detail .round-actions :is(button,a){border-radius:4px}
 .round-project-workflow .round-actions :is(button,a){border-radius:5px}
-.round-project-workflow .round-overview dl{grid-template-columns:minmax(0,.85fr) minmax(0,1fr) minmax(0,.85fr) minmax(0,1.45fr)}
-.round-project-workflow .round-team{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.round-project-workflow .round-team span,.round-project-workflow .round-agents small{
+.round-project .round-overview dl{grid-template-columns:minmax(0,.85fr) minmax(0,1fr) minmax(0,.85fr) minmax(0,1.45fr)}
+.round-project .round-team{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.round-project .round-team span,.round-project .round-agents small{
  display:inline-block;box-sizing:border-box;border:1px solid rgba(255,255,255,.10);border-radius:4px;background:rgba(255,255,255,.05);
 }
-.round-project-workflow .round-team span{padding:2px 7px;font:400 12px/1.5 system-ui,sans-serif}
-.round-project-workflow .round-agents{display:block;margin:0;padding:0 0 0 19px}
-.round-project-workflow .round-agents::before{inset:23px auto 0 4px;background:rgba(255,255,255,.12)}
-.round-project-workflow .round-agents li{
+.round-project .round-team span{padding:2px 7px;font:400 12px/1.5 system-ui,sans-serif}
+.round-project .round-agents{display:block;margin:0;padding:0 0 0 19px}
+.round-project .round-agents::before{inset:23px auto 0 4px;background:rgba(255,255,255,.12)}
+.round-project .round-agents li{
  padding:14px 0;border:0;border-bottom:1px solid rgba(255,255,255,.06);border-radius:0;background:transparent;
 }
-.round-project-workflow .round-agents li:last-child{border-bottom:0}
-.round-project-workflow .round-agents li::before{left:-18px;top:22px;width:7px;height:7px;background:#d9a05b}
-.round-project-workflow .round-agents li>strong{font:600 14px/1.5 system-ui,sans-serif}
-.round-project-workflow .round-agents small{vertical-align:1px;margin-left:8px;padding:1px 6px;font:400 11px/1.4 ui-monospace,monospace;color:#d7c4aa}
-.round-project-workflow .round-brief p{color:var(--round-muted)}
-.round-project-workflow .round-agents p{margin-top:6px;font-size:13px;line-height:1.65}
-.round-project-workflow .round-panel>header{margin:0;border-color:var(--file-line)}
-.round-project-workflow .round-preview{padding:12px 0;border:0;border-bottom:1px solid var(--file-line);border-radius:0;background:transparent}
-.round-project-workflow .round-preview .night-document{
+.round-project .round-agents li:last-child{border-bottom:0}
+.round-project .round-agents li::before{left:-18px;top:22px;width:7px;height:7px;background:#d9a05b}
+.round-project .round-agents li>strong{font:600 14px/1.5 system-ui,sans-serif}
+.round-project .round-agents small{vertical-align:1px;margin-left:8px;padding:1px 6px;font:400 11px/1.4 ui-monospace,monospace;color:#d7c4aa}
+.round-project .round-brief p{color:var(--round-muted)}
+.round-project .round-agents p{margin-top:6px;font-size:13px;line-height:1.65}
+.round-project .round-panel>header{margin:0;border-color:var(--file-line)}
+.round-project .round-preview{padding:12px 0;border:0;border-bottom:1px solid var(--file-line);border-radius:0;background:transparent}
+.round-project .round-preview .night-document{
  min-width:0;color:var(--round-ink);font:400 14px/1.7 system-ui,sans-serif;font-variant-numeric:tabular-nums;
 }
 .round-preview .night-document :is(h1,h2,h3,h4,h5,h6){margin:1.2em 0 .45em;font-family:inherit;font-weight:650;line-height:1.35}
@@ -152,7 +153,8 @@ html[data-display-mode="dynamic"] #chapter-overview{padding-bottom:0!important;m
 .round-preview .archive-table{max-width:100%;overflow-x:auto;margin:12px 0}
 /* The dashboard uses fixed columns and stacks cells on phones. Document
    tables retain their header and scroll inside the reader at every width. */
-:root:has(#workflow-case-dialog[open]) :is(#workflow-case-dialog,#detail-dialog) .night-document .archive-table{
+:root:has(#workflow-case-dialog[open]) :is(#workflow-case-dialog,#detail-dialog) .night-document .archive-table,
+:root[data-detail-page=projects] :is(#detail-page,#detail-dialog) .night-document .archive-table{
  max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;
  & table{display:table;width:100%;min-width:0;table-layout:auto;border-collapse:collapse;letter-spacing:normal;font:400 13px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}
  & thead{display:table-header-group;position:static;width:auto;height:auto;clip-path:none;overflow:visible}
@@ -166,39 +168,55 @@ html[data-display-mode="dynamic"] #chapter-overview{padding-bottom:0!important;m
 .round-preview .cell-left{text-align:left}
 .round-preview .cell-right{text-align:right}
 .round-preview .cell-center{text-align:center}
-.round-project-workflow .round-results{display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin:0}
-.round-project-workflow .round-file{
+.round-project .round-results{display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin:0}
+.round-project .round-file{
  display:flex;flex-wrap:nowrap;align-items:center;gap:12px;min-width:0;padding:12px 4px;
  border:0;border-bottom:1px solid var(--file-line);border-radius:0;background:transparent;
 }
 
-.round-project-workflow .round-file>b{
+.round-project .round-file>b{
  display:inline-grid;place-items:center;flex:0 0 44px;box-sizing:border-box;height:26px;padding:0 2px;
  border:1px solid var(--chip-line);border-radius:4px;background:rgba(255,255,255,.05);color:#e0ccaf;font:500 11px/1 ui-monospace,monospace;letter-spacing:.04em;
 }
-.round-project-workflow .round-file-copy{display:grid;gap:3px;flex:1;min-width:0}
-.round-project-workflow .round-file-copy strong{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:550 14px/1.4 system-ui,sans-serif}
-.round-project-workflow .round-file-copy small{font:400 12px/1.5 system-ui,sans-serif;color:var(--round-muted)}
-.round-project-workflow .round-file-actions{display:flex;align-items:center;gap:6px;flex:none}
-.round-project-workflow .round-file-actions button{min-height:26px;white-space:nowrap;cursor:pointer}
-.round-project-workflow .round-disclosures{padding:0 clamp(14px,1.35vw,20px)}
-.round-project-workflow .round-disclosure{margin:0;padding:0;border:0;border-radius:0;background:transparent;backdrop-filter:none}
-.round-project-workflow .round-disclosure+.round-disclosure{border-top:1px solid var(--file-line)}
-.round-project-workflow .round-disclosure[open]{padding-bottom:14px}
-.round-project-workflow .round-disclosure summary{display:flex;align-items:center;gap:8px;padding:12px 0;list-style:none}
-.round-project-workflow .round-disclosure summary::-webkit-details-marker{display:none}
-.round-project-workflow .round-disclosure summary>span:last-child{margin-left:auto;font:400 12px/1 ui-monospace,monospace}
+.round-project .round-file-copy{display:grid;gap:3px;flex:1;min-width:0}
+.round-project .round-file-copy strong{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:550 14px/1.4 system-ui,sans-serif}
+.round-project .round-file-copy small{font:400 12px/1.5 system-ui,sans-serif;color:var(--round-muted)}
+.round-project .round-file-actions{display:flex;align-items:center;gap:6px;flex:none}
+.round-project .round-file-actions button{min-height:26px;white-space:nowrap;cursor:pointer}
+.round-project .round-disclosures{padding:0 clamp(14px,1.35vw,20px)}
+.round-project .round-disclosure{margin:0;padding:0;border:0;border-radius:0;background:transparent;backdrop-filter:none}
+.round-project .round-disclosure+.round-disclosure{border-top:1px solid var(--file-line)}
+.round-project .round-disclosure[open]{padding-bottom:14px}
+.round-project .round-disclosure summary{display:flex;align-items:center;gap:8px;padding:12px 0;list-style:none}
+.round-project .round-disclosure summary::-webkit-details-marker{display:none}
+.round-project .round-disclosure summary>span:last-child{margin-left:auto;font:400 12px/1 ui-monospace,monospace}
 .round-chevron{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round;transition:transform .16s ease}
 .round-disclosure[open]>summary>.round-chevron{transform:rotate(90deg)}
-@media(max-width:760px){.round-project-workflow .round-overview dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.round-project .round-overview dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){
- .round-project-workflow .round-file{gap:7px;padding-inline:0}
- .round-project-workflow .round-file>b{flex-basis:36px}
- .round-project-workflow .round-file-actions{gap:4px}
- .round-project-workflow .round-file-actions button{padding-inline:6px}
- .round-project-workflow .round-toolbar-actions{justify-content:flex-start}
+ .round-project .round-file{gap:7px;padding-inline:0}
+ .round-project .round-file>b{flex-basis:36px}
+ .round-project .round-file-actions{gap:4px}
+ .round-project .round-file-actions button{padding-inline:6px}
+ .round-project .round-toolbar-actions{justify-content:flex-start}
 }
 @media(prefers-reduced-motion:reduce){.round-chevron{transition:none}}
 
 a[href^="/connect/"]:is(:active,[aria-busy="true"]) {opacity:.65;cursor:progress}
 a[href^="/connect/"][aria-busy="true"] {outline:1px solid currentColor;outline-offset:2px}
+
+.round-project-detail .round-phase{border-radius:999px}
+.round-project.round-project-detail :is(button,.round-back,.round-actions a){border-radius:4px}
+.round-project-detail .round-file-copy strong{overflow-x:auto;overscroll-behavior-x:contain;text-overflow:clip;scrollbar-width:thin}
+@media(max-width:520px){
+ .round-project-detail .round-file{flex-wrap:wrap;row-gap:5px}
+ .round-project-detail .round-file-copy{flex:1 0 max-content;max-width:calc(100% - 43px)}
+ .round-project-detail .round-file-actions{margin-inline-start:auto}
+}
+.round-activity{margin-top:12px}
+.round-activity ol{list-style:none;margin:10px 0 0;padding:0}
+.round-activity li{display:flex;align-items:baseline;gap:8px 14px;flex-wrap:wrap;padding:11px 0;border-top:1px solid var(--file-line)}
+.round-activity time{color:var(--round-muted);font:400 12px/1.5 ui-monospace,monospace}
+.round-activity li :is(a,button){font:inherit;text-align:left;overflow-wrap:anywhere}
+.round-activity li>span{border:1px solid var(--chip-line);border-radius:4px;padding:2px 6px;font:400 11px/1.4 system-ui,sans-serif}
+.round-project-detail .round-scene{background:var(--project-transition-photo,none) center / cover}

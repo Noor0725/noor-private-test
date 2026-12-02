@@ -37,7 +37,8 @@ const scenes={
 };
 export function chapterURL(hash){return location.pathname+location.search+hash;}
 const contexts=new Map();let dispose=()=>{},lastRoute='',drafts=[],viewportAnchor=null,settingsReturnHash='#/overview',settingsReturnPosition=null;
-let videoRoot=null,stopVideos=()=>{},activityEntryPending=false,libraryEntryPending=false,workflowEntryPending=false;
+let videoRoot=null,stopVideos=()=>{},activityEntryPending=false,libraryEntryPending=false,workflowEntryPending=false,projectReturn=null;
+export function restoreProjectList(mark){projectReturn=mark;}
 export function adoptWorkflowInspectorRoute(path,q){
  contexts.set('workflows',{path,q:new URLSearchParams(q)});lastRoute=location.hash;
  window.dispatchEvent(new Event('noor:workflow-inspector-route'));
@@ -49,7 +50,7 @@ export function matchesStreamField(saved,chapter,field){return saved.key!=='revi
 export const mountAgentDetailVideo=root=>mountChapterVideos(root);
 export function suspendStream(){stopVideos();stopVideos=()=>{};videoRoot=null;}
 function projectListEntrance(row){
- return row.closest('.bt-projects')?.getAnimations?.().find(animation=>animation.animationName==='bt-fade-up');
+ return row.closest('.bt-fade-in')?.getAnimations?.().find(animation=>animation.animationName==='bt-fade-up');
 }
 export function captureStream(){
  const visible=[...document.querySelectorAll('.dynamic-chapter')].map(n=>({id:n.id,top:n.getBoundingClientRect().top,bottom:n.getBoundingClientRect().bottom})).findLast(n=>n.top<=100&&n.bottom>100);
@@ -57,11 +58,11 @@ export function captureStream(){
  if(location.hash===lastRoute&&lastRoute.split('?')[0]==='#/projects'){
   const home=document.querySelector('#chapter-projects .bt-home');
   const touched=home?.dataset.touchProject;
-  const rows=home?.querySelectorAll(touched?'.bt-project.is-hovered':'.bt-project')||[];
+  const rows=home?.querySelectorAll(home.dataset.activeProject?'.bt-project.is-hovered':'.bt-project')||[];
   for(const row of rows){
    const rect=row.getBoundingClientRect();
    if(rect.bottom<=0||rect.top>=window.innerHeight)continue;
-   viewportAnchor={id:'chapter-projects',route:lastRoute,projectId:row.dataset.projectId,touched,top:rect.top,entranceTime:projectListEntrance(row)?.currentTime};
+   viewportAnchor={id:'chapter-projects',route:lastRoute,projectId:row.dataset.projectId,active:home.dataset.activeProject,touched,top:rect.top,entranceTime:projectListEntrance(row)?.currentTime};
    break;
   }
  }
@@ -170,11 +171,27 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
  const auditReading=activityEntry&&viewportAnchor?.route===location.hash&&!fromControl?viewportAnchor:null;
  const projectReading=!fromControl&&viewportAnchor?.projectId&&viewportAnchor.route===location.hash?viewportAnchor:null;
  const projectRow=projectReading&&root.querySelector('#chapter-projects .bt-project[data-project-id="'+CSS.escape(projectReading.projectId)+'"]');
+ const projectEntry=location.hash.split('?')[0]==='#/projects';
+ const returning=projectEntry&&projectReturn;
+ if(!projectEntry||ready)projectReturn=null;
+ const selection=returning||(projectReading?.active?{id:projectReading.active,touch:Boolean(projectReading.touched)}:null);
  const stopSettingsMotion=mountSettingsMotion(root),stopFlowSurfaces=mountFlowSurfaces(document),stopActivityTimeline=mountActivityTimeline(root,data,{restoreReading:Boolean(auditReading)});
  for(const s of drafts){const chapter=root.querySelector(`[data-chapter="${s.chapter}"]`);for(const n of chapter?.querySelectorAll('input:not([type=file]),textarea,select')||[])if(matchesStreamField(s,chapter,n)){n.value=s.value;if(n.type==='checkbox')n.checked=s.checked;}}
  let settings,navigation,scrollClock,entryAnchor=null,interactionChapter=null,stopRefinements=()=>{},stopProjects=()=>{};
  settings=mountReferenceSettings(root,{manageScroll:false,onClose:()=>{interactionChapter=null;if(settingsReturnPosition){window.scrollTo({...settingsReturnPosition,behavior:'instant'});settingsReturnPosition=null;}if(location.hash.startsWith('#/settings')){history.replaceState(history.state,'',chapterURL(settingsReturnHash));lastRoute=location.hash;const id=location.hash.replace(/^#\//,'').split(/[/?]/)[0];navigation?.setCurrent(id,chapters.find(([key])=>key===id)?.[1]||'');if(typeof document.title==='string')document.title='NOOR · '+(chapters.find(([key])=>key===id)?.[1]||'总览')+(document.title.includes('')?'':'');window.dispatchEvent(new Event('noor:route-context'));}}});
- const jump=(id,focus=false,smooth=false)=>{if(id==='settings'){if(!settings.isOpen&&!settingsReturnPosition)settingsReturnPosition={top:window.scrollY,left:window.scrollX||0};navigation?.close();interactionChapter='settings';navigation?.setCurrent('settings','设置');settings.open({trigger:toggle});return;}if(settings.isOpen)settings.close({notify:false,restoreFocus:false,immediate:true});settingsReturnPosition=null;interactionChapter=null;scrollClock?.cancelMomentum();navigation?.close();const section=document.getElementById('chapter-'+id);if(focus)section?.querySelector(`#stream-title-${id}`)?.focus({preventScroll:true});const activityTitle=id==='activity'?section?.querySelector('.reference-activity-opening'):null;const source=section?.dataset.chapterCoverSource,top=activityTitle?window.scrollY+activityTitle.getBoundingClientRect().top:id==='overview'?0:Math.max(0,source?window.scrollY+(section.nextElementSibling?.getBoundingClientRect().top||0)-section.offsetHeight-Number(section.dataset.chapterCoverGap||0):window.scrollY+(section?.getBoundingClientRect().top||0));if(smooth&&scrollClock)scrollClock.scrollTo(top,{duration:.9,onComplete:()=>highlightArrival(section)});else if(id==='overview'||source||activityTitle)window.scrollTo({top,behavior:'instant'});else section?.scrollIntoView({behavior:'instant',block:'start'});navigation?.close();};
+ const jump=(id,focus=false,smooth=false)=>{if(id==='settings'){if(!settings.isOpen&&!settingsReturnPosition)settingsReturnPosition={top:window.scrollY,left:window.scrollX||0};navigation?.close();interactionChapter='settings';navigation?.setCurrent('settings','设置');settings.open({trigger:toggle});return;}if(settings.isOpen)settings.close({notify:false,restoreFocus:false,immediate:true});settingsReturnPosition=null;interactionChapter=null;scrollClock?.cancelMomentum();navigation?.close();const section=document.getElementById('chapter-'+id);if(focus)section?.querySelector(`#stream-title-${id}`)?.focus({preventScroll:true});
+  if(id==='projects'&&section){
+   const align=()=>{
+    if(location.hash.split('?')[0]!=='#/projects'||document.documentElement.dataset.detailPage)return;
+    interactionChapter='projects';navigation.setCurrent('projects','项目');
+    entryAnchor?.dispose();entryAnchor=anchorChapterEntry(root,section);
+    highlightArrival(section);
+   };
+   if(smooth&&scrollClock)scrollClock.scrollTo(window.scrollY+section.getBoundingClientRect().top,{duration:.9,onComplete:align});
+   else align();
+   return;
+  }
+  const activityTitle=id==='activity'?section?.querySelector('.reference-activity-opening'):null;const source=section?.dataset.chapterCoverSource,top=activityTitle?window.scrollY+activityTitle.getBoundingClientRect().top:id==='overview'?0:Math.max(0,source?window.scrollY+(section.nextElementSibling?.getBoundingClientRect().top||0)-section.offsetHeight-Number(section.dataset.chapterCoverGap||0):window.scrollY+(section?.getBoundingClientRect().top||0));if(smooth&&scrollClock)scrollClock.scrollTo(top,{duration:.9,onComplete:()=>highlightArrival(section)});else if(id==='overview'||source||activityTitle)window.scrollTo({top,behavior:'instant'});else section?.scrollIntoView({behavior:'instant',block:'start'});navigation?.close();};
  navigation=mountChapterNavigation(nav,{jump:id=>{if(id==='settings'&&!location.hash.startsWith('#/settings'))settingsReturnHash=location.hash||'#/overview';const next='#/'+id;if(location.hash!==next){history.pushState(history.state,'',chapterURL(next));lastRoute=location.hash;window.dispatchEvent?.(new Event('noor:route-context'));}jump(id,true,true);},toStatic:()=>navigateDisplayMode('static')});
  const click=e=>{
   if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
@@ -232,7 +249,7 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
   if(settings.isOpen||readingControl()||entryAnchor?.active()||interactionChapter||document.documentElement.dataset.chapterJump==='true'||document.documentElement.dataset.disclosureAnimating==='true'||document.querySelector('dialog[open]'))return;
   if(id!==current){current=id;const index=chapters.findIndex(x=>x[0]===id);if(index>=0)navigation.setCurrent(id,chapters[index][1]);}
   syncContext(id);
- },scrollClock);const stopDemo=mountStory(root,scrollClock);const stopText=mountReferenceTextMotion(root),stopAgents=mountReferenceAgentMotion(root),stopProjectBackground=mountProjectBackgroundTransform(root,projectRow&&projectReading.touched);motionCleanup=()=>{stopProjectBackground();stopChapterCover();stopAgents();stopText();stopNarrative();stopDemo();stopWorkflow();};};
+ },scrollClock);const stopDemo=mountStory(root,scrollClock);const stopText=mountReferenceTextMotion(root),stopAgents=mountReferenceAgentMotion(root),stopProjectBackground=mountProjectBackgroundTransform(root,selection);motionCleanup=()=>{stopProjectBackground();stopChapterCover();stopAgents();stopText();stopNarrative();stopDemo();stopWorkflow();};};
  const route=location.hash;let restoreFrame=0;
  // The motion observer reports synchronously on mount: restore the requested
  // route/viewport first, so that report cannot replace an initial deep link.
@@ -251,7 +268,14 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
   startMotion();
  });
  const activityReadyEntry=ready&&activityEntryPending&&activityEntry;if(activityReadyEntry)activityEntryPending=false;
- if(workflowReadingStop(root.querySelector('#chapter-workflows'))){
+ if(returning||projectEntry&&!projectReading&&(!lastRoute||route!==lastRoute)){
+  lastRoute=route;interactionChapter='projects';navigation.setCurrent('projects','项目');
+  const section=root.querySelector('#chapter-projects');
+  if(returning)section.querySelector('.bt-fade-in')?.getAnimations().forEach(animation=>animation.finish());
+  startMotion();
+  entryAnchor=anchorChapterEntry(root,section,returning?.top||0);
+  if(returning)root.querySelector('#chapter-projects .bt-project.is-hovered')?.focus({preventScroll:true});
+ }else if(workflowReadingStop(root.querySelector('#chapter-workflows'))){
   // A data refresh can land during return. Restore the parked card in this
   // paint before browser scroll anchoring or a deferred chapter jump runs.
   workflowEntryPending=false;lastRoute=route;interactionChapter='workflows';
