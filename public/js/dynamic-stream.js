@@ -62,7 +62,7 @@ export function captureStream(){
   for(const row of rows){
    const rect=row.getBoundingClientRect();
    if(rect.bottom<=0||rect.top>=window.innerHeight)continue;
-   viewportAnchor={id:'chapter-projects',route:lastRoute,projectId:row.dataset.projectId,active:home.dataset.activeProject,touched,top:rect.top,entranceTime:projectListEntrance(row)?.currentTime};
+   viewportAnchor={id:'chapter-projects',route:lastRoute,projectId:row.dataset.projectId,active:home.dataset.activeProject,touched,top:rect.top,chapterTop:home.closest('#chapter-projects').getBoundingClientRect().top,entranceTime:projectListEntrance(row)?.currentTime};
    break;
   }
  }
@@ -268,7 +268,7 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
   startMotion();
  });
  const activityReadyEntry=ready&&activityEntryPending&&activityEntry;if(activityReadyEntry)activityEntryPending=false;
- if(returning||projectEntry&&!projectReading&&(!lastRoute||route!==lastRoute)){
+ if(returning||projectEntry&&!projectReading&&(!lastRoute||route!==lastRoute||viewportAnchor?.id==='chapter-projects'&&Math.abs(viewportAnchor.top)<=1)){
   lastRoute=route;interactionChapter='projects';navigation.setCurrent('projects','项目');
   const section=root.querySelector('#chapter-projects');
   if(returning)section.querySelector('.bt-fade-in')?.getAnimations().forEach(animation=>animation.finish());
@@ -286,7 +286,11 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
   const entrance=projectListEntrance(projectRow);
   if(entrance&&projectReading.entranceTime!=null)entrance.currentTime=projectReading.entranceTime;
   startMotion();
-  entryAnchor=anchorChapterEntry(root,projectRow,projectReading.top);
+  // A short list already fills the viewport. Anchor its section instead of the
+  // row moving through its entrance animation as asynchronous reads complete.
+  const section=projectRow.closest('#chapter-projects');
+  const aligned=Math.abs(projectReading.chapterTop)<=1&&section.offsetHeight<=window.innerHeight+1;
+  entryAnchor=aligned?anchorChapterEntry(root,section):anchorChapterEntry(root,projectRow,projectReading.top);
  }else if(auditReading){
   // Pinned chapters above the reader temporarily collapse during disposal.
   // Rebuild their layout and restore the visible row in this same paint.
