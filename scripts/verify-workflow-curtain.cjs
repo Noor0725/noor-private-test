@@ -41,6 +41,7 @@ async function checkWorkflow(page, url, {touch, reduced = false}) {
   const card = reduced ? rail.locator('[data-workflow-card]').first() :
     rail.locator('[data-workflow-card][data-workflow-current="true"]');
   if (reduced) await card.evaluate(n => n.scrollIntoView({block:'center',behavior:'instant'}));
+  await card.waitFor({state:'visible'});
   await page.evaluate(() => document.fonts.ready);
   await page.evaluate(() => window.scrollBy({top:-28,behavior:'instant'}));
   // Wait for input and layout to settle before recording the actual point of entry.
@@ -51,6 +52,9 @@ async function checkWorkflow(page, url, {touch, reduced = false}) {
   assert.ok(hit && hit.width>0 && hit.height>0, 'Visible workflow card');
   const x = Math.round(hit.x + hit.width*.63), y = Math.round(hit.y + hit.height*.48);
   assert.ok(y>0 && y<viewport.h && x>0 && x<viewport.w, 'Card is visible at the recorded entry position');
+  const hitProject = await page.evaluate(({x,y}) =>
+    document.elementFromPoint(x,y)?.closest('[data-workflow-card]')?.dataset.workflowCard, {x,y});
+  assert.equal(hitProject,pick,'The input point must hit the visible card');
   await page.evaluate(sampleWorkflow);
   if (touch) await page.touchscreen.tap(x,y); else await page.mouse.click(x,y);
   await page.waitForFunction(() => document.querySelector('#workflow-case-dialog[open]')?.dataset.phase === 'open');
