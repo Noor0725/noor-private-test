@@ -37,6 +37,5 @@ export async function workflowCardTexture(card){
  const ctx=canvas.getContext('2d');ctx.scale(ratio,ratio);
  const cardStyle=getComputedStyle(card);ctx.beginPath();ctx.roundRect(0,0,width,height,parseFloat(cardStyle.borderRadius)||0);ctx.clip();
  ctx.drawImage(image,0,0,width,height);
- const grain=()=>{let seed=7351;ctx.save();ctx.fillStyle='#f3e5d4';for(let n=0;n<width*height/22;n++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const x=seed%width;seed=(Math.imul(seed,1664525)+1013904223)>>>0;ctx.globalAlpha=.018;ctx.fillRect(x,seed%height,.55,.55)}ctx.restore()};grain();
  return {image:await blob(canvas),imageSize:{width:canvas.width,height:canvas.height}};
 }

@@ -1,3 +1,4 @@
+import {renderNightMarkdown} from './night-markdown.js';
 import {projectRounds,workflowPhase,workflowPhaseLabel,roundResults,roundName,agentName,resultFormat} from './project-rounds.js';
 import {workflowProjectHref} from './project-route.js';
 import {workflowBackground,focalStyle} from './workflow-backgrounds.js';
@@ -33,13 +34,15 @@ function legacyResult(data,file,version,projectJobs){
  return {file,version};
 }
 
-function leadPreview(lead,round){
- if(!lead)return '<p>暂无交付成果</p>';
- const attachment=lead.sourceVersion?.attachment;
- const image=attachment?.mime.startsWith('image/')&&attachment.fileId;
- const legacy=!round;
- const text=legacy?(lead.sourceVersion?.content||lead.version.content):attachment?lead.version.summary:lead.version.content||lead.version.summary;
- return `<div class="round-preview">${legacy?fileCard(lead):image?'':`<strong>${e(lead.file.name)}</strong>`}${image?`<img alt="${e(lead.file.name)}" src="/api/noor/files/${e(attachment.fileId)}?preview=1">`:text?`<p>${e(text.slice(0,1200))}</p>`:''}</div>`;
+function leadPreview(row){
+ if(!row)return '<p>暂无交付成果</p>';
+ const {file,version,sourceVersion}=row,attachment=sourceVersion?.attachment||version.attachment;
+ if(attachment?.fileId&&attachment.mime.startsWith('image/')){
+  return `<div class="round-preview"><img alt="${e(file.name)}" src="/api/noor/files/${e(attachment.fileId)}?preview=1"></div>`;
+ }
+ const text=attachment&&!attachment.mime.startsWith('text/')?version.summary:
+  sourceVersion?.content||version.content||version.summary;
+ return text?`<div class="round-preview">${renderNightMarkdown(text,{links:true})}</div>`:'';
 }
 
 export function projectRoundMarkup(data,project,{selected}={}){
@@ -66,10 +69,11 @@ export function projectRoundMarkup(data,project,{selected}={}){
  const agents=assigned.length?['Grok Bot',...assigned]:!round?[...new Set(related.map(job=>agentName(job.agent)))]:[];
  const team=agents.map(name=>`<span>${e(name)}</span>`).join('');
  const finalLabel=record?.finalRound?roundName(record.finalRound)+' · 终版':'';
- const historic=legacy.map(fileCard).join('');
+ const historic=round?legacy.map(fileCard).join(''):'';
+ const otherResults=(round?results:legacy).filter(row=>row!==lead);
  return `<section class="round-project round-project-workflow">
   <div class="round-scene" aria-hidden="true"><img src="${e(scene.src)}"${scene.fallback&&scene.fallback!==scene.src?` data-scene-fallback="${e(scene.fallback)}"`:''} style="${focalStyle(scene.focalPoint)}" alt="" decoding="async"></div>
-  <header class="round-toolbar"><div class="round-heading"><small>${e(project.category)}</small><h3 id="workflow-case-title" data-case-flip-title>${e(project.name)}</h3><span class="round-id">${e(project.id)}</span></div><div class="round-toolbar-actions"><span class="round-phase" data-case-flip-stage data-phase="${phase}">${workflowPhaseLabel[phase]}${number?' · '+roundName(number):''}</span><button type="button" data-action="retry">刷新流水线</button><a href="${e(letterUrl({projectId:project.id,...(selected&&number?{jobId:'round:'+number,cover:'1'}:{})}))}">查看交接信 ↗</a></div></header>
+  <header class="round-toolbar"><div class="round-heading"><small>${e(project.category)}</small><h3 id="workflow-case-title">${e(project.name)}</h3><span class="round-id">${e(project.id)}</span></div><div class="round-toolbar-actions"><span class="round-phase" data-phase="${phase}">${workflowPhaseLabel[phase]}${number?' · '+roundName(number):''}</span><button type="button" data-action="retry">刷新流水线</button><a href="${e(letterUrl({projectId:project.id,...(selected&&number?{jobId:'round:'+number,cover:'1'}:{})}))}">查看交接信 ↗</a></div></header>
   <section class="round-overview"><dl>
     <div><dt>业务分类</dt><dd>${e(project.category)}</dd></div><div><dt>交付截止时间</dt><dd>${e(project.deadline||'未设置')}</dd></div>
     <div><dt>负责人</dt><dd>${e(project.owner)}</dd></div><div><dt>协同智能体</dt><dd class="round-team">${team||'—'}</dd></div>
@@ -79,8 +83,9 @@ export function projectRoundMarkup(data,project,{selected}={}){
     ${round?`<ol class="round-agents"><li><strong>Grok Bot</strong><small>${results.length?'已派单':'待派单'}</small><p>${e(round.brief)}</p></li>${results.map(row=>`<li><strong>${e(agentName(row.agent))}</strong><small>${row.version?'已提交':'待提交'}</small><p>${e(row.version?.summary||row.instruction)}</p></li>`).join('')}</ol>`:`<p>暂无轮次</p>${canStart?`<button type="button" data-action="round-start" data-project="${e(project.id)}">发起 Round 01</button>`:''}`}
    </section>
    <section class="round-panel"><header><h4>${round?'本轮交付成果':'项目产物'}</h4>${finalLabel?`<small>${finalLabel}</small>`:''}</header>
-    ${leadPreview(lead,round)}
-    ${results.length?`<div class="round-results">${results.map(row=>row.version?fileCard(row):`<article class="round-file"><strong>${e(agentName(row.agent))}</strong><small>待提交</small></article>`).join('')}</div>`:''}
+    ${lead?fileCard(lead):''}
+    ${leadPreview(lead)}
+    ${otherResults.length?`<div class="round-results">${otherResults.map(row=>row.version?fileCard(row):`<article class="round-file"><strong>${e(agentName(row.agent))}</strong><small>待提交</small></article>`).join('')}</div>`:''}
     ${canReview?`<div class="round-actions">${!round.decision?`<a href="${e(letterHref(project.id,number))}">提出修改意见</a>`:''}<button type="button" data-action="round-final" data-project="${e(project.id)}" data-round="${number}">确认终版</button></div>`:''}
    </section>
   </div>

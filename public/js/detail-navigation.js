@@ -122,10 +122,11 @@ export function mountDetailNavigation({doc=document,onNavigate}){
    if(entry&&href()===at&&!pending&&!settlement&&!history.state?.noorInspector)positions.set(positionKey(entry),{...entry,scroll:{top:win.scrollY,left:win.scrollX},viewportWidth:win.innerWidth,focus:focusToken(doc.activeElement)});
   });
  };
- function afterRender({ready=true,fullPage=false}={}){
+ function afterRender({ready=true,fullPage=false,preserveViewport=false}={}){
   if(!ready)return Promise.resolve(false);
   if(!pending)return settlement?.promise||Promise.resolve(true);
   const change=pending;pending=null;cancelRestoration();
+  if(preserveViewport){settledHref=href();return Promise.resolve(true);}
   const revision=generation;let resolve;
   const promise=new Promise(done=>{resolve=done;});settlement={promise,resolve};
   frame=win.requestAnimationFrame(()=>{

@@ -7,7 +7,8 @@ import {startProjectRounds} from '../../public/js/project-rounds.js';
 
 test('physical and hash bookmarks use the same encoded project and round',()=>{
  for(const prefix of ['/','#/']){
-  assert.equal(legacyProjectRoute(prefix+'projects/p%20%26%202/?tab=old&round=2'),'#/workflows?project=p+%26+2&round=2');
+  assert.equal(legacyProjectRoute('#workflows'),'#/workflows');
+ assert.equal(legacyProjectRoute(prefix+'projects/p%20%26%202/?tab=old&round=2'),'#/workflows?project=p+%26+2&round=2');
   assert.equal(legacyProjectRoute(prefix+'projects'),null);
  }
  assert.equal(legacyProjectRoute('/projects/%ZZ'),null);

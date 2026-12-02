@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {trackProgress,workflowTrackTravel} from '../../public/js/workflow-canvas.js';
-import {workflowCaseReady} from '../../public/js/workflow-case-stage.js';
 
 test('an empty or single-card workflow has zero pinned travel in either direction',()=>{
  for(const viewport of [390,568,844,900,1000]){
@@ -36,22 +35,11 @@ test('only the multi-card stage sticks; the empty and reduced-motion layouts fol
  assert.match(css,/#chapter-workflows\[data-workflow-motion=static\] \.workflow-cases-stage\{height:auto;position:relative;/);
 });
 
-test('an explicit case tap opens at a fractional browser scroll stop once the slider is available',()=>{
- const span=675.19375;
- for(const [index,trackTop] of [[0,3775.71875],[1,3775.125]]){
-  const scroll=Math.round(trackTop+index*span);
-  const progress=trackProgress(scroll,trackTop,span,2);
-  assert.notEqual(progress,index,'the browser landed between the ideal CSS-pixel stops');
-  const settled={entry:1,locked:false,openPhase:'idle',targetProgress:progress,outputProgress:progress};
-  assert.equal(workflowCaseReady(settled),true);
-  for(const busy of [{entry:.9},{locked:true},{openPhase:'closing'}])assert.equal(workflowCaseReady({...settled,...busy}),false);
+test('rounded CSS-pixel stops and a light trackpad touch keep the same project',()=>{
+ const count=5,span=workflowTrackTravel(count,887.75),top=3775.71875;
+ for(let index=0;index<count;index++){
+  const stop=top+span*index/(count-1);
+  for(const wobble of [-7,0,7])assert.equal(trackProgress(Math.round(stop)+wobble,top,span,count),index);
  }
- assert.equal(workflowCaseReady(null),false);
-});
-
-test('only the completed native click picks a workflow node, and a cancelled swipe cannot open a case',()=>{
- const source=readFileSync(new URL('../../public/js/workflow-canvas.js',import.meta.url),'utf8');
- assert.match(source,/canvas\.addEventListener\('click',pickCard\)/);
- assert.doesNotMatch(source,/canvas\.addEventListener\('pointerup'/);
- assert.match(source,/canvas\.addEventListener\('pointercancel',cancelPointer\)/);
+ assert.ok(trackProgress(top+25,top,span,count)>0);
 });

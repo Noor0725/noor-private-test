@@ -5,6 +5,7 @@ export function workflowProjectHref(id,round){
 }
 
 export function legacyProjectRoute(address){
+ if(address==='#workflows')return '#/workflows';
  const match=/^#?\/projects\/([^/?#]+)\/?(?:\?([^#]*))?$/.exec(address);
  if(!match)return null;
  let id;

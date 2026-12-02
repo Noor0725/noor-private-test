@@ -144,3 +144,12 @@ test('traversal reports its direction once and disposal settles an outstanding r
  const abandoned=f.nav.afterRender({fullPage:false});f.nav.dispose();assert.equal(await abandoned,false);
  f.paint();assert.equal(f.win.scrollY,0,'disposed callback must not restore an obsolete page');
 });
+
+test('workflow return keeps the selected project anchor when the parent saved an older scroll position',async()=>{
+ const f=fixture('#/workflows',{defer:true});
+ f.win.scrollY=1234;f.nav.navigate('#/workflows?project=second');
+ await f.nav.afterRender({preserveViewport:true});
+ f.history.go(-1);f.win.scrollY=1810;
+ const restored=f.nav.afterRender({preserveViewport:true});f.paint();
+ assert.equal(await restored,true);assert.equal(f.win.scrollY,1810);f.nav.dispose();
+});

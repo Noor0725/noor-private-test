@@ -24,7 +24,7 @@ html[data-display-mode="dynamic"] #chapter-overview{padding-bottom:0!important;m
 .round-scene {position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
 .round-scene>img {display:block;width:100%;height:100%;max-width:none;object-fit:cover;object-position:var(--scene-position,50% 50%);border:0;border-radius:0;box-shadow:none}
 .round-scene::after {content:"";position:absolute;inset:0;background:linear-gradient(125deg,#100e13a6 0%,#100e1345 62%,#100e138f 100%)}
-.workflow-case-dialog>.round-scene {position:absolute;opacity:var(--case-open)}
+.workflow-case-dialog>.round-scene {position:absolute;background:#211b17}
 .workflow-case-dialog>.round-scene::after {background:linear-gradient(125deg,#100e138c,#100e1329 66%,#100e1366)}
 @media(max-width:760px){.round-scene>img{object-position:var(--scene-mobile-position,var(--scene-position,50% 50%))}}
 .round-project h3,.round-project h4,.round-project p,.round-project dl,.round-project dd {margin:0}
@@ -99,6 +99,7 @@ html[data-display-mode="dynamic"] #chapter-overview{padding-bottom:0!important;m
 .round-project-workflow :is(.round-overview,.round-panel,.round-disclosures){
  min-width:0;border:1px solid var(--round-border);border-radius:14px;background:var(--round-surface);backdrop-filter:blur(12px);
 }
+.round-project-workflow .round-layout{align-items:start}
 .round-project-workflow .round-toolbar-actions{justify-content:flex-end;align-items:center;gap:8px}
 .round-project-workflow .round-toolbar-actions :is(.round-phase,button,a){display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:30px;min-height:30px}
 .round-project-workflow :is(.round-toolbar-actions button,.round-toolbar-actions a,.round-panel>button,.round-related .outline-button,.round-file-actions button){
@@ -124,16 +125,43 @@ html[data-display-mode="dynamic"] #chapter-overview{padding-bottom:0!important;m
 .round-project-workflow .round-agents p{margin-top:6px;font-size:13px;line-height:1.65}
 .round-project-workflow .round-panel>header{margin:0;border-color:var(--file-line)}
 .round-project-workflow .round-preview{padding:12px 0;border:0;border-bottom:1px solid var(--file-line);border-radius:0;background:transparent}
-.round-project-workflow .round-preview>strong{font-size:14px;font-weight:600}
-.round-project-workflow .round-preview>p{margin-top:4px;font-size:13px;line-height:1.6}
-.round-project-workflow .round-preview:has(.round-file){padding:0 0 6px}
-.round-project-workflow .round-preview>.round-file{border-bottom:0}
+.round-project-workflow .round-preview .night-document{
+ min-width:0;color:var(--round-ink);font:400 14px/1.7 system-ui,sans-serif;font-variant-numeric:tabular-nums;
+}
+.round-preview .night-document :is(h1,h2,h3,h4,h5,h6){margin:1.2em 0 .45em;font-family:inherit;font-weight:650;line-height:1.35}
+.round-preview .night-document h3{font-size:20px}
+.round-preview .night-document h4{font-size:17px}
+.round-preview .night-document :is(h5,h6){font-size:15px}
+.round-preview .night-document p{margin:.65em 0;white-space:normal;color:inherit}
+.round-preview .night-document :is(ul,ol){padding-inline-start:1.5em;margin:.65em 0}
+.round-preview .night-document a{color:#efb481;text-decoration:underline;text-underline-offset:3px}
+.round-preview .night-document code{font:.92em/1.5 ui-monospace,monospace}
+.round-preview .night-document pre{overflow-x:auto;padding:8px 0}
+.round-preview .night-document>:first-child{margin-top:0}
+.round-preview .night-document>:last-child{margin-bottom:0}
+.round-preview .archive-table{max-width:100%;overflow-x:auto;margin:12px 0}
+/* The dashboard uses fixed columns and stacks cells on phones. Document
+   tables retain their header and scroll inside the reader at every width. */
+:root:has(#workflow-case-dialog[open]) :is(#workflow-case-dialog,#detail-dialog) .night-document .archive-table{
+ max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;
+ & table{display:table;width:100%;min-width:0;table-layout:auto;border-collapse:collapse;letter-spacing:normal;font:400 13px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+ & thead{display:table-header-group;position:static;width:auto;height:auto;clip-path:none;overflow:visible}
+ & tbody{display:table-row-group}
+ & tr{display:table-row;height:auto;padding:0;border:0}
+ & :is(th,td){display:table-cell;width:auto;min-width:4.2em;height:auto;padding:7px 8px;border:0;border-bottom:1px solid rgba(185,160,133,.26);vertical-align:top;font:inherit;white-space:normal;overflow-wrap:break-word}
+ & :is(th,td)::before{content:none}
+ & th{font-weight:600}
+ & td.cell-right{white-space:nowrap}
+}
+.round-preview .cell-left{text-align:left}
+.round-preview .cell-right{text-align:right}
+.round-preview .cell-center{text-align:center}
 .round-project-workflow .round-results{display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin:0}
 .round-project-workflow .round-file{
  display:flex;flex-wrap:nowrap;align-items:center;gap:12px;min-width:0;padding:12px 4px;
  border:0;border-bottom:1px solid var(--file-line);border-radius:0;background:transparent;
 }
-.round-project-workflow .round-file:hover{background:rgba(255,255,255,.03)}
+
 .round-project-workflow .round-file>b{
  display:inline-grid;place-items:center;flex:0 0 44px;box-sizing:border-box;height:26px;padding:0 2px;
  border:1px solid var(--chip-line);border-radius:4px;background:rgba(255,255,255,.05);color:#e0ccaf;font:500 11px/1 ui-monospace,monospace;letter-spacing:.04em;
@@ -154,8 +182,10 @@ html[data-display-mode="dynamic"] #chapter-overview{padding-bottom:0!important;m
 .round-disclosure[open]>summary>.round-chevron{transform:rotate(90deg)}
 @media(max-width:760px){.round-project-workflow .round-overview dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){
- .round-project-workflow .round-file{display:grid;grid-template-columns:44px minmax(0,1fr);gap:6px 9px}
- .round-project-workflow .round-file-actions{grid-column:2}
+ .round-project-workflow .round-file{gap:7px;padding-inline:0}
+ .round-project-workflow .round-file>b{flex-basis:36px}
+ .round-project-workflow .round-file-actions{gap:4px}
+ .round-project-workflow .round-file-actions button{padding-inline:6px}
  .round-project-workflow .round-toolbar-actions{justify-content:flex-start}
 }
 @media(prefers-reduced-motion:reduce){.round-chevron{transition:none}}

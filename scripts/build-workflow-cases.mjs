@@ -1,5 +1,5 @@
 // Archive source is preserved in vendor/. The workflow shader variant removes
-// hover deformation and shimmer; native opening retains the original Track/easing.
+// hover deformation and shimmer. The native dialog owns its own crossfade.
 // No framework or scrolling library is bundled.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,7 +9,6 @@ let source=fs.readFileSync(path.join(dir,'engine.ts'),'utf8');
 function inject(from,to){if(!source.includes(from))throw Error('Upstream bridge anchor missing: '+from);source=source.replace(from,to);}
 inject('  onReady: () => void;',`  onReady: () => void;
   nativeTrack?: boolean;
-  openRect?: () => {x:number;y:number;width:number;height:number};
   initialProgress?: number;
   planeHeight?: () => number;
   planeWidth?: () => number;
@@ -17,7 +16,7 @@ inject('  onReady: () => void;',`  onReady: () => void;
   onSnap?: (index: number) => void;
   onMotion?: (state: unknown) => void;
   onError?: (error: unknown) => void;`);
-inject('{ projects, onFrame, onReady, onOpenChange, onCaseFrame }: Options,','{ projects, onFrame, onReady, onOpenChange, onCaseFrame, nativeTrack, openRect, initialProgress = 0, planeHeight, planeWidth, skipEntry, onSnap, onMotion, onError }: Options,');
+inject('{ projects, onFrame, onReady, onOpenChange, onCaseFrame }: Options,','{ projects, onFrame, onReady, onOpenChange, onCaseFrame, nativeTrack, initialProgress = 0, planeHeight, planeWidth, skipEntry, onSnap, onMotion, onError }: Options,');
 inject('  const gl =',`  const PROJECT_COUNT = projects.length;
   const PROJECTS = projects;
   const gl =`);
@@ -29,7 +28,6 @@ inject('  let virtualY = 0;', `  let navigationHeld = false;
   let targetProgress = initialProgress;
   let progressSnapAt = 0;
   let velocity = 0;
-  let surfaceMix = 0;
   let virtualY = 0;`);
 source = source.replaceAll('clipW(planePx)', 'clipW(planeWide)');
 source = source.replaceAll('vw * 0.5 - planePx * 0.5', 'vw * 0.5 - planeWide * 0.5');
@@ -54,8 +52,8 @@ inject('        placeMesh(x, y, mesh);',`        if (nativeTrack) mesh.grayscale
           const phaseStep = 2 * step / (vh + planePx);
           const t = clamp(distance / phaseStep, 0, 1);
           const scale = Math.pow(1 - t * t, 2);
-          const centerX = vw / 2 - Math.sign(progress) * Math.min(vw * 0.09, 90) * t;
-          const centerY = vh / 2 - Math.sign(progress) * vh * 0.22 * t;
+          const centerX = vw / 2;
+          const centerY = vh / 2 - Math.sign(progress) * (planePx * 0.7 + Math.min(spacing, 16)) * t;
           mesh.model[0] = scale; mesh.model[5] = scale;
           // Each front mesh occupies a disjoint depth band. The shader bounds
           // its local curve to ±0.2; neighboring bands stay 0.55 apart.
@@ -79,6 +77,10 @@ inject('    const dt = Math.min(now - last, 48);\n    last = now;\n    const hz 
     }
     const previousOutput = outputY;
     const hz = (dt * SLIDER.deltaBaseHz) / 1000;`);
+// Use elapsed time for the native fold; finish once its remaining travel
+// is below a device pixel instead of leaving a visibly parked card unclickable.
+inject('    const damp = SLIDER.lerpDamping * hz;', '    const damp = nativeTrack ? 1 - Math.exp(-dt / 82) : SLIDER.lerpDamping * hz;');
+inject('if (Math.abs(virtualY - outputY) < SLIDER.lerpPrecision)', 'if (Math.abs(virtualY - outputY) < (nativeTrack ? 0.3 : SLIDER.lerpPrecision))');
 inject('        locked = false;\n        renderingLocked = false;',`        locked = false;
         renderingLocked = false;
         if (nativeTrack) virtualY = targetProgress * (planePx + vh * SLIDER.spacingRatio);`);
@@ -91,7 +93,7 @@ inject('    const frames = layout();', `    if (nativeTrack && progressSnapAt &&
     }
     velocity = (outputY - previousOutput) / Math.max(hz, 0.001);
     const frames = layout();
-    onMotion?.({openPhase, openIndex, surfaceMix, targetProgress, outputProgress: outputY / (planePx + vh * SLIDER.spacingRatio), velocity, entry, locked, width: planeWide, height: planePx, frames: frames.map((f,i)=>({...f, grayscale:items[i].sides[0].grayscale, depth:items[i].sides[0].model[14], meshCount:items[i].sides.length}))});`);
+    onMotion?.({openPhase, openIndex, targetProgress, outputProgress: outputY / (planePx + vh * SLIDER.spacingRatio), velocity, entry, locked, width: planeWide, height: planePx, frames: frames.map((f,i)=>({...f, grayscale:items[i].sides[0].grayscale, depth:items[i].sides[0].model[14], meshCount:items[i].sides.length}))});`);
 inject('    if (snapAt && now >= snapAt', '    if (!nativeTrack && snapAt && now >= snapAt');
 inject('    gl.uniform2f(u.mousePos, mouseClip.x, mouseClip.y);', '    gl.uniform2f(u.mousePos, nativeTrack && Math.abs(mesh.progress) > 0.01 ? -10000 : mouseClip.x, mouseClip.y);');
 inject('    schedule();\n  };\n\n  const startEntry',`    if (inView && !document.hidden) schedule();
@@ -99,14 +101,13 @@ inject('    schedule();\n  };\n\n  const startEntry',`    if (inView && !documen
 
   const startEntry`);
 inject('      ready = true;\n      layout();', `      ready = true;\n      if (skipEntry) {\n        entry = 1; locked = false; renderingLocked = false;\n        outputY = virtualY = targetProgress * (planePx + vh * SLIDER.spacingRatio);\n        items.forEach(item => item.sides.forEach(mesh => { mesh.hide = 0; }));\n      }\n      layout();`);
-inject('      console.warn(err);','      onError?.(err);');
+inject('\n      console.warn(err);','\n      onError?.(err);');
 inject('    inView = entry?.isIntersecting ?? true;',`    if (!navigationHeld) inView = entry?.isIntersecting ?? true;
     if (inView || navigationHeld) { last = performance.now(); schedule(); }`);
 inject('  io.observe(canvas);',`  io.observe(canvas);
   const wake = () => { if (!document.hidden && inView) { last = performance.now(); schedule(); } };
   document.addEventListener('visibilitychange', wake);`);
-// One action per card. Pick the frontmost real texel under the pointer, using
-// the exact same projection and textures as the visible fold.
+// Pin a selected project before painting the dialog or restoring its native card.
 inject('  return {\n    addDelta:',`  return {
     setNavigationHold: (held: boolean) => {
       if (held === navigationHeld) return;
@@ -120,30 +121,22 @@ inject('  return {\n    addDelta:',`  return {
       if (navigationHeld) return;
       targetProgress = clamp(value, 0, PROJECT_COUNT - 1);
       if (!locked) virtualY = targetProgress * (planePx + vh * SLIDER.spacingRatio);
-      progressSnapAt = snap ? performance.now() + 100 : 0;
+      progressSnapAt = snap ? performance.now() + 180 : 0;
     },
-    hitTest: (x: number, y: number) => {
-      if (!ready || locked) return -1;
-      const px = Math.min(canvas.width-1,Math.max(0,Math.floor(x*canvas.width/vw)));
-      const py = canvas.height-1-Math.min(canvas.height-1,Math.max(0,Math.floor(y*canvas.height/vh)));
-      const visible = items.map((item,index)=>({item,index,mesh:item.sides[0]}))
-        .filter(({mesh})=>mesh.hide!==1).sort((a,b)=>b.mesh.model[14]-a.mesh.model[14]);
-      const pixel = new Uint8Array(4), time = performance.now()/1000;
-      let hit = -1;
-      gl.enable(gl.SCISSOR_TEST);
-      gl.scissor(px,py,1,1);
-      gl.disable(gl.BLEND);
-      for (const {item,index,mesh} of visible) {
-        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-        drawMesh(mesh,item.textures[0],time);
-        gl.readPixels(px,py,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
-        if (pixel[3]) { hit=index; break; }
+    settleAt: (index: number) => {
+      targetProgress = clamp(index, 0, PROJECT_COUNT - 1);
+      progressSnapAt = snapAt = 0;
+      velX = velY = 0;
+      entry = 1;
+      locked = renderingLocked = false;
+      outputY = virtualY = targetProgress * (planePx + vh * SLIDER.spacingRatio);
+      for (const item of items) for (const mesh of item.sides) {
+        mesh.transition = 0; mesh.curviness = 1;
+        mesh.offsetScale.x = mesh.offsetScale.y = 0;
+        mesh.offsetPos.x = mesh.offsetPos.y = 0;
       }
-      gl.enable(gl.BLEND);
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      for (const {item,mesh} of visible.reverse()) drawMesh(mesh,item.textures[0],time);
-      gl.disable(gl.SCISSOR_TEST);
-      return hit;
+      layout();
+      schedule();
     },
     addDelta:`);
 inject('      io.disconnect();',`      io.disconnect();
@@ -152,42 +145,6 @@ inject('      io.disconnect();',`      io.disconnect();
 inject('  const drawMesh = (mesh: Mesh, texture: WebGLTexture, time: number, extra?: { grayscale?: number }) => {',`  const drawMesh = (mesh: Mesh, texture: WebGLTexture, time: number, extra?: { grayscale?: number }) => {
     if (nativeTrack && openPhase !== "idle") return;`);
 
-// Keep the original opening timeline; the modal supplies the expanded content.
-inject('const isolateOpen = openIndex !== null && openPhase !== "closing";', 'const isolateOpen = openIndex !== null && (nativeTrack || openPhase !== "closing");');
-inject('    const target = caseTeaserRect(vw, vh);','    const target = nativeTrack && openRect ? openRect() : caseTeaserRect(vw, vh);');
-inject('        x: target.width / Math.max(planePx, 1) - 1,','        x: target.width / Math.max(planeWide, 1) - 1,');
-inject('    const zoom = zoomTarget(index);\n    applyItem(index, (mesh) => {',`    const zoom = zoomTarget(index);
-    if (nativeTrack) {
-      const t0 = performance.now();
-      progressSnapAt = 0;
-      animEndsAt = t0 + OPEN.zoomMs;
-      surfaceMix = 0;
-      tracks = [{t0, dur:OPEN.zoomMs, ease:easeInOutExpo, apply:(k)=>{
-        surfaceMix = k;
-        applyItem(index,mesh=>{mesh.progress=0;mesh.hide=0;mesh.transition=0;mesh.curviness=0;mesh.ripple=0;mesh.scaleProgress=0;mesh.offsetScale.x=zoom.scale.x*k;mesh.offsetScale.y=zoom.scale.y*k;mesh.offsetPos.x=zoom.position.x*k;mesh.offsetPos.y=zoom.position.y*k;});
-      }}];
-      setOpenPhase("opening",index);
-      return;
-    }
-    applyItem(index, (mesh) => {`);
-// Exit visuals run on the host compositor. Return the real, pickable slider
-// to its selected stop immediately, including an interrupted centering/open track.
-inject('    closeItem: () => {', `    closeItem: () => {
-      if (nativeTrack && openIndex !== null) {
-        const index = openIndex;
-        centerAnim = null;
-        pendingOpen = -1;
-        closeAfterOpen = false;
-        progressSnapAt = snapAt = animEndsAt = 0;
-        targetProgress = index;
-        virtualY = outputY = index * (planePx + vh * SLIDER.spacingRatio);
-        finishClose();
-        layout();
-        schedule();
-        return;
-      }`);
-inject('  const startCase = (index: number) => {','  const startCase = (index: number) => {\n    if (nativeTrack) {surfaceMix=1;return;}');
-inject('  const finishClose = () => {','  const finishClose = () => {\n    surfaceMix=0;');
 inject('    sides: [Mesh, Mesh];', '    sides: Mesh[];');
 inject('          sides: [makeMesh(false, project.imageSize), makeMesh(true, project.imageSize)],', '          sides: nativeTrack ? [makeMesh(false, project.imageSize)] : [makeMesh(false, project.imageSize), makeMesh(true, project.imageSize)],');
 inject('    gl.uniform1f(u.scaleProgress, mesh.scaleProgress);','    gl.uniform1f(u.scaleProgress, nativeTrack ? 0 : mesh.scaleProgress);');
@@ -202,4 +159,4 @@ await build({stdin:{contents:source,resolveDir:dir,sourcefile:'engine-native.ts'
   contents:fs.readFileSync(args.path,'utf8').replace('export const PROJECTS: Project[] = [1, 2, 3, 4, 5, 6, 7].map(look);','export const PROJECTS: Project[] = [];').replace('const LOOK_VIDEOS = Array.from({ length: 7 }, (_, i) => `/video/h-${i + 1}.mp4`);','const LOOK_VIDEOS: string[] = [];'),loader:'ts',
  }));},
 }]});
-console.log('Built original Case Transitions with native sticky track / texture picking bridge.');
+console.log('Built Case Transitions with the native workflow track.');

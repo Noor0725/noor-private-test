@@ -59,8 +59,8 @@ function tableCells(line){
  cells.push(cell.trim());
  return cells;
 }
-export function renderNightMarkdown(value,{archivePreview=false}={}){
- const inline=text=>inlineMarkdown(text,archivePreview);
+export function renderNightMarkdown(value,{archivePreview=false,links=archivePreview}={}){
+ const inline=text=>inlineMarkdown(text,links);
  const lines=String(value??'').replace(/\r\n?/g,'\n').split('\n'),out=[];
  let paragraph=[],items=[],listType='',code=null;
  const flushParagraph=()=>{if(paragraph.length){out.push(`<p>${paragraph.map(inline).join('<br>')}</p>`);paragraph=[];}};

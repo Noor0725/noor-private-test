@@ -403,9 +403,9 @@ function navigatePage(change={}){
  const from=readRoute(document.documentElement.dataset.detailPage?displayedHref:change.from||displayedHref),to=route();
  // A Flow drawer does not rebuild or unpin the background reading track.
  if(viewRendered&&state.hasLoaded&&readDisplayMode()==='dynamic'&&from?.path[0]==='workflows'&&to.path[0]==='workflows'&&([from,to].some(r=>['case','inspector'].includes(detailPresentation(r))))&&document.querySelector('[data-workflow-journey]')){
-  if(detailPresentation(from)==='case'&&detailPresentation(to)!=='case')document.dispatchEvent(new Event('noor:workflow-case-leave'));
+  if(detailPresentation(from)==='case'&&detailPresentation(to)!=='case')document.dispatchEvent(new CustomEvent('noor:workflow-case-leave',{detail:{toList:detailPresentation(to)==='chapter'}}));
   pageTransition?.cancel();queuedRender=false;stream.adoptWorkflowInspectorRoute(to.path,to.q);displayedHref=location.hash||'#/workflows';
-  navigation.afterRender({ready:true,fullPage:false});inspector.sync();return;
+  navigation.afterRender({ready:true,fullPage:false,preserveViewport:[from,to].some(r=>detailPresentation(r)==='case')});inspector.sync();return;
  }
 
  let direction=readingTransition(from,to,change);
@@ -691,7 +691,7 @@ document.addEventListener('click',async event=>{
  if(b.dataset.mode)return go(b.dataset.mode==='REVIEW'?'approvals':'overview');
  if(b.dataset.stat){if(b.dataset.stat==='running'){const records=jobs(state.data);show('任务登记统计',`<p>共 ${records.length} 项任务登记：人工登记 ${records.filter(j=>j.provenance==='manual').length} 项，自报任务 ${records.filter(j=>j.provenance==='self_report').length} 项，合成测试 ${records.filter(j=>j.provenance==='synthetic').length} 项。</p><p>这是工作区任务登记数量，不是当前执行或在线数量。独立来源状态和公开浏览器自报另行展示，不重复计入任务登记。</p><a class="outline-button" href="#/agents">查看智能体记录</a>`);return;}return go(b.dataset.stat==='blocked'?'projects':b.dataset.stat,b.dataset.stat==='blocked'?{status:'待我处理'}:{});}
  if(b.dataset.action==='artifact-preview'){
-  const result=artifactPreview(state.data,b.dataset.file,b.dataset.version,b.dataset.scope);
+  const result=artifactPreview(state.data,b.dataset.file,b.dataset.version,b.dataset.scope,{links:Boolean(b.closest('#workflow-case-dialog'))});
   if(result)show(result.title,result.html,b);
   else toast('未找到文件版本');
   return;

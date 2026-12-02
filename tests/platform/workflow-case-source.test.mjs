@@ -42,6 +42,7 @@ test('the detail reader never paints the scrolling deck or an opaque matte durin
 test('workflow variant removes Z rotation and back faces while bounding each curved depth band',()=>{
  const source=read('vendor/case-transitions/shaders.ts');
  const expected=source.replace('float bulgeAmount=.2;','float bulgeAmount=0.0;').replace('color.rgb+dither*brightness','color.rgb+0.0*brightness')
+ .replace('vec4(gray,gray,gray,1.0),grayscale','vec4(gray,gray,gray,color.a),grayscale')
  .replace('uniform int backFace;','').replace('if(backFace==1){coords*=rotateMatrix_1(radians(-180.),vec3(1.0,0.0,0.0),center(planeSize));}','')
  .replace('rotateMatrix_1(radians(25.*fadeOut*0.5*fadeDirMod),vec3(0.0,0.0,1.0),vec3(0.0))*','')
  .replace('coords*=rotateMatrix_1(radians(25.*relProgress*curveAmount*1.2),vec3(0.0,0.0,1.0),bottomLeft(planeSize));','')

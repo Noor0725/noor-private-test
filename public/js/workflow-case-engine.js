@@ -185,7 +185,7 @@ attribute vec4 vertCoord;attribute vec2 texCoord;uniform mat4 modelViewMatrix;un
 vec3 center_0(vec2 size){return vec3(-size.x*.5,size.y*.5,0.0);}vec4 bentPlane(vec4 coords,vec2 planeSize,float radius,float mixAmount,float rotation){vec4 bentCoords=coords;float angle=-planeSize.y*1.5+bentCoords.y*-M_PI;bentCoords.y=sin(angle)*radius-planeSize.y*.5;bentCoords.z=cos(angle)*radius;vec4 mixedCoords=mix(coords,bentCoords,mixAmount);mixedCoords*=rotateMatrix_0(radians(180.*rotation),vec3(1.0,0.0,0.0),center_0(planeSize));return mixedCoords;}float easeInExpo(float x){return x==0. ? 0. : pow(2.,10.*x-10.);}float parabola(float x){return-4.*pow(x-0.5,2.)+1.;}vec3 center(vec2 size){return vec3(-size.x*.5,size.y*.5,0.0);}vec3 bottomLeft(vec2 size){return vec3(0,size.y,0.0);}void main(){vTexCoord=texCoord;vec4 coords=vertCoord;float relProgress=progress;float absProgress=abs(progress);float curveAmount=curviness;float transitionAmount=transition;float anim=sin(time-1.5)*.5+.5;float fadeDirMod=fadeOutDir>=0 ? 1.0 :-1.0;curveAmount*=(1.0-fadeOut);coords=bentPlane(coords,planeSize,-0.4,fadeOut,-fadeOut*.5);coords.y+=fadeOut*1.5*fadeDirMod;coords.z+=fadeOut*.2;coords.x-=fadeOut*.1;coords*=rotateMatrix_1(radians(-25.*fadeOut*0.5*fadeDirMod),vec3(0.0,1.0,0.0),vec3(0.0));coords=bentPlane(coords,planeSize,-0.4,parabola(transitionAmount),transitionAmount);if(relProgress<0.0){coords=bentPlane(coords,planeSize,-planeSize.y*.3,absProgress*0.7*curveAmount,0.0);coords.x-=absProgress*.4*curveAmount;coords.y+=absProgress*.4*curveAmount;coords*=rotateMatrix_1(radians(-50.*relProgress*curveAmount*1.1),vec3(1.0,0.0,0.0),bottomLeft(planeSize));coords*=rotateMatrix_1(radians(25.*relProgress*curveAmount),vec3(0.0,1.0,0.0),bottomLeft(planeSize));}else if(relProgress>0.0){coords=bentPlane(coords,planeSize,-planeSize.y*.3,absProgress*0.75*curveAmount,0.0);coords.x-=absProgress*.4*curveAmount;coords.y-=absProgress*.25*curveAmount;coords*=rotateMatrix_1(radians(-50.*relProgress*curveAmount*1.2),vec3(1.0,0.0,0.0),vec3(0.0));coords*=rotateMatrix_1(radians(-20.*relProgress*curveAmount*.8),vec3(0.0,1.0,0.0),vec3(0.0));}coords.z=0.2*coords.z/sqrt(coords.z*coords.z+0.04);vec4 position=modelViewMatrix*coords;float dist=length(mousePos.xy-position.xy);float bulgeAmount=0.0;float bulgeRadius=0.9;float falloff=1.0-smoothstep(0.0,bulgeRadius,dist);float displacement=falloff*bulgeAmount*curviness;position.z+=displacement;fragDisplacement=displacement;float cent=length(position.xy-mousePos.xy);float amp=1.0-smoothstep(ripple,ripple*1.5,cent);float freq=7.0;float rip=sin(cent*freq+parabola(ripple))*amp*.25*parabola(ripple);float buld=(1.0-smoothstep(0.0,0.75,length(position.xy)))*1.5*parabola(scaleProgress);position.z-=rip;position.z-=buld;fragDisplacement+=rip*2.-buld*.5;mat4 projection=projectionMatrix;if(scrolling==0){projection[3].y=0.0;}gl_Position=projection*position;}`;
 var fragmentShader = `precision highp float;
 #define GLSLIFY 1
-uniform sampler2D image;uniform float time;uniform float fadeOut;uniform int hide;uniform vec2 planeSize;uniform vec2 offsetScale;uniform vec2 imageSize;uniform float grayscale;varying vec2 vTexCoord;varying float fragDisplacement;varying float occlusion;float rand2(vec2 seed){return fract(sin(dot(seed.xy,vec2(12.9898,78.233)))*43758.5453);}vec2 coverTexture(vec2 uv,vec2 imageSize,vec2 planeSize,bool fitHeight){float imgAsp=imageSize.x/imageSize.y;float plnAsp=planeSize.x/planeSize.y;bool match=imgAsp>plnAsp;if(fitHeight){match=imgAsp<plnAsp;}if(match){uv.x=uv.x*plnAsp/imgAsp+(1.-plnAsp/imgAsp)*0.5;}else{uv.y=uv.y*imgAsp/plnAsp+(1.-imgAsp/plnAsp)*0.5;}return uv;}vec2 scaleTexture(vec2 uv,vec2 factor){vec2 scale=2.0-factor;return vec2(uv.x*scale.x+(1.-scale.x)*0.5,uv.y*scale.y+(1.-scale.y)*0.5);}void main(){if(hide==1){discard;}vec2 texCoord=coverTexture(vTexCoord,imageSize,planeSize+planeSize*offsetScale,false);vec4 color=texture2D(image,texCoord);float gray=dot(color.rgb,vec3(0.299,0.587,0.114));float brightness=fragDisplacement;color=mix(color,vec4(gray,gray,gray,1.0),grayscale);float dither=rand2(vec2(vTexCoord.x,vTexCoord.y)+sin(time))*.25;vec4 texture=vec4(color.rgb+0.0*brightness,color.a);gl_FragColor=texture;}`;
+uniform sampler2D image;uniform float time;uniform float fadeOut;uniform int hide;uniform vec2 planeSize;uniform vec2 offsetScale;uniform vec2 imageSize;uniform float grayscale;varying vec2 vTexCoord;varying float fragDisplacement;varying float occlusion;float rand2(vec2 seed){return fract(sin(dot(seed.xy,vec2(12.9898,78.233)))*43758.5453);}vec2 coverTexture(vec2 uv,vec2 imageSize,vec2 planeSize,bool fitHeight){float imgAsp=imageSize.x/imageSize.y;float plnAsp=planeSize.x/planeSize.y;bool match=imgAsp>plnAsp;if(fitHeight){match=imgAsp<plnAsp;}if(match){uv.x=uv.x*plnAsp/imgAsp+(1.-plnAsp/imgAsp)*0.5;}else{uv.y=uv.y*imgAsp/plnAsp+(1.-imgAsp/plnAsp)*0.5;}return uv;}vec2 scaleTexture(vec2 uv,vec2 factor){vec2 scale=2.0-factor;return vec2(uv.x*scale.x+(1.-scale.x)*0.5,uv.y*scale.y+(1.-scale.y)*0.5);}void main(){if(hide==1){discard;}vec2 texCoord=coverTexture(vTexCoord,imageSize,planeSize+planeSize*offsetScale,false);vec4 color=texture2D(image,texCoord);float gray=dot(color.rgb,vec3(0.299,0.587,0.114));float brightness=fragDisplacement;color=mix(color,vec4(gray,gray,gray,color.a),grayscale);float dither=rand2(vec2(vTexCoord.x,vTexCoord.y)+sin(time))*.25;vec4 texture=vec4(color.rgb+0.0*brightness,color.a);gl_FragColor=texture;}`;
 var galleryVertexShader = `precision mediump float;
 precision mediump int;
 #define GLSLIFY 1
@@ -473,7 +473,7 @@ function releaseGalleryVideo(draw) {
   video.load();
   draw.video = void 0;
 }
-function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCaseFrame, nativeTrack, openRect, initialProgress = 0, planeHeight, planeWidth, skipEntry, onSnap, onMotion, onError }) {
+function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCaseFrame, nativeTrack, initialProgress = 0, planeHeight, planeWidth, skipEntry, onSnap, onMotion, onError }) {
   const PROJECT_COUNT3 = projects.length;
   const PROJECTS3 = projects;
   const gl = canvas.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true, depth: true }) || canvas.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: true, depth: true });
@@ -549,7 +549,6 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
   let targetProgress = initialProgress;
   let progressSnapAt = 0;
   let velocity = 0;
-  let surfaceMix = 0;
   let virtualY = 0;
   let outputY = 0;
   let velX = 0;
@@ -654,7 +653,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
       const y = (nativeTrack ? origin - outputY + step * i : wrap(origin - outputY + step * i, loop)) - step;
       let progress = mapRange(y, vh, -step + spacing, -1, 1);
       if (nativeTrack && Math.abs(progress) < 1e-12) progress = 0;
-      const isolateOpen = openIndex !== null && (nativeTrack || openPhase !== "closing");
+      const isolateOpen = openIndex !== null && openPhase !== "closing";
       const hidden = isolateOpen ? i !== openIndex : renderingLocked ? item.sides[0].hide === 1 : y < -step || y > vh + step;
       if (!renderingLocked && openIndex === null && Math.abs(progress) < SLIDER.focusWindow) focused = i;
       item.sides.forEach((mesh) => {
@@ -672,8 +671,8 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
           const phaseStep = 2 * step / (vh + planePx);
           const t = clamp(distance / phaseStep, 0, 1);
           const scale = Math.pow(1 - t * t, 2);
-          const centerX = vw / 2 - Math.sign(progress) * Math.min(vw * 0.09, 90) * t;
-          const centerY = vh / 2 - Math.sign(progress) * vh * 0.22 * t;
+          const centerX = vw / 2;
+          const centerY = vh / 2 - Math.sign(progress) * (planePx * 0.7 + Math.min(spacing, 16)) * t;
           mesh.model[0] = scale;
           mesh.model[5] = scale;
           mesh.model[14] = -(i - outputY / step) * 0.55;
@@ -758,10 +757,10 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
   };
   const zoomTarget = (index) => {
     const slot = sliderSlot(index);
-    const target = nativeTrack && openRect ? openRect() : caseTeaserRect(vw, vh);
+    const target = caseTeaserRect(vw, vh);
     return {
       scale: {
-        x: target.width / Math.max(planeWide, 1) - 1,
+        x: target.width / Math.max(planePx, 1) - 1,
         y: target.height / Math.max(planePx, 1) - 1
       },
       position: {
@@ -803,29 +802,6 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
     const item = items[index];
     if (!item) return;
     const zoom = zoomTarget(index);
-    if (nativeTrack) {
-      const t02 = performance.now();
-      progressSnapAt = 0;
-      animEndsAt = t02 + OPEN.zoomMs;
-      surfaceMix = 0;
-      tracks = [{ t0: t02, dur: OPEN.zoomMs, ease: easeInOutExpo, apply: (k) => {
-        surfaceMix = k;
-        applyItem(index, (mesh) => {
-          mesh.progress = 0;
-          mesh.hide = 0;
-          mesh.transition = 0;
-          mesh.curviness = 0;
-          mesh.ripple = 0;
-          mesh.scaleProgress = 0;
-          mesh.offsetScale.x = zoom.scale.x * k;
-          mesh.offsetScale.y = zoom.scale.y * k;
-          mesh.offsetPos.x = zoom.position.x * k;
-          mesh.offsetPos.y = zoom.position.y * k;
-        });
-      } }];
-      setOpenPhase("opening", index);
-      return;
-    }
     applyItem(index, (mesh) => {
       mesh.hide = 0;
       mesh.ripple = 0;
@@ -1033,7 +1009,6 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
     setOpenPhase("closing", index, { closeKind: headerVisible ? "header" : "content" });
   };
   const finishClose = () => {
-    surfaceMix = 0;
     tracks = [];
     items.forEach((item) => {
       item.sides.forEach((mesh) => {
@@ -1104,10 +1079,6 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
     onCaseFrame?.(null);
   };
   const startCase = (index) => {
-    if (nativeTrack) {
-      surfaceMix = 1;
-      return;
-    }
     caseActive = true;
     caseVirtualY = 0;
     caseOutputY = 0;
@@ -1156,7 +1127,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
         };
       });
     }).catch((err) => {
-      onError?.(err);
+      console.warn(err);
     });
   };
   const placeRect = (rect, mesh) => {
@@ -1343,7 +1314,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
     }
     const previousOutput = outputY;
     const hz = dt * SLIDER.deltaBaseHz / 1e3;
-    const damp = SLIDER.lerpDamping * hz;
+    const damp = nativeTrack ? 1 - Math.exp(-dt / 82) : SLIDER.lerpDamping * hz;
     if (!dragging && (velX || velY) && openPhase === "idle") {
       velX = lerp(velX, 0, SLIDER.touchVelocityDamping);
       velY = lerp(velY, 0, SLIDER.touchVelocityDamping);
@@ -1401,7 +1372,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
       }
     } else if (openPhase === "idle") {
       outputY = lerp(outputY, virtualY, Math.min(damp, 1));
-      if (Math.abs(virtualY - outputY) < SLIDER.lerpPrecision) outputY = virtualY;
+      if (Math.abs(virtualY - outputY) < (nativeTrack ? 0.3 : SLIDER.lerpPrecision)) outputY = virtualY;
     }
     if (caseActive && openPhase === "open") layoutCase(dt);
     const opening = runTracks(now);
@@ -1422,7 +1393,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
     }
     velocity = (outputY - previousOutput) / Math.max(hz, 1e-3);
     const frames = layout();
-    onMotion?.({ openPhase, openIndex, surfaceMix, targetProgress, outputProgress: outputY / (planePx + vh * SLIDER.spacingRatio), velocity, entry, locked, width: planeWide, height: planePx, frames: frames.map((f, i) => ({ ...f, grayscale: items[i].sides[0].grayscale, depth: items[i].sides[0].model[14], meshCount: items[i].sides.length })) });
+    onMotion?.({ openPhase, openIndex, targetProgress, outputProgress: outputY / (planePx + vh * SLIDER.spacingRatio), velocity, entry, locked, width: planeWide, height: planePx, frames: frames.map((f, i) => ({ ...f, grayscale: items[i].sides[0].grayscale, depth: items[i].sides[0].model[14], meshCount: items[i].sides.length })) });
     if (!nativeTrack && snapAt && now >= snapAt && !locked && !dragging && openPhase === "idle") {
       snapAt = 0;
       const current = frames[focused];
@@ -1508,7 +1479,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
     if (entryQueued) startEntry();
     onReady();
   }).catch((err) => {
-    console.warn(err);
+    onError?.(err);
   });
   const io = new IntersectionObserver(([entry2]) => {
     if (!navigationHeld) inView = entry2?.isIntersecting ?? true;
@@ -1539,32 +1510,23 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
       if (navigationHeld) return;
       targetProgress = clamp(value, 0, PROJECT_COUNT3 - 1);
       if (!locked) virtualY = targetProgress * (planePx + vh * SLIDER.spacingRatio);
-      progressSnapAt = snap ? performance.now() + 100 : 0;
+      progressSnapAt = snap ? performance.now() + 180 : 0;
     },
-    hitTest: (x, y) => {
-      if (!ready || locked) return -1;
-      const px = Math.min(canvas.width - 1, Math.max(0, Math.floor(x * canvas.width / vw)));
-      const py = canvas.height - 1 - Math.min(canvas.height - 1, Math.max(0, Math.floor(y * canvas.height / vh)));
-      const visible = items.map((item, index) => ({ item, index, mesh: item.sides[0] })).filter(({ mesh }) => mesh.hide !== 1).sort((a, b) => b.mesh.model[14] - a.mesh.model[14]);
-      const pixel = new Uint8Array(4), time = performance.now() / 1e3;
-      let hit = -1;
-      gl.enable(gl.SCISSOR_TEST);
-      gl.scissor(px, py, 1, 1);
-      gl.disable(gl.BLEND);
-      for (const { item, index, mesh } of visible) {
-        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-        drawMesh(mesh, item.textures[0], time);
-        gl.readPixels(px, py, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
-        if (pixel[3]) {
-          hit = index;
-          break;
-        }
+    settleAt: (index) => {
+      targetProgress = clamp(index, 0, PROJECT_COUNT3 - 1);
+      progressSnapAt = snapAt = 0;
+      velX = velY = 0;
+      entry = 1;
+      locked = renderingLocked = false;
+      outputY = virtualY = targetProgress * (planePx + vh * SLIDER.spacingRatio);
+      for (const item of items) for (const mesh of item.sides) {
+        mesh.transition = 0;
+        mesh.curviness = 1;
+        mesh.offsetScale.x = mesh.offsetScale.y = 0;
+        mesh.offsetPos.x = mesh.offsetPos.y = 0;
       }
-      gl.enable(gl.BLEND);
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      for (const { item, mesh } of visible.reverse()) drawMesh(mesh, item.textures[0], time);
-      gl.disable(gl.SCISSOR_TEST);
-      return hit;
+      layout();
+      schedule();
     },
     addDelta: (x, y) => {
       if (openPhase === "open") {
@@ -1603,19 +1565,6 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
       startOpen(index);
     },
     closeItem: () => {
-      if (nativeTrack && openIndex !== null) {
-        const index = openIndex;
-        centerAnim = null;
-        pendingOpen = -1;
-        closeAfterOpen = false;
-        progressSnapAt = snapAt = animEndsAt = 0;
-        targetProgress = index;
-        virtualY = outputY = index * (planePx + vh * SLIDER.spacingRatio);
-        finishClose();
-        layout();
-        schedule();
-        return;
-      }
       if (openPhase === "opening") closeAfterOpen = true;
       else if (openPhase === "open") beginClose();
     },

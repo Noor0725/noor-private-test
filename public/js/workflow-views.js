@@ -33,15 +33,15 @@ const dateKey=at=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year
 const pName=(d,id)=>d.projects.find(p=>p.id===id)?.name||'—';
 const rows=(pairs)=>`<dl class="meta-grid">${pairs.map(([k,v])=>`<dt>${e(k)}</dt><dd>${e(v)}</dd>`).join('')}</dl>`;
 const tabs=(path,items,selected,params={},key='tab')=>`<nav class="page-tabs" aria-label="页面选项">${items.map(([k,label])=>`<a class="${k===selected?'active':''}" ${k===selected?'aria-current="page"':''} href="${e(url(path,{...params,[key]:k}))}">${e(label)}</a>`).join('')}</nav>`;
-function preview(d,f,versionId,scope='output',formatted=false) {
- const textDocument=content=>formatted?renderNightMarkdown(content):`<pre class="text-document">${e(content)}</pre>`;
+function preview(d,f,versionId,scope='output',formatted=false,markdownOptions) {
+ const textDocument=content=>formatted?renderNightMarkdown(content,markdownOptions):`<pre class="text-document">${e(content)}</pre>`;
  const v=scope==='library'?materialVersion(d,f.id,versionId):fileVersion(d,f.id,versionId);
  if(!v)return empty('此版本不存在');
  if(scope==='output'){
   const delivery=jobs(d).flatMap(job=>job.deliveries).find(item=>item.fileId===f.id&&item.versionId===v.id);
   if(delivery?.materialId){
    const material=d.workspace.materials.find(item=>item.id===delivery.materialId);
-   if(material)return preview(d,material,delivery.materialVersionId,'library',formatted);
+   if(material)return preview(d,material,delivery.materialVersionId,'library',formatted,markdownOptions);
   }
  }
  if(v.attachment?.fileId){const a=v.attachment;return `<div class="preview-toolbar"><span>云端文件 · ${e(v.label)}</span><a class="text-link" href="/api/noor/files/${encodeURIComponent(a.fileId)}" download="${e(a.name)}">下载文件</a></div><p class="subtle">${e(a.name)} · ${e(a.mime)} · ${(a.size/1024).toFixed(1)} KiB</p>${a.mime.startsWith('image/')?`<div class="file-preview"><img loading="lazy" decoding="async" class="file-image local-file-image" src="/api/noor/files/${e(a.fileId)}?preview=1" alt="${e(f.name)} ${e(v.label)} 云端图片"></div><p class="preview-error" hidden>图片暂不可读取，请刷新重试。</p>`:a.mime==='text/plain'?`<div class="file-preview">${textDocument(v.content)}</div>`:a.mime==='application/octet-stream'?'<p class="notice">受限 Office 附件 · 未经恶意软件扫描。仅检查扩展名、ZIP 容器标识、大小与摘要；未验证内部结构，不解析、解压或在线预览。仅在你明确点击时下载原文件，下载后请自行检查。宏格式扩展名不支持，改名的主动内容无法识别。</p>':'<p class="notice">PDF 仅保存文件与元数据，不嵌入执行；请主动下载。</p>'}`;}if(v.attachment){const x=v.attachment;const body=f.type==='text'?textDocument(v.content):f.type==='image'?`<img class="file-image local-file-image" src="data:${e(x.mime)};base64,${x.base64}" alt="${e(f.name+' '+v.label+' 本地图片')}">`:f.type==='restricted'?`<div class="empty-state"><p>Office 文件仅保存和下载，不提供内嵌预览。</p><small>仅检查文件容器，未进行恶意软件扫描。</small></div>`:`<div class="empty-state"><p>PDF 仅保存文件与元数据，不提供内嵌预览。</p><small>不会打开 PDF 脚本、交互或外链；下载不等于安全扫描。</small></div>`;return `<div class="preview-toolbar"><strong>本地文件 · ${e(v.label)}</strong><button class="text-link" data-download="${f.id}" data-scope="${scope}" data-version="${v.id}">下载本地文件</button></div><p class="preview-note">${e(x.name)} · ${e(x.mime)} · ${(x.size/1024).toFixed(1)} KiB</p><div class="file-preview">${body}</div><p class="preview-error" hidden>本地图片预览失败，原文件记录未替换。</p>`;}
@@ -50,11 +50,11 @@ function preview(d,f,versionId,scope='output',formatted=false) {
  const note=f.type==='docx'?'Word 暂不支持直接预览；下方页图由同版本、同内容 PDF 渲染，原 Word 可打开或下载。':f.type==='pdf'?'下方为同版本 PDF 的原色页图；可打开原 PDF 查看、缩放或下载。':'';
  return `<div class="preview-toolbar"><strong>材料预览 <span>${e(v.label)}</span></strong><div><button class="text-link" data-open="${f.id}" data-scope="${scope}" data-version="${v.id}">打开原文件</button><button class="text-link" data-download="${f.id}" data-scope="${scope}" data-version="${v.id}">下载</button></div></div>${note?`<p class="preview-note">${note}</p>`:''}<div class="file-preview">${body}</div><p class="preview-error" role="status" hidden>预览加载失败。请重试或打开／下载原文件；不会替换成其他版本。</p><p class="preview-note">固定规则：保留文件原色，不受深色主题影响。</p>`;
 }
-export function artifactPreview(d,id,version,scope){
+export function artifactPreview(d,id,version,scope,markdownOptions){
  const file=(scope==='library'?d.workspace.materials:d.files).find(item=>item.id===id);
  if(!file)return null;
  const entry=scope==='library'?materialVersion(d,id,version):fileVersion(d,id,version);
- return entry?{title:entry.attachment?.name||file.name,html:preview(d,file,version,scope,true)}:null;
+ return entry?{title:entry.attachment?.name||file.name,html:preview(d,file,version,scope,true,markdownOptions)}:null;
 }
 export function overview(d) {
  const c=counts(d);
