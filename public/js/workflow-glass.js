@@ -102,7 +102,7 @@ export function mountWorkflowGlass(gl,program,photos,scene,selection){
 
 // A dialog scrollport can isolate CSS backdrop filters from its photograph.
 // Blur one copy of the scene and expose it through the actual panel bounds.
-export function mountWorkflowPanelGlass(scene,scroll){
+export function mountWorkflowPanelGlass(scene,scroll,decoded){
  const doc=scene.ownerDocument,source=scene.querySelector('img');
  const panels=[...scroll.querySelectorAll('.round-overview,.round-panel,.round-disclosures')];
  if(!source||!panels.length||!doc.defaultView.ResizeObserver)return null;
@@ -114,7 +114,21 @@ export function mountWorkflowPanelGlass(scene,scroll){
  const windows=panels.map(panel=>{
   const rect=svgNode('rect');clip.append(rect);return {panel,rect,top:0};
  });
- const viewport=doc.createElement('div'),light=doc.createElement('div'),photo=source.cloneNode(false);
+ // Reuse the list's decoded pixels on the first dialog paint. A fresh <img>
+ // can still be awaiting decode even when its URL is already in the cache.
+ let preview=null,photo;
+ if(decoded){
+  preview=doc.createElement('canvas');
+  preview.width=Math.min(1536,doc.defaultView.innerWidth*2,decoded.w);
+  preview.height=Math.max(1,Math.round(preview.width/decoded.aspect));
+  preview.style.cssText=source.style.cssText;
+  preview.getContext('2d').drawImage(decoded.image,decoded.x,decoded.y,decoded.w,decoded.h,0,0,preview.width,preview.height);
+  photo=preview.cloneNode(false);
+  photo.width=Math.min(512,preview.width);photo.height=Math.max(1,Math.round(photo.width/decoded.aspect));
+  const ctx=photo.getContext('2d');ctx.imageSmoothingQuality='high';ctx.drawImage(preview,0,0,photo.width,photo.height);
+  preview.className='workflow-scene-preview';scene.prepend(preview);
+ }else photo=source.cloneNode(false);
+ const viewport=doc.createElement('div'),light=doc.createElement('div');
  viewport.className='workflow-panel-viewport';light.className='workflow-panel-light';
  light.style.clipPath='url(#'+clip.id+')';
  light.append(photo);viewport.append(light);scene.append(svg,viewport);
@@ -136,16 +150,16 @@ export function mountWorkflowPanelGlass(scene,scroll){
   onScroll();
  }
  function syncPhoto(){if(photo.src!==source.src)photo.src=source.src;}
- function showLight(){if(photo.naturalWidth)scroll.setAttribute('data-workflow-panel-light','');}
+ function showLight(){if(preview||photo.naturalWidth)scroll.setAttribute('data-workflow-panel-light','');}
  const observer=new doc.defaultView.ResizeObserver(measure);
  observer.observe(scroll);observer.observe(scroll.firstElementChild);
  for(const panel of panels)observer.observe(panel);
- source.addEventListener('load',syncPhoto);photo.addEventListener('load',showLight);
+ if(!preview){source.addEventListener('load',syncPhoto);photo.addEventListener('load',showLight);}
  scroll.addEventListener('scroll',onScroll,{passive:true});
  measure();showLight();
  return {measure,dispose(){
   observer.disconnect();scroll.removeEventListener('scroll',onScroll);
   source.removeEventListener('load',syncPhoto);photo.removeEventListener('load',showLight);
-  scroll.removeAttribute('data-workflow-panel-light');viewport.remove();svg.remove();
+  scroll.removeAttribute('data-workflow-panel-light');preview?.remove();viewport.remove();svg.remove();
  }};
 }

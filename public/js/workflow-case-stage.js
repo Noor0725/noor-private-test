@@ -4,7 +4,7 @@ import {mountWorkflowPanelGlass} from './workflow-glass.js';
 
 const enterMs=360,exitMs=240,cooldownMs=320,wheelQuietMs=140;
 
-export function mountWorkflowCaseStage({chapter,cards,quiet,pin,syncLock}){
+export function mountWorkflowCaseStage({chapter,cards,quiet,pin,syncLock,casePhoto}){
  const doc=chapter.ownerDocument,win=doc.defaultView;
  const dialog=doc.createElement('dialog');
  dialog.id='workflow-case-dialog';dialog.className='workflow-case-dialog';dialog.hidden=true;
@@ -50,7 +50,7 @@ export function mountWorkflowCaseStage({chapter,cards,quiet,pin,syncLock}){
   if(scene){dialog.prepend(scene);stopScene=mountRoundScene(dialog,scene.querySelector('img'));}
   const previousScroll=rendered?scroll.scrollTop:0;
   scroll.replaceChildren(content);scroll.scrollTop=previousScroll;rendered=html;
-  panelGlass=scene?mountWorkflowPanelGlass(scene,scroll):null;
+  panelGlass=scene?mountWorkflowPanelGlass(scene,scroll,casePhoto(index)):null;
  }
  function cancelFade(){win.cancelAnimationFrame(fadeFrame);fadeFrame=0;}
  function fade(detailFrom,opening,started,done){

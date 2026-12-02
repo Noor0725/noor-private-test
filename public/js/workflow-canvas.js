@@ -58,7 +58,13 @@ export function mountWorkflowCanvas(root,syncLock){
  const quiet=()=>reduced.matches||compactReading.matches||html.dataset.reducedMotion==='true';
  const modalOpen=()=>Boolean(doc.querySelector('#detail-dialog[open]'));
  const scenes=Array.from(backgrounds.children);
- let photoSources,sceneMix=workflowSceneMix(0,cards.length);
+ let photoSources,decodedPhotos,sceneMix=workflowSceneMix(0,cards.length);
+ function casePhoto(index){
+  const img=scenes[index].querySelector('img');
+  if(decodedPhotos?.[index]&&(!img.complete||!img.naturalWidth||img.currentSrc.startsWith('data:')))return decodedPhotos[index];
+  if(img.complete&&img.naturalWidth)return {image:img,x:0,y:0,w:img.naturalWidth,h:img.naturalHeight,aspect:img.naturalWidth/img.naturalHeight};
+  return null;
+ }
  function paintScene(progress){
   sceneMix=workflowSceneMix(progress,cards.length);
   for(const [i,scene] of scenes.entries()){
@@ -183,6 +189,7 @@ export function mountWorkflowCanvas(root,syncLock){
    photoSources??=workflowGlassPhotos(cards,backgrounds);
    const [,photos]=await Promise.all([workflowCardFonts(doc),photoSources]);
    if(dead||token!==generation)return;
+   decodedPhotos=photos;
    const ratio=density(),next=[];
    const selected=caseStage?.heldIndex??Math.round(trackProgress(win.scrollY,start,span,cards.length));
    // Build the landing card and its neighbors first. Upload the entire small
@@ -260,7 +267,7 @@ export function mountWorkflowCanvas(root,syncLock){
   }
  }
  const requestMeasure=()=>{if(!measureFrame&&!dead)measureFrame=win.requestAnimationFrame(resize);};
- caseStage=mountWorkflowCaseStage({chapter,cards,quiet,pin,syncLock});
+ caseStage=mountWorkflowCaseStage({chapter,cards,quiet,pin,syncLock,casePhoto});
  const remembered=workflowReadingStop(chapter);readingStops.delete(chapter);
  const resume=remembered?cards.findIndex(c=>c.dataset.workflowCard===remembered.id):-1;
  const navigation=event=>{
