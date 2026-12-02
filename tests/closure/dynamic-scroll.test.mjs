@@ -150,11 +150,11 @@ test('chapter easing is monotonic with exact endpoints',()=>{
  for(let i=1;i<=100;i++){const value=chapterEase(i/100);assert.ok(value>=last&&value<=1);last=value;}
 });
 
-test('navigation blocks page wheel, touch and scrolling keys while allowing its own panel to scroll',t=>{
+test('navigation blocks outside wheels and keys without intercepting native touchmove',t=>{
  const h=harness(t);let blocked=0;const outside={cancelable:true,target:{closest:()=>null},preventDefault(){blocked++;}};
  h.setMenu(true);assert.equal(h.html.style.overflow,'auto');
  for(const type of ['wheel','touchmove','keydown'])h.doc.emit(type,{...outside,type,key:'PageDown'});
- assert.equal(blocked,3);assert.equal(h.win.scrollY,120);
- h.doc.emit('wheel',{...outside,type:'wheel',target:{closest:()=>({})}});assert.equal(blocked,3);
- h.setMenu(false);h.doc.emit('wheel',{...outside,type:'wheel'});assert.equal(blocked,3);
+ assert.equal(blocked,2);assert.equal(h.win.scrollY,120);
+ h.doc.emit('wheel',{...outside,type:'wheel',target:{closest:()=>({})}});assert.equal(blocked,2);
+ h.setMenu(false);h.doc.emit('wheel',{...outside,type:'wheel'});assert.equal(blocked,2);
 });

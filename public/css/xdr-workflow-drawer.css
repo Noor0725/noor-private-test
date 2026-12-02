@@ -2,7 +2,7 @@
 #detail-dialog.noor-inspector[data-inspector-page=workflows]{
  inset:16px 16px 16px auto;margin:0;width:min(740px,calc(100vw - 32px));max-width:calc(100vw - 32px);height:calc(100dvh - 32px);max-height:calc(100dvh - 32px);padding:30px 34px;
  border:1px solid #ffffff1c;border-radius:26px;background:linear-gradient(165deg,#25201cf2,#121417f5);box-shadow:0 24px 80px #0007,inset 0 1px #ffffff24;
- backdrop-filter:blur(28px) saturate(120%);-webkit-backdrop-filter:blur(28px) saturate(120%);color:#eae6df;
+ backdrop-filter:blur(var(--touch-glass-radius,28px)) saturate(120%);-webkit-backdrop-filter:blur(var(--touch-glass-radius,28px)) saturate(120%);color:#eae6df;
  --text:#eae6df;--muted:#b8b2aa;--accent:#dec5a2;--border:#eae6df2b;--line:#eae6df24;--panel-rgb:32 30 27;--inner-rgb:36 34 30;
 }
 #detail-dialog.noor-inspector[data-inspector-page=workflows]::backdrop{background:#05080b55;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}

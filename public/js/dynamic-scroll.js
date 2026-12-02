@@ -34,7 +34,11 @@ export function mountDynamicScroll(root,{ticker=null}={}){
  }
  function syncLock(){
   const menuNext=Boolean(doc.querySelector('.stream-nav [data-stream-menu][aria-expanded=true]'));
-  if(menuNext!==menuLocked){menuLocked=menuNext;cancelMomentum();}
+  if(menuNext!==menuLocked){
+   menuLocked=menuNext;cancelMomentum();
+   if(menuLocked)doc.addEventListener('wheel',blockMenuScroll,{passive:false});
+   else doc.removeEventListener('wheel',blockMenuScroll);
+  }
   // The workflow modal contains its own scrolling. Changing root overflow
   // unpins its sticky WebGL canvas and stops the opening animation offscreen.
   const next=!doc.querySelector('#workflow-case-dialog')?.open&&Boolean(doc.querySelector('dialog[open],[data-reference-settings][data-settings-open="true"]'));
@@ -49,8 +53,7 @@ export function mountDynamicScroll(root,{ticker=null}={}){
   if(e.type==='keydown'&&!['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(e.key))return;
   if(e.cancelable)e.preventDefault();
  };
- listen(doc,'wheel',blockMenuScroll,{passive:false});
- listen(doc,'touchmove',blockMenuScroll,{passive:false});
+
  listen(doc,'keydown',blockMenuScroll);
  const prefs=new MutationObserver(configure);prefs.observe(html,{attributes:true,attributeFilter:['data-reduced-motion']});
  const locks=new MutationObserver(syncLock);locks.observe(root,{attributes:true,subtree:true,attributeFilter:['aria-expanded','data-settings-open']});
@@ -66,7 +69,7 @@ export function mountDynamicScroll(root,{ticker=null}={}){
  configure();syncLock();
  return {
   subscribe(fn){subscribers.add(fn);request();return()=>subscribers.delete(fn);},request,cancelMomentum,scrollTo,syncLock,
-  dispose(){if(disposed)return;disposed=true;if(ticker)ticker.remove(tick);else win.cancelAnimationFrame(frame);prefs.disconnect();locks.disconnect();size.disconnect();cleanups.forEach(fn=>fn());subscribers.clear();if(locked)html.style.overflow=previousOverflow;delete html.dataset.scrollLocked;delete html.dataset.scrollEngine;delete html.dataset.chapterJump;journey=null;}
+  dispose(){if(disposed)return;disposed=true;if(ticker)ticker.remove(tick);else win.cancelAnimationFrame(frame);prefs.disconnect();locks.disconnect();size.disconnect();cleanups.forEach(fn=>fn());doc.removeEventListener('wheel',blockMenuScroll);subscribers.clear();if(locked)html.style.overflow=previousOverflow;delete html.dataset.scrollLocked;delete html.dataset.scrollEngine;delete html.dataset.chapterJump;journey=null;}
  };
 }
 

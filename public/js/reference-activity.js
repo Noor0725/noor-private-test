@@ -1,3 +1,4 @@
+import {createScrollGeometry} from './scroll-geometry.js';
 import {auditContext,auditRecord,auditCard,auditDossier,auditControls,escape as e} from './audit-record.js';
 import {createTimelineCarousel} from './activity-timeline-engine.js';
 
@@ -95,9 +96,11 @@ export function mountActivityTimeline(root,data,{restoreReading=false}={}){
  // Preserve the reading position across tablet rotation as the preceding
  // chapters change height. Browser chrome height changes leave it alone.
  let layoutWidth=window.innerWidth,screenPosition=null,resizeFrame=0;
+ const geometry=createScrollGeometry([root,host]);
  function rememberReadingPosition(){
   if(window.innerWidth!==layoutWidth)return;
-  const rect=host.getBoundingClientRect();
+  geometry.measure(window.scrollY);
+  const rect=geometry.rect(host,window.scrollY);
   screenPosition=rect.bottom>0&&rect.top<innerHeight?rect.top/innerHeight:null;
  }
  function resize(){
@@ -118,7 +121,7 @@ export function mountActivityTimeline(root,data,{restoreReading=false}={}){
   const position=engine.cardPosition(),nearest=Math.round(position);
   positions.set(identity,{id:rows[nearest].item.id,offset:position-nearest});
   if(positions.size>10)positions.delete(positions.keys().next().value);
-  cancelAnimationFrame(resizeFrame);window.removeEventListener('scroll',rememberReadingPosition);
+  geometry.dispose();cancelAnimationFrame(resizeFrame);window.removeEventListener('scroll',rememberReadingPosition);
   window.removeEventListener('resize',resize);engine.destroy();disposeFilters();
  };
 }

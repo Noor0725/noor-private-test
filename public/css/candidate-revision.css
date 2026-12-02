@@ -41,7 +41,7 @@ button[data-noor-route]{font:inherit;color:inherit;text-align:inherit;cursor:poi
    Keep its scroll updates from invalidating every portrait and task label. */
 :root[data-display-mode=dynamic] #route-view #chapter-agents > :is(.demo-heading,.stream-chapter-body){--chapter-progress:.5;--atmosphere-shift:0px}
 :root[data-display-mode=dynamic] #route-view #chapter-agents>.demo-heading{position:static!important;isolation:auto}
-:root[data-display-mode=dynamic] #route-view #chapter-agents>.demo-heading .demo-media{position:absolute!important;inset:0 0 auto!important;width:100%!important;height:100dvh!important;min-height:0!important;max-height:none!important;aspect-ratio:auto!important;max-width:none!important;margin:0!important;z-index:-1;mask:none!important;-webkit-mask:none!important;mix-blend-mode:normal;opacity:.42;overflow:hidden;pointer-events:none}
+:root[data-display-mode=dynamic] #route-view #chapter-agents>.demo-heading .demo-media{position:absolute!important;inset:-1px 0!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:auto!important;max-width:none!important;margin:0!important;z-index:-1;mask:none!important;-webkit-mask:none!important;mix-blend-mode:normal;opacity:.42;overflow:clip;pointer-events:none}
 :root[data-display-mode=dynamic] #route-view #chapter-agents>.demo-heading .demo-media :is(img,video){width:100%;height:100%;object-fit:cover!important}
 :root[data-display-mode=dynamic] #route-view #chapter-agents>.demo-heading .demo-media::after{background:linear-gradient(180deg,#210c1a22,#210c1a66)!important;mask:none}
 :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-picker{max-width:1380px}
@@ -158,16 +158,21 @@ button[data-noor-route]{font:inherit;color:inherit;text-align:inherit;cursor:poi
 /* Folded projects read as floating milestones, with the current state carrying
    the visual weight. A paper surface opens only when its steps are requested. */
 
-/* Mobile backgrounds use a viewport-sized framing, never the full card-list height. */
-@media (max-width: 760px) {
- :root[data-display-mode=dynamic] #route-view #chapter-agents>.demo-heading .demo-media {overflow:clip!important}
- :root[data-display-mode=dynamic] #route-view #chapter-agents .demo-parallax-media {position:sticky!important;top:0;bottom:auto;height:100svh!important;min-height:0!important;max-height:none!important;transform:none!important}
+/* The photo follows long agent lists with a native sticky viewport. */
+:root[data-display-mode=dynamic] #route-view #chapter-agents .demo-parallax-media {
+ position:sticky!important;inset:0 0 auto;height:100vh!important;height:min(100%,100lvh)!important;
+ min-height:0!important;max-height:none!important;transform:none!important;overflow:clip;
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+ :root[data-display-mode=dynamic] #route-view #chapter-agents .demo-parallax-media>img {
+  inset:-8% 0 auto;height:116%!important;transform:translate3d(0,var(--photo-shift,0%),0)!important;
+ }
 }
 
 /* Keep the library subject centered and frame to one mobile viewport, not the full list. */
 @media (max-width:760px){
  :root[data-display-mode=dynamic] #route-view #chapter-library .editorial-heading .editorial-film{overflow:clip!important}
- :root[data-display-mode=dynamic] #route-view #chapter-library .editorial-film>.chapter-video{position:sticky!important;top:0;bottom:auto;height:100svh!important;min-height:0!important;max-height:none!important;overflow:hidden!important}
+ :root[data-display-mode=dynamic] #route-view #chapter-library .editorial-film>.chapter-video{position:sticky!important;top:0;bottom:auto;height:100vh!important;height:min(100%,100lvh)!important;min-height:0!important;max-height:none!important;overflow:hidden!important}
  :root[data-display-mode=dynamic] #route-view #chapter-library .editorial-film :is(video,.chapter-video-fallback){object-position:50% center!important}
 }
 
@@ -177,15 +182,15 @@ button[data-noor-route]{font:inherit;color:inherit;text-align:inherit;cursor:poi
  background:#765339;
 }
 :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-opening-sticky {
- height:100svh;min-height:0;padding:0;display:block;overflow:clip;
+ height:100vh;height:100svh;min-height:0;padding:0;display:block;overflow:clip;
  background:#765339;
 }
 :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-hero-film {
- position:absolute;inset:0;width:100%!important;height:100%;
+ position:absolute;inset:-1px 0;width:100%!important;height:calc(100% + 2px);
  min-width:0!important;max-width:none;margin:0;padding:0;z-index:0;
 }
 :root[data-display-mode=dynamic] #route-view #chapter-overview .opening-film-plane {
- width:100%;height:100%;transform:none!important;will-change:auto;
+ width:100%;height:100%;border-radius:0;transform:none!important;will-change:auto;
 }
 :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-hero-film .chapter-video,
 :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-hero-film .chapter-video-stage {
@@ -194,7 +199,7 @@ button[data-noor-route]{font:inherit;color:inherit;text-align:inherit;cursor:poi
  background:#765339;
 }
 :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-hero-film :is(video,.chapter-video-fallback) {
- width:100%!important;height:100%!important;object-fit:cover!important;object-position:center;
+ width:100%!important;height:100%!important;object-fit:cover!important;object-position:center;border-radius:0;
 }
 :root[data-display-mode=dynamic] #route-view #chapter-overview .opening-film-plane::after {
  content:'';display:block;position:absolute;inset:0;z-index:1;pointer-events:none;
@@ -310,4 +315,12 @@ button[data-noor-route]{font:inherit;color:inherit;text-align:inherit;cursor:poi
 
 [data-workspace-menu] > a:is(:hover, :focus-visible) {
   background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+@media(any-pointer:coarse) {
+ :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-opening {overflow:clip}
+ :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-opening-sticky {overflow:visible}
+ :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-hero-film {
+  height:calc(100% + 2px + 100lvh - 100svh);
+ }
 }

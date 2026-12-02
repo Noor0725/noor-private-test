@@ -82,7 +82,7 @@ export function mountCinematicAtmosphere(root,clock){
  let dead=false,frame=0;
  const batchFactory=createMotionStyleBatch();
  const request=()=>{if(dead)return;if(clock)clock.request();else if(!frame)frame=win.requestAnimationFrame(update);};
- const geometry=createScrollGeometry([...scenes.map(scene=>scene.anchor),root],{win,request});
+ const geometry=createScrollGeometry([...scenes.flatMap(scene=>[scene.anchor,scene.host]),root],{win,request});
  function update(){
   frame=0;if(dead||doc.hidden)return;
   if(html.dataset.inspectorOpen==='true'||html.dataset.scrollLocked==='true')return;
@@ -91,9 +91,9 @@ export function mountCinematicAtmosphere(root,clock){
   for(const scene of scenes){
    const rect=cinematicSceneRect(geometry.rect(scene.anchor,y),scene.chapter);if(!rect)continue;
    if(rect.bottom<0||rect.top>h)continue;
-   const p=scene.id==='overview'?clamp(-rect.top/Math.max(1,rect.height-scene.host.offsetHeight)):clamp((h-rect.top)/(h*.92));
+   const p=scene.id==='overview'?clamp(-rect.top/Math.max(1,rect.height-geometry.rect(scene.host,y).height)):clamp((h-rect.top)/(h*.92));
    for(const [key,value]of Object.entries(cinematicFrame(p,{opening:scene.id==='overview',compact:compact.matches,reduced:quiet,held:scene.held})))batch.set(scene.host,key,value);
-   scene.host.dataset.cinematicQuiet=String(quiet);
+   if(scene.host.dataset.cinematicQuiet!==String(quiet))scene.host.dataset.cinematicQuiet=String(quiet);
   }
   batch.flush();
  }

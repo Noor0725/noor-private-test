@@ -30,41 +30,31 @@ export function projectBackground(project,data){
 }
 export function projectBackgroundMarkup({d,list}){
  const empty=list.length?'':'<p class="bt-project-empty" role="status">'+(d.projects.length?'没有符合筛选条件的项目。':'还没有项目。')+'</p>';
- return `<div class="bt-home" data-reference-text-motion="off"><div class="bt-home-bg" aria-hidden="true"><img class="bt-home-base is-active" src="${PROJECT_DEFAULT_BACKGROUND}" alt="" draggable="false">${list.map(p=>{const {src,fallback}=projectBackground(p,d);return `<img data-bg-project="${escape(p.id)}" src="${escape(src)}" data-bg-fallback="${escape(fallback)}" alt="" draggable="false">`;}).join('')}<div class="bt-home-bg-veil"></div></div><div class="bt-hover-band" aria-hidden="true"></div><ul class="bt-projects bt-fade-in" aria-label="项目列表">${list.map(p=>`<li><button type="button" class="bt-project" data-project-id="${escape(p.id)}" data-noor-route="${escape(workflowProjectHref(p.id))}" aria-label="查看 ${escape(p.name)} 详情"><span class="bt-project-title">${escape(p.name)}</span><span class="bt-project-client">${escape(p.description)}</span><span class="bt-project-industry">${escape(p.category||p.stage||'')}</span></button></li>`).join('')}</ul>${empty}</div>`;
+ return `<div class="bt-home" data-reference-text-motion="off"><div class="bt-home-bg" aria-hidden="true"><div class="bt-home-plate"><img class="bt-home-base is-active" src="${PROJECT_DEFAULT_BACKGROUND}" alt="" draggable="false">${list.map(p=>{const {src,fallback}=projectBackground(p,d);return `<img data-bg-project="${escape(p.id)}" src="${escape(src)}" data-bg-fallback="${escape(fallback)}" alt="" draggable="false">`;}).join('')}<div class="bt-home-bg-veil"></div></div></div><span class="bt-hover-band" aria-hidden="true"></span><ul class="bt-projects bt-fade-in" aria-label="项目列表">${list.map(p=>`<li><button type="button" class="bt-project" data-project-id="${escape(p.id)}" data-noor-route="${escape(workflowProjectHref(p.id))}" aria-label="查看 ${escape(p.name)} 详情"><span class="bt-project-title">${escape(p.name)}</span><span class="bt-project-client">${escape(p.description)}</span><span class="bt-project-industry">${escape(p.category||p.stage||'')}</span></button></li>`).join('')}</ul>${empty}</div>`;
 }
 export function mountProjectBackgroundTransform(root){
  const section=root.querySelector('#chapter-projects'),home=section?.querySelector('.bt-home');
  if(!home)return()=>{};
  const doc=root.ownerDocument,win=doc.defaultView,band=home.querySelector('.bt-hover-band'),bg=home.querySelector('.bt-home-bg');
  const rows=[...home.querySelectorAll('.bt-project')],images=[...bg.querySelectorAll('[data-bg-project]')],base=bg.querySelector('.bt-home-base');
- section.prepend(bg,band);
+ section.prepend(bg);
  const stopTools=mountProjectMenuTools(section,root);
  let active=null,mode=null,lastPointer='',lastMouse=null,lastScroll=-Infinity,scrollTimer=0;
  const scrolling=()=>win.performance.now()-lastScroll<150;
- function position(){
-  const bounds=section.getBoundingClientRect();
-  // A fixed viewport layer is clipped at chapter edges, so neighbouring chapters stay intact.
-  if(bounds.bottom<=0||bounds.top>=win.innerHeight){bg.style.visibility='hidden';band.style.visibility='hidden';if(active)setActive(null);return;}
-  bg.style.visibility='';band.style.visibility='';
-  const clip=`inset(${Math.max(0,bounds.top)}px 0 ${Math.max(0,win.innerHeight-bounds.bottom)}px)`;
-  bg.style.clipPath=clip;
-  if(!active)return;
-  const rect=active.getBoundingClientRect(),bandHeight=18;
-  if(mode==='hover'&&!scrolling()&&(rect.bottom<=0||rect.top>=win.innerHeight)){setActive(null);return;}
-  band.style.height=`${bandHeight}px`;
-  band.style.transform=`translate3d(0, ${rect.top+(rect.height-bandHeight)/2}px, 0)`;
- }
  function setActive(row,source=null){
+  if(row===active&&mode===source)return;
   active=row;mode=source;home.classList.toggle('is-active',!!row);bg.classList.toggle('is-active',!!row);base.classList.toggle('is-active',!row);
   for(const item of rows)item.classList.toggle('is-hovered',item===row);
   for(const image of images){const selected=image.dataset.bgProject===row?.dataset.projectId;image.classList.toggle('is-active',selected);if(selected)revealChapterImage(image);}
-  band.style.opacity=row?'1':'0';position();
+  (row||home).append(band);band.style.opacity=row?'1':'0';
  }
  const enter=e=>{if(e.pointerType!=='mouse')return;if(!lastMouse)lastMouse={x:e.clientX,y:e.clientY};if(!scrolling()&&win.matchMedia('(any-hover: hover)').matches)setActive(e.currentTarget,'hover');};
  const leave=e=>{if(!scrolling()&&e.pointerType==='mouse'&&mode==='hover')setActive(null);};
  const move=e=>{if(e.pointerType!=='mouse')return;const moved=!lastMouse||lastMouse.x!==e.clientX||lastMouse.y!==e.clientY;lastMouse={x:e.clientX,y:e.clientY};if(!moved)return;lastPointer='mouse';const row=e.target.closest('.bt-project');if(row&&home.contains(row))setActive(row,'hover');else if(mode==='hover')setActive(null);};
  const scroll=()=>{
-  lastScroll=win.performance.now();position();win.clearTimeout(scrollTimer);
+  lastScroll=win.performance.now();
+  if(!lastMouse||lastPointer==='touch'||lastPointer==='pen')return;
+  win.clearTimeout(scrollTimer);
   scrollTimer=win.setTimeout(()=>{
    if(!lastMouse||lastPointer==='touch'||lastPointer==='pen')return;
    const target=doc.elementFromPoint(lastMouse.x,lastMouse.y),row=target?.closest('.bt-project');
@@ -95,9 +85,10 @@ export function mountProjectBackgroundTransform(root){
  // it reaches that handler, without changing navigation for any other chapter.
  win.addEventListener('click',click,true);
  doc.addEventListener('pointerdown',outside);doc.addEventListener('keydown',key);doc.addEventListener('pointermove',move);
- position();
- win.addEventListener('scroll',scroll,{passive:true});win.addEventListener('resize',position);win.addEventListener('hashchange',route);win.addEventListener('noor:route-context',route);
- return()=>{stopTools();bg.remove();band.remove();setActive(null);win.clearTimeout(scrollTimer);errors.forEach(stop=>stop());for(const row of rows){row.removeEventListener('pointerenter',enter);row.removeEventListener('pointerleave',leave);row.removeEventListener('focusin',focus);row.removeEventListener('focusout',blur);}home.removeEventListener('pointerdown',down);win.removeEventListener('click',click,true);doc.removeEventListener('pointerdown',outside);doc.removeEventListener('keydown',key);doc.removeEventListener('pointermove',move);win.removeEventListener('scroll',scroll);win.removeEventListener('resize',position);win.removeEventListener('hashchange',route);win.removeEventListener('noor:route-context',route);};
+ const visibility=new win.IntersectionObserver(entries=>{if(!entries[0].isIntersecting&&active)setActive(null);});
+ visibility.observe(section);
+ win.addEventListener('scroll',scroll,{passive:true});win.addEventListener('hashchange',route);win.addEventListener('noor:route-context',route);
+ return()=>{stopTools();visibility.disconnect();bg.remove();band.remove();win.clearTimeout(scrollTimer);errors.forEach(stop=>stop());for(const row of rows){row.removeEventListener('pointerenter',enter);row.removeEventListener('pointerleave',leave);row.removeEventListener('focusin',focus);row.removeEventListener('focusout',blur);}home.removeEventListener('pointerdown',down);win.removeEventListener('click',click,true);doc.removeEventListener('pointerdown',outside);doc.removeEventListener('keydown',key);doc.removeEventListener('pointermove',move);win.removeEventListener('scroll',scroll);win.removeEventListener('hashchange',route);win.removeEventListener('noor:route-context',route);};
 }
 
 // Project controls live in the existing top navigation panel and use its buttons.

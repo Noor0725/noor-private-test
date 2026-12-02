@@ -1,9 +1,10 @@
+import {filmVisibility} from './fixtures/film-visibility.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 let sequence=0;
 async function fixture({reduced=false,deferred=false}={}){
  const {mountChapterVideos}=await import(`../../public/js/chapter-video.js?overlay=${++sequence}`);
- const keys=['window','document','navigator','localStorage','MutationObserver','ResizeObserver'];
+ const keys=['window','document','navigator','localStorage','MutationObserver','ResizeObserver','IntersectionObserver'];
  const prior=new Map(keys.map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]));
  class Element extends EventTarget{
   constructor(){super();this.dataset={};this.attributes=new Map();this.isConnected=true;this.blocked=false;}
@@ -25,10 +26,11 @@ async function fixture({reduced=false,deferred=false}={}){
   return {figure,video,stage};
  });
  root.querySelectorAll=selector=>selector==='[data-chapter-video]'?entries.map(entry=>entry.figure):[];
- const globals={window:win,document:doc,navigator:{},localStorage:{getItem:()=>null},MutationObserver:class{observe(){}disconnect(){}},ResizeObserver:class{observe(){}disconnect(){}}};
+ const visibility=filmVisibility(entries);
+ const globals={IntersectionObserver:visibility.Observer,window:win,document:doc,navigator:{},localStorage:{getItem:()=>null},MutationObserver:class{observe(){}disconnect(){}},ResizeObserver:class{observe(){}disconnect(){}}};
  for(const [key,value]of Object.entries(globals))Object.defineProperty(globalThis,key,{value,writable:true,configurable:true});
  const stop=mountChapterVideos(root,{warmAsset:path=>{warmed.push(path);return false;}});
- const paint=async()=>{const pending=[...frames.values()];frames.clear();pending.forEach(fn=>fn());await Promise.resolve();await Promise.resolve();};
+ const paint=async()=>{visibility.update();const pending=[...frames.values()];frames.clear();pending.forEach(fn=>fn());await Promise.resolve();await Promise.resolve();};
  return {root,entries,frames,warmed,paint,resolvePlay:()=>resolvePlay?.(),cleanup(){stop();for(const[key,descriptor]of prior){if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];}}};
 }
 

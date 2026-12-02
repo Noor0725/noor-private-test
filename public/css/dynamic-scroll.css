@@ -27,3 +27,7 @@
 :root[data-display-mode=dynamic][data-reduced-motion=true] .night-agent-image>img{transform:none;will-change:auto}
 :root[data-display-mode=dynamic][data-reduced-motion=true] .night-step::after,
 :root[data-display-mode=dynamic][data-reduced-motion=true] .night-event-timeline::before{transform:none}
+
+@media(any-pointer:coarse) {
+ :root[data-display-mode=dynamic] {--touch-glass-radius:10px}
+}

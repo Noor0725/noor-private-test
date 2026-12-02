@@ -603,7 +603,8 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
   const applySize = (width, height) => {
     vw = Math.max(width, 1);
     vh = Math.max(height, 1);
-    const resolution = Math.min(window.devicePixelRatio || 1, 2);
+    const touch = window.matchMedia("(any-pointer: coarse)").matches;
+    const resolution = Math.min(window.devicePixelRatio || 1, touch ? Math.sqrt(15e5 / (vw * vh)) : 2, 2);
     canvas.width = Math.round(vw * SLIDER.pixelRatio * resolution);
     canvas.height = Math.round(vh * SLIDER.pixelRatio * resolution);
     canvas.style.width = `${vw}px`;

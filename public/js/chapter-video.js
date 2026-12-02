@@ -153,10 +153,35 @@ export function chapterVideoMarkup(requestedId) {
  return `<figure class="chapter-video" data-chapter-video data-video-id="${id}" data-video-state="poster" data-video-mode="${config.behavior}" data-video-time="0.00" data-video-duration="0.00">
   <div class="chapter-video-stage" data-chapter-video-stage style="aspect-ratio:1280/${config.height}">
    ${id==='activity'?`<img class="chapter-video-fallback" data-chapter-video-fallback src="/assets/motion/${config.file}.jpg" alt="" loading="lazy" decoding="async">`: ''}
-   <video data-chapter-video-media muted playsinline webkit-playsinline preload="none" width="1280" height="${config.height}" poster="/assets/motion/${config.file}-first-v1.webp" data-src="/assets/motion/${config.file}.mp4" tabindex="0" role="button" aria-pressed="false" aria-label="播放 ${config.title}" aria-describedby="chapter-video-status-${id}" style="display:block;width:100%;height:100%;object-fit:contain"></video>
+   <video data-chapter-video-media muted playsinline webkit-playsinline preload="metadata" width="1280" height="${config.height}" poster="/assets/motion/${config.file}-first-v1.webp" data-src="/assets/motion/${config.file}.mp4" tabindex="0" role="button" aria-pressed="false" aria-label="播放 ${config.title}" aria-describedby="chapter-video-status-${id}" style="display:block;width:100%;height:100%;object-fit:contain"></video>
   </div>
   <figcaption class="chapter-video-status" id="chapter-video-status-${id}" data-chapter-video-status role="status" hidden></figcaption>
  </figure>`;
+}
+
+// The document and its detail views share a single, unclipped-viewport observer.
+const visibilityByDocument = new WeakMap();
+function observeFilm(video, changed) {
+ const doc = video.ownerDocument || document;
+ let registry = visibilityByDocument.get(doc);
+ if (!registry) {
+  const targets = new Map();
+  const observer = new IntersectionObserver(entries => {
+   for (const entry of entries) targets.get(entry.target)?.(entry);
+  }, {threshold: [0, .01, .25, .5, .75, 1]});
+  registry = {targets, observer};
+  visibilityByDocument.set(doc, registry);
+ }
+ registry.targets.set(video, changed);
+ registry.observer.observe(video);
+ return () => {
+  registry.targets.delete(video);
+  registry.observer.unobserve(video);
+  if (!registry.targets.size) {
+   registry.observer.disconnect();
+   visibilityByDocument.delete(doc);
+  }
+ };
 }
 
 export function mountChapterVideos(root) {
@@ -188,7 +213,7 @@ export function mountChapterVideos(root) {
  };
  // Modal backgrounds can still have onscreen geometry. Their films become
  // ineligible while hidden/inert, without unloading their native buffers.
- const eligible = entry => entry.figure.isConnected !== false
+ const eligible = entry => Boolean(entry.bounds) && entry.figure.isConnected !== false
   && !entry.figure.closest?.('[hidden],[inert]')
   && !entry.stage.closest?.('[hidden],[inert]');
  const recordTime = entry => {
@@ -245,7 +270,7 @@ export function mountChapterVideos(root) {
   entry.loaded = false;
   entry.ready = false;
   entry.video.removeAttribute('src');
-  entry.video.preload = 'none';
+  entry.video.preload = 'metadata';
   entry.video.load();
   render(entry);
  };
@@ -255,7 +280,7 @@ export function mountChapterVideos(root) {
   entry.video.defaultMuted = true;
   entry.video.muted = true;
   entry.video.volume = 0;
-  entry.video.preload = 'auto';
+  entry.video.preload = 'metadata';
   entry.video.src = `/assets/motion/${entry.config.file}.mp4`;
   entry.video.load();
  };
@@ -297,7 +322,7 @@ export function mountChapterVideos(root) {
   if (disposed) return;
   const viewport = window.innerHeight || document.documentElement.clientHeight;
   const bounds = entries.map(entry => eligible(entry)
-   ? entry.stage.getBoundingClientRect() : {top:0, bottom:0, height:0});
+   ? entry.bounds : {top:0, bottom:0, height:0});
   const focused = entries.indexOf(manualFocus);
   if (focused < 0 || bounds[focused].top >= viewport || bounds[focused].bottom <= 0) manualFocus = null;
   const intro = !restricted() ? entries.find((entry, index) => entry.config.behavior === 'once'
@@ -442,8 +467,17 @@ export function mountChapterVideos(root) {
  };
  listen(window, 'touchstart', retryVisiblePlayback, {passive: true, once: true});
  listen(window, 'scroll', retryVisiblePlayback, {passive: true, once: true});
- listen(window, 'scroll', schedule, {passive: true});
- listen(window, 'resize', schedule, {passive: true});
+ for (const entry of entries) {
+  removeListeners.push(observeFilm(entry.video, observation => {
+   entry.bounds = observation.isIntersecting && observation.intersectionRatio > 0 ? observation.intersectionRect : null;
+   if (!entry.bounds) {
+    if (manualFocus === entry) manualFocus = null;
+    if (active === entry) active = null;
+    if (!entry.video.paused || entry.pendingPlay) pause(entry);
+   }
+   schedule();
+  }));
+ }
  listen(document, 'visibilitychange', () => {
   if (document.hidden) {
    active = null;
@@ -460,8 +494,6 @@ export function mountChapterVideos(root) {
  if (connection?.addEventListener) listen(connection, 'change', preferencesChanged);
  const preferenceObserver = typeof MutationObserver === 'undefined' ? null : new MutationObserver(preferencesChanged);
  preferenceObserver?.observe(document.documentElement, {attributes: true, attributeFilter: ['data-reduced-motion']});
- const resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
- entries.forEach(entry => resizeObserver?.observe(entry.stage));
  renderSettings();
  void afterPosterAndCache().then(()=>{canAutoplay=true;schedule();});
  preferencesChanged();
@@ -472,7 +504,6 @@ export function mountChapterVideos(root) {
   window.cancelAnimationFrame(frame);
   removeListeners.forEach(remove => remove());
   preferenceObserver?.disconnect();
-  resizeObserver?.disconnect();
   entries.forEach(release);
   mounts.delete(root);
  };

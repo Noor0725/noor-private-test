@@ -43,7 +43,7 @@ export function mountWorkflowCanvas(root,clock){
  stage.prepend(backgrounds);stage.append(canvas,grain);
  let caseStage=null,navHeld=false,heldScroll=0,heldAnimations=[];
  let dead=false,slider=null,assets=[],generation=0,entryStarted=false,hasEntered=false,ready=false;
- let start=0,span=0,width=0,height=0,viewWidth=0,viewHeight=0,textureSize='',builtQuiet=false,inView=false,active=-1,pointerDown=null,keyboard=false,keyMode=false,resizeTimer=0,measureFrame=0,lastTarget=-1,syncedScroll=null;
+ let start=0,trackHeight=0,span=0,width=0,height=0,viewWidth=0,viewHeight=0,textureSize='',builtQuiet=false,inView=false,active=-1,pointerDown=null,keyboard=false,keyMode=false,resizeTimer=0,measureFrame=0,lastTarget=-1,syncedScroll=null;
  const quiet=()=>reduced.matches||compactReading.matches||html.dataset.reducedMotion==='true';
  const modalOpen=()=>Boolean(doc.querySelector('#detail-dialog[open]'));
  function activate(index){
@@ -69,16 +69,20 @@ export function mountWorkflowCanvas(root,clock){
    chapter.style.setProperty('--workflow-card-height',height+'px');
    if(vw&&vh)slider?.resize(vw,vh);
   }
-  start=win.scrollY+track.getBoundingClientRect().top;
+  const rect=track.getBoundingClientRect();
+  start=win.scrollY+rect.top;trackHeight=rect.height;
   visibility();
  }
  function visibility(){
   if(navHeld)return;
   if(caseStage?.isOpen)return;
-  const rect=track.getBoundingClientRect();inView=rect.bottom>0&&rect.top<win.innerHeight;
-  chapter.dataset.workflowKeyboard=String(keyboard);
-  canvas.hidden=!ready||!inView||quiet()||keyboard||modalOpen();
-  if(slider&&ready&&inView&&!entryStarted&&rect.top<=win.innerHeight*.8){
+  const top=start-win.scrollY,wasVisible=inView;
+  inView=top+trackHeight>0&&top<win.innerHeight;
+  if(inView&&!wasVisible)revealChapterImage(backgrounds.querySelector('.is-active img'));
+  if(chapter.dataset.workflowKeyboard!==String(keyboard))chapter.dataset.workflowKeyboard=String(keyboard);
+  const hide=!ready||!inView||quiet()||keyboard||modalOpen();
+  if(canvas.hidden!==hide)canvas.hidden=hide;
+  if(slider&&ready&&inView&&!entryStarted&&top<=win.innerHeight*.8){
    entryStarted=true;hasEntered=true;chapter.dataset.workflowEntry='playing';slider.playEntry();
   }
  }
@@ -95,8 +99,8 @@ export function mountWorkflowCanvas(root,clock){
  }
  function snap(index){
   if(dead||navHeld||html.dataset.chapterJump==='true'||!inView||modalOpen()||keyboard||caseStage?.isOpen||span<=0)return;
-  const bounds=track.getBoundingClientRect();
-  if(bounds.top>1||bounds.bottom<stage.clientHeight-1)return;
+  const top=start-win.scrollY;
+  if(top>1||top+trackHeight<viewHeight-1)return;
   const destination=start+span*index/(cards.length-1);
   lastTarget=index;
   if(Math.abs(win.scrollY-destination)>1){

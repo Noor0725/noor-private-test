@@ -168,12 +168,11 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
  };
  // The expanded dashboard is part of Overview. During its layout change,
  // the chapter geometry cache can still put Projects at this scroll offset.
- const readingControl=()=>{
-  const desk=document.getElementById('control-screen');
-  if(!desk||desk.hidden)return false;
-  const bounds=desk.getBoundingClientRect();
-  return bounds.top<window.innerHeight&&bounds.bottom>0;
- };
+ const desk=document.getElementById('control-screen');
+ let deskVisible=false;
+ const deskObserver=desk?new IntersectionObserver(([entry])=>{deskVisible=entry.isIntersecting;}):null;
+ if(desk)deskObserver.observe(desk);
+ const readingControl=()=>deskVisible&&!desk.hidden;
  const syncContext=id=>{
   // A changed hash belongs to navigation that has not rendered yet.
   if(settings.isOpen||readingControl()||entryAnchor?.active()||interactionChapter||document.documentElement.dataset.chapterJump==='true'||document.documentElement.dataset.disclosureAnimating==='true'||document.querySelector('dialog[open]')||!ready||location.hash!==lastRoute||!chapters.some(([chapter])=>chapter===id))return;
@@ -247,5 +246,5 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
    if(section){navigation.setCurrent('library','资料库');entryAnchor=anchorChapterEntry(root,section);}
   });
  }else if(fromControl||route!==lastRoute||activityReadyEntry){const id=route.replace(/^#\//,'').split(/[/?]/)[0],prior=lastRoute.replace(/^#\//,'').split(/[/?]/)[0];restoreFrame=restore(()=>{if(id==='activity'&&prior==='activity'&&!activityReadyEntry&&!activitySelected&&viewportAnchor?.id==='chapter-activity'){const section=root.querySelector('#chapter-activity');window.scrollBy(0,section.getBoundingClientRect().top-viewportAnchor.top);}else if(activityReadyEntry||(id==='activity'&&activityEntry)){jump('activity');if(ready){const detail=activitySelected&&root.querySelector('#chapter-activity .activity-record-detail');entryAnchor=anchorChapterEntry(root,detail||root.querySelector('.reference-activity-opening'));}}else if(id===prior&&id!=='overview'&&id!=='settings'){const section=document.getElementById('chapter-'+id);const detail=section?.querySelector('.night-review-detail,.night-file-detail,.night-detail-view,.night-material-view,.night-event.is-open');(detail||section?.querySelector('.stream-chapter-body'))?.scrollIntoView({behavior:'instant',block:'start'});}else jump(id||'overview');});lastRoute=route;}else if(viewportAnchor){const anchor=viewportAnchor;restoreFrame=restore(()=>{const section=document.getElementById(anchor.id);if(section)window.scrollBy(0,section.getBoundingClientRect().top-anchor.top);});}else startMotion();
- dispose=()=>{if(libraryEntry&&entryAnchor&&!entryAnchor.active())libraryEntryPending=false;entryAnchor?.dispose();stopActivityTimeline();settings.dispose();stopFlowSurfaces();stopSettingsMotion();disposed=true;cancelAnimationFrame(restoreFrame);motionCleanup();nightCleanup();stopRefinements();stopProjects();scrollClock?.dispose();navigation.dispose();window.removeEventListener('wheel',releaseContext);window.removeEventListener('touchmove',releaseContext);window.removeEventListener('keydown',releaseContext);root.removeEventListener('pointerdown',context,true);root.removeEventListener('focusin',context,true);root.removeEventListener('click',click);};
+ dispose=()=>{if(libraryEntry&&entryAnchor&&!entryAnchor.active())libraryEntryPending=false;entryAnchor?.dispose();deskObserver?.disconnect();stopActivityTimeline();settings.dispose();stopFlowSurfaces();stopSettingsMotion();disposed=true;cancelAnimationFrame(restoreFrame);motionCleanup();nightCleanup();stopRefinements();stopProjects();scrollClock?.dispose();navigation.dispose();window.removeEventListener('wheel',releaseContext);window.removeEventListener('touchmove',releaseContext);window.removeEventListener('keydown',releaseContext);root.removeEventListener('pointerdown',context,true);root.removeEventListener('focusin',context,true);root.removeEventListener('click',click);};
 }

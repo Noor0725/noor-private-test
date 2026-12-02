@@ -17,7 +17,7 @@ for(const [id,file] of Object.entries(originalVideoFiles))test(`${id} retains th
  assert.equal((html.match(/<video\b/g)||[]).length,1);assert.match(html,new RegExp(`data-video-id="${id}"`));
  const video=html.match(/<video\b[^>]*>/)[0];
  assert.ok(video.includes(`data-src="/assets/motion/${file}.mp4"`));assert.ok(video.includes(`poster="/assets/motion/${file}-first-v1.webp"`));verify(`/assets/motion/${file}-first-v1.webp`);
- assert.match(video,/preload="none"/);assert.match(video,/muted playsinline/);
+ assert.match(video,/preload="metadata"/);assert.match(video,/muted playsinline/);
  assert.doesNotMatch(video,/\s(?:loop|autoplay|src)(?:=|\s|>)/);
  assert.doesNotMatch(html,/assets\/study-media|workflow-scene-0|study-gallery|workflow-gallery|project-aperture/);
  verify(`/assets/motion/${file}.mp4`);verify(`/assets/motion/${file}.jpg`);

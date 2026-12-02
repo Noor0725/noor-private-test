@@ -27,10 +27,7 @@ const idle = () => new Promise(resolve => {
 const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
 const route = () => location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] || 'overview';
 const section = id => root?.querySelector('#chapter-' + CSS.escape(id));
-const visible = el => {
- const r = el.getBoundingClientRect();
- return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
-};
+const inView = new Set();
 function visualKey(url) {
  const path = new URL(url, location.href);
  if (path.origin !== location.origin || path.search) return '';
@@ -61,6 +58,9 @@ export function stageChapterImage(el, url, attr = 'src') {
 export function stageChapterMarkup(fragment) {
  for (const chapter of fragment.querySelectorAll('.dynamic-chapter,[data-reference-settings]')) {
   chapter.setAttribute('data-chapter-deferred', '');
+  const cover = chapter.id === 'chapter-projects' ? 'projects/revelation/scene-03.jpg'
+   : chapter.id === 'chapter-workflows' ? 'workflow/bg-01.webp' : null;
+  if (cover) chapter.style.setProperty('--chapter-cover-preview','url(data:image/webp;base64,' + chapterPreviews[cover][2] + ')');
   for (const el of chapter.querySelectorAll('img[src],video[poster],svg image[href]')) {
    const attr = el.localName === 'video' ? 'poster' : el.localName === 'image' ? 'href' : 'src';
    stageChapterImage(el, el.getAttribute(attr), attr);
@@ -75,7 +75,7 @@ function reveal(el) {
  void fetchImage(url, 'high').then(() => {
   if (!el.isConnected || el.dataset.chapterSrc !== url) return;
   el.setAttribute(el.dataset.chapterAttr, url);
-  if (el.tagName === 'IMG' && visible(el) && !matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.dataset.reducedMotion !== 'true') {
+  if (el.tagName === 'IMG' && inView.has(el) && matchMedia('(hover:hover) and (pointer:fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.dataset.reducedMotion !== 'true') {
    el.animate?.([{filter:'opacity(.65)'},{filter:'opacity(1)'}], {duration:220,composite:'add',easing:'ease-out'});
   }
  }).catch(() => revealed.delete(el));
@@ -86,15 +86,16 @@ function activate(id, target = false) {
  chapter.removeAttribute('data-chapter-deferred');
  for (const el of chapter.querySelectorAll(mediaSelector)) {
   if (el.matches('[data-bg-project]:not(.is-active),[data-scene]:not(.is-active) img') || el.closest('[hidden]')) continue;
-  if (visible(el) || (target && hero[id] && el.matches(hero[id]))) reveal(el);
+  if (inView.has(el) || (target && hero[id] && el.matches(hero[id]))) reveal(el);
  }
 }
 function scan() {
  frame = 0;
  if (document.hidden) return;
  if (!screenSettled){activate(entryRoute,true);return;}
- for (const el of root.querySelectorAll('.dynamic-chapter,[data-reference-settings]')) {
-  if (visible(el)) activate(el.id.slice(8));
+ for (const el of inView) {
+  if (el.matches('.dynamic-chapter,[data-reference-settings]')) el.removeAttribute('data-chapter-deferred');
+  else if (!el.matches('[data-bg-project]:not(.is-active),[data-scene]:not(.is-active) img') && !el.closest('[hidden]')) reveal(el);
  }
 }
 function scheduleScan() {if (!frame && root) frame = requestAnimationFrame(scan);}
@@ -123,7 +124,12 @@ async function drain() {
     break;
    }
    try {
-    await fetchImage(next.url,'low');
+    if (matchMedia('(any-pointer:coarse)').matches) {
+     // Warm the same original bytes; defer bitmap decoding until the image is shown.
+     const response = await fetch(next.url,{priority:'low',credentials:'same-origin'});
+     if (!response.ok) throw Error('Image prefetch failed');
+     await response.blob();
+    } else await fetchImage(next.url,'low');
     completed.add(next.url);
    }
    catch {failed.add(next.url);}
@@ -167,18 +173,23 @@ function bind() {
  const arrive = () => {activate(screenSettled?route():entryRoute,true);scheduleScan();};
  window.addEventListener('noor:route-context',arrive);
  window.addEventListener('hashchange',arrive);
- window.addEventListener('scroll',scheduleScan,{passive:true});
- window.addEventListener('resize',scheduleScan,{passive:true});
  document.addEventListener('visibilitychange',()=>{scheduleScan();void drain();});
  window.addEventListener('online',()=>{scheduleScan();void drain();});
- observer = new IntersectionObserver(scheduleScan);
+ observer = new IntersectionObserver(entries => {
+  for (const entry of entries) {
+   if (entry.isIntersecting) inView.add(entry.target);
+   else inView.delete(entry.target);
+  }
+  scheduleScan();
+ });
 }
 export function refreshChapterAssets(view) {
  if (!root){entryRoute=route();bind();}
  root = view;
  revision++;
  observer.disconnect();
- for (const el of view.querySelectorAll('.dynamic-chapter,[data-reference-settings]')) observer.observe(el);
+ inView.clear();
+ for (const el of view.querySelectorAll('.dynamic-chapter,[data-reference-settings],[data-chapter-src]')) observer.observe(el);
  activate(screenSettled?route():entryRoute,true);
  if ((screenSettled?route():entryRoute)!=='overview') chapterFonts();
  if (!firstPaint) {

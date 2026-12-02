@@ -14,7 +14,7 @@
  :root[data-display-mode=dynamic] .dynamic-chapter.demo-chapter.stream-layout-projects{height:auto;grid-template-rows:62svh minmax(32svh,auto)}
 }
 /* Latest review: closed neutral glass, a small breathing thumbnail. */
-:root[data-display-mode=dynamic] .night-workspace .night-library-portal{isolation:isolate;display:flex;align-items:center;gap:20px;min-height:114px;padding:24px 28px;border:1px solid rgba(255,255,255,.1);box-shadow:none;background:rgba(14,18,24,.55);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);transition:border-color .25s var(--lando-expo),background-color .25s var(--lando-expo);overflow:visible;text-align:left}
+:root[data-display-mode=dynamic] .night-workspace .night-library-portal{isolation:isolate;display:flex;align-items:center;gap:20px;min-height:114px;padding:24px 28px;border:1px solid rgba(255,255,255,.1);box-shadow:none;background:rgba(14,18,24,.55);backdrop-filter:blur(var(--touch-glass-radius,16px));-webkit-backdrop-filter:blur(var(--touch-glass-radius,16px));transition:border-color .25s var(--lando-expo),background-color .25s var(--lando-expo);overflow:visible;text-align:left}
 :root[data-display-mode=dynamic] .night-workspace .night-library-portal::before,:root[data-display-mode=dynamic] .night-workspace .night-library-portal::after{display:none}
 :root[data-display-mode=dynamic] .night-workspace .night-library-portal:is(:hover,:focus-visible){transform:none;background:rgba(25,29,35,.62);border-color:rgba(255,255,255,.35);color:var(--text)}
 :root[data-display-mode=dynamic] .night-workspace .night-portal-art{position:relative;flex:0 0 64px;left:auto;top:auto;width:64px;height:64px;aspect-ratio:1;transform:none;border-radius:50%;opacity:.8;mask-image:none;mix-blend-mode:normal;box-shadow:0 0 0 1px #ffffff20,inset 0 0 12px #0008;transition:none}
@@ -22,7 +22,7 @@
 :root[data-display-mode=dynamic] .night-workspace .night-portal-copy{flex:1;min-width:0;padding-right:18px}
 :root[data-display-mode=dynamic] .night-workspace .night-portal-copy>strong{font-size:22px;margin-bottom:6px}
 :root[data-display-mode=dynamic] .night-workspace .night-library-portal:is(:hover,:focus-visible) .night-portal-arrow{transform:none;color:var(--text)}
-#detail-dialog.noor-inspector{--accent:#eae6df;--line:var(--drawer-border);--border:var(--drawer-border);background:radial-gradient(ellipse 90% 26% at 50% 0,var(--drawer-glow),transparent 85%),var(--drawer-bg);border-left:1px solid rgba(255,255,255,.14);box-shadow:-12px 0 40px #0002;backdrop-filter:blur(28px) saturate(140%);-webkit-backdrop-filter:blur(28px) saturate(140%)}
+#detail-dialog.noor-inspector{--accent:#eae6df;--line:var(--drawer-border);--border:var(--drawer-border);background:radial-gradient(ellipse 90% 26% at 50% 0,var(--drawer-glow),transparent 85%),var(--drawer-bg);border-left:1px solid rgba(255,255,255,.14);box-shadow:-12px 0 40px #0002;backdrop-filter:blur(var(--touch-glass-radius,28px)) saturate(140%);-webkit-backdrop-filter:blur(var(--touch-glass-radius,28px)) saturate(140%)}
 #detail-dialog.noor-inspector :is(.dialog-eyebrow,.night-eyebrow,.badge,.status,.page-tabs [aria-current],.inspector-back){color:#eae6df}
 #detail-dialog.noor-inspector .dialog-eyebrow::before{content:'';display:inline-block;width:4px;height:4px;margin-right:9px;border-radius:50%;background:var(--drawer-accent);opacity:.7;vertical-align:middle}
 #detail-dialog.noor-inspector :is(.badge,.status){border-color:#ffffff26;background:#ffffff0d}

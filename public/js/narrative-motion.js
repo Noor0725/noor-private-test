@@ -22,7 +22,7 @@ export function mountNarrativeMotion(root,onChapter,clock){
  let frame=0,disposed=false,held=false,lastTop=null,lastTime=0,velocity=0,signatureComplete=false;const makeBatch=createMotionStyleBatch();
  const lineStarts=new Map(),lineGroups=new Map();
  for(const line of lines){const group=line.parentElement||line;if(!lineGroups.has(group))lineGroups.set(group,[]);lineGroups.get(group).push(line);}
- const geometry=createScrollGeometry([...chapters,...lines,opening,statement,collage,water],{request:schedule});
+ const geometry=createScrollGeometry([...chapters,...lines,opening,openingStage,statement,collage,water],{request:schedule});
  // A touch screen is not a request to disable motion. Compact layouts use
  // the same native scroll clock, with a smaller scale and no inner zoom.
  const quiet=()=>reduced.matches||document.documentElement.dataset.reducedMotion==='true';
@@ -43,7 +43,7 @@ export function mountNarrativeMotion(root,onChapter,clock){
    const rect=geometry.rect(opening,scrollY);
    // The compact sticky stage uses svh, so browser toolbar resizing must not
    // change the distance of an already-started opening gesture.
-   const stageHeight=compact.matches?(openingStage?.offsetHeight||height):height;
+   const stageHeight=compact.matches?(geometry.rect(openingStage,scrollY)?.height||height):height;
    const scrollDistance=rect.height>stageHeight+1?rect.height-stageHeight:compact.matches?stageHeight*.65:1;
    const progress=noMotion?0:ease(clamp(-rect.top/Math.max(1,scrollDistance)));
    // One shared clock drives decoration, including a real scroll-speed readout.
@@ -71,7 +71,7 @@ export function mountNarrativeMotion(root,onChapter,clock){
    const countText=`SCROLL FRAME // ${String(Math.round(1+progress*83)).padStart(3,'0')}—084`;
    if(speed&&speed.textContent!==speedText)textUpdates.push([speed,speedText]);
    if(counter&&counter.textContent!==countText)textUpdates.push([counter,countText]);
-   if(speed&&visible&&!noMotion&&velocity>.2)clock?.request();
+   if(speed&&!coarse.matches&&visible&&!noMotion&&velocity>.2)clock?.request();
   }
   // Existing complete line nodes are the animation unit: no split text,
   // masks, per-character spans or font-dependent character measurements.

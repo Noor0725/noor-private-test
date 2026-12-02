@@ -1,3 +1,4 @@
+import {filmVisibility} from './fixtures/film-visibility.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -8,7 +9,7 @@ import {assertOriginalVideo,originalVideoFiles} from './fixtures/selected-media.
 let fixtureId=0;
 async function mediaFixture(){
  const {mountChapterVideos}=await import(`../../public/js/chapter-video.js?lifecycle=${++fixtureId}`);
- const names=['window','document','navigator','localStorage','MutationObserver','ResizeObserver'];
+ const names=['window','document','navigator','localStorage','MutationObserver','ResizeObserver','IntersectionObserver'];
  const prior=new Map(names.map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
  class Node extends EventTarget{constructor(){super();this.dataset={};this.attrs=new Map();}setAttribute(k,v){this.attrs.set(k,v);}removeAttribute(k){this.attrs.delete(k);}querySelectorAll(){return [];}matches(){return false;}emit(type){this.dispatchEvent(new Event(type));}}
  const win=new Node(),doc=new Node(),root=new Node(),frames=new Map();let frame=0;
@@ -24,11 +25,12 @@ async function mediaFixture(){
   return {id,figure,video,stage,setTop:v=>top=v};
  });
  root.querySelectorAll=s=>s==='[data-chapter-video]'?entries.map(x=>x.figure):[];
- const values={window:win,document:doc,navigator:{},localStorage:{getItem:()=>null},MutationObserver:class{observe(){}disconnect(){}},ResizeObserver:class{observe(){}disconnect(){}}};
+ const visibility=filmVisibility(entries);
+ const values={IntersectionObserver:visibility.Observer,window:win,document:doc,navigator:{},localStorage:{getItem:()=>null},MutationObserver:class{observe(){}disconnect(){}},ResizeObserver:class{observe(){}disconnect(){}}};
  for(const [k,value]of Object.entries(values))Object.defineProperty(globalThis,k,{value,writable:true,configurable:true});
  const stop=mountChapterVideos(root);
- const paint=async()=>{const work=[...frames.values()];frames.clear();work.forEach(fn=>fn());await Promise.resolve();};
- return {root,entries,win,doc,paint,cleanup(){stop();for(const[k,d]of prior){if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k];}}};
+ const paint=async()=>{visibility.update();const work=[...frames.values()];frames.clear();work.forEach(fn=>fn());await Promise.resolve();};
+ return {root,entries,win,doc,paint,visibility:()=>visibility.update(),cleanup(){stop();for(const[k,d]of prior){if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k];}}};
 }
 test('loading markup keeps eight original films and the agents still without fabricated records or collage media',()=>{
  const html=streamMarkup(emptyPersonalWorkspace(),['overview'],new URLSearchParams(),renderPage,overview,{loading:true});
@@ -65,7 +67,7 @@ test('hiding pauses playback, and chapter jumps retain native source and positio
   f.doc.hidden=true;f.doc.emit('visibilitychange');await f.paint();
   assert.equal(first.paused,true);assert.equal(second.loads,0);
   f.doc.hidden=false;f.doc.emit('visibilitychange');await f.paint();assert.equal(first.paused,false);assert.equal(first.currentTime,3.25);assert.equal(first.loads,1);
-  f.entries[0].setTop(-1000);f.entries[1].setTop(0);f.win.emit('scroll');await f.paint();assert.equal(first.paused,true);assert.equal(second.loads,1);
+  f.entries[0].setTop(-1000);f.entries[1].setTop(0);f.visibility();assert.equal(first.paused,true);await f.paint();assert.equal(second.loads,1);
   f.entries[0].setTop(0);f.entries[1].setTop(1000);f.win.emit('scroll');await f.paint();assert.equal(first.loads,1);assert.equal(first.currentTime,3.25);
  }finally{f.cleanup();}
 });

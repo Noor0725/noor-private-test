@@ -35,6 +35,14 @@
  transition:none;
 }
 
+@media(any-pointer:coarse) {
+ :root[data-display-mode=dynamic] #route-view :is(#chapter-approvals,#chapter-artifacts) .study-gallery::before,
+ :root[data-display-mode=dynamic] #route-view #chapter-workflows .workflow-gallery-canvas::before {
+  inset:4% 0;filter:none;opacity:.42;
+  background:radial-gradient(ellipse at 50% 48%,rgb(var(--gallery-bloom-rgb) / .52),rgb(var(--gallery-bloom-rgb) / .18) 44%,transparent 76%);
+ }
+}
+
 /* The replacement close-up and the existing medium shot now show different
    distances. The medium shot is framed on its person, not the repeated sign. */
 :root[data-display-mode=dynamic] #route-view #chapter-artifacts .study-tertiary img[src$="/artifacts-neon.jpg"] {

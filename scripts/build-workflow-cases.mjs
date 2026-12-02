@@ -35,7 +35,10 @@ source = source.replaceAll('clipW(planePx)', 'clipW(planeWide)');
 source = source.replaceAll('vw * 0.5 - planePx * 0.5', 'vw * 0.5 - planeWide * 0.5');
 source = source.replaceAll('mesh.offsetPos.x = planePx *', 'mesh.offsetPos.x = planeWide *');
 // Render at device resolution. All projection and motion remain in CSS pixels.
-inject('    canvas.width = vw * SLIDER.pixelRatio;',`    const resolution = Math.min(window.devicePixelRatio || 1, 2);
+inject('    canvas.width = vw * SLIDER.pixelRatio;',`    const touch = window.matchMedia("(any-pointer: coarse)").matches;
+    // Only the animated WebGL card framebuffer has a pixel budget. The photo
+    // layers, card source textures and settled DOM are painted independently.
+    const resolution = Math.min(window.devicePixelRatio || 1, touch ? Math.sqrt(1_500_000 / (vw * vh)) : 2, 2);
     canvas.width = Math.round(vw * SLIDER.pixelRatio * resolution);`);
 inject('    canvas.height = vh * SLIDER.pixelRatio;','    canvas.height = Math.round(vh * SLIDER.pixelRatio * resolution);');
 inject('    gl.viewport(0, 0, vw, vh);','    gl.viewport(0, 0, canvas.width, canvas.height);');

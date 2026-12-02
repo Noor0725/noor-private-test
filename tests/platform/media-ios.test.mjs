@@ -1,3 +1,4 @@
+import {filmVisibility} from './fixtures/film-visibility.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -10,7 +11,7 @@ class Element extends EventTarget {
  removeAttribute(name) { this.attributes.delete(name); }
 }
 async function fixture({reduced = false, paused = false, ids = ['overview', 'projects']} = {}) {
- const originals = new Map(['window', 'document', 'navigator', 'localStorage'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+ const originals = new Map(['window', 'document', 'navigator', 'localStorage', 'IntersectionObserver'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
  const window = new Element(), document = new Element(), motion = new Element();
  motion.matches = reduced;
  window.matchMedia = () => motion;
@@ -41,12 +42,14 @@ async function fixture({reduced = false, paused = false, ids = ['overview', 'pro
    return Promise.resolve();
   };
   figure.querySelector = selector => ({'[data-chapter-video-media]': video, '[data-chapter-video-stage]': stage, '[data-chapter-video-status]': status}[selector]);
-  return {figure, video, status, move: value => { top = value; }};
+  return {figure, video, stage, status, move: value => { top = value; }};
  });
  root.querySelectorAll = selector => selector === '[data-chapter-video]' ? entries.map(entry => entry.figure) : [];
  const {mountChapterVideos} = await import(`../../public/js/chapter-video.js?test=${Math.random()}`);
+ const visibility=filmVisibility(entries);
+ Object.defineProperty(globalThis,'IntersectionObserver',{value:visibility.Observer,configurable:true});
  const cleanup = mountChapterVideos(root, {warmAsset: () => false});
- const flush = async () => { const pending = [...frames.values()]; frames.clear(); pending.forEach(fn => fn()); await Promise.resolve(); await Promise.resolve(); };
+ const flush = async () => { visibility.update();const pending = [...frames.values()]; frames.clear(); pending.forEach(fn => fn()); await Promise.resolve(); await Promise.resolve(); };
  return {window, document, entries, flush, cleanup() { cleanup(); for (const [key, descriptor] of originals) { if (descriptor) Object.defineProperty(globalThis, key, descriptor); else delete globalThis[key]; } }};
 }
 
@@ -60,7 +63,7 @@ test('chapter templates stay silent and inline without native autoplay, loop or 
  const local = streamVideoMarkup().match(/<video\b[^>]*>/)[0];
  assert.match(local, /controls muted playsinline webkit-playsinline/);
  assert.doesNotMatch(local, /\s(?:autoplay|loop)(?:\s|>)/);
- assert.match(chapterVideoMarkup('overview'), /preload="none"/);
+ assert.match(chapterVideoMarkup('overview'), /preload="metadata"/);
 });
 
 test('autoplay refusal stays silent; first touch retries visible media only and respects manual pause', async () => {

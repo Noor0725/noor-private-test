@@ -5,12 +5,22 @@
 }
 
 #chapter-projects .bt-home-bg {
-  position: fixed;
-  inset: 0;
+  position: absolute;
+  inset: -1px 0;
   z-index: 0;
   pointer-events: none;
-  background: transparent;
-  overflow: hidden;
+  overflow: clip;
+}
+
+/* Native sticky keeps the photograph on screen for long lists. Both edges
+   belong to the chapter, including between two asynchronous scroll frames. */
+#chapter-projects .bt-home-plate {
+  position: sticky;
+  top: 0;
+  height: 100%;
+  max-height: 100vh;
+  max-height: 100lvh;
+  overflow: clip;
 }
 
 #chapter-projects .bt-home-bg img {
@@ -29,7 +39,12 @@
   opacity: 1;
   transform: scale(1);
 }
-#chapter-projects .bt-home-bg .bt-home-base {object-position:center center;}
+#chapter-projects .bt-home-bg .bt-home-base {object-position:center center;opacity:1;}
+
+#chapter-projects .bt-home-plate::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(to bottom, #241a1738, transparent 6% 94%, #241a1738);
+}
 
 #chapter-projects .bt-home-bg-veil {
   position: absolute;
@@ -44,8 +59,9 @@
 }
 
 #chapter-projects .bt-hover-band {
-  position: fixed;
-  top: 0;
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
   left: 0;
   width: 100%;
   height: 18px;
@@ -53,10 +69,10 @@
   pointer-events: none;
   opacity: 0;
   background: rgb(255 255 255 / .12);
-  -webkit-backdrop-filter: blur(14px) saturate(1.15) brightness(1.2);
-  backdrop-filter: blur(14px) saturate(1.15) brightness(1.2);
+  -webkit-backdrop-filter: blur(var(--touch-glass-radius,14px)) saturate(1.15) brightness(1.2);
+  backdrop-filter: blur(var(--touch-glass-radius,14px)) saturate(1.15) brightness(1.2);
   transition: opacity 0.18s ease;
-  will-change: transform, opacity;
+
 }
 
 #chapter-projects .bt-projects {
@@ -133,11 +149,11 @@ html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) {
  /* Preserve the approved list tracks independently of the fixed title. */
  --bt-list-title-size:clamp(54px,5.8vw,106px);
  --bt-list-clearance:calc(94.5px + var(--bt-list-title-size) + var(--bt-pad));
- display:grid!important; position:relative; isolation:isolate; overflow:visible!important;
+ display:grid!important; position:relative; isolation:isolate; overflow:clip!important;
  grid-template-columns:minmax(0,1fr)!important;
  grid-template-rows:minmax(var(--bt-list-clearance),1fr) auto minmax(0,1fr);
  gap:0!important; padding:0!important;
- min-height:100dvh; height:auto;
+ min-height:100vh; min-height:100svh; height:auto; border-block:0!important;
 }
 html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) > .demo-heading {
  /* The title belongs to this chapter and scrolls away with it. */
@@ -242,5 +258,8 @@ html[data-display-mode=dynamic] #chapter-projects .bt-project:is(:hover,:focus-v
 .chapter-pending > div {display:grid;gap:12px}
 .chapter-pending i {display:block;min-height:2.3rem;border:1px solid currentColor;border-radius:3px;opacity:.09;background:linear-gradient(90deg,currentColor,transparent 48%)}
 #chapter-workflows .chapter-pending i {min-height:4rem}
-#chapter-projects[data-projects-loading] {background-color:#1d1813}
+html[data-display-mode=dynamic] #route-view #chapter-projects {
+ background-image:var(--chapter-cover-preview,none)!important;background-size:cover!important;background-position:center!important;
+}
+#chapter-projects[data-projects-loading] {min-height:100vh;min-height:100svh;background-color:#1d1813}
 @media(min-width:768px){#chapter-library .chapter-pending > div,#chapter-activity .chapter-pending > div{grid-template-columns:repeat(3,minmax(0,1fr))}}
