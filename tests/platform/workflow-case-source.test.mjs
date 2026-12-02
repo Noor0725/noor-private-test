@@ -45,12 +45,24 @@ test('the reader crossfades the same rail surface that paints the resting and sc
 
 test('workflow variant removes Z rotation and back faces while bounding each curved depth band',()=>{
  const source=read('vendor/case-transitions/shaders.ts');
- const expected=source.replace('float bulgeAmount=.2;','float bulgeAmount=0.0;').replace('color.rgb+dither*brightness','color.rgb+0.0*brightness')
- .replace('vec4(gray,gray,gray,1.0),grayscale','vec4(gray,gray,gray,color.a),grayscale')
+ const expected=source.replace('float bulgeAmount=.2;','float bulgeAmount=0.0;')
+
  .replace('uniform int backFace;','').replace('if(backFace==1){coords*=rotateMatrix_1(radians(-180.),vec3(1.0,0.0,0.0),center(planeSize));}','')
  .replace('rotateMatrix_1(radians(25.*fadeOut*0.5*fadeDirMod),vec3(0.0,0.0,1.0),vec3(0.0))*','')
  .replace('coords*=rotateMatrix_1(radians(25.*relProgress*curveAmount*1.2),vec3(0.0,0.0,1.0),bottomLeft(planeSize));','')
  .replace('coords*=rotateMatrix_1(radians(30.*relProgress*curveAmount*1.2),vec3(0.0,0.0,1.0),vec3(0.0));','')
  .replace('vec4 position=modelViewMatrix*coords;','coords.z=0.2*coords.z/sqrt(coords.z*coords.z+0.04);vec4 position=modelViewMatrix*coords;');
- assert.equal(read('src/workflow/shaders.ts').split('\n').slice(1).join('\n'),expected);
+ const shaders=read('src/workflow/shaders.ts');
+ for(const name of ['vertexShader','galleryVertexShader','galleryFragmentShader']){
+  const part=new RegExp('export const '+name+' =\\s*(`[^`]*`)');
+  assert.equal(shaders.match(part)?.[1],expected.match(part)?.[1],name);
+ }
+});
+test('glass blurs stage-space photography while sampling card ink at native resolution',()=>{
+ const shader=read('src/workflow/shaders.ts'),engine=read('public/js/workflow-case-engine.js');
+ assert.match(shader,/vec4 face = texture2D\(image, uv\)/);
+ assert.match(shader,/gl_FragCoord.xy \/ glassBuffer/);
+ assert.match(shader,/frost\(glassPhotoA, screen\)/);
+ assert.doesNotMatch(shader,/frost\(image,/);
+ assert.match(engine,/blendFuncSeparate\(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA\)/);
 });

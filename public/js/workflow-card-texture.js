@@ -69,16 +69,7 @@ export function workflowCardTexture(card,ratio) {
  ctx.scale(canvas.width/width,canvas.height/height);
  const radius=parseFloat(style.borderRadius);
  ctx.beginPath();ctx.roundRect(0,0,width,height,radius);ctx.clip();
- // The two gradients use the semantic card's palette and CSS gradient geometry.
- const rad=145*Math.PI/180,dx=Math.sin(rad),dy=-Math.cos(rad);
- const length=Math.abs(width*dx)+Math.abs(height*dy);
- const base=ctx.createLinearGradient((width-dx*length)/2,(height-dy*length)/2,(width+dx*length)/2,(height+dy*length)/2);
- base.addColorStop(0,style.getPropertyValue('--card-top'));base.addColorStop(.76,style.getPropertyValue('--card-bottom'));
- ctx.fillStyle=base;ctx.fillRect(0,0,width,height);
- ctx.save();ctx.scale(width,height);
- const glow=ctx.createRadialGradient(1,0,0,1,0,Math.SQRT2*.65);
- glow.addColorStop(0,style.getPropertyValue('--card-glow'));glow.addColorStop(1,'transparent');
- ctx.fillStyle=glow;ctx.fillRect(0,0,1,1);ctx.restore();
+ ctx.fillStyle=style.backgroundColor;ctx.fillRect(0,0,width,height);
  const edge=parseFloat(style.borderTopWidth);
  ctx.lineWidth=edge;ctx.strokeStyle=style.borderTopColor;
  ctx.beginPath();ctx.roundRect(edge/2,edge/2,width-edge,height-edge,radius-edge/2);ctx.stroke();

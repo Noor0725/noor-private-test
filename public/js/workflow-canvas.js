@@ -2,6 +2,7 @@ import {stageChapterImage,revealChapterImage} from './chapter-assets.js';
 import {mountWorkflowCaseStage} from './workflow-case-stage.js';
 import {createSlider} from './workflow-case-engine.js';
 import {workflowCardFonts,workflowCardTexture} from './workflow-card-texture.js';
+import {workflowGlassPhotos,workflowSceneMix,mountWorkflowGlass} from './workflow-glass.js';
 
 import {WORKFLOW_BG_POOL,focalStyle} from './workflow-backgrounds.js';
 // The original six-card stage used 380vh of travel for five changes.
@@ -56,10 +57,24 @@ export function mountWorkflowCanvas(root,syncLock){
  let start=0,trackHeight=0,span=0,width=0,height=0,viewWidth=0,viewHeight=0,textureSize='',builtQuiet=false,inView=false,active=-1,pointerDown=null,keyboard=false,keyMode=false,resizeTimer=0,measureFrame=0,lastTarget=-1,syncedScroll=null;
  const quiet=()=>reduced.matches||compactReading.matches||html.dataset.reducedMotion==='true';
  const modalOpen=()=>Boolean(doc.querySelector('#detail-dialog[open]'));
+ const scenes=Array.from(backgrounds.children);
+ let photoSources,sceneMix=workflowSceneMix(0,cards.length);
+ function paintScene(progress){
+  sceneMix=workflowSceneMix(progress,cards.length);
+  for(const [i,scene] of scenes.entries()){
+   const alpha=i===sceneMix.lo?'1':i===sceneMix.hi?String(sceneMix.amount):'0';
+   if(scene.style.opacity!==alpha)scene.style.opacity=alpha;
+  }
+ }
+ function warmScenes(index){
+  for(let i=Math.max(0,index-1);i<=Math.min(cards.length-1,index+1);i++)
+   revealChapterImage(backgrounds.children[i].querySelector('img'));
+ }
  function activate(index){
   if(index===active||index<0)return;active=index;
   const card=cards[index];canvas.dataset.activeProject=card.dataset.workflowCard;
-  backgrounds.querySelectorAll('[data-scene]').forEach((scene,i)=>{scene.classList.toggle('is-active',i===index);if(i===index&&inView)revealChapterImage(scene.querySelector('img'));});
+  backgrounds.querySelectorAll('[data-scene]').forEach((scene,i)=>{scene.classList.toggle('is-active',i===index);});
+  if(inView)warmScenes(index);
   cards.forEach((c,i)=>{c.dataset.workflowCurrent=String(i===index);});
  }
  function pin(index,force=false){
@@ -77,10 +92,12 @@ export function mountWorkflowCanvas(root,syncLock){
    revealChapterImage(backgrounds.children[index].querySelector('img'));
   }
   lastTarget=index;hasEntered=entryStarted=true;activate(index);
+  if(fixed)paintScene(index);
   chapter.toggleAttribute('data-workflow-settled',true);
  }
  function fallback(){
   ready=false;delete chapter.dataset.workflowReady;chapter.dataset.workflowMotion='static';canvas.hidden=true;
+  for(const scene of backgrounds.children)scene.style.removeProperty('opacity');
   if(caseStage?.heldIndex!=null)pin(caseStage.heldIndex);
  }
  function measure(){
@@ -106,7 +123,7 @@ export function mountWorkflowCanvas(root,syncLock){
   if(navHeld)return;
   const top=start-win.scrollY,wasVisible=inView;
   inView=top+trackHeight>0&&top<win.innerHeight;
-  if(inView&&!wasVisible)revealChapterImage(backgrounds.querySelector('.is-active img'));
+  if(inView&&!wasVisible)warmScenes(Math.max(active,0));
   if(chapter.dataset.workflowKeyboard!==String(keyboard))chapter.dataset.workflowKeyboard=String(keyboard);
   const hide=!ready||!inView||quiet();
   if(canvas.hidden!==hide)canvas.hidden=hide;
@@ -146,6 +163,7 @@ export function mountWorkflowCanvas(root,syncLock){
  function motion(state){
   canvas.workflowState=state;
   if(caseStage?.heldIndex!=null)return;
+  paintScene(state.outputProgress);
   // Settling enables hit testing. The same mesh stays on screen.
   const settled=workflowSettled(state);
   chapter.toggleAttribute('data-workflow-settled',settled);
@@ -162,7 +180,8 @@ export function mountWorkflowCanvas(root,syncLock){
   const token=++generation;
   textureSize=sizeKey();
   try{
-   await workflowCardFonts(doc);
+   photoSources??=workflowGlassPhotos(cards,backgrounds);
+   const [,photos]=await Promise.all([workflowCardFonts(doc),photoSources]);
    if(dead||token!==generation)return;
    const ratio=density(),next=[];
    const selected=caseStage?.heldIndex??Math.round(trackProgress(win.scrollY,start,span,cards.length));
@@ -177,7 +196,8 @@ export function mountWorkflowCanvas(root,syncLock){
    slider?.destroy();slider=null;entryStarted=hasEntered;
    lastTarget=caseStage?.heldIndex??trackProgress(win.scrollY,start,span,cards.length);
    if(lastTarget>=.5)hasEntered=entryStarted=true;
-   slider=createSlider(canvas,{projects:next.map((a,i)=>({...a,id:cards[i].dataset.workflowCard,gallery:[]})),nativeTrack:true,initialProgress:lastTarget,planeWidth:()=>width,planeHeight:()=>height,skipEntry:hasEntered,
+   slider=createSlider(canvas,{projects:next.map((a,i)=>({...a,id:cards[i].dataset.workflowCard,gallery:[]})),nativeTrack:true,initialProgress:lastTarget,
+    mountGlass:(gl,program)=>mountWorkflowGlass(gl,program,photos,backgrounds,()=>sceneMix),planeWidth:()=>width,planeHeight:()=>height,skipEntry:hasEntered,
     onFrame:frame,onMotion:motion,onSnap:snap,onReady:()=>{
      if(dead||token!==generation)return;
      ready=true;chapter.dataset.workflowMotion='webgl';chapter.dataset.workflowReady='true';measure();

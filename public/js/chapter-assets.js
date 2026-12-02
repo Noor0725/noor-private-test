@@ -75,7 +75,7 @@ function reveal(el) {
  void fetchImage(url, 'high').then(() => {
   if (!el.isConnected || el.dataset.chapterSrc !== url) return;
   el.setAttribute(el.dataset.chapterAttr, url);
-  if (el.tagName === 'IMG' && inView.has(el) && matchMedia('(hover:hover) and (pointer:fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.dataset.reducedMotion !== 'true') {
+  if (el.tagName === 'IMG' && inView.has(el) && !el.closest('.workflow-scene-background') && matchMedia('(hover:hover) and (pointer:fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.dataset.reducedMotion !== 'true') {
    el.animate?.([{filter:'opacity(.65)'},{filter:'opacity(1)'}], {duration:220,composite:'add',easing:'ease-out'});
   }
  }).catch(() => revealed.delete(el));

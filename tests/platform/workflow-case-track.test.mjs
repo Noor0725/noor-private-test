@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {workflowSceneMix} from '../../public/js/workflow-glass.js';
 import {trackProgress,workflowTrackTravel} from '../../public/js/workflow-canvas.js';
 
 test('an empty or single-card workflow has zero pinned travel in either direction',()=>{
@@ -42,4 +43,12 @@ test('rounded CSS-pixel stops and a light trackpad touch keep the same project',
   for(const wobble of [-7,0,7])assert.equal(trackProgress(Math.round(stop)+wobble,top,span,count),index);
  }
  assert.ok(trackProgress(top+25,top,span,count)>0);
+});
+
+test('photograph and glass sample adjacent scenes from the same fold position',()=>{
+ assert.deepEqual(workflowSceneMix(-.3,3),{lo:0,hi:1,amount:0});
+ assert.deepEqual(workflowSceneMix(.5,3),{lo:0,hi:1,amount:.5});
+ assert.deepEqual(workflowSceneMix(1,3),{lo:1,hi:2,amount:0});
+ assert.deepEqual(workflowSceneMix(5,3),{lo:2,hi:2,amount:0});
+ assert.deepEqual(workflowSceneMix(.5,1),{lo:0,hi:0,amount:0});
 });

@@ -14,6 +14,7 @@ export const WORKFLOW_IMAGES=Object.freeze([
 ]);
 // Only verified >=1600px sources enter the full-screen cycle. The two
 // greenhouse photos stay in the same reference-gallery slots until replaced.
+export const WORKFLOW_GLASS_SHEET=Object.freeze({src:'/assets/workflow/glass-scenes.webp',tileWidth:256,tileHeight:192,columns:4});
 export const WORKFLOW_BG_POOL=Object.freeze(WORKFLOW_IMAGES.filter(image=>image.width>=1600));
 export const WORKFLOW_GALLERY_POOL=Object.freeze(WORKFLOW_IMAGES.slice(6));
 // Independent of project order and of the eligible full-screen pool length.

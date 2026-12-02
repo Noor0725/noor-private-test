@@ -184,8 +184,44 @@ attribute vec4 vertCoord;attribute vec2 texCoord;uniform mat4 modelViewMatrix;un
 #define M_PI 3.141592653589;
 vec3 center_0(vec2 size){return vec3(-size.x*.5,size.y*.5,0.0);}vec4 bentPlane(vec4 coords,vec2 planeSize,float radius,float mixAmount,float rotation){vec4 bentCoords=coords;float angle=-planeSize.y*1.5+bentCoords.y*-M_PI;bentCoords.y=sin(angle)*radius-planeSize.y*.5;bentCoords.z=cos(angle)*radius;vec4 mixedCoords=mix(coords,bentCoords,mixAmount);mixedCoords*=rotateMatrix_0(radians(180.*rotation),vec3(1.0,0.0,0.0),center_0(planeSize));return mixedCoords;}float easeInExpo(float x){return x==0. ? 0. : pow(2.,10.*x-10.);}float parabola(float x){return-4.*pow(x-0.5,2.)+1.;}vec3 center(vec2 size){return vec3(-size.x*.5,size.y*.5,0.0);}vec3 bottomLeft(vec2 size){return vec3(0,size.y,0.0);}void main(){vTexCoord=texCoord;vec4 coords=vertCoord;float relProgress=progress;float absProgress=abs(progress);float curveAmount=curviness;float transitionAmount=transition;float anim=sin(time-1.5)*.5+.5;float fadeDirMod=fadeOutDir>=0 ? 1.0 :-1.0;curveAmount*=(1.0-fadeOut);coords=bentPlane(coords,planeSize,-0.4,fadeOut,-fadeOut*.5);coords.y+=fadeOut*1.5*fadeDirMod;coords.z+=fadeOut*.2;coords.x-=fadeOut*.1;coords*=rotateMatrix_1(radians(-25.*fadeOut*0.5*fadeDirMod),vec3(0.0,1.0,0.0),vec3(0.0));coords=bentPlane(coords,planeSize,-0.4,parabola(transitionAmount),transitionAmount);if(relProgress<0.0){coords=bentPlane(coords,planeSize,-planeSize.y*.3,absProgress*0.7*curveAmount,0.0);coords.x-=absProgress*.4*curveAmount;coords.y+=absProgress*.4*curveAmount;coords*=rotateMatrix_1(radians(-50.*relProgress*curveAmount*1.1),vec3(1.0,0.0,0.0),bottomLeft(planeSize));coords*=rotateMatrix_1(radians(25.*relProgress*curveAmount),vec3(0.0,1.0,0.0),bottomLeft(planeSize));}else if(relProgress>0.0){coords=bentPlane(coords,planeSize,-planeSize.y*.3,absProgress*0.75*curveAmount,0.0);coords.x-=absProgress*.4*curveAmount;coords.y-=absProgress*.25*curveAmount;coords*=rotateMatrix_1(radians(-50.*relProgress*curveAmount*1.2),vec3(1.0,0.0,0.0),vec3(0.0));coords*=rotateMatrix_1(radians(-20.*relProgress*curveAmount*.8),vec3(0.0,1.0,0.0),vec3(0.0));}coords.z=0.2*coords.z/sqrt(coords.z*coords.z+0.04);vec4 position=modelViewMatrix*coords;float dist=length(mousePos.xy-position.xy);float bulgeAmount=0.0;float bulgeRadius=0.9;float falloff=1.0-smoothstep(0.0,bulgeRadius,dist);float displacement=falloff*bulgeAmount*curviness;position.z+=displacement;fragDisplacement=displacement;float cent=length(position.xy-mousePos.xy);float amp=1.0-smoothstep(ripple,ripple*1.5,cent);float freq=7.0;float rip=sin(cent*freq+parabola(ripple))*amp*.25*parabola(ripple);float buld=(1.0-smoothstep(0.0,0.75,length(position.xy)))*1.5*parabola(scaleProgress);position.z-=rip;position.z-=buld;fragDisplacement+=rip*2.-buld*.5;mat4 projection=projectionMatrix;if(scrolling==0){projection[3].y=0.0;}gl_Position=projection*position;}`;
 var fragmentShader = `precision highp float;
-#define GLSLIFY 1
-uniform sampler2D image;uniform float time;uniform float fadeOut;uniform int hide;uniform vec2 planeSize;uniform vec2 offsetScale;uniform vec2 imageSize;uniform float grayscale;varying vec2 vTexCoord;varying float fragDisplacement;varying float occlusion;float rand2(vec2 seed){return fract(sin(dot(seed.xy,vec2(12.9898,78.233)))*43758.5453);}vec2 coverTexture(vec2 uv,vec2 imageSize,vec2 planeSize,bool fitHeight){float imgAsp=imageSize.x/imageSize.y;float plnAsp=planeSize.x/planeSize.y;bool match=imgAsp>plnAsp;if(fitHeight){match=imgAsp<plnAsp;}if(match){uv.x=uv.x*plnAsp/imgAsp+(1.-plnAsp/imgAsp)*0.5;}else{uv.y=uv.y*imgAsp/plnAsp+(1.-imgAsp/plnAsp)*0.5;}return uv;}vec2 scaleTexture(vec2 uv,vec2 factor){vec2 scale=2.0-factor;return vec2(uv.x*scale.x+(1.-scale.x)*0.5,uv.y*scale.y+(1.-scale.y)*0.5);}void main(){if(hide==1){discard;}vec2 texCoord=coverTexture(vTexCoord,imageSize,planeSize+planeSize*offsetScale,false);vec4 color=texture2D(image,texCoord);float gray=dot(color.rgb,vec3(0.299,0.587,0.114));float brightness=fragDisplacement;color=mix(color,vec4(gray,gray,gray,color.a),grayscale);float dither=rand2(vec2(vTexCoord.x,vTexCoord.y)+sin(time))*.25;vec4 texture=vec4(color.rgb+0.0*brightness,color.a);gl_FragColor=texture;}`;
+uniform sampler2D image;
+uniform vec2 planeSize, imageSize, offsetScale;
+uniform int hide;
+uniform float grayscale, glassEnabled, glassMix, glassTintAlpha;
+uniform sampler2D glassPhotoA, glassPhotoB;
+uniform vec2 glassTexel, glassBuffer;
+varying vec2 vTexCoord;
+
+// Five Gaussian weights per axis packed into three bilinear samples. One
+// texel spans 18 CSS pixels. Only the photograph goes through this kernel.
+vec3 blurRow(sampler2D photo, vec2 uv, float dx) {
+  return 0.40262 * texture2D(photo, uv).rgb
+       + 0.29869 * (texture2D(photo, uv - vec2(dx, 0.)).rgb
+                  + texture2D(photo, uv + vec2(dx, 0.)).rgb);
+}
+vec3 frost(sampler2D photo, vec2 uv) {
+  vec2 delta = 1.18243 * glassTexel;
+  return 0.40262 * blurRow(photo, uv, delta.x)
+       + 0.29869 * (blurRow(photo, uv - vec2(0., delta.y), delta.x)
+                  + blurRow(photo, uv + vec2(0., delta.y), delta.x));
+}
+void main() {
+  if (hide == 1) discard;
+  vec2 plane = planeSize * (1. + offsetScale);
+  float ratio = (plane.x / plane.y) / (imageSize.x / imageSize.y);
+  vec2 uv = (vTexCoord - .5) * vec2(min(ratio, 1.), min(1. / ratio, 1.)) + .5;
+  vec4 face = texture2D(image, uv);
+  if (face.a == 0.) discard;
+  face.rgb = mix(face.rgb, vec3(dot(face.rgb, vec3(.299, .587, .114))), grayscale);
+  if (glassEnabled < .5) { gl_FragColor = face; return; }
+
+  // Position the transmitted light in stage space, even while the mesh folds.
+  vec2 screen = gl_FragCoord.xy / glassBuffer;
+  vec3 light = frost(glassPhotoA, screen);
+  if (glassMix > 0.) light = mix(light, frost(glassPhotoB, screen), glassMix);
+  float coverage = min(1., face.a / glassTintAlpha);
+  gl_FragColor = vec4(mix(light, face.rgb, face.a / coverage), coverage);
+}`;
 var galleryVertexShader = `precision mediump float;
 precision mediump int;
 #define GLSLIFY 1
@@ -476,17 +512,19 @@ function releaseGalleryVideo(draw) {
   video.load();
   draw.video = void 0;
 }
-function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCaseFrame, nativeTrack, initialProgress = 0, planeHeight, planeWidth, skipEntry, onSnap, onMotion, onError }) {
+function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCaseFrame, nativeTrack, mountGlass, initialProgress = 0, planeHeight, planeWidth, skipEntry, onSnap, onMotion, onError }) {
   const PROJECT_COUNT3 = projects.length;
   const PROJECTS3 = projects;
   const gl = canvas.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true, depth: true }) || canvas.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: true, depth: true });
   if (!gl) throw new Error("WebGL not supported");
   gl.enable(gl.BLEND);
-  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  if (nativeTrack) gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  else gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   gl.enable(gl.DEPTH_TEST);
   gl.disable(gl.CULL_FACE);
   gl.clearColor(0, 0, 0, 0);
   const program = createProgram(gl, vertexShader, fragmentShader);
+  const glass = mountGlass?.(gl, program);
   const galleryProgram = createProgram(gl, galleryVertexShader, galleryFragmentShader);
   const aVert = gl.getAttribLocation(program, "vertCoord");
   const aTex = gl.getAttribLocation(program, "texCoord");
@@ -616,6 +654,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
     planePx = planeHeight?.() || vh * SLIDER.planeHeightRatio;
     planeWide = planeWidth?.() || planePx;
     rebuildGrid();
+    glass?.resize(vw, vh);
   };
   const makeMesh = (backFace, imageSize) => ({
     backFace,
@@ -1311,6 +1350,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
     const dt = Math.min(now - last, 48);
     last = now;
     if (navigationHeld) {
+      glass?.bind();
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       items.flatMap((item) => item.sides.map((mesh) => ({ mesh, texture: item.textures[0] }))).sort((a, b) => b.mesh.model[14] - a.mesh.model[14]).forEach(({ mesh, texture }) => drawMesh(mesh, texture, now / 1e3));
       cancelAnimationFrame(raf);
@@ -1408,6 +1448,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
       }
     }
     if (inView) {
+      glass?.bind();
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       const drawCase = caseActive || caseLeaving && openPhase === "closing";
       if (drawCase) gl.disable(gl.DEPTH_TEST);
@@ -1614,6 +1655,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
       disposed = true;
       cancelAnimationFrame(raf);
       window.clearTimeout(timer);
+      glass?.dispose();
       io.disconnect();
       document.removeEventListener("visibilitychange", wake);
       releaseGalleryDraws();

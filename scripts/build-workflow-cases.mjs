@@ -4,11 +4,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {build} from 'esbuild';
+import sharp from 'sharp';
+import {WORKFLOW_BG_POOL,WORKFLOW_GLASS_SHEET} from '../public/js/workflow-backgrounds.js';
 const dir=path.resolve('vendor/case-transitions');
 let source=fs.readFileSync(path.join(dir,'engine.ts'),'utf8');
 function inject(from,to){if(!source.includes(from))throw Error('Upstream bridge anchor missing: '+from);source=source.replace(from,to);}
 inject('  onReady: () => void;',`  onReady: () => void;
   nativeTrack?: boolean;
+  mountGlass?: (gl: WebGLRenderingContext, program: WebGLProgram) => {resize: Function, bind: Function, dispose: Function};
   initialProgress?: number;
   planeHeight?: () => number;
   planeWidth?: () => number;
@@ -16,10 +19,14 @@ inject('  onReady: () => void;',`  onReady: () => void;
   onSnap?: (index: number) => void;
   onMotion?: (state: unknown) => void;
   onError?: (error: unknown) => void;`);
-inject('{ projects, onFrame, onReady, onOpenChange, onCaseFrame }: Options,','{ projects, onFrame, onReady, onOpenChange, onCaseFrame, nativeTrack, initialProgress = 0, planeHeight, planeWidth, skipEntry, onSnap, onMotion, onError }: Options,');
+inject('{ projects, onFrame, onReady, onOpenChange, onCaseFrame }: Options,','{ projects, onFrame, onReady, onOpenChange, onCaseFrame, nativeTrack, mountGlass, initialProgress = 0, planeHeight, planeWidth, skipEntry, onSnap, onMotion, onError }: Options,');
 inject('  const gl =',`  const PROJECT_COUNT = projects.length;
   const PROJECTS = projects;
   const gl =`);
+// Accumulate straight source RGB into the premultiplied transparent framebuffer.
+inject('  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);', '  if (nativeTrack) gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);\n  else gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);');
+inject('  const program = createProgram(gl, vertexShader, fragmentShader);', '  const program = createProgram(gl, vertexShader, fragmentShader);\n  const glass = mountGlass?.(gl, program);');
+inject('    rebuildGrid();', '    rebuildGrid();\n    glass?.resize(vw, vh);');
 // Upload native card canvases directly. URL-backed gallery images keep their loader.
 inject('function loadTexture(gl: WebGLRenderingContext, src: string)', 'function loadTexture(gl: WebGLRenderingContext, src: string | HTMLCanvasElement)');
 inject('    const image = new Image();\n    image.crossOrigin = "anonymous";\n    image.onload = () => {', `    const image = typeof src === "string" ? new Image() : src;
@@ -171,6 +178,8 @@ inject('    gl.uniform1f(u.scaleProgress, mesh.scaleProgress);','    gl.uniform1
 inject('    gl.uniform1f(u.ripple, mesh.ripple);','    gl.uniform1f(u.ripple, nativeTrack ? 0 : mesh.ripple);');
 inject('    gl.uniform1f(u.transition, mesh.transition);','    gl.uniform1f(u.transition, nativeTrack ? 0 : mesh.transition);');
 inject('    gl.uniform1f(u.curviness, mesh.curviness);','    gl.uniform1f(u.curviness, nativeTrack && entry >= 1 ? mesh.curviness * 0.65 : mesh.curviness);');
+source=source.replaceAll('gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);','glass?.bind();\n      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);');
+inject('      io.disconnect();','      glass?.dispose();\n      io.disconnect();');
 source += '\nexport { SLIDER, OPEN } from "./data";\n';
 await build({stdin:{contents:source,resolveDir:dir,sourcefile:'engine-native.ts',loader:'ts'},bundle:true,format:'esm',target:'es2020',outfile:'public/js/workflow-case-engine.js',legalComments:'inline',plugins:[{
  name:'workflow-real-projects-only',setup(bundler){bundler.onLoad({filter:/\/shaders\.ts$/},()=>({contents:fs.readFileSync('src/workflow/shaders.ts','utf8'),loader:'ts'}));bundler.onLoad({filter:/\/data\.ts$/},args=>({
@@ -179,4 +188,12 @@ await build({stdin:{contents:source,resolveDir:dir,sourcefile:'engine-native.ts'
   contents:fs.readFileSync(args.path,'utf8').replace('export const PROJECTS: Project[] = [1, 2, 3, 4, 5, 6, 7].map(look);','export const PROJECTS: Project[] = [];').replace('const LOOK_VIDEOS = Array.from({ length: 7 }, (_, i) => `/video/h-${i + 1}.mp4`);','const LOOK_VIDEOS: string[] = [];'),loader:'ts',
  }));},
 }]});
+// Small photographic inputs for the blur, in the same order as the stage pool.
+const {tileWidth,tileHeight,columns}=WORKFLOW_GLASS_SHEET;
+const tiles=await Promise.all(WORKFLOW_BG_POOL.map(async(photo,index)=>({
+ input:await sharp(path.join('public',photo.src)).resize(tileWidth,tileHeight,{fit:'fill'}).png().toBuffer(),
+ left:index%columns*tileWidth,top:Math.floor(index/columns)*tileHeight
+})));
+await sharp({create:{width:columns*tileWidth,height:Math.ceil(tiles.length/columns)*tileHeight,channels:3,background:'#100e0c'}})
+ .composite(tiles).webp({quality:84}).toFile(path.join('public',WORKFLOW_GLASS_SHEET.src));
 console.log('Built Case Transitions with the native workflow track.');
