@@ -1,14 +1,4 @@
-import {curtainClip,curtainDuration,curtainProgress} from './curved-curtain.js';
-
-// Both compositor snapshots cover the viewport at their own reading positions.
-// Only the upper surface is clipped. The destination is already laid out when
-// the edge starts moving, including when the user returns to a scrolled list.
-function curtainFrames(opening){
- return Array.from({length:25},(_,i)=>{
-  const offset=i/24;
-  return {offset,clipPath:curtainClip(curtainProgress(offset,opening))};
- });
-}
+import {createCurtainMotion,curtainClip} from './curved-curtain.js';
 
 export function mountReferencePageTransition(host){
  const doc=host.ownerDocument,win=doc.defaultView,html=doc.documentElement;
@@ -18,31 +8,24 @@ export function mountReferencePageTransition(host){
  layer.className='reference-page-transition';layer.hidden=true;layer.dataset.pageTransition='idle';
  layer.setAttribute('aria-hidden','true');sheet.className='reference-page-transition-sheet';
  layer.append(sheet);host.append(layer);
- const frames={enter:curtainFrames(true),return:curtainFrames(false)};
- // Install the keyframes before asking the browser to capture the old page.
- // This also works on WebKit versions without WAAPI pseudo-element targeting.
- const style=doc.createElement('style');
- style.textContent=Object.entries(frames).map(([name,steps])=>
-  '@keyframes noor-curtain-'+name+'{'+steps.map(({offset,clipPath})=>offset*100+'%{clip-path:'+clipPath+'}').join('')+'}'
- ).join('\n');
- doc.head.append(style);
+ const motion=createCurtainMotion(win);
  let job=null;
  function cancel(){
   if(!job)return;
   const old=job;job=null;
-  old.transition?.skipTransition();old.animation?.cancel();
+  motion.cancel();old.settle?.();old.transition?.skipTransition();
   layer.hidden=true;layer.dataset.pageTransition='idle';sheet.style.removeProperty('background');
   delete html.dataset.pageTransition;delete html.dataset.curtainDirection;
-  html.style.removeProperty('--curtain-duration');
+  html.style.removeProperty('--curtain-clip');
  }
- const reduce=()=>{if(job&&quiet()){job.transition?.skipTransition();job.animation?.finish();}};
+ const reduce=()=>{if(job&&quiet()){job.transition?.skipTransition();job.settle?.();}};
  media.addEventListener?.('change',reduce);
  doc.addEventListener('visibilitychange',reduce);
  const observer=new win.MutationObserver(reduce);
  observer.observe(html,{attributes:true,attributeFilter:['data-reduced-motion']});
  async function run({direction,commit,background,onError}){
   cancel();
-  const token={};job=token;
+  const startedAt=win.performance.now(),token={};job=token;
   const opening=direction!=='return';
   const update=async()=>{
    if(job!==token||token.committed)return false;
@@ -50,28 +33,37 @@ export function mountReferencePageTransition(host){
   };
   try{
    if(quiet()){await update();return;}
-   const name=opening?'enter':'return',duration=curtainDuration(opening);
+   const name=opening?'enter':'return';
    html.dataset.pageTransition='true';html.dataset.curtainDirection=name;
-   html.style.setProperty('--curtain-duration',duration+'ms');
    layer.dataset.pageTransition=opening?'cover':'uncover';
-   if(doc.startViewTransition){
-    token.transition=doc.startViewTransition(update);
-    token.transition.ready.catch(()=>{});
-    await token.transition.finished;
+   const snapshot=Boolean(doc.startViewTransition);
+   const paint=progress=>{
+    const clip=curtainClip(progress);
+    if(snapshot)html.style.setProperty('--curtain-clip',clip);
+    else sheet.style.clipPath=clip;
+   };
+   paint(opening?0:1);
+   const play=()=>new Promise(resolve=>{
+    token.settle=()=>{motion.cancel();paint(opening?1:0);resolve();};
+    motion.run({opening,startedAt,paint,immediate:quiet(),finish:resolve});
+   });
+   if(snapshot){
+    const transition=doc.startViewTransition(update);
+    token.transition=transition;
+    try{await transition.ready;}catch{await transition.finished;return;}
+    if(job!==token)return;
+    await play();
+    transition.skipTransition();
+    await transition.finished;
    }else{
-    // Browsers without viewport snapshots keep the source on screen until a
-    // photographic curtain covers it. Restore the destination before uncovering.
+    // A photographic surface covers the live source on entry and lifts off
+    // the restored destination on return. Each direction has one motion.
     if(background)sheet.style.background=background;
     layer.hidden=false;
-    const play=async(key,time)=>{
-     token.animation=sheet.animate(frames[key],{duration:quiet()?0:time,fill:'both'});
-     await token.animation.finished;
-    };
-    await play('enter',duration*.5);
+    if(!opening)await update();
     if(job!==token)return;
-    await update();
-    if(job!==token)return;
-    layer.dataset.pageTransition='uncover';await play('return',duration*.5);
+    await play();
+    if(opening&&job===token)await update();
    }
   }catch(error){
    if(job===token){
@@ -87,6 +79,6 @@ export function mountReferencePageTransition(host){
  return {run,cancel,get busy(){return Boolean(job);},dispose(){
   cancel();observer.disconnect();media.removeEventListener?.('change',reduce);doc.removeEventListener('visibilitychange',reduce);
   win.removeEventListener('wheel',block,true);win.removeEventListener('touchmove',block,true);doc.removeEventListener('keydown',keys,true);
-  layer.remove();style.remove();
+  layer.remove();
  }};
 }

@@ -8,7 +8,7 @@ import {plainRouteClick,workflowInspectorRoute} from './detail-navigation.js';
 // for version-bound content. It cannot authorize writes or invent an approval.
 export function mountDetailInspector({doc=document,dialog,render,show,close,navigate,returnToParent}){
  const win=doc.defaultView;let active=false,fromHistory=false,closing=false,animation=null,opener=null,returnScroll=null,restoration='auto',restoreFrame=0,currentHref='',trail=[],restoreOnClose=true,backdropHash='';
- function open(href,trigger,{historyEntry=true,remember=true,animate=true}={}){
+ function open(href,trigger,{historyEntry=true,remember=true,animate=true,fromList=false}={}){
   const letter=legacyApprovalLetter(href,win.location.hostname);
   if(letter){win.location.assign(letter);return true;}
   const route=internalRoute(href),project=isWorkflowProject(route);
@@ -16,7 +16,7 @@ export function mountDetailInspector({doc=document,dialog,render,show,close,navi
   if(!project&&!isInspectorRoute(route))return false;
   const workflow=project||workflowInspectorRoute(route);
   if(workflow&&doc.querySelector('#workflow-case-dialog')){
-   const request=new win.CustomEvent('noor:workflow-case',{cancelable:true,detail:{href,trigger,html:render(route)}});
+   const request=new win.CustomEvent('noor:workflow-case',{cancelable:true,detail:{href,trigger,fromList,html:render(route)}});
    if(!doc.dispatchEvent(request))return true;
   }
   if(project)return false;
@@ -65,5 +65,5 @@ export function mountDetailInspector({doc=document,dialog,render,show,close,navi
  const pop=()=>{const href=win.history.state?.noorInspector?.href;if(href)open(href,opener,{historyEntry:false});else if(active){if(win.location.hash===backdropHash&&workflowInspectorRoute(internalRoute(win.location.hash)))open(win.location.hash,opener,{historyEntry:false,remember:false});else{restoreOnClose=win.location.hash===backdropHash;finishClose();}}};
  const closed=()=>{if(!active||dialog.open)return;active=false;closing=false;currentHref='';trail=[];delete dialog.dataset.inspectorPage;animation?.cancel();animation=null;cancelDialogMotion(dialog);for(const source of doc.querySelectorAll('[data-inspector-source]'))source.removeAttribute('data-inspector-source');delete doc.documentElement.dataset.inspectorOpen;dialog.classList.remove('noor-inspector','is-closing');if(!fromHistory&&win.history.state?.noorInspector){const state={...win.history.state};delete state.noorInspector;win.history.replaceState(state,'',win.location.href);}const restore=restoreOnClose,target=opener?.isConnected?opener:opener?.id?doc.getElementById(opener.id):null;restore&&target?.focus({preventScroll:true});const position=returnScroll;restoreFrame=win.requestAnimationFrame(()=>{if(!active){if(restore)win.scrollTo({...position,behavior:'instant'});win.history.scrollRestoration=restoration;}});};
  doc.addEventListener('click',click,true);dialog.addEventListener('cancel',cancel,true);dialog.addEventListener('close',closed);win.addEventListener('popstate',pop);
- return {open,sync(){const href=win.history.state?.noorInspector?.href||win.location.hash;if(isWorkflowProject(internalRoute(win.location.hash))||workflowInspectorRoute(internalRoute(win.location.hash)))open(href,opener,{historyEntry:false,remember:false,animate:!active});},dispose(){animation?.cancel();win.cancelAnimationFrame(restoreFrame);if(active)win.history.scrollRestoration=restoration;doc.removeEventListener('click',click,true);dialog.removeEventListener('cancel',cancel,true);dialog.removeEventListener('close',closed);win.removeEventListener('popstate',pop);}};
+ return {open,sync({fromList=false}={}){const href=win.history.state?.noorInspector?.href||win.location.hash;if(isWorkflowProject(internalRoute(win.location.hash))||workflowInspectorRoute(internalRoute(win.location.hash)))open(href,opener,{historyEntry:false,remember:false,animate:!active,fromList});},dispose(){animation?.cancel();win.cancelAnimationFrame(restoreFrame);if(active)win.history.scrollRestoration=restoration;doc.removeEventListener('click',click,true);dialog.removeEventListener('cancel',cancel,true);dialog.removeEventListener('close',closed);win.removeEventListener('popstate',pop);}};
 }

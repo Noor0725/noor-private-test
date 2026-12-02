@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createControlDeskMotion} from '../../public/js/control-desk-motion.js';
+import {createCurtainMotion,curtainDuration,curtainProgress} from '../../public/js/curved-curtain.js';
 
 function fixture() {
   const win = new EventTarget(), doc = new EventTarget(), media = new EventTarget();
@@ -89,4 +90,27 @@ test('native scrolling, motion preferences and cross-module navigation settle pe
   assert.equal(win.scrollY, 2200);
   assert.equal(frames.size, 0);
   assert.equal(styles.size, 0);
+});
+
+test('the viewport curtain uses the original mask at exact clock offsets, including snapshot preparation', () => {
+  assert.equal(curtainDuration(true), 340);
+  assert.equal(curtainDuration(false), 240);
+  for (const t of [0, .05, .25, .5, .75, .99, 1]) {
+    assert.equal(curtainProgress(t, true), 1 - (1-t)**3);
+    assert.equal(curtainProgress(t, false), 1 - t*t);
+  }
+  const {win, advance, frames} = fixture();
+  const motion = createCurtainMotion(win), progress = [];
+  let finished = 0;
+  advance(85);
+  motion.run({opening:true, startedAt:0, paint:p=>progress.push(p), finish:()=>finished++});
+  assert.equal(progress[0], 1 - .75**3);
+  const oldFrame=[...frames.values()][0];
+  frames.clear();
+  oldFrame(0); // rAF can report an earlier frame-start timestamp than the click.
+  assert.equal(progress.at(-1), progress[0]);
+  advance(255);
+  assert.equal(finished, 1);
+  assert.equal(progress.at(-1), 1);
+  assert.equal(frames.size, 0);
 });

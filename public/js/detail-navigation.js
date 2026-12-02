@@ -80,9 +80,13 @@ export function mountDetailNavigation({doc=document,onNavigate}){
     entry.projectList={id:projectId,top:rect.top,touch:home.dataset.touchProject===projectId};
    }
   }
-  if(readRoute(href())?.path[0]==='library'&&detailPresentation(readRoute(href()))==='chapter'){
-   const section=doc.getElementById('chapter-library');
-   if(section?.getBoundingClientRect)entry.libraryList={top:section.getBoundingClientRect().top};
+  const route=readRoute(href()),chapter=route?.path[0];
+  if(['agents','library'].includes(chapter)&&detailPresentation(route)==='chapter'){
+   const section=doc.getElementById('chapter-'+chapter);
+   if(section?.getBoundingClientRect)entry[chapter==='agents'?'agentList':'libraryList']={top:section.getBoundingClientRect().top};
+  }
+  if(isWorkflowProject(route)&&doc.querySelector('#workflow-case-dialog[open]')){
+   entry.workflowCase={top:win.scrollY,width:win.innerWidth,height:win.innerHeight};
   }
   positions.set(positionKey(entry),entry);
   history.replaceState({...history.state,noorPage:entry},'',address(href()));return entry;
@@ -94,8 +98,10 @@ export function mountDetailNavigation({doc=document,onNavigate}){
   if(!readRoute(next))return false;
   if(next===href()){onNavigate({from:href(),to:next,direction:'refresh'});return true;}
   const route=readRoute(next);
-  const previous=remember(route.path[0]==='projects'&&route.path[1]),same=detailIdentity(route)&&detailIdentity(route)===detailIdentity(readRoute(previous.href));
-  const parent=detailIdentity(readRoute(next))?(same?previous.parent:{href:previous.href,index:previous.index}):null;
+  const previous=remember(route.path[0]==='projects'&&route.path[1]),origin=readRoute(previous.href);
+  const agentTabs=[origin,route].every(r=>r?.path[0]==='agents'&&r.q.has('agent')&&!r.q.has('selected'));
+  const same=agentTabs||detailIdentity(route)&&detailIdentity(route)===detailIdentity(origin);
+  const parent=detailIdentity(route)?(same?previous.parent:{href:previous.href,index:previous.index}):null;
   const entry={href:next,index:previous.index+(replace?0:1),parent,...(keepPosition?{scroll:previous.scroll,viewportWidth:previous.viewportWidth,focus:previous.focus}:{})};
   positions.delete(positionKey(entry));
   const state={...history.state,noorPage:entry};delete state.noorInspector;

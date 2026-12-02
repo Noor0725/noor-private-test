@@ -1,5 +1,5 @@
 // Archive source is preserved in vendor/. The workflow shader variant removes
-// hover deformation and shimmer. The native dialog owns its own crossfade.
+// hover deformation and shimmer. The native dialog uses the shared curtain.
 // No framework or scrolling library is bundled.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -75,8 +75,9 @@ inject('        placeMesh(x, y, mesh);',`        if (nativeTrack) mesh.grayscale
           if (t >= 0.99999) mesh.hide = 1;
         }`);
 inject('    locked = true;\n    renderingLocked = true;\n    entryFrom =', '    if (nativeTrack) outputY = virtualY = 0;\n    locked = true;\n    renderingLocked = true;\n    entryFrom =');
-inject('    const dt = Math.min(now - last, 48);\n    last = now;\n    const hz = (dt * SLIDER.deltaBaseHz) / 1000;',`    const dt = Math.min(now - last, 48);
-    last = now;
+inject('    const dt = Math.min(now - last, 48);\n    last = now;\n    const hz = (dt * SLIDER.deltaBaseHz) / 1000;',`    // A resumed RAF can carry an earlier timestamp than the wakeup timer.
+    const dt = Math.max(0, Math.min(now - last, 48));
+    last = Math.max(last, now);
     // Keep drawing the exact last meshes while navigation owns input. The
     // animation clock resumes from the same entry/lerp/snap state on close.
     if (navigationHeld) {

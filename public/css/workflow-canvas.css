@@ -70,10 +70,18 @@
 #chapter-workflows[data-workflow-motion=webgl][data-workflow-input=keyboard] .workflow-rail:has(.workflow-current-link:focus-visible)::after{content:'';grid-area:1/1;width:var(--workflow-card-width);height:var(--workflow-card-height);border-radius:14px;outline:1px solid #c7a383;outline-offset:3px;pointer-events:none}
 .workflow-case-canvas{position:absolute;inset:0;z-index:2;display:block;touch-action:pan-y;pointer-events:none;filter:drop-shadow(0 10px 18px rgba(10,7,5,.28))}
 .workflow-case-canvas[hidden]{display:none!important}
-#chapter-workflows :is(.workflow-case-canvas,.workflow-rail-viewport){opacity:var(--workflow-rail-opacity,1)}
 #chapter-workflows[data-workflow-motion=static] .workflow-cases-space{height:auto;min-height:0}
 #chapter-workflows[data-workflow-motion=static] .workflow-cases-stage{height:auto;position:relative;overflow:visible}
-#chapter-workflows[data-workflow-motion=static] .workflow-rail{display:flex;flex-direction:column;align-items:center;gap:clamp(24px,5svh,60px);padding:clamp(24px,6svh,60px) 0}
+#chapter-workflows[data-workflow-motion=static] .workflow-rail{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:0}
+#chapter-workflows[data-workflow-motion=static] .workflow-scene-background{display:contents}
+#chapter-workflows[data-workflow-motion=static] .workflow-scene-background>div{position:relative;inset:auto;grid-area:var(--workflow-row)/1;align-self:stretch;width:100%;min-height:max(100svh,calc(var(--workflow-card-height,368px) + 48px));opacity:1;transition:none;overflow:clip}
+#chapter-workflows[data-workflow-motion=static] .workflow-scene-background::after{display:none}
+#chapter-workflows[data-workflow-motion=static] .workflow-scene-background>div::after{content:'';position:absolute;inset:0;background:var(--workflow-photo-veil)}
+#chapter-workflows .workflow-static-glass{display:none}
+#chapter-workflows[data-workflow-motion=static] .workflow-static-glass{display:block;position:absolute;inset:0;z-index:1;width:100%;height:100%;clip-path:inset(calc((100% - var(--workflow-card-height))/2) calc((100% - var(--workflow-card-width))/2) round 14px)}
+#chapter-workflows[data-workflow-motion=static] .workflow-journey-card{grid-area:var(--workflow-row)/1;z-index:1}
+#chapter-workflows[data-workflow-motion=static] .workflow-journey-card[data-workflow-static-glass]{-webkit-backdrop-filter:none;backdrop-filter:none}
+#chapter-workflows[data-workflow-motion=static] .workflow-journey-card:not([data-workflow-neighbors-ready]){visibility:hidden}
 #chapter-workflows[data-workflow-motion=static] .workflow-journey-card{opacity:1;pointer-events:auto;-webkit-backdrop-filter:var(--workflow-glass-filter);backdrop-filter:var(--workflow-glass-filter);box-shadow:0 10px 30px rgba(10,7,5,.28)}
 :root:has(#detail-dialog[open][data-inspector-page=workflows]) #workspace{scale:1!important;filter:none!important}
 /* Preserve the previously published transition into the library. */
@@ -105,12 +113,13 @@
 #chapter-workflows .workflow-stage-grain{display:none}
 :root[data-display-mode=dynamic] #route-view #chapter-workflows :is(button,a):is(:hover,:focus-visible,:active){color:#e87a3d!important}
 #chapter-workflows :is(button,a):focus-visible{outline-color:#e87a3d}
-.workflow-case-dialog{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;color:#f3e5d4;overflow:hidden;box-shadow:none;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif}
-.workflow-case-dialog::backdrop{background:transparent;backdrop-filter:none}
+.workflow-case-dialog{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:transparent;color:#f3e5d4;overflow:hidden;box-shadow:none;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif}
+#workflow-case-dialog::backdrop{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
 .workflow-case-scroll{position:absolute;z-index:1;left:var(--case-x);top:var(--case-y);width:var(--case-width);height:var(--case-height);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;border:0;background:transparent;scroll-behavior:auto}
 .workflow-case-project{padding:48px;min-height:100%;box-sizing:border-box}
 .workflow-dial{position:absolute;right:26px;top:50%;translate:0 -50%;z-index:8;width:44px;height:44px;padding:0;border:0;background:transparent;color:#f3e5d4;opacity:0;visibility:hidden;pointer-events:none}
-.workflow-case-dialog[open]:is([data-phase=opening],[data-phase=open]) .workflow-dial{opacity:1;visibility:visible;pointer-events:auto;cursor:pointer}
+.workflow-case-dialog[open] .workflow-dial{opacity:1;visibility:visible;pointer-events:auto;cursor:pointer}
+.workflow-case-dialog[data-phase=closing] .workflow-dial{pointer-events:none}
 .workflow-dial-ring{position:absolute;inset:4px;border:1px solid #d2b89d;border-radius:50%}
 .workflow-dial-x::before,.workflow-dial-x::after{content:'';position:absolute;left:50%;top:50%;width:12px;height:1px;background:currentColor;transform:translate(-50%,-50%) rotate(45deg)}
 .workflow-dial-x::after{transform:translate(-50%,-50%) rotate(-45deg)}
@@ -122,10 +131,6 @@
  .workflow-case-dialog .workflow-dial{right:10px;top:2px}
  .workflow-case-project{padding:28px 22px}
 }
-
-/* The original chapter menu is inert beneath the modal; hide its icon so it
-   cannot overlap the dial's close state on a narrow viewport. */
-:root:has(#workflow-case-dialog[open]) .stream-nav{visibility:hidden!important}
 
 /* Full-width photographic scenes. Masks act at the chapter boundaries, never
    tint the photograph or reduce its central contrast. */

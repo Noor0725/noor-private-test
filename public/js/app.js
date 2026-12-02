@@ -69,6 +69,7 @@ const controlMotion=createControlDeskMotion(controlScreen);
 let controlReturn=null,controlDataChanged=false,arrivingFromControl=false,openBookmarkedControl=location.hash==='#/control';
 if(openBookmarkedControl)history.replaceState(history.state,'',location.pathname+location.search+'#/overview');
 const pageTransition=stream?mountReferencePageTransition(document.body):null;
+let parkedList=null,lastStreamMarkup='',settingsRedraw=false;
 let displayedHref=location.hash||'#/overview',viewRendered=false,queuedRender=false,navigationGeneration=0;
 const blank=emptyPersonalWorkspace;
 const localProjects=createDiskProjectStore();
@@ -206,6 +207,8 @@ function drawAgentDetail(host,q){
  const html=agentDetailMarkup(data,q,{scope:state.scope,activity:detailRead?.result||{state:'loading',items:[]},
   loading:state.loading,hasLoaded:state.hasLoaded,error:state.error,canWrite:!state.publicReadOnly&&!writeLocked()});
  host.innerHTML=internalActionMarkup('<div class="noor-detail-body">'+html+'</div>');
+ const origin=readRoute(navigation.returnHref());
+ if(origin?.path[0]==='agents'&&detailPresentation(origin)==='chapter')host.querySelector('.ad-back')?.setAttribute('data-detail-return','');
  if(activeKey&&current?.dataset.agentDetail===host.querySelector('[data-agent-detail]')?.dataset.agentDetail){
   const next=[...host.querySelectorAll('a,button,h1,h2')].find(node=>node.getAttribute(activeKey)===focused.getAttribute(activeKey));
   next?.focus({preventScroll:true});
@@ -282,6 +285,14 @@ detailPage.addEventListener('click',event=>{
 let workflowRedraw=false;
 // The open reader can consume fresh data without dismantling the card stack.
 // Rebuild the surrounding chapters once the close and its wheel tail finish.
+function flushSettingsRedraw(){
+ if(!settingsRedraw)return;
+ settingsRedraw=false;
+ // Closing restores its parent hash and focus in the same event turn.
+ queueMicrotask(render);
+}
+document.addEventListener('noor:settings-opened',flushSettingsRedraw);
+document.addEventListener('noor:settings-closed',flushSettingsRedraw);
 document.addEventListener('noor:workflow-render-ready',()=>{if(workflowRedraw)render();});
 document.addEventListener('noor:workflow-case-dismiss',()=>{
  const entry=history.state?.noorPage;
@@ -415,20 +426,23 @@ function navigatePage(change={}){
  if(change.direction==='local-save'){pageTransition?.cancel();queuedRender=false;void renderView();return;}
  const from=readRoute(pageTransition?.busy||document.documentElement.dataset.detailPage?displayedHref:change.from||displayedHref),to=route();
  // A Flow drawer does not rebuild or unpin the background reading track.
- if(detailPresentation(from)==='case'&&to.path[0]!=='workflows')document.dispatchEvent(new Event('noor:workflow-case-leave'));
  if(viewRendered&&state.hasLoaded&&readDisplayMode()==='dynamic'&&from?.path[0]==='workflows'&&to.path[0]==='workflows'&&([from,to].some(r=>['case','inspector'].includes(detailPresentation(r))))&&document.querySelector('[data-workflow-journey]')){
   if(detailPresentation(from)==='case'&&detailPresentation(to)!=='case')document.dispatchEvent(new CustomEvent('noor:workflow-case-leave',{detail:{toList:detailPresentation(to)==='chapter'}}));
   pageTransition?.cancel();queuedRender=false;stream.adoptWorkflowInspectorRoute(to.path,to.q);displayedHref=location.hash||'#/workflows';
-  navigation.afterRender({ready:true,fullPage:false,preserveViewport:[from,to].some(r=>detailPresentation(r)==='case')});inspector.sync();return;
+  navigation.afterRender({ready:true,fullPage:false,preserveViewport:[from,to].some(r=>detailPresentation(r)==='case')});inspector.sync({fromList:detailPresentation(from)==='chapter'});return;
  }
 
- let direction=readingTransition(from,to,change);
+ const leavingCase=detailPresentation(from)==='case';
+ const enteringCase=detailPresentation(to)==='case';
+ let direction=enteringCase?null:readingTransition(from,to,change)||(leavingCase?'return':null);
  const editingLibrary=from?.path[0]==='library'&&to.path[0]==='library'&&from.q.get('view')==='files'&&to.q.get('view')==='files'&&!from.q.get('selected')&&!to.q.get('selected');
- if(pageTransition?.busy&&!direction&&!editingLibrary)direction=readingTransition(null,to)?'enter':'return';
- if(!pageTransition||!viewRendered||!state.hasLoaded||!direction){pageTransition?.cancel();queuedRender=false;void renderView();return;}
+ if(pageTransition?.busy&&!direction&&!editingLibrary&&!enteringCase)direction=readingTransition(null,to)?'enter':'return';
+ if(!pageTransition||!viewRendered||!state.hasLoaded||!direction){
+  if(leavingCase)document.dispatchEvent(new Event('noor:workflow-case-leave'));
+  pageTransition?.cancel();queuedRender=false;void renderView();return;
+ }
  const sameChapter=from?.path[0]===to.path[0];
  const projects=sameChapter&&to.path[0]==='projects'&&Boolean(from.path[1])!==Boolean(to.path[1]);
- const library=sameChapter&&to.path[0]==='library'&&detailPresentation(from)!==detailPresentation(to);
  const returning=detailPresentation(to)==='chapter';
  let photo='';
  if(projects){
@@ -436,15 +450,23 @@ function navigatePage(change={}){
   const image=returning?detailPage.querySelector('.round-scene img'):document.querySelector('#chapter-projects img[data-bg-project="'+CSS.escape(id)+'"]');
   const url=projectPhotoURL(image);if(url)photo='url('+JSON.stringify(url)+')';
  }
- const background=photo?photo+' center top / cover no-repeat':library?'url("/assets/motion/library-source-hq-20261028.jpg") center / cover no-repeat':null;
+ const chapter=document.getElementById('chapter-'+(returning?from.path[0]:to.path[0]));
+ const artwork=chapter?.querySelector('.editorial-film img,[data-chapter-video-media],.study-gallery img')||chapter?.querySelector('img[data-chapter-src]');
+ const chapterPhoto=artwork?.poster||artwork?.currentSrc||artwork?.dataset.chapterSrc;
+ const background=photo?photo+' center top / cover no-repeat':chapterPhoto?'url('+JSON.stringify(chapterPhoto)+') center / cover no-repeat':null;
  void pageTransition.run({direction,background,
   commit:()=>{
    if(generation!==navigationGeneration)return false;
+   if(leavingCase)document.dispatchEvent(new Event('noor:workflow-case-leave'));
    const entry=history.state?.noorPage;
    const sameWidth=entry?.viewportWidth===window.innerWidth;
    if(projects&&returning)stream.restoreProjectList({...entry?.projectList,id:from.path[1],top:sameWidth?entry.projectList?.top:0,photo});
+   const chapter=to.path[0];
+   const mark=chapter==='agents'?entry?.agentList:entry?.libraryList;
+   const chapterReturn=returning&&sameChapter&&['agents','library'].includes(chapter)?{chapter,top:sameWidth?mark?.top||0:0}:null;
    queuedRender=false;
-   return renderView({readerChange:true,returningProject:projects&&returning,photo,libraryReturn:library&&returning?{top:sameWidth?entry.libraryList?.top||0:0}:null});
+   const parkFrom=sameChapter&&!returning&&detailPresentation(from)==='chapter'&&['projects','library','agents'].includes(chapter)?from.hash:null;
+   return renderView({readerChange:true,returningProject:projects&&returning,photo,chapterReturn,parkFrom});
   },
   onError:error=>console.error('Reading page transition failed',error)
  }).then(()=>{if(generation===navigationGeneration&&queuedRender&&!pageTransition.busy){queuedRender=false;void renderView();}});
@@ -453,6 +475,10 @@ function render(){
  // Reads/preferences may finish while the curtain is covering the old page.
  // Commit the freshest state once covered; do not expose a mid-transition render.
  if(pageTransition?.busy){queuedRender=true;return Promise.resolve(false);}
+ if(document.querySelector('#chapter-settings:is([data-settings-phase=opening],[data-settings-phase=closing])')){
+  settingsRedraw=true;return Promise.resolve(false);
+ }
+ settingsRedraw=false;
  if(route().path[0]==='workflows'&&document.querySelector('#chapter-workflows[data-workflow-render-held]')){
   workflowRedraw=true;
   if(document.querySelector('#workflow-case-dialog[open][data-phase=open]'))inspector.sync();
@@ -475,6 +501,7 @@ function updateControlScreen(){
  }
 }
 function openControlScreen(trigger){
+ const startedAt=performance.now();
  const opening=$('#chapter-overview .narrative-opening');
  if(!opening)return;
  if(!controlScreen.hidden&&controlScreen.dataset.controlPhase!=='closing'){closeControlScreen();return;}
@@ -486,17 +513,18 @@ function openControlScreen(trigger){
  }
  trigger.setAttribute('aria-expanded','true');
  controlScreen.inert=false;
- controlMotion.run(true,{home:controlReturn});
+ controlMotion.run(true,{home:controlReturn,startedAt});
  controlScreen.focus({preventScroll:true});
 }
 function closeControlScreen(restore=true){
+ const startedAt=performance.now();
  if(controlScreen.hidden||restore&&controlScreen.dataset.controlPhase==='closing')return;
  const position=controlReturn;
  const trigger=$('[data-action="open-control"]');
  trigger?.setAttribute('aria-expanded','false');
  controlScreen.inert=true;
  if(restore)(position?.trigger?.isConnected?position.trigger:trigger)?.focus({preventScroll:true});
- controlMotion.run(false,{home:restore?position:null,immediate:!restore,onFinish:()=>{
+ controlMotion.run(false,{home:restore?position:null,startedAt,immediate:!restore,onFinish:()=>{
   controlScreen.hidden=true;
   controlScreen.inert=false;
   controlScreen.replaceChildren();
@@ -512,7 +540,7 @@ document.addEventListener('keydown',event=>{
   event.preventDefault();closeControlScreen();
  }
 });
-function renderView({readerChange=false,returningProject=false,photo,libraryReturn}={}){
+function renderView({readerChange=false,returningProject=false,photo,chapterReturn,parkFrom}={}){
  const letter=legacyApprovalLetter(location.hash);
  if(letter){location.replace(letter);return Promise.resolve(true);}
  if(!controlScreen.hidden&&route().path[0]==='overview'){
@@ -523,7 +551,10 @@ function renderView({readerChange=false,returningProject=false,photo,libraryRetu
  cleanupLibraryLoop();cleanupLibraryLoop=()=>{};
  const wasDetail=!!document.documentElement.dataset.detailPage;
  const fromControl=arrivingFromControl;arrivingFromControl=false;
- if(!wasDetail)captureStream();
+ if(!wasDetail){
+  parkedList=parkFrom&&stream?.canResumeList()?parkFrom:null;
+  if(!parkedList)captureStream();
+ }
  if(state.scope==='local'&&state.hasLoaded){const safe=localProjectRoute(state.data,route());if(safe.hash!==(location.hash||'#/overview')){resetProjectSourceContexts(stream);replaceProjectLocation(safe.hash);}}
  cleanupDetailVideos();cleanupDetailVideos=()=>{};
  cleanupRoundScene();cleanupRoundScene=()=>{};
@@ -562,10 +593,21 @@ function renderView({readerChange=false,returningProject=false,photo,libraryRetu
  banner.innerHTML=state.loading?(state.hasLoaded?'正在刷新，显示上次读取的记录…':'正在读取工作区…'):state.error?`${state.hasLoaded?`刷新失败，显示 ${e(readTime(state.lastReadAt))} 读取的记录。修改已暂停。 `:''}${e(state.error)} <button class="outline-button" data-action="retry">重新加载</button>`:'';
  if(!state.hasLoaded&&!state.loading&&state.error)document.querySelectorAll('.stat-value').forEach(x=>x.textContent='—');
  const current=path.join('/');if(current!==lastPath){if(!streaming){window.scrollTo({top:0,behavior:'instant'});$('#page-title')?.focus({preventScroll:true});}lastPath=current;}
- if(streaming&&!fullPage){$('.stats').hidden=true;$('.workspace-grid').hidden=true;$('#route-view').hidden=false;stream.updateStreamMarkup($('#route-view'),streamMarkup(d,path,q,renderPage,overview,{loading:!state.hasLoaded,readFailed:!!state.error,hasIndependentEvent:Boolean(source?.eventId)}));}
+ let resumeList=false;
+ if(streaming&&!fullPage){
+  const root=$('#route-view');
+  $('.stats').hidden=true;$('.workspace-grid').hidden=true;root.hidden=false;
+  const markup=streamMarkup(d,path,q,renderPage,overview,{loading:!state.hasLoaded,readFailed:!!state.error,hasIndependentEvent:Boolean(source?.eventId)});
+  resumeList=Boolean(parkedList&&parkedList===location.hash&&markup===lastStreamMarkup&&stream.canResumeList());
+  if(!resumeList){
+   if(parkedList)captureStream();
+   stream.updateStreamMarkup(root,markup);
+  }
+  parkedList=null;lastStreamMarkup=markup;
+ }
  detailPage.hidden=!fullPage;$('#route-view').inert=fullPage;
  if(fullPage){
-  if(!wasDetail)stream?.suspendStream();
+  if(!wasDetail&&!parkedList)stream?.suspendStream();
   document.documentElement.dataset.detailPage=section;$('.stats').hidden=true;$('.workspace-grid').hidden=true;$('#route-view').hidden=true;
   if(source?.identity){
    drawAgentDetail(detailPage,q);
@@ -588,7 +630,7 @@ function renderView({readerChange=false,returningProject=false,photo,libraryRetu
   else mount();
  }
  const hasRoundRelated=projectRound||streaming&&section==='workflows';
- if(!hasRoundRelated&&state.scope==='personal'&&['projects','approvals','artifacts','library','workflows'].includes(section)){
+ if(!resumeList&&!hasRoundRelated&&state.scope==='personal'&&['projects','approvals','artifacts','library','workflows'].includes(section)){
   const related=jobs(d).filter(j=>section==='projects'?j.projectId===path[1]:section==='approvals'?j.deliveries.some(x=>x.approvalId===q.get('selected')):section==='artifacts'?j.deliveries.some(x=>x.fileId===q.get('selected')):section==='library'?j.inputs.some(x=>x.materialId===q.get('selected')):j.projectId===q.get('project'));
   const host=fullPage?detailPage.querySelector('.noor-detail-body'):streaming?$('#chapter-'+section+' .stream-chapter-body'):$('#route-view');
   if(related.length)host?.insertAdjacentHTML('beforeend',`<section class="panel page-panel"><h3>关联的智能体任务登记</h3><div class="button-row">${related.map(j=>`<a class="outline-button" href="${e(url('agents',{selected:j.id}))}">${e(j.agent)} · ${e(j.title)} · ${e(agentJobState(d,j).label)}</a>`).join('')}</div><p class="subtle">来源见任务记录：人工登记、合成测试或未经核验的 Agent 自报；不代表后台已连接。</p></section>`);
@@ -597,9 +639,11 @@ function renderView({readerChange=false,returningProject=false,photo,libraryRetu
  if(hostedShowcase)document.querySelectorAll('[data-action="library-open-local"]').forEach(button=>button.remove());
  const reviewId=document.querySelector('[data-review]')?.dataset.review;if(reviewId&&$('#review-comment'))$('#review-comment').value=drafts.read('review-comment',{aid:reviewId})?.comment||'';
  mountDisplayMode(render);
- if(!fullPage)mountStream(render,state.hasLoaded,{fromControl,data:d,libraryReturn});else if(section==='agents'&&!source?.identity)cleanupDetailVideos=stream.mountAgentDetailVideo(detailPage);
+ if(resumeList)stream.resumeList(section,chapterReturn);
+ else if(!fullPage)mountStream(render,state.hasLoaded,{fromControl,data:d,chapterReturn});
+ else if(section==='agents'&&!source?.identity)cleanupDetailVideos=stream.mountAgentDetailVideo(detailPage);
  if(fullPage&&section==='library'&&!q.get('selected'))cleanupLibraryLoop=mountLibraryLoop(detailPage,d,q);
- const restored=navigation.afterRender({ready:state.hasLoaded||!!state.error,fullPage,preserveViewport:returningProject,immediate:readerChange});
+ const restored=navigation.afterRender({ready:state.hasLoaded||!!state.error,fullPage,preserveViewport:returningProject||detailPresentation({path,q})==='case',immediate:readerChange});
  if(streaming&&!fullPage){
   const opening=$('#chapter-overview .narrative-opening');
   if(opening&&opening.nextElementSibling!==controlScreen)opening.after(controlScreen);

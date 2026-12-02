@@ -1,6 +1,6 @@
 // The business renderer owns the supplied HTML and its delegated events. This
 // module owns only the independent settings surface, its mask and accessibility.
-import {curtainClip,curtainDuration,curtainProgress} from './curved-curtain.js';
+import {createCurtainMotion,curtainClip} from './curved-curtain.js';
 const sessions = new WeakMap();
 const clamp = value => Math.max(0, Math.min(1, value));
 const easeOut = value => 1 - (1 - value) ** 3;
@@ -48,7 +48,8 @@ export function mountReferenceSettings(root, {onOpen, beforeClose, onClose, mana
  let returnFocus = oldSession?.returnFocus || null;
  let phase = section.dataset.settingsOpen === 'true' && !section.hidden ? 'open' : 'closed';
  const wasOpen = phase === 'open';
- let disposed = false, frame = 0, job = null, maskProgress = wasOpen ? 1 : 0;
+ const motion=createCurtainMotion(win);
+ let disposed = false, job = null, maskProgress = wasOpen ? 1 : 0;
  let lock = null, inerted = [], groups = [], focusGuard = false;
  let desiredOpen = wasOpen;
 
@@ -109,7 +110,7 @@ export function mountReferenceSettings(root, {onOpen, beforeClose, onClose, mana
   }
  }
  function stopJob() {
-  win.cancelAnimationFrame(frame); frame = 0;
+  motion.cancel();
   if (job) { const old = job; job = null; old.resolve(false); }
  }
  function updatePhase(value) { phase = value; section.dataset.settingsPhase = value; }
@@ -135,24 +136,16 @@ export function mountReferenceSettings(root, {onOpen, beforeClose, onClose, mana
  }
  function animate(open,resolve,options) {
   const from=maskProgress,starts=groups.map(group=>group.progress);
-  const distance=Math.abs((open?1:0)-from);
-  const duration=curtainDuration(open)*distance,start=win.performance.now();
-  const render=now=>{
-   if(disposed||desiredOpen!==open)return;
-   const t=options.immediate||quiet()||!duration?1:clamp((now-start)/duration);
-   setMask(curtainProgress(t,open,from));
+  motion.run({opening:open,from,startedAt:options.startedAt,immediate:options.immediate||quiet(),paint(progress,t){
+   setMask(progress);
    groups.forEach((group,i)=>{
     const order=open?i:groups.length-1-i;
     const p=easeOut(clamp((t-order*.045)/.85));
     setGroup(group,starts[i]+((open?1:0)-starts[i])*p);
    });
-   if(t<1)frame=win.requestAnimationFrame(render);
-   else if(open)finishOpen(resolve,options.takeFocus);
-   else finishClose(resolve,options);
-  };
-  render(start);
+  },finish:()=>open?finishOpen(resolve,options.takeFocus):finishClose(resolve,options)});
  }
- function open({trigger, immediate = false, focus:takeFocus = true} = {}) {
+ function open({trigger, immediate = false, focus:takeFocus = true, startedAt=win.performance.now()} = {}) {
   if (disposed) return Promise.resolve(false);
   if (desiredOpen && (phase === 'opening' || phase === 'open')) return job?.promise || Promise.resolve(true);
   stopJob(); refresh(); desiredOpen = true;
@@ -167,10 +160,10 @@ export function mountReferenceSettings(root, {onOpen, beforeClose, onClose, mana
   const promise = new Promise(resolve => { job = {resolve}; });
   job.promise = promise;
   job.takeFocus = takeFocus;
-  animate(true, job.resolve, {immediate,takeFocus});
+  animate(true, job.resolve, {immediate,takeFocus,startedAt});
   return promise;
  }
- function close({restoreFocus = true, notify = true, immediate = false} = {}) {
+ function close({restoreFocus = true, notify = true, immediate = false, startedAt=win.performance.now()} = {}) {
   if (disposed) return Promise.resolve(false);
   if (!desiredOpen && phase === 'closed') return Promise.resolve(true);
   if (!desiredOpen && phase === 'closing') return job?.promise || Promise.resolve(true);
@@ -180,7 +173,7 @@ export function mountReferenceSettings(root, {onOpen, beforeClose, onClose, mana
   job.promise = promise;
   job.closeOptions = {restoreFocus, notify, immediate};
   if(notify)beforeClose?.();
-  animate(false, job.resolve, {restoreFocus, notify, immediate});
+  animate(false, job.resolve, {restoreFocus, notify, immediate,startedAt});
   return promise;
  }
  function keydown(event) {
@@ -199,8 +192,8 @@ export function mountReferenceSettings(root, {onOpen, beforeClose, onClose, mana
  const click = event => { if (event.target.closest('[data-reference-settings-close]')) { event.preventDefault(); void close(); } };
  const preference = () => {
   if (!quiet() || !job) return;
-  if (desiredOpen) { const {resolve,takeFocus} = job; win.cancelAnimationFrame(frame); finishOpen(resolve, takeFocus); }
-  else { const resolve = job.resolve; win.cancelAnimationFrame(frame); finishClose(resolve, job.closeOptions || {notify:true, restoreFocus:true}); }
+  if (desiredOpen) { const {resolve,takeFocus} = job; motion.cancel(); finishOpen(resolve, takeFocus); }
+  else { const resolve = job.resolve; motion.cancel(); finishClose(resolve, job.closeOptions || {notify:true, restoreFocus:true}); }
  };
  const mutation = new win.MutationObserver(preference);
  mutation.observe(html, {attributes:true, attributeFilter:['data-reduced-motion']});

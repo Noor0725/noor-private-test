@@ -7,9 +7,9 @@
 :root[data-curtain-direction]::view-transition-old(root),:root[data-curtain-direction]::view-transition-new(root){
  animation:none;mix-blend-mode:normal;inset:0;width:100%;height:100%;object-fit:fill;
 }
-:root[data-curtain-direction=enter]::view-transition-new(root){
- z-index:1;animation:noor-curtain-enter var(--curtain-duration) linear both;
-}
+/* Keep both captured surfaces alive while the shared clock moves the edge. */
+@keyframes noor-curtain-snapshot {from,to{opacity:1}}
+:root[data-curtain-direction=enter]::view-transition-new(root),
 :root[data-curtain-direction=return]::view-transition-old(root){
- z-index:1;animation:noor-curtain-return var(--curtain-duration) linear both;
+ z-index:1;clip-path:var(--curtain-clip);animation:noor-curtain-snapshot 1s linear infinite;
 }

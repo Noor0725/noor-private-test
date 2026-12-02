@@ -107,6 +107,21 @@ function glassPlate(photo,img,scene,width,height){
  return tile;
 }
 
+// Native backdrop-filter can resolve to transparent on a mobile grid layer.
+// Paint the same prefiltered stage pixels under the static card's rounded edge.
+export function staticWorkflowGlass(scene,photo){
+ if(!photo||!scene.clientWidth||!scene.clientHeight)return;
+ const image=scene.querySelector('img'),tile=glassPlate(photo,image,scene,scene.clientWidth,scene.clientHeight);
+ let plate=scene.querySelector('.workflow-static-glass');
+ if(plate?.sourceTile===tile)return;
+ if(!plate){
+  plate=scene.ownerDocument.createElement('canvas');plate.className='workflow-static-glass';scene.append(plate);
+ }
+ plate.width=tile.width;plate.height=tile.height;
+ plate.getContext('2d').drawImage(tile,0,0);plate.sourceTile=tile;
+ return true;
+}
+
 export function mountWorkflowGlass(gl,program,photos,scene,selection){
  const uniform=name=>gl.getUniformLocation(program,name);
  const a=uniform('glassPhotoA'),b=uniform('glassPhotoB'),mix=uniform('glassMix'),buffer=uniform('glassBuffer'),enabled=uniform('glassEnabled');

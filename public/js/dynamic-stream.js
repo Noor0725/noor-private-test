@@ -42,6 +42,10 @@ let workflowRoot=null,workflowMarkup=null,workflowClock=null,stopWorkflow=()=>{}
 function releaseWorkflow(){
  stopWorkflow();stopWorkflow=()=>{};workflowRoot=null;workflowClock=null;workflowMarkup=null;
 }
+// Keep the mounted chapter and its measured layout for a round trip to a reader.
+let resumeChapter=null;
+export function canResumeList(){return Boolean(resumeChapter&&workflowClock);}
+export function resumeList(chapter,mark){resumeChapter(chapter,chapter==='projects'?projectReturn:mark);projectReturn=null;}
 export function restoreProjectList(mark){projectReturn=mark;}
 export function adoptWorkflowInspectorRoute(path,q){
  contexts.set('workflows',{path,q:new URLSearchParams(q)});lastRoute=location.hash;
@@ -65,12 +69,10 @@ export function captureStream(){
   if(track&&track.top<=1&&track.bottom>=stage.clientHeight-1)
    viewportAnchor={id:'chapter-workflows',route:lastRoute,offset:-track.top};
  }
- if(location.hash===lastRoute&&lastRoute.startsWith('#/library')&&!document.documentElement.dataset.detailPage){
-  const atlas=document.getElementById('chapter-library')?.getBoundingClientRect();
-  // A short atlas can start below the usual 100px reading probe. A late data
-  // refresh must keep the visible atlas in place even at a chapter boundary.
-  if(atlas&&atlas.top<window.innerHeight&&atlas.bottom>0)
-   viewportAnchor={id:'chapter-library',route:lastRoute,top:atlas.top};
+ const readingChapter=lastRoute.split('?')[0].slice(2);
+ if(location.hash===lastRoute&&['library','agents'].includes(readingChapter)&&!document.documentElement.dataset.detailPage){
+  const id='chapter-'+readingChapter,rect=document.getElementById(id)?.getBoundingClientRect();
+  if(rect&&rect.top<window.innerHeight&&rect.bottom>0)viewportAnchor={id,route:lastRoute,top:rect.top};
  }
  const atProjects=location.hash===lastRoute&&lastRoute.split('?')[0]==='#/projects';
  if(atProjects&&document.documentElement.dataset.chapterJump==='true'){
@@ -180,7 +182,7 @@ export function updateStreamMarkup(root,markup){
  }
  refreshChapterAssets(root);
 }
-export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mountDemoMotion,fromControl=false,data,libraryReturn}={}){
+export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mountDemoMotion,fromControl=false,data,chapterReturn}={}){
  // Presentation is independent of the business request. Loading affects data
  // labels and context synchronization, never the videos or visual clock.
  if(readDisplayMode()!=='dynamic')return;
@@ -208,7 +210,7 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
  let settings,navigation,scrollClock,entryAnchor=null,interactionChapter=null,stopRefinements=()=>{},stopProjects=()=>{};
  const restoreSettingsPosition=()=>{if(settingsReturnPosition)window.scrollTo({...settingsReturnPosition,behavior:'instant'});};
  settings=mountReferenceSettings(root,{manageScroll:false,beforeClose:restoreSettingsPosition,onClose:()=>{interactionChapter=null;restoreSettingsPosition();settingsReturnPosition=null;if(location.hash.startsWith('#/settings')){history.replaceState(history.state,'',chapterURL(settingsReturnHash));lastRoute=location.hash;const id=location.hash.replace(/^#\//,'').split(/[/?]/)[0];navigation?.setCurrent(id,chapters.find(([key])=>key===id)?.[1]||'');if(typeof document.title==='string')document.title='NOOR · '+(chapters.find(([key])=>key===id)?.[1]||'总览')+(document.title.includes('')?'':'');window.dispatchEvent(new Event('noor:route-context'));}}});
- const jump=(id,focus=false,smooth=false)=>{if(id==='settings'){scrollClock?.cancelMomentum();if(!settings.isOpen&&!settingsReturnPosition)settingsReturnPosition={top:window.scrollY,left:window.scrollX||0};navigation?.close();interactionChapter='settings';navigation?.setCurrent('settings','设置');settings.open({trigger:toggle});return;}if(settings.isOpen)settings.close({notify:false,restoreFocus:false,immediate:true});settingsReturnPosition=null;interactionChapter=null;scrollClock?.cancelMomentum();navigation?.close();const section=document.getElementById('chapter-'+id);if(focus)section?.querySelector(`#stream-title-${id}`)?.focus({preventScroll:true});
+ const jump=(id,focus=false,smooth=false)=>{if(id==='settings'){const startedAt=performance.now();scrollClock?.cancelMomentum();if(!settings.isOpen&&!settingsReturnPosition)settingsReturnPosition={top:window.scrollY,left:window.scrollX||0};navigation?.close();interactionChapter='settings';navigation?.setCurrent('settings','设置');settings.open({trigger:toggle,startedAt});return;}if(settings.isOpen)settings.close({notify:false,restoreFocus:false,immediate:true});settingsReturnPosition=null;interactionChapter=null;scrollClock?.cancelMomentum();navigation?.close();const section=document.getElementById('chapter-'+id);if(focus)section?.querySelector(`#stream-title-${id}`)?.focus({preventScroll:true});
   if(id==='projects'&&section){
    const align=()=>{
     if(location.hash.split('?')[0]!=='#/projects'||document.documentElement.dataset.detailPage)return;
@@ -240,7 +242,7 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
  const readingControl=()=>deskVisible&&!desk.hidden;
  const syncContext=id=>{
   // A changed hash belongs to navigation that has not rendered yet.
-  if(settings.isOpen||readingControl()||entryAnchor?.active()||interactionChapter||document.documentElement.dataset.chapterJump==='true'||document.documentElement.dataset.disclosureAnimating==='true'||document.querySelector('dialog[open]')||!ready||location.hash!==lastRoute||!chapters.some(([chapter])=>chapter===id))return;
+  if(root.hidden||settings.isOpen||readingControl()||entryAnchor?.active()||interactionChapter||document.documentElement.dataset.chapterJump==='true'||document.documentElement.dataset.disclosureAnimating==='true'||document.querySelector('dialog[open]')||!ready||location.hash!==lastRoute||!chapters.some(([chapter])=>chapter===id))return;
   const saved=contexts.get(id),query=saved?.q?.toString();
   const next='#/'+(saved?.path||[id]).join('/')+(query?'?'+query:'');
   if(location.hash!==next){history.replaceState(history.state,'',chapterURL(next));lastRoute=location.hash;window.dispatchEvent?.(new Event('noor:route-context'));}
@@ -279,7 +281,7 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
   stopProjects=mountProjectDisclosure(root,(section,extra,open)=>{const top=window.scrollY+section.getBoundingClientRect().top;if(open){const next=extra.getBoundingClientRect().top;if(next>window.innerHeight-100)scrollClock.scrollTo(window.scrollY+Math.min(80,next-window.innerHeight+160),{duration:.45});}else if(window.scrollY>top+200)scrollClock.scrollTo(top+100,{duration:.5});});
   stopRefinements=mountRefinements(root,{setContext:hash=>{const route=internalRoute(hash);interactionChapter=route.path[0];navigation.setCurrent(interactionChapter,chapters.find(([id])=>id===interactionChapter)?.[1]||'');contexts.set(route.path[0],{path:route.path,q:route.q});}});
   nightCleanup=mountNightScenes(root,scrollClock);const stopNarrative=mountNarrativeMotion(root,id=>{
-  if(settings.isOpen||readingControl()||entryAnchor?.active()||interactionChapter||document.documentElement.dataset.chapterJump==='true'||document.documentElement.dataset.disclosureAnimating==='true'||document.querySelector('dialog[open]'))return;
+  if(root.hidden||settings.isOpen||readingControl()||entryAnchor?.active()||interactionChapter||document.documentElement.dataset.chapterJump==='true'||document.documentElement.dataset.disclosureAnimating==='true'||document.querySelector('dialog[open]'))return;
   if(id!==current){current=id;const index=chapters.findIndex(x=>x[0]===id);if(index>=0)navigation.setCurrent(id,chapters[index][1]);}
   syncContext(id);
  },scrollClock);const stopDemo=mountStory(root,scrollClock);const stopText=mountReferenceTextMotion(root),stopAgents=mountReferenceAgentMotion(root),stopProjectBackground=mountProjectBackgroundTransform(root,selection);motionCleanup=()=>{stopProjectBackground();stopChapterCover();stopAgents();stopText();stopNarrative();stopDemo();workflowClock=null;};};
@@ -301,10 +303,14 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
   startMotion();
  });
  const activityReadyEntry=ready&&activityEntryPending&&activityEntry;if(activityReadyEntry)activityEntryPending=false;
- const atlasReading=libraryReturn||(!fromControl&&!libraryEntryPending&&ready&&viewportAnchor?.id==='chapter-library'&&viewportAnchor.route===route?viewportAnchor:null);
- if(atlasReading){
-  libraryEntryPending=false;lastRoute=route;interactionChapter='library';navigation.setCurrent('library','资料库');
-  startMotion();entryAnchor=anchorChapterEntry(root,root.querySelector('#chapter-library'),atlasReading.top);
+ const readingChapter=route.split('?')[0].slice(2);
+ const savedChapter=!fromControl&&ready&&['agents','library'].includes(readingChapter)&&
+  !(readingChapter==='library'&&libraryEntryPending)&&viewportAnchor?.id==='chapter-'+readingChapter&&viewportAnchor.route===route;
+ if(chapterReturn||savedChapter){
+  const id=chapterReturn?.chapter||readingChapter,top=chapterReturn?.top??viewportAnchor.top;
+  if(id==='library')libraryEntryPending=false;
+  lastRoute=route;interactionChapter=id;navigation.setCurrent(id,chapters.find(([key])=>key===id)[1]);
+  startMotion();entryAnchor=anchorChapterEntry(root,root.querySelector('#chapter-'+id),top);
  }else if(returning||projectEntry&&!projectReading&&(!lastRoute||route!==lastRoute||viewportAnchor?.id==='chapter-projects'&&Math.abs(viewportAnchor.top)<=1)){
   lastRoute=route;interactionChapter='projects';navigation.setCurrent('projects','项目');
   const section=root.querySelector('#chapter-projects');
@@ -357,5 +363,12 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
    }
   });
  }else if(fromControl||route!==lastRoute||activityReadyEntry){const id=route.replace(/^#\//,'').split(/[/?]/)[0],prior=lastRoute.replace(/^#\//,'').split(/[/?]/)[0];restoreFrame=restore(()=>{if(id==='activity'&&prior==='activity'&&!activityReadyEntry&&!activitySelected&&viewportAnchor?.id==='chapter-activity'){const section=root.querySelector('#chapter-activity');window.scrollBy(0,section.getBoundingClientRect().top-viewportAnchor.top);}else if(activityReadyEntry||(id==='activity'&&activityEntry)){jump('activity');if(ready){const detail=activitySelected&&root.querySelector('#chapter-activity .activity-record-detail');entryAnchor=anchorChapterEntry(root,detail||root.querySelector('.reference-activity-opening'));}}else if(id===prior&&id!=='overview'&&id!=='settings'){const section=document.getElementById('chapter-'+id);const detail=section?.querySelector('.night-review-detail,.night-file-detail,.night-detail-view,.night-material-view,.night-event.is-open');(detail||section?.querySelector('.stream-chapter-body'))?.scrollIntoView({behavior:'instant',block:'start'});}else jump(id||'overview');});lastRoute=route;}else if(viewportAnchor){const anchor=viewportAnchor;restoreFrame=restore(()=>{const section=document.getElementById(anchor.id);if(section)window.scrollBy(0,section.getBoundingClientRect().top-anchor.top);});}else startMotion();
- dispose=(options)=>{if(entryAnchor&&!entryAnchor.active()){if(libraryEntry)libraryEntryPending=false;if(workflowEntry)workflowEntryPending=false;}entryAnchor?.dispose();deskObserver?.disconnect();stopActivityTimeline();settings.dispose();stopFlowSurfaces();stopSettingsMotion();disposed=true;cancelAnimationFrame(restoreFrame);motionCleanup();nightCleanup();stopRefinements();stopProjects();scrollClock?.dispose();navigation.dispose(options);window.removeEventListener('wheel',releaseContext);window.removeEventListener('touchmove',releaseContext);window.removeEventListener('keydown',releaseContext);root.removeEventListener('pointerdown',context,true);root.removeEventListener('focusin',context,true);root.removeEventListener('click',click);};
+ resumeChapter=(id,mark)=>{
+  const section=root.querySelector('#chapter-'+id);
+  lastRoute=location.hash;interactionChapter=id;navigation.setCurrent(id,chapters.find(([key])=>key===id)[1]);
+  entryAnchor?.dispose();entryAnchor=anchorChapterEntry(root,section,mark?.top||0);
+  if(id==='projects')section.dispatchEvent(new CustomEvent('noor:project-list-return',{detail:mark}));
+  scrollClock?.cancelMomentum();
+ };
+ dispose=(options)=>{resumeChapter=null;if(entryAnchor&&!entryAnchor.active()){if(libraryEntry)libraryEntryPending=false;if(workflowEntry)workflowEntryPending=false;}entryAnchor?.dispose();deskObserver?.disconnect();stopActivityTimeline();settings.dispose();stopFlowSurfaces();stopSettingsMotion();disposed=true;cancelAnimationFrame(restoreFrame);motionCleanup();nightCleanup();stopRefinements();stopProjects();scrollClock?.dispose();navigation.dispose(options);window.removeEventListener('wheel',releaseContext);window.removeEventListener('touchmove',releaseContext);window.removeEventListener('keydown',releaseContext);root.removeEventListener('pointerdown',context,true);root.removeEventListener('focusin',context,true);root.removeEventListener('click',click);};
 }

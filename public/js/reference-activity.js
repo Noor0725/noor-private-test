@@ -133,7 +133,8 @@ export function anchorChapterEntry(root,target,desiredTop=0){
  let active=Boolean(target),observer;
  const events=['wheel','touchstart','pointerdown','keydown'];
  const align=()=>{if(!active)return;if(location.hash!==entry){dispose();return;}const offset=target.getBoundingClientRect().top-desiredTop;if(Math.abs(offset)>=1)window.scrollTo({top:window.scrollY+offset,behavior:'instant'});};
- const dispose=()=>{active=false;observer?.disconnect();for(const type of events)window.removeEventListener(type,dispose,true);window.removeEventListener('hashchange',dispose);window.removeEventListener('popstate',dispose);};
- if(active){observer=new ResizeObserver(align);observer.observe(root);observer.observe(target);for(const type of events)window.addEventListener(type,dispose,{capture:true,passive:true});window.addEventListener('hashchange',dispose);window.addEventListener('popstate',dispose);document.fonts?.ready.then(align);align();}
+ const changed=()=>{if(location.hash!==entry)dispose();};
+ const dispose=()=>{active=false;observer?.disconnect();for(const type of events)window.removeEventListener(type,dispose,true);window.removeEventListener('hashchange',changed);window.removeEventListener('popstate',changed);};
+ if(active){observer=new ResizeObserver(align);observer.observe(root);observer.observe(target);for(const type of events)window.addEventListener(type,dispose,{capture:true,passive:true});window.addEventListener('hashchange',changed);window.addEventListener('popstate',changed);document.fonts?.ready.then(align);align();}
  return {active:()=>active,dispose};
 }

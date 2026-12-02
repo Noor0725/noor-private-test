@@ -1334,8 +1334,8 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
       return;
     }
     lastTickAt = now;
-    const dt = Math.min(now - last, 48);
-    last = now;
+    const dt = Math.max(0, Math.min(now - last, 48));
+    last = Math.max(last, now);
     if (navigationHeld) {
       glass?.bind();
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);

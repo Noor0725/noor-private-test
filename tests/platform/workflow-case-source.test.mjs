@@ -27,15 +27,19 @@ test('the shipped workflow engine excludes the unrelated reference demo project 
  assert.doesNotMatch(bundle,/BG_LOOKS|LOOK_VIDEOS|assets\/stills\/bg-|Retro Military|Surreal Nature/);
 });
 
-test('the reader crossfades the same rail surface that paints the resting and scrolling card',()=>{
+test('the native reader clips its own photograph while the same rail mesh remains painted',()=>{
  const bundle=read('public/js/workflow-case-engine.js');
  const stage=read('public/js/workflow-case-stage.js');
  const css=read('public/css/workflow-canvas.css');
  assert.match(bundle,/if \(nativeTrack && openPhase !== "idle"\) return;/);
  assert.doesNotMatch(bundle,/uniform float surfaceMix|liftTextures|0\.090196,0\.074510/);
  assert.doesNotMatch(stage,/dialog\.append\(canvas/);
- assert.match(css,/\.workflow-case-canvas,\.workflow-rail-viewport\)\{opacity:var\(--workflow-rail-opacity,1\)\}/);
- assert.match(stage,/setProperty\('--workflow-rail-opacity'/);
+ assert.doesNotMatch(css+stage,/--workflow-rail-opacity/);
+ assert.match(stage,/dialog\.style\.clipPath=curtainClip\(value\)/);
+ assert.match(stage,/motion\.run\(\{opening,from:coverage/);
+ assert.match(read('public/js/workflow-canvas.js'),/skipEntry:true/);
+ assert.doesNotMatch(stage,/dialog\.style\.opacity/);
+ assert.match(css,/#workflow-case-dialog::backdrop\{background:transparent;/);
  assert.doesNotMatch(css,/data-workflow-(?:settled|keyboard|case-open)[^{]*\.workflow-case-canvas\s*\{[^}]*visibility:hidden/);
  assert.match(css,/not\(\[data-workflow-motion=static\]\) \.workflow-journey-card\{opacity:0;pointer-events:none/);
  assert.match(css,/data-workflow-settled\] \.workflow-journey-card\[data-workflow-current=true\]\{pointer-events:auto\}/);
@@ -83,4 +87,41 @@ test('card and expanded reader use the same panel tint, blur radius and photogra
   assert.ok(detail.includes('var(--workflow-veil-'+stop+')'));
   assert.ok(glass.includes("getPropertyValue('--workflow-veil-"+stop+"')"));
  }
+});
+
+test('timer wakeups and older RAF timestamps cannot reverse or stall a native fold',async t=>{
+ const {createSlider}=await import('../../public/js/workflow-case-engine.js');
+ let now=100,raf=null,motion,ready;
+ t.mock.method(performance,'now',()=>now);
+ const noOp=()=>{},globals={
+  window:{setTimeout:()=>1,clearTimeout:noOp,devicePixelRatio:1},document:new EventTarget(),
+  requestAnimationFrame:fn=>{raf=fn;return 1;},cancelAnimationFrame:()=>{raf=null;},
+  IntersectionObserver:class{observe(){} disconnect(){}},
+ };
+ for(const [key,value] of Object.entries(globals)){
+  const saved=Object.getOwnPropertyDescriptor(globalThis,key);
+  Object.defineProperty(globalThis,key,{value,configurable:true});
+  t.after(()=>{if(saved)Object.defineProperty(globalThis,key,saved);else delete globalThis[key];});
+ }
+ const gl=new Proxy({},{
+  get(_,name){
+   if(name===name.toUpperCase())return 1;
+   if(name.startsWith('create'))return ()=>({});
+   if(name.startsWith('get'))return ()=>1;
+   return noOp;
+  },
+ });
+ const canvas={clientWidth:640,clientHeight:480,style:{},getContext:()=>gl};
+ const loaded=new Promise(resolve=>{ready=resolve;});
+ const slider=createSlider(canvas,{nativeTrack:true,projects:[{id:'one',image:{},imageSize:{width:320,height:240},gallery:[]}],onReady:ready,onFrame:noOp,onMotion:state=>{motion=state;}});
+ try{
+  await loaded;
+  now=250;slider.playEntry();
+  // Resume at 250ms from a timer, then receive a frame stamped 240ms.
+  raf(240);assert.equal(motion.entry,.001);
+  now=260;raf(260);assert.ok(Math.abs(motion.entry-(.001+10/SLIDER.entryMs))<1e-9);
+  now=1000;raf(1000);assert.ok(Math.abs(motion.entry-(.001+58/SLIDER.entryMs))<1e-9,'a long pause advances a maximum of 48ms');
+  while(motion.entry<1){now+=48;raf(now);}
+  assert.equal(motion.locked,false);
+ }finally{slider.destroy();}
 });

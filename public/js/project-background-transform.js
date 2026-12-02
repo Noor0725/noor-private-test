@@ -155,14 +155,18 @@ export function mountProjectBackgroundTransform(root,selection){
  home.addEventListener('focusin',focus);home.addEventListener('focusout',blur);
  win.addEventListener('click',click,true);
  win.addEventListener('hashchange',route);win.addEventListener('noor:route-context',route);
- const selected=selection&&rows.find(row=>row.dataset.projectId===selection.id);
- if(selected){
-  if(selection.photo){bg.dataset.holding='true';bg.style.setProperty('--project-return-photo',selection.photo);}
-  select(selected,selection.touch?'touch':'return');
+ function restore(mark){
+  const selected=mark&&rows.find(row=>row.dataset.projectId===mark.id);
+  if(!selected)return;
+  restoring=true;
+  if(mark.photo){bg.dataset.holding='true';bg.style.setProperty('--project-return-photo',mark.photo);}
+  select(selected,mark.touch?'touch':'return');
   win.cancelAnimationFrame(frame);paint();band.getAnimations().forEach(animation=>animation.finish());
  }
+ const returned=event=>restore(event.detail);
+ section.addEventListener('noor:project-list-return',returned);restore(selection);
  return ()=>{
-  disposed=true;win.clearTimeout(retryTimer);win.removeEventListener('online',warm);near.disconnect();resize.disconnect();stopTools();win.removeEventListener('scroll',schedule);win.cancelAnimationFrame(frame);bg.remove();band.remove();
+  disposed=true;section.removeEventListener('noor:project-list-return',returned);win.clearTimeout(retryTimer);win.removeEventListener('online',warm);near.disconnect();resize.disconnect();stopTools();win.removeEventListener('scroll',schedule);win.cancelAnimationFrame(frame);bg.remove();band.remove();
   doc.removeEventListener('pointermove',move);doc.removeEventListener('pointerdown',down,true);doc.removeEventListener('keydown',key);
   home.removeEventListener('focusin',focus);home.removeEventListener('focusout',blur);win.removeEventListener('click',click,true);
   win.removeEventListener('hashchange',route);win.removeEventListener('noor:route-context',route);

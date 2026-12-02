@@ -1,8 +1,8 @@
-import {stageChapterImage,revealChapterImage} from './chapter-assets.js';
+import {stageChapterImage,revealChapterImage,prepareProjectPhoto} from './chapter-assets.js';
 import {mountWorkflowCaseStage} from './workflow-case-stage.js';
 import {createSlider} from './workflow-case-engine.js';
 import {workflowCardFonts,workflowCardTexture} from './workflow-card-texture.js';
-import {workflowGlassPhotos,workflowSceneMix,mountWorkflowGlass} from './workflow-glass.js';
+import {workflowGlassPhotos,workflowSceneMix,mountWorkflowGlass,staticWorkflowGlass} from './workflow-glass.js';
 
 import {WORKFLOW_BG_POOL,focalStyle} from './workflow-backgrounds.js';
 // The original six-card stage used 380vh of travel for five changes.
@@ -41,6 +41,7 @@ export function mountWorkflowCanvas(root,syncLock){
  cards.forEach((card,i)=>{
   const scene=doc.createElement('div'),img=doc.createElement('img');scene.dataset.scene=String(i);
   if(i===0)scene.className='is-active';
+  scene.style.setProperty('--workflow-row',i+1);card.style.setProperty('--workflow-row',i+1);
   const fallback=card.dataset.workflowBgFallback;
   if(fallback)img.addEventListener('error',()=>{img.src=fallback;},{once:true});
   stageChapterImage(img,card.dataset.workflowBgSrc||WORKFLOW_BG_POOL[i%WORKFLOW_BG_POOL.length].src);
@@ -52,8 +53,7 @@ export function mountWorkflowCanvas(root,syncLock){
  stage.prepend(backgrounds);stage.append(canvas,grain);
  let pinnedPosition=null,parked=-1;
  let caseStage=null,navHeld=false,heldScroll=0,heldAnimations=[],wheelRemainder=0;
- const directList=win.location.hash==='#/workflows';
- let dead=false,slider=null,generation=0,entryStarted=directList,hasEntered=directList,ready=false;
+ let dead=false,slider=null,generation=0,ready=false;
  let start=0,trackHeight=0,span=0,width=0,height=0,viewWidth=0,viewHeight=0,textureSize='',builtQuiet=false,inView=false,active=-1,pointerDown=null,keyboard=false,keyMode=false,resizeTimer=0,measureFrame=0,lastTarget=-1,syncedScroll=null;
  const quiet=()=>reduced.matches||compactReading.matches||html.dataset.reducedMotion==='true';
  const modalOpen=()=>Boolean(doc.querySelector('#detail-dialog[open]'));
@@ -73,9 +73,41 @@ export function mountWorkflowCanvas(root,syncLock){
    if(scene.style.opacity!==alpha)scene.style.opacity=alpha;
   }
  }
+ const prepared=new Map();let pendingScroll=null;
+ const glassSources=()=>photoSources??=workflowGlassPhotos(cards,backgrounds).then(photos=>(decodedPhotos=photos));
+ function staticGlass(i){
+  if(staticWorkflowGlass(scenes[i],decodedPhotos?.[i]))cards[i].setAttribute('data-workflow-static-glass','');
+ }
+ function refreshStaticGlass(){
+  cards.forEach((c,i)=>{if(c.hasAttribute('data-workflow-photo-ready'))staticGlass(i);});
+ }
+ function prepareScene(index){
+  if(prepared.has(index))return prepared.get(index);
+  const card=cards[index],img=scenes[index].querySelector('img');
+  img.loading='eager';
+  const result=(async()=>{
+   try{await prepareProjectPhoto(img);}
+   catch{
+    const backup=card.dataset.workflowBgFallback;
+    if(backup){
+     img.dataset.chapterSrc=backup;
+     try{await prepareProjectPhoto(img);}catch{/* Retain the in-place preview offline. */}
+    }
+   }
+   if(chapter.dataset.workflowMotion==='static'){
+    await glassSources();
+    if(!dead&&chapter.dataset.workflowMotion==='static')staticGlass(index);
+   }
+   if(!dead)card.setAttribute('data-workflow-photo-ready','');
+  })();
+  prepared.set(index,result);return result;
+ }
  function warmScenes(index){
-  for(let i=Math.max(0,index-1);i<=Math.min(cards.length-1,index+1);i++)
-   revealChapterImage(backgrounds.children[i].querySelector('img'));
+  const first=Math.max(0,index-1),last=Math.min(cards.length-1,index+1),group=[];
+  for(let i=first;i<=last;i++)group.push(prepareScene(i));
+  return Promise.all(group).then(()=>{
+   if(!dead)for(let i=first;i<=last;i++)cards[i].setAttribute('data-workflow-neighbors-ready','');
+  });
  }
  function activate(index){
   if(index===active||index<0)return;active=index;
@@ -90,7 +122,9 @@ export function mountWorkflowCanvas(root,syncLock){
   if(force||pinnedPosition?.index!==index||pinnedPosition.fixed!==fixed){
    const bounds=(fixed?track:cards[index]).getBoundingClientRect();
    const offset=fixed?workflowTrackTravel(cards.length,stage.clientHeight)*index/Math.max(1,cards.length-1):(bounds.height-win.innerHeight)/2;
-   pinnedPosition={index,fixed,top:Math.max(0,win.scrollY+bounds.top+offset)};
+   const origin=caseStage?.originFor(index);
+   const sameViewport=origin&&origin.width===win.innerWidth&&origin.height===win.innerHeight;
+   pinnedPosition={index,fixed,top:sameViewport?origin.top:Math.max(0,win.scrollY+bounds.top+offset)};
   }
   if(Math.abs(win.scrollY-pinnedPosition.top)>.55)win.scrollTo({top:pinnedPosition.top,behavior:'instant'});
   wheelRemainder=0;
@@ -98,14 +132,17 @@ export function mountWorkflowCanvas(root,syncLock){
    slider?.settleAt(index);
    revealChapterImage(backgrounds.children[index].querySelector('img'));
   }
-  lastTarget=index;hasEntered=entryStarted=true;activate(index);
+  lastTarget=index;activate(index);
   if(fixed)paintScene(index);
   chapter.toggleAttribute('data-workflow-settled',true);
  }
  function fallback(){
   ready=false;delete chapter.dataset.workflowReady;chapter.dataset.workflowMotion='static';canvas.hidden=true;
+  if(backgrounds.parentElement!==rail)rail.prepend(backgrounds);
   for(const scene of backgrounds.children)scene.style.removeProperty('opacity');
+  refreshStaticGlass();
   if(caseStage?.heldIndex!=null)pin(caseStage.heldIndex);
+  caseStage?.railReady();
  }
  function measure(){
   measureFrame=0;if(dead||navHeld)return;
@@ -121,6 +158,7 @@ export function mountWorkflowCanvas(root,syncLock){
    chapter.style.setProperty('--workflow-card-width',width+'px');
    chapter.style.setProperty('--workflow-card-height',height+'px');
    if(vw&&vh)slider?.resize(vw,vh);
+   if(chapter.dataset.workflowMotion==='static')refreshStaticGlass();
   }
   const rect=track.getBoundingClientRect();
   start=win.scrollY+rect.top;trackHeight=rect.height;pinnedPosition=null;
@@ -130,22 +168,39 @@ export function mountWorkflowCanvas(root,syncLock){
   if(navHeld)return;
   const top=start-win.scrollY,wasVisible=inView;
   inView=top+trackHeight>0&&top<win.innerHeight;
+  if(inView&&chapter.dataset.workflowMotion==='static'){
+   const rowHeight=scenes[0].offsetHeight;
+   if(rowHeight)activate(Math.max(0,Math.min(cards.length-1,Math.floor((win.innerHeight/2-top)/rowHeight))));
+  }
   if(inView&&!wasVisible)warmScenes(Math.max(active,0));
   if(chapter.dataset.workflowKeyboard!==String(keyboard))chapter.dataset.workflowKeyboard=String(keyboard);
   const hide=!ready||!inView||quiet();
   if(canvas.hidden!==hide)canvas.hidden=hide;
-  if(slider&&ready&&inView&&!caseStage?.isOpen&&!entryStarted&&top<=win.innerHeight*.8){
-   entryStarted=true;hasEntered=true;chapter.dataset.workflowEntry='playing';slider.playEntry();
-  }
+ }
+ function readingIndex(){
+  const held=caseStage?.heldIndex;
+  if(held!=null)return held;
+  const origin=caseStage?.originFor(parked);
+  return origin&&Math.abs(win.scrollY-origin.top)<1?parked:null;
  }
  function scroll(){
   if(navHeld){if(Math.abs(win.scrollY-heldScroll)>1)win.scrollTo({top:heldScroll,behavior:'instant'});return;}
   if(caseStage?.heldIndex!=null){pin(caseStage.heldIndex);return;}
   visibility();if(html.dataset.chapterJump==='true'||!slider||quiet()||modalOpen()||keyboard||caseStage?.isOpen)return;
+  if(readingIndex()!=null)return;
   const value=trackProgress(win.scrollY,start,span,cards.length);
   if(syncedScroll!==null&&Math.abs(win.scrollY-syncedScroll)<2){syncedScroll=null;return;}
   syncedScroll=null;
   if(Math.abs(value-lastTarget)<.00001)return;
+  // A fast scroll can overtake prefetch. Finish the actual intervening
+  // photographs before the first fold draws their antialiased corners.
+  const from=canvas.workflowState?.outputProgress??value;
+  const first=Math.floor(Math.min(from,value)),last=Math.ceil(Math.max(from,value));
+  const missing=cards.slice(first,last+1).flatMap((c,i)=>c.hasAttribute('data-workflow-photo-ready')?[]:[prepareScene(first+i)]);
+  if(missing.length){
+   if(!pendingScroll)pendingScroll=Promise.all(missing).then(()=>{pendingScroll=null;if(!dead&&ready)scroll();});
+   return;
+  }
   lastTarget=value;pointerDown=null;
   if(value!==active)chapter.removeAttribute('data-workflow-settled');
   // While the stage is pinned, reuse the reference engine's idle card settle.
@@ -180,19 +235,18 @@ export function mountWorkflowCanvas(root,syncLock){
  const density=()=>Math.min(win.devicePixelRatio||1,2.5);
  const sizeKey=()=>[width,height,density(),win.getComputedStyle(cards[0].firstElementChild).paddingLeft].join('/');
  async function configure(){
-  builtQuiet=quiet();
+  builtQuiet=quiet();caseStage?.syncMotion();
   if(builtQuiet){++generation;slider?.destroy();slider=null;fallback();measure();return;}
-  if(!ready){chapter.dataset.workflowMotion='loading';measure();}
+  if(!ready){if(backgrounds.parentElement!==stage)stage.prepend(backgrounds);chapter.dataset.workflowMotion='loading';measure();}
   if(!nearStage||dead)return;
   const token=++generation;
   textureSize=sizeKey();
   try{
-   photoSources??=workflowGlassPhotos(cards,backgrounds);
-   const [,photos]=await Promise.all([workflowCardFonts(doc),photoSources]);
+   const selected=readingIndex()??Math.round(trackProgress(win.scrollY,start,span,cards.length));
+   const [,photos]=await Promise.all([workflowCardFonts(doc),glassSources(),warmScenes(selected)]);
    if(dead||token!==generation)return;
    decodedPhotos=photos;
    const ratio=density(),next=[];
-   const selected=caseStage?.heldIndex??Math.round(trackProgress(win.scrollY,start,span,cards.length));
    // Build the landing card and its neighbors first. Upload the entire small
    // deck before exposing the canvas. Touch can paint between distant cards.
    const order=cards.map((_,i)=>i).sort((a,b)=>Math.abs(a-selected)-Math.abs(b-selected));
@@ -201,20 +255,26 @@ export function mountWorkflowCanvas(root,syncLock){
     if(dead||token!==generation)return;
     next[i]=workflowCardTexture(cards[i],ratio);
    }
-   slider?.destroy();slider=null;entryStarted=hasEntered;
-   lastTarget=caseStage?.heldIndex??trackProgress(win.scrollY,start,span,cards.length);
-   if(lastTarget>=.5)hasEntered=entryStarted=true;
+   slider?.destroy();slider=null;
+   const landing=()=>readingIndex()??trackProgress(win.scrollY,start,span,cards.length);
+   let preparedAt=selected;
+   while(preparedAt!==Math.round(landing())){
+    preparedAt=Math.round(landing());await warmScenes(preparedAt);
+    if(dead||token!==generation)return;
+   }
+   lastTarget=landing();
    slider=createSlider(canvas,{projects:next.map((a,i)=>({...a,id:cards[i].dataset.workflowCard,gallery:[]})),nativeTrack:true,initialProgress:lastTarget,
-    mountGlass:(gl,program)=>mountWorkflowGlass(gl,program,photos,backgrounds,()=>sceneMix),planeWidth:()=>width,planeHeight:()=>height,skipEntry:hasEntered,
+    mountGlass:(gl,program)=>mountWorkflowGlass(gl,program,photos,backgrounds,()=>sceneMix),planeWidth:()=>width,planeHeight:()=>height,skipEntry:true,
     onFrame:frame,onMotion:motion,onSnap:snap,onReady:()=>{
      if(dead||token!==generation)return;
      ready=true;chapter.dataset.workflowMotion='webgl';chapter.dataset.workflowReady='true';measure();
-     if(caseStage.heldIndex!=null)pin(caseStage.heldIndex,true);
+     const reading=readingIndex();
+     if(reading!=null)pin(reading,true);
      // Native scrolling may finish while card textures load. Read its current
      // position again so the same idle snap also runs after initialization.
      else{lastTarget=-1;syncedScroll=null;}
      if(navHeld){navHeld=false;visibility();navHeld=true;slider.setNavigationHold(true);}
-     scroll();
+     scroll();caseStage.railReady();
     },
     onError:()=>{if(dead||token!==generation)return;fallback();slider?.destroy();slider=null;},
    });
@@ -268,7 +328,7 @@ export function mountWorkflowCanvas(root,syncLock){
   }
  }
  const requestMeasure=()=>{if(!measureFrame&&!dead)measureFrame=win.requestAnimationFrame(resize);};
- caseStage=mountWorkflowCaseStage({chapter,cards,quiet,pin,syncLock,casePhoto});
+ caseStage=mountWorkflowCaseStage({chapter,cards,quiet,pin,syncLock,casePhoto,prepareScene});
  const remembered=workflowReadingStop(chapter);readingStops.delete(chapter);
  const resume=remembered?cards.findIndex(c=>c.dataset.workflowCard===remembered.id):-1;
  const navigation=event=>{
@@ -297,11 +357,11 @@ export function mountWorkflowCanvas(root,syncLock){
  doc.addEventListener('keydown',key,true);win.addEventListener('pointerdown',down,true);win.addEventListener('pointercancel',cancelPointer,true);win.addEventListener('click',guardClick,true);rail.addEventListener('focusin',focus);rail.addEventListener('focusout',blur);
  stage.addEventListener('wheel',wheel,{passive:false});
  canvas.addEventListener('webglcontextlost',lost);canvas.addEventListener('webglcontextrestored',restored);configure();
- if(resume>=0){caseStage.resumeCooldown(resume,remembered.until);pin(resume,true);}
+ if(resume>=0){caseStage.resumeCooldown(resume,remembered.until,remembered.origin);pin(resume,true);}
  return()=>{
   const held=caseStage.heldIndex,index=held??(parked>=0?parked:active);
   const pinned=track.getBoundingClientRect().top<=1&&track.getBoundingClientRect().bottom>=stage.clientHeight-1;
   if(win.location.hash.startsWith('#/workflows')&&index>=0&&(held!==null||parked>=0||pinned&&chapter.hasAttribute('data-workflow-settled')))
-   readingStops.set(chapter,{href:win.location.hash,id:cards[index].dataset.workflowCard,until:caseStage.releaseTime});
+   readingStops.set(chapter,{href:win.location.hash,id:cards[index].dataset.workflowCard,until:caseStage.releaseTime,origin:caseStage.originFor(index)});
   stage.removeEventListener('wheel',wheel);doc.removeEventListener('noor:navigation-toggle',navigation);caseStage.dispose();dead=true;generation++;win.clearTimeout(resizeTimer);slider?.destroy();win.cancelAnimationFrame(measureFrame);io.disconnect();sizeObserver.disconnect();prefs.disconnect();modal.disconnect();win.removeEventListener('scroll',scroll);win.removeEventListener('resize',resize);reduced.removeEventListener('change',configure);doc.removeEventListener('keydown',key,true);win.removeEventListener('pointerdown',down,true);win.removeEventListener('pointercancel',cancelPointer,true);win.removeEventListener('click',guardClick,true);rail.removeEventListener('focusin',focus);rail.removeEventListener('focusout',blur);canvas.remove();backgrounds.remove();grain.remove();delete chapter.dataset.workflowMotion;delete chapter.dataset.workflowReady;delete chapter.dataset.workflowMultiple;delete chapter.dataset.workflowSettled;track.style.removeProperty('--workflow-travel');};
 }

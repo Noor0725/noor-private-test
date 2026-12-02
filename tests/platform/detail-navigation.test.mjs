@@ -123,6 +123,30 @@ test('return marks retain fractional viewport offsets for partially visible shor
  library.nav.dispose();
 });
 
+test('leaving a workflow for a project reader records its exact native card viewport',()=>{
+ const f=fixture('#/workflows?project=p');
+ f.win.innerHeight=900;f.win.scrollY=2847;
+ const fallback=f.doc.querySelector;
+ f.doc.querySelector=selector=>selector==='#workflow-case-dialog[open]'?{}:fallback(selector);
+ f.click(f.node('#/projects/p'));
+ assert.deepEqual(f.entries[0].state.noorPage.workflowCase,{top:2847,width:1440,height:900});
+ f.history.go(-1);f.paint();assert.equal(f.history.state.noorPage.workflowCase.top,2847);f.nav.dispose();
+});
+
+test('agent seat switches return to the exact fan position from the first entry',()=>{
+ const f=fixture('#/agents'),fan=f.node(null,'chapter-agents');
+ fan.getBoundingClientRect=()=>({top:-313.5});
+ f.win.scrollY=9001;
+ f.click(f.node('#/agents?agent=CODEX'));f.paint();
+ f.click(f.node('#/agents?agent=HERMES'));f.paint();
+ assert.equal(f.nav.returnHref(),'#/agents');
+ assert.equal(f.entries[0].state.noorPage.agentList.top,-313.5);
+ f.nav.back();f.paint();
+ assert.equal(f.win.location.hash,'#/agents');
+ assert.equal(f.win.scrollY,9001);
+ f.nav.dispose();
+});
+
 test('reading curtain covers the reading pages and agents and their return, leaving local tabs and inspectors alone',()=>{
  for(const [from,to] of [['#/artifacts','#/artifacts?selected=f'],['#/library','#/library?view=files&type=text'],['#/library?view=files&type=text','#/library?selected=m']]){
   assert.equal(readingTransition(readRoute(from),readRoute(to)),'enter');

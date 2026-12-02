@@ -24,7 +24,7 @@ function observeCurtain() {
     const fallback = document.querySelector('.reference-page-transition:not([hidden]) .reference-page-transition-sheet');
     const frame = fallback ? getComputedStyle(fallback) :
       getComputedStyle(root, direction === 'enter' ? '::view-transition-new(root)' : '::view-transition-old(root)');
-    if ((fallback || frame.animationName === 'noor-curtain-'+direction) && frame.clipPath.startsWith('polygon('))
+    if ((fallback || frame.animationName === 'noor-curtain-snapshot') && frame.clipPath.startsWith('polygon('))
       samples[direction].add(frame.clipPath);
     pending = requestAnimationFrame(sample);
   }

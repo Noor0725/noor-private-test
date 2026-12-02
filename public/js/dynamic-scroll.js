@@ -10,7 +10,7 @@ export function mountDynamicScroll(root,{ticker=null}={}){
  const listen=(target,type,fn,opts)=>{target.addEventListener(type,fn,opts);cleanups.push(()=>target.removeEventListener(type,fn,opts));};
  function tick(time){
   if(ticker&&!frame&&!journey)return;
-  frame=0;if(disposed||doc.hidden)return;
+  frame=0;if(disposed||doc.hidden||root.hidden)return;
   const now=ticker?time*1000:time;
   if(journey){if(journey.start===null)journey.start=now;const p=Math.min(1,(now-journey.start)/(journey.duration*1000));win.scrollTo({top:journey.from+(journey.top-journey.from)*chapterEase(p),behavior:'instant'});if(p===1)finishJourney();}
   withMotionStyleFrame(()=>{for(const fn of subscribers)fn(time);});

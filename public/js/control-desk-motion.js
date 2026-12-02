@@ -1,4 +1,4 @@
-import {curtainClip,curtainDuration,curtainProgress} from './curved-curtain.js';
+import {createCurtainMotion,curtainClip} from './curved-curtain.js';
 // The same desk moves to a viewport layer while its edge crosses the film.
 // A marker retains its place in the scrollable Overview chapter.
 const clamp=value=>Math.min(1,Math.max(0,value));
@@ -8,7 +8,8 @@ export function createControlDeskMotion(section){
  const doc=section.ownerDocument,win=doc.defaultView;
  const reduced=win.matchMedia('(prefers-reduced-motion: reduce)');
  const quiet=()=>reduced.matches||doc.documentElement.dataset.reducedMotion==='true'||doc.hidden;
- let frame=0,complete=null,listeners=null,preferences=null,marker=null,posedTop=0,mask=0,groups=[0,0,0];
+ const motion=createCurtainMotion(win);
+ let complete=null,listeners=null,preferences=null,marker=null,posedTop=0,mask=0,groups=[0,0,0];
  section.dataset.controlPhase='closed';
  const changing=()=>['opening','closing'].includes(section.dataset.controlPhase);
  function paint(){
@@ -17,7 +18,7 @@ export function createControlDeskMotion(section){
   groupNames.forEach((name,i)=>section.style.setProperty('--cc-show-'+name,String(groups[i])));
  }
  function stop(){
-  win.cancelAnimationFrame(frame);frame=0;
+  motion.cancel();
   listeners?.abort();listeners=null;
   preferences?.disconnect();preferences=null;
  }
@@ -36,7 +37,7 @@ export function createControlDeskMotion(section){
   }
   callback?.();
  }
- function run(open,{home,immediate=false,onFinish}={}){
+ function run(open,{home,immediate=false,onFinish,startedAt=win.performance.now()}={}){
   const phase=section.dataset.controlPhase;
   if(!immediate&&phase===(open?'opening':'closing'))return;
   const wasChanging=changing();stop();complete=onFinish;
@@ -51,17 +52,7 @@ export function createControlDeskMotion(section){
   section.scrollTop=-posedTop;
   if(home)win.scrollTo({top:home.top,left:home.left,behavior:'instant'});
   if(immediate||quiet()){finish(open);return;}
-  const fromMask=mask,fromGroups=groups.slice();
-  const distance=open?1-Math.min(mask,...groups):Math.max(mask,...groups);
-  if(distance<.001){finish(open);return;}
-  const duration=curtainDuration(open)*distance,start=win.performance.now();
-  const tick=now=>{
-   const t=clamp((now-start)/duration);
-   if(t>=1){finish(open);return;}
-   mask=curtainProgress(t,open,fromMask);
-   groups=fromGroups.map((from,i)=>open?from+(1-from)*ease((t-.10-i*.075)/.75):from*(1-ease((t-(2-i)*.055)/.58)));
-   paint();frame=win.requestAnimationFrame(tick);
-  };
+  const fromGroups=groups.slice();
   listeners=new AbortController();const opts={capture:true,passive:true,signal:listeners.signal};
   // Native scrolling and business controls take precedence over an unfinished reveal.
   const settle=()=>finish(open);
@@ -71,7 +62,11 @@ export function createControlDeskMotion(section){
   const preference=()=>{if(quiet())settle();};
   doc.addEventListener('visibilitychange',preference,opts);reduced.addEventListener('change',preference,opts);
   preferences=new win.MutationObserver(preference);preferences.observe(doc.documentElement,{attributes:true,attributeFilter:['data-reduced-motion']});
-  tick(start);
+  motion.run({opening:open,startedAt,from:mask,paint(value,t){
+   mask=value;
+   groups=fromGroups.map((from,i)=>open?from+(1-from)*ease((t-.10-i*.075)/.75):from*(1-ease((t-(2-i)*.055)/.58)));
+   paint();
+  },finish:()=>finish(open)});
  }
  return {run};
 }
