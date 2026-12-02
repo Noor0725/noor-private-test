@@ -42,7 +42,7 @@ export function mountProjectBackgroundTransform(root,selection){
  const stopTools=mountProjectMenuTools(section,root);
  section.prepend(bg);
  let active=null,mode=null,shown=null,pointer='',mouse=null,frame=0,downloads=0,disposed=false;
- let restoring=Boolean(selection),warming=false;
+ let restoring=Boolean(selection),warming=false,retryTimer=0,retryDelay=1000;
 
  function showPhoto(image){
   delete bg.dataset.holding;
@@ -61,7 +61,13 @@ export function mountProjectBackgroundTransform(root,selection){
      ready.add(image);image.dataset.photoReady='true';
      if(photos.get(active?.dataset.projectId)===image)showPhoto(image);
     }
-   }).catch(()=>{if(!disposed)failed.add(image);}).finally(()=>{downloads--;pump();});
+   }).catch(()=>{
+    if(disposed)return;
+    failed.add(image);
+    if(!retryTimer)retryTimer=win.setTimeout(()=>{
+     retryTimer=0;retryDelay=Math.min(30000,retryDelay*2);warm();
+    },retryDelay);
+   }).finally(()=>{downloads--;pump();});
   }
  }
  function paint(){
@@ -135,7 +141,7 @@ export function mountProjectBackgroundTransform(root,selection){
   win.cancelAnimationFrame(frame);paint();band.getAnimations().forEach(animation=>animation.finish());
  }
  return ()=>{
-  disposed=true;win.removeEventListener('online',warm);near.disconnect();resize.disconnect();stopTools();win.cancelAnimationFrame(frame);bg.remove();
+  disposed=true;win.clearTimeout(retryTimer);win.removeEventListener('online',warm);near.disconnect();resize.disconnect();stopTools();win.cancelAnimationFrame(frame);bg.remove();
   doc.removeEventListener('pointermove',move);doc.removeEventListener('pointerdown',down,true);doc.removeEventListener('keydown',key);
   home.removeEventListener('focusin',focus);home.removeEventListener('focusout',blur);win.removeEventListener('click',click,true);
   win.removeEventListener('hashchange',route);win.removeEventListener('noor:route-context',route);

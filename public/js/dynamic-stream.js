@@ -55,7 +55,12 @@ function projectListEntrance(row){
 export function captureStream(){
  const visible=[...document.querySelectorAll('.dynamic-chapter')].map(n=>({id:n.id,top:n.getBoundingClientRect().top,bottom:n.getBoundingClientRect().bottom})).findLast(n=>n.top<=100&&n.bottom>100);
  viewportAnchor=visible?{id:visible.id,top:visible.top}:null;
- if(location.hash===lastRoute&&lastRoute.split('?')[0]==='#/projects'){
+ const atProjects=location.hash===lastRoute&&lastRoute.split('?')[0]==='#/projects';
+ if(atProjects&&document.documentElement.dataset.chapterJump==='true'){
+  // A read can settle while the home button is scrolling past Overview.
+  // Finish at the chosen chapter when the old scroll clock is disposed.
+  viewportAnchor={id:'chapter-projects',top:0};
+ }else if(atProjects){
   const home=document.querySelector('#chapter-projects .bt-home');
   const touched=home?.dataset.touchProject;
   const rows=home?.querySelectorAll(home.dataset.activeProject?'.bt-project.is-hovered':'.bt-project')||[];
