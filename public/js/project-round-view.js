@@ -10,14 +10,14 @@ const e=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;',
 const chevron='<svg class="round-chevron" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m6 3.5 4.5 4.5L6 12.5"/></svg>';
 const letterHref=(id,number)=>letterUrl({projectId:id,jobId:'round:'+number});
 
-function fileCard(row){
+function fileCard(row,showVersionNote=false){
  const {file,version,source,sourceVersion,agent}=row;
  const attachment=sourceVersion?.attachment||version.attachment;
  const target=sourceVersion?{id:source.id,version:sourceVersion.id,scope:'library'}:{id:file.id,version:version.id,scope:'output'};
  const attrs='data-version="'+e(target.version)+'" data-scope="'+target.scope+'"';
  const name=attachment?.name||file.name;
  const by=agent?agentName(agent)+' 提交':'';
- const summary=[...new Set([by,version.summary].filter(Boolean))].join(' · ');
+ const summary=showVersionNote?[...new Set([by,version.summary].filter(Boolean))].join(' · '):'';
  const preview=`data-action="artifact-preview" data-file="${e(target.id)}"`;
  const controls=(roundDownloadName(name)?'':`<button type="button" ${preview} ${attrs}>预览</button>`)+`<button type="button" data-download="${e(target.id)}" ${attrs}>下载</button>`;
  return `<article class="round-file"><b>${e(resultFormat(row)||'文件')}</b><div class="round-file-copy"><strong title="${e(name)}">${e(name)}</strong>${summary?`<small>${e(summary)}</small>`:''}</div><span class="round-file-actions">${controls}</span></article>`;
@@ -69,7 +69,7 @@ export function projectRoundMarkup(data,project,{selected}={}){
  const agents=assigned.length?['Grok Bot',...assigned]:!round?[...new Set(related.map(job=>agentName(job.agent)))]:[];
  const team=agents.map(name=>`<span>${e(name)}</span>`).join('');
  const finalLabel=record?.finalRound?roundName(record.finalRound)+' · 终版':'';
- const historic=round?legacy.map(fileCard).join(''):'';
+ const historic=round?legacy.map(row=>fileCard(row,true)).join(''):'';
  const otherResults=(round?results:legacy).filter(row=>row!==lead);
  return `<section class="round-project round-project-workflow">
   <div class="round-scene" aria-hidden="true"><img src="${e(scene.src)}"${scene.fallback&&scene.fallback!==scene.src?` data-scene-fallback="${e(scene.fallback)}"`:''} style="${focalStyle(scene.focalPoint)}" alt="" decoding="async"></div>
@@ -95,7 +95,7 @@ export function projectRoundMarkup(data,project,{selected}={}){
    ${historic?`<div class="round-results">${historic}</div>`:''}
    ${receipts.map(row=>`<section class="round-legacy-handoff"><h4>交接记录 · ${e(row.recipient)}</h4><p>${e(row.note)}</p><div class="round-results">${row.outputs.map(output=>{
     const file=data.files.find(item=>item.id===output.fileId),version=file?.versions.find(item=>item.id===output.versionId);
-    return version?fileCard(legacyRow(file,version)):'';
+    return version?fileCard(legacyRow(file,version),true):'';
    }).join('')}</div></section>`).join('')}</details>
   <details class="round-disclosure"><summary>${chevron}原始需求与素材 <span>${refs.length}</span></summary><p>${e(project.description)}</p>
    ${refs.map(row=>{const source=data.workspace.materials.find(item=>item.id===row.materialId);return `<a href="#/library?selected=${encodeURIComponent(row.materialId)}&version=${encodeURIComponent(row.versionId)}">${e(source?.name)}</a>`;}).join('')}</details>

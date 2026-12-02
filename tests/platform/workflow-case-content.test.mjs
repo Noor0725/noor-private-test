@@ -40,5 +40,6 @@ test('a project without rounds uses version-bound file rows and the shared Markd
  assert.match(panel,/<td class="cell-right">8<\/td>/);assert.match(panel,/完毕/);
  assert.equal((panel.match(/class="round-file"/g)||[]).length,2);
  assert.equal((panel.match(/data-download=/g)||[]).length,2);
+ assert.doesNotMatch(panel,/<small>/);
  assert.doesNotMatch(panel,/\|---|# 验收|\[NOOR Business\]/);
 });
