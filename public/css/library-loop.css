@@ -235,6 +235,7 @@
   font-size: 14px; line-height: 1.55; text-align: left; min-width: 4em;
 }
 #detail-page .archive-document th { color: #fff9; font-size: 12px; font-weight: 500; white-space: nowrap; }
+#detail-page .archive-document td:not(.archive-number) { min-width: 7.5em; }
 #detail-page .archive-document .archive-number { min-width: 0; white-space: nowrap; font-variant-numeric: tabular-nums; text-align: right; }
 #detail-page .archive-document .cell-center { text-align: center; }
 
