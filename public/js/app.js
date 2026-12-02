@@ -272,6 +272,10 @@ detailPage.addEventListener('click',event=>{
  const input=detailPage.querySelector('#archive-search');
  input.value='';input.focus();filterArchive(input);
 });
+let workflowRedraw=false;
+// The open reader can consume fresh data without dismantling the card stack.
+// Rebuild the surrounding chapters once the close and its wheel tail finish.
+document.addEventListener('noor:workflow-render-ready',()=>{if(workflowRedraw)render();});
 document.addEventListener('noor:workflow-case-dismiss',()=>{
  const entry=history.state?.noorPage;
  if(entry?.href===location.hash&&entry.parent?.href==='#/workflows')navigation.back();
@@ -421,7 +425,12 @@ function render(){
  // Reads/preferences may finish while the curtain is covering the old page.
  // Commit the freshest state once covered; do not expose a mid-transition render.
  if(pageTransition?.busy){queuedRender=true;return Promise.resolve(false);}
- return renderView();
+ if(route().path[0]==='workflows'&&document.querySelector('#chapter-workflows[data-workflow-render-held]')){
+  workflowRedraw=true;
+  if(document.querySelector('#workflow-case-dialog[open][data-phase=open]'))inspector.sync();
+  return Promise.resolve(false);
+ }
+ workflowRedraw=false;return renderView();
 }
 function updateControlScreen(){
  const active=controlScreen.contains(document.activeElement)?document.activeElement:null;

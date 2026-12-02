@@ -3,7 +3,7 @@ import {mountProjectBackgroundTransform} from './project-background-transform.js
 import {mountActivityTimeline,anchorChapterEntry} from './reference-activity.js';
 import {settingsOverlayMarkup,mountReferenceSettings} from './reference-settings.js';
 import {mountReferenceTextMotion} from './reference-text-motion.js';
-import {mountWorkflowCanvas} from './workflow-canvas.js';
+import {mountWorkflowCanvas,workflowReadingStop} from './workflow-canvas.js';
 import {mountReferenceAgentMotion} from './reference-agent-motion.js';
 import {mountReferenceChapterCover} from './reference-chapter-cover.js';
 import {editorialOpening} from './editorial-opening.js';
@@ -37,13 +37,13 @@ const scenes={
 };
 export function chapterURL(hash){return location.pathname+location.search+hash;}
 const contexts=new Map();let dispose=()=>{},lastRoute='',drafts=[],viewportAnchor=null,settingsReturnHash='#/overview',settingsReturnPosition=null;
-let videoRoot=null,stopVideos=()=>{},activityEntryPending=false,libraryEntryPending=false;
+let videoRoot=null,stopVideos=()=>{},activityEntryPending=false,libraryEntryPending=false,workflowEntryPending=false;
 export function adoptWorkflowInspectorRoute(path,q){
  contexts.set('workflows',{path,q:new URLSearchParams(q)});lastRoute=location.hash;
  window.dispatchEvent(new Event('noor:workflow-inspector-route'));
 }
 export function resetStreamContexts(){
- dispose();dispose=()=>{};activityEntryPending=false;libraryEntryPending=false;contexts.clear();drafts=[];viewportAnchor=null;lastRoute='';settingsReturnHash='#/overview';settingsReturnPosition=null;
+ dispose();dispose=()=>{};activityEntryPending=false;libraryEntryPending=false;workflowEntryPending=false;contexts.clear();drafts=[];viewportAnchor=null;lastRoute='';settingsReturnHash='#/overview';settingsReturnPosition=null;
 }
 export function matchesStreamField(saved,chapter,field){return saved.key!=='review-comment'&&chapter.dataset.context===saved.context&&(field.id||field.name)===saved.key&&(field.form?.id||field.form?.dataset.filter)===saved.form;}
 export const mountAgentDetailVideo=root=>mountChapterVideos(root);
@@ -147,6 +147,9 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
  const libraryEntry=location.hash==='#/library'||location.hash==='#/library?view=categories';
  if(!libraryEntry)libraryEntryPending=false;
  else if(!lastRoute)libraryEntryPending=true;
+ const workflowEntry=location.hash==='#/workflows';
+ if(!workflowEntry)workflowEntryPending=false;
+ else if(!lastRoute||!ready)workflowEntryPending=true;
  const activityEntry=location.hash.split('?')[0]==='#/activity';
  const activitySelected=activityEntry&&new URLSearchParams(location.hash.split('?')[1]).has('selected');
  if(!ready&&activityEntry)activityEntryPending=true;
@@ -188,7 +191,7 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
   syncContext(section.dataset.chapter);
   if(e.target.closest('[data-activity-timeline],[data-audit-controls]')&&location.hash.split('?')[0]==='#/activity')interactionChapter='activity';
  };
- const releaseContext=e=>{if(e.defaultPrevented)return;if(e.type!=='keydown'||['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(e.key)){interactionChapter=null;activityEntryPending=false;libraryEntryPending=false;}};
+ const releaseContext=e=>{if(e.defaultPrevented)return;if(e.type!=='keydown'||['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(e.key)){interactionChapter=null;activityEntryPending=false;libraryEntryPending=false;workflowEntryPending=false;}};
  window.addEventListener('wheel',releaseContext,{passive:true});window.addEventListener('touchmove',releaseContext,{passive:true});window.addEventListener('keydown',releaseContext);
  root.addEventListener('pointerdown',context,true);root.addEventListener('focusin',context,true);root.addEventListener('click',click);
  let current='',disposed=false,motionCleanup=()=>{},nightCleanup=()=>{};
@@ -227,7 +230,12 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
   startMotion();
  });
  const activityReadyEntry=ready&&activityEntryPending&&activityEntry;if(activityReadyEntry)activityEntryPending=false;
- if(auditReading){
+ if(workflowReadingStop(root.querySelector('#chapter-workflows'))){
+  // A data refresh can land during return. Restore the parked card in this
+  // paint before browser scroll anchoring or a deferred chapter jump runs.
+  workflowEntryPending=false;lastRoute=route;interactionChapter='workflows';
+  navigation.setCurrent('workflows','工作流');startMotion();
+ }else if(auditReading){
   // Pinned chapters above the reader temporarily collapse during disposal.
   // Rebuild their layout and restore the visible row in this same paint.
   lastRoute=route;interactionChapter='activity';navigation.setCurrent('activity','活动记录');
@@ -240,11 +248,15 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
    const summary=input?.parentElement.querySelector('summary');
    if(summary){interactionChapter='activity';entryAnchor=anchorChapterEntry(root,summary,saved.top);}
   });
- }else if(libraryEntryPending){
+ }else if(libraryEntryPending||workflowEntryPending){
   lastRoute=route;restoreFrame=restore(()=>{
-   const section=document.getElementById('chapter-library');
-   if(section){navigation.setCurrent('library','资料库');entryAnchor=anchorChapterEntry(root,section);}
+   const id=workflowEntry?'workflows':'library',section=document.getElementById('chapter-'+id);
+   if(section){
+    navigation.setCurrent(id,workflowEntry?'工作流':'资料库');
+    const target=workflowEntry?section.querySelector('.workflow-cases-space'):section;
+    entryAnchor=anchorChapterEntry(root,target||section);
+   }
   });
  }else if(fromControl||route!==lastRoute||activityReadyEntry){const id=route.replace(/^#\//,'').split(/[/?]/)[0],prior=lastRoute.replace(/^#\//,'').split(/[/?]/)[0];restoreFrame=restore(()=>{if(id==='activity'&&prior==='activity'&&!activityReadyEntry&&!activitySelected&&viewportAnchor?.id==='chapter-activity'){const section=root.querySelector('#chapter-activity');window.scrollBy(0,section.getBoundingClientRect().top-viewportAnchor.top);}else if(activityReadyEntry||(id==='activity'&&activityEntry)){jump('activity');if(ready){const detail=activitySelected&&root.querySelector('#chapter-activity .activity-record-detail');entryAnchor=anchorChapterEntry(root,detail||root.querySelector('.reference-activity-opening'));}}else if(id===prior&&id!=='overview'&&id!=='settings'){const section=document.getElementById('chapter-'+id);const detail=section?.querySelector('.night-review-detail,.night-file-detail,.night-detail-view,.night-material-view,.night-event.is-open');(detail||section?.querySelector('.stream-chapter-body'))?.scrollIntoView({behavior:'instant',block:'start'});}else jump(id||'overview');});lastRoute=route;}else if(viewportAnchor){const anchor=viewportAnchor;restoreFrame=restore(()=>{const section=document.getElementById(anchor.id);if(section)window.scrollBy(0,section.getBoundingClientRect().top-anchor.top);});}else startMotion();
- dispose=()=>{if(libraryEntry&&entryAnchor&&!entryAnchor.active())libraryEntryPending=false;entryAnchor?.dispose();deskObserver?.disconnect();stopActivityTimeline();settings.dispose();stopFlowSurfaces();stopSettingsMotion();disposed=true;cancelAnimationFrame(restoreFrame);motionCleanup();nightCleanup();stopRefinements();stopProjects();scrollClock?.dispose();navigation.dispose();window.removeEventListener('wheel',releaseContext);window.removeEventListener('touchmove',releaseContext);window.removeEventListener('keydown',releaseContext);root.removeEventListener('pointerdown',context,true);root.removeEventListener('focusin',context,true);root.removeEventListener('click',click);};
+ dispose=()=>{if(entryAnchor&&!entryAnchor.active()){if(libraryEntry)libraryEntryPending=false;if(workflowEntry)workflowEntryPending=false;}entryAnchor?.dispose();deskObserver?.disconnect();stopActivityTimeline();settings.dispose();stopFlowSurfaces();stopSettingsMotion();disposed=true;cancelAnimationFrame(restoreFrame);motionCleanup();nightCleanup();stopRefinements();stopProjects();scrollClock?.dispose();navigation.dispose();window.removeEventListener('wheel',releaseContext);window.removeEventListener('touchmove',releaseContext);window.removeEventListener('keydown',releaseContext);root.removeEventListener('pointerdown',context,true);root.removeEventListener('focusin',context,true);root.removeEventListener('click',click);};
 }

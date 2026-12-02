@@ -7,6 +7,10 @@ import {WORKFLOW_BG_POOL,focalStyle} from './workflow-backgrounds.js';
 // The original six-card stage used 380vh of travel for five changes.
 const referenceCardTravel = .76;
 const readingStops=new WeakMap();
+export function workflowReadingStop(chapter){
+ const stop=readingStops.get(chapter);
+ return stop&&stop.href===chapter.ownerDocument.defaultView.location.hash?stop:null;
+}
 export function workflowTrackTravel(count,stageHeight){
  return Math.max(0,count-1)*stageHeight*referenceCardTravel;
 }
@@ -45,7 +49,7 @@ export function mountWorkflowCanvas(root,clock){
  });
  const grain=doc.createElement('div');grain.className='workflow-stage-grain';grain.setAttribute('aria-hidden','true');
  stage.prepend(backgrounds);stage.append(canvas,grain);
- let pinnedPosition=null;
+ let pinnedPosition=null,parked=-1;
  let caseStage=null,navHeld=false,heldScroll=0,heldAnimations=[],wheelRemainder=0;
  let dead=false,slider=null,assets=[],generation=0,entryStarted=false,hasEntered=false,ready=false;
  let start=0,trackHeight=0,span=0,width=0,height=0,viewWidth=0,viewHeight=0,textureSize='',builtQuiet=false,inView=false,active=-1,pointerDown=null,keyboard=false,keyMode=false,resizeTimer=0,measureFrame=0,lastTarget=-1,syncedScroll=null;
@@ -58,6 +62,7 @@ export function mountWorkflowCanvas(root,clock){
   cards.forEach((c,i)=>{c.dataset.workflowCurrent=String(i===index);});
  }
  function pin(index,force=false){
+  parked=index;
   const fixed=chapter.dataset.workflowMotion!=='static';
   if(force||pinnedPosition?.index!==index||pinnedPosition.fixed!==fixed){
    const bounds=(fixed?track:cards[index]).getBoundingClientRect();
@@ -188,7 +193,7 @@ export function mountWorkflowCanvas(root,clock){
  function wheel(event){
   if(event.defaultPrevented||!event.cancelable||event.ctrlKey||navHeld||modalOpen()||
      chapter.dataset.workflowMotion==='static'||caseStage.heldIndex!==null||Math.abs(event.deltaX)>Math.abs(event.deltaY)||!event.deltaY)return;
-  event.preventDefault();pointerDown=null;keyMode=keyboard=false;chapter.dataset.workflowInput='pointer';
+  event.preventDefault();parked=-1;pointerDown=null;keyMode=keyboard=false;chapter.dataset.workflowInput='pointer';
   const unit=event.deltaMode===1?16:event.deltaMode===2?win.innerHeight:1;
   const distance=wheelRemainder+event.deltaY*unit,pixels=Math.trunc(distance);
   wheelRemainder=distance-pixels;
@@ -198,6 +203,7 @@ export function mountWorkflowCanvas(root,clock){
  const canPick=card=>caseStage.heldIndex===null&&(chapter.dataset.workflowMotion==='static'||
   card.dataset.workflowCurrent==='true'&&(!ready||keyboard||chapter.hasAttribute('data-workflow-settled')));
  function down(event){
+  if(caseStage.heldIndex===null)parked=-1;
   keyMode=false;chapter.dataset.workflowInput='pointer';
   if(keyboard){keyboard=false;visibility();}
   const card=event.target.closest?.('[data-workflow-card]');
@@ -211,7 +217,7 @@ export function mountWorkflowCanvas(root,clock){
   pointerDown=null;
   if(!canPick(card)||moved){event.preventDefault();event.stopImmediatePropagation();}
  }
- const key=event=>{if(event.key==='Tab'){keyMode=true;chapter.dataset.workflowInput='keyboard';}};
+ const key=event=>{if(caseStage.heldIndex===null)parked=-1;if(event.key==='Tab'){keyMode=true;chapter.dataset.workflowInput='keyboard';}};
  const focus=event=>{
   if(!keyMode||quiet()||caseStage.heldIndex!==null)return;const card=event.target.closest('[data-workflow-card]');if(!card)return;
   keyboard=true;pin(cards.indexOf(card),true);visibility();
@@ -229,8 +235,8 @@ export function mountWorkflowCanvas(root,clock){
  }
  const requestMeasure=()=>{if(!measureFrame&&!dead)measureFrame=win.requestAnimationFrame(resize);};
  caseStage=mountWorkflowCaseStage({chapter,cards,quiet,pin,syncLock:()=>{clock?.cancelMomentum?.();clock?.syncLock?.();}});
- const remembered=readingStops.get(chapter);readingStops.delete(chapter);
- const resume=remembered?.href===win.location.hash?cards.findIndex(c=>c.dataset.workflowCard===remembered.id):-1;
+ const remembered=workflowReadingStop(chapter);readingStops.delete(chapter);
+ const resume=remembered?cards.findIndex(c=>c.dataset.workflowCard===remembered.id):-1;
  const navigation=event=>{
   const next=Boolean(event.detail.open);if(next===navHeld)return;
   if(next){
@@ -259,9 +265,9 @@ export function mountWorkflowCanvas(root,clock){
  canvas.addEventListener('webglcontextlost',lost);canvas.addEventListener('webglcontextrestored',restored);configure();
  if(resume>=0){caseStage.resumeCooldown(resume,remembered.until);pin(resume,true);}
  return()=>{
-  const held=caseStage.heldIndex,index=held??active;
+  const held=caseStage.heldIndex,index=held??(parked>=0?parked:active);
   const pinned=track.getBoundingClientRect().top<=1&&track.getBoundingClientRect().bottom>=stage.clientHeight-1;
-  if(win.location.hash.startsWith('#/workflows')&&index>=0&&(held!==null||pinned&&chapter.hasAttribute('data-workflow-settled')))
+  if(win.location.hash.startsWith('#/workflows')&&index>=0&&(held!==null||parked>=0||pinned&&chapter.hasAttribute('data-workflow-settled')))
    readingStops.set(chapter,{href:win.location.hash,id:cards[index].dataset.workflowCard,until:caseStage.releaseTime});
   stage.removeEventListener('wheel',wheel);doc.removeEventListener('noor:navigation-toggle',navigation);caseStage.dispose();dead=true;generation++;win.clearTimeout(resizeTimer);slider?.destroy();win.cancelAnimationFrame(measureFrame);io.disconnect();sizeObserver.disconnect();prefs.disconnect();modal.disconnect();win.removeEventListener('scroll',scroll);win.removeEventListener('resize',resize);reduced.removeEventListener('change',configure);doc.removeEventListener('keydown',key,true);win.removeEventListener('pointerdown',down,true);win.removeEventListener('pointercancel',cancelPointer,true);win.removeEventListener('click',guardClick,true);rail.removeEventListener('focusin',focus);rail.removeEventListener('focusout',blur);canvas.remove();backgrounds.remove();grain.remove();assets.forEach(a=>URL.revokeObjectURL(a.image));delete chapter.dataset.workflowMotion;delete chapter.dataset.workflowReady;delete chapter.dataset.workflowMultiple;delete chapter.dataset.workflowSettled;track.style.removeProperty('--workflow-travel');};
 }

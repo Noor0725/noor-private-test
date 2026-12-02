@@ -21,11 +21,16 @@ export function mountWorkflowCaseStage({chapter,cards,quiet,pin,syncLock}){
  function syncInputGuard(){
   win.clearTimeout(guardTimer);
   if(held()){
+   chapter.setAttribute('data-workflow-render-held','');
    const capture={passive:false,capture:true};
    win.addEventListener('wheel',contain,capture);win.addEventListener('touchmove',contain,capture);
    if(phase==='idle')guardTimer=win.setTimeout(syncInputGuard,Math.ceil(until-win.performance.now())+1);
   }else{
    win.removeEventListener('wheel',contain,true);win.removeEventListener('touchmove',contain,true);
+   if(chapter.hasAttribute('data-workflow-render-held')){
+    chapter.removeAttribute('data-workflow-render-held');
+    win.queueMicrotask(()=>doc.dispatchEvent(new win.Event('noor:workflow-render-ready')));
+   }
   }
  }
 
@@ -62,6 +67,7 @@ export function mountWorkflowCaseStage({chapter,cards,quiet,pin,syncLock}){
   },()=>{});
  }
  function release(restore){
+  if(restore)until=Math.max(until,win.performance.now()+cooldownMs);
   cancelFade();setPhase('idle');dialog.hidden=true;
   if(dialog.open)dialog.close();
   syncLock();rail.style.removeProperty('opacity');dialog.style.removeProperty('opacity');
