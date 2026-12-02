@@ -68,12 +68,20 @@ test('desk reversals keep the visible edge and commit only the last intent', () 
   assert.equal(frames.size, 0);
 });
 
-test('native scrolling, motion preferences and cross-module navigation settle pending frames', () => {
+test('resize and incidental input preserve the full curtain; preferences and explicit navigation settle it', () => {
   const {motion, section, media, win, frames, styles, advance} = fixture();
   const home = {top: 32, left: 0};
   motion.run(true);
-  advance(60);
-  win.dispatchEvent(new Event('wheel'));
+  advance(120);
+  win.dispatchEvent(new Event('resize'));
+  const wheel = new Event('wheel', {cancelable:true});
+  win.dispatchEvent(wheel);
+  win.dispatchEvent(new Event('touchmove', {cancelable:true}));
+  section.dispatchEvent(new Event('pointerdown'));
+  assert.equal(wheel.defaultPrevented, true);
+  advance(219);
+  assert.equal(section.dataset.controlPhase, 'opening');
+  advance(1);
   assert.equal(section.dataset.controlPhase, 'open');
   motion.run(false, {home});
   media.matches = true;
@@ -92,9 +100,8 @@ test('native scrolling, motion preferences and cross-module navigation settle pe
   assert.equal(styles.size, 0);
 });
 
-test('the viewport curtain uses the original mask at exact clock offsets, including snapshot preparation', () => {
-  assert.equal(curtainDuration(true), 340);
-  assert.equal(curtainDuration(false), 240);
+test('the viewport curtain uses one 340ms clock with directional easing, including snapshot preparation', () => {
+  assert.equal(curtainDuration(), 340);
   for (const t of [0, .05, .25, .5, .75, .99, 1]) {
     assert.equal(curtainProgress(t, true), 1 - (1-t)**3);
     assert.equal(curtainProgress(t, false), 1 - t*t);
@@ -112,5 +119,15 @@ test('the viewport curtain uses the original mask at exact clock offsets, includ
   advance(255);
   assert.equal(finished, 1);
   assert.equal(progress.at(-1), 1);
+  assert.equal(frames.size, 0);
+  motion.run({opening:false, paint:p=>progress.push(p), finish:()=>finished++});
+  advance(240);
+  assert.equal(finished, 1);
+  assert.equal(progress.at(-1), 1 - (240/340)**2);
+  advance(99);
+  assert.ok(progress.at(-1)>0);
+  advance(1);
+  assert.equal(progress.at(-1), 0);
+  assert.equal(finished, 2);
   assert.equal(frames.size, 0);
 });

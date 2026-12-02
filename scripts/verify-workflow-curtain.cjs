@@ -59,6 +59,30 @@ async function checkWorkflow(page, url, {touch, reduced = false}) {
   if (touch) await close.tap(); else await close.click();
   await page.waitForFunction(() => !document.querySelector('#workflow-case-dialog[open]') && location.hash==='#/workflows');
   const frames = await page.evaluate(() => window.stopWorkflowSample());
+  for (const keyboard of [false,true]) {
+    await page.evaluate(({keyboard}) => {
+      const chapter = document.querySelector('#chapter-workflows');
+      window.returnInput = null;
+      const wheel = new WheelEvent('wheel',{deltaY:16,bubbles:true,cancelable:true});
+      const move = new Event('touchmove',{bubbles:true,cancelable:true});
+      chapter.dispatchEvent(wheel);chapter.dispatchEvent(move);
+      const blocked = wheel.defaultPrevented && move.defaultPrevented;
+      window.addEventListener(keyboard?'keydown':'pointerdown', () => {
+        window.returnInput = {blocked,held:chapter.hasAttribute('data-workflow-render-held'),
+          idle:document.querySelector('#workflow-case-dialog').dataset.phase==='idle',y:scrollY};
+      }, {once:true,capture:true});
+    }, {keyboard});
+    if (keyboard) await page.keyboard.press('Enter');
+    else if (touch) await page.touchscreen.tap(x,y);
+    else await page.mouse.click(x,y);
+    const press = await page.evaluate(() => window.returnInput);
+    assert.deepEqual(press,{blocked:true,held:true,idle:true,y:viewport.y},
+      'A fresh press must land on the returned card while its wheel and touch tail is still contained');
+    await page.waitForFunction(() => document.querySelector('#workflow-case-dialog[open]')?.dataset.phase==='open');
+    assert.equal(await page.evaluate(() => new URLSearchParams(location.hash.split('?')[1]).get('project')),pick);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('#workflow-case-dialog[open]') && location.hash==='#/workflows');
+  }
   await page.waitForTimeout(500);
   assert.equal(await page.evaluate(() => scrollY), viewport.y, 'Exact workflow entry position after return');
   if (!reduced) {

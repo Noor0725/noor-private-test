@@ -288,8 +288,8 @@ let workflowRedraw=false;
 function flushSettingsRedraw(){
  if(!settingsRedraw)return;
  settingsRedraw=false;
- // Closing restores its parent hash and focus in the same event turn.
- queueMicrotask(render);
+ // Let the final curtain position paint before hydrating the restored view.
+ requestAnimationFrame(render);
 }
 document.addEventListener('noor:settings-opened',flushSettingsRedraw);
 document.addEventListener('noor:settings-closed',flushSettingsRedraw);
@@ -487,6 +487,7 @@ function render(){
  workflowRedraw=false;return renderView();
 }
 function updateControlScreen(){
+ if(['opening','closing'].includes(controlScreen.dataset.controlPhase)){controlDataChanged=true;return;}
  const active=controlScreen.contains(document.activeElement)?document.activeElement:null;
  const key=active&&['data-cc-agent','data-cc-agent-back','data-cc-tab','data-action','data-noor-route','href','data-noor-connect','data-text-task'].find(attr=>active.hasAttribute(attr));
  controlScreen.innerHTML=internalActionMarkup(managerDeskMarkup(withUploadActivity(state.data,uploadActivity),{
@@ -513,7 +514,9 @@ function openControlScreen(trigger){
  }
  trigger.setAttribute('aria-expanded','true');
  controlScreen.inert=false;
- controlMotion.run(true,{home:controlReturn,startedAt});
+ controlMotion.run(true,{home:controlReturn,startedAt,onFinish:()=>{
+  if(controlDataChanged)requestAnimationFrame(()=>{if(!controlScreen.hidden&&controlScreen.dataset.controlPhase==='open')updateControlScreen();});
+ }});
  controlScreen.focus({preventScroll:true});
 }
 function closeControlScreen(restore=true){
@@ -531,8 +534,16 @@ function closeControlScreen(restore=true){
   controlReturn=null;
   const redraw=controlDataChanged;
   controlDataChanged=false;
-  if(redraw&&restore)render();
   if(restore&&position)window.scrollTo({top:position.top,left:position.left,behavior:'instant'});
+  if(redraw&&restore){
+   const href=location.hash;
+   requestAnimationFrame(()=>{
+    if(!controlScreen.hidden||location.hash!==href)return;
+    const atOrigin=position&&window.scrollY===position.top&&window.scrollX===position.left;
+    render();
+    if(atOrigin)window.scrollTo({top:position.top,left:position.left,behavior:'instant'});
+   });
+  }
  }});
 }
 document.addEventListener('keydown',event=>{

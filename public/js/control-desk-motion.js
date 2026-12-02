@@ -53,13 +53,12 @@ export function createControlDeskMotion(section){
   if(home)win.scrollTo({top:home.top,left:home.left,behavior:'instant'});
   if(immediate||quiet()){finish(open);return;}
   const fromGroups=groups.slice();
-  listeners=new AbortController();const opts={capture:true,passive:true,signal:listeners.signal};
-  // Native scrolling and business controls take precedence over an unfinished reveal.
-  const settle=()=>finish(open);
-  for(const event of ['wheel','touchmove','resize'])win.addEventListener(event,settle,opts);
-  section.addEventListener('pointerdown',event=>{if(!event.target.closest('[data-action="close-control"]'))settle();},opts);
-  doc.addEventListener('keydown',event=>{if(['Tab','PageUp','PageDown','Home','End','ArrowUp','ArrowDown'].includes(event.key))settle();},opts);
-  const preference=()=>{if(quiet())settle();};
+  listeners=new AbortController();
+  const opts={capture:true,signal:listeners.signal};
+  // Keep the exposed chapter at its saved position until the moving surface lands.
+  const holdScroll=event=>{if(event.cancelable)event.preventDefault();};
+  for(const event of ['wheel','touchmove'])win.addEventListener(event,holdScroll,{...opts,passive:false});
+  const preference=()=>{if(quiet())finish(open);};
   doc.addEventListener('visibilitychange',preference,opts);reduced.addEventListener('change',preference,opts);
   preferences=new win.MutationObserver(preference);preferences.observe(doc.documentElement,{attributes:true,attributeFilter:['data-reduced-motion']});
   motion.run({opening:open,startedAt,from:mask,paint(value,t){

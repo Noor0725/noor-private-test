@@ -12,8 +12,8 @@ export function curtainClip(progress){
  return 'polygon('+points.join(',')+')';
 }
 
-// Original reference-settings and reference-page-transition mask timings.
-export function curtainDuration(opening){return opening?340:240;}
+// Enter and return share one duration and retain their original easing.
+export function curtainDuration(){return 340;}
 
 export function curtainProgress(elapsed,opening,from=opening?0:1){
  const t=clamp(elapsed);
@@ -26,7 +26,7 @@ export function createCurtainMotion(win){
  function run({opening,from=opening?0:1,paint,finish,immediate=false,startedAt=win.performance.now()}){
   cancel();
   const token=sequence;
-  const duration=immediate?0:curtainDuration(opening)*Math.abs((opening?1:0)-from);
+  const duration=immediate?0:curtainDuration()*Math.abs((opening?1:0)-from);
   function tick(){
    if(sequence!==token)return;
    const t=duration?clamp((win.performance.now()-startedAt)/duration):1;

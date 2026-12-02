@@ -293,7 +293,7 @@ export function mountWorkflowCanvas(root,syncLock){
   if(pixels){win.scrollBy({top:pixels,behavior:'instant'});scroll();}
  }
  const cancelPointer=()=>{pointerDown=null;};
- const canPick=card=>caseStage.heldIndex===null&&(chapter.dataset.workflowMotion==='static'||
+ const canPick=card=>!caseStage.isOpen&&(chapter.dataset.workflowMotion==='static'||
   ready&&card.dataset.workflowCurrent==='true'&&(keyboard||chapter.hasAttribute('data-workflow-settled')));
  function down(event){
   if(caseStage.heldIndex===null)parked=-1;
@@ -313,8 +313,13 @@ export function mountWorkflowCanvas(root,syncLock){
  }
  const key=event=>{if(caseStage.heldIndex===null)parked=-1;if(event.key==='Tab'){keyMode=true;chapter.dataset.workflowInput='keyboard';}};
  const focus=event=>{
-  if(!keyMode||quiet()||caseStage.heldIndex!==null)return;const card=event.target.closest('[data-workflow-card]');if(!card)return;
-  keyboard=true;pin(cards.indexOf(card),true);visibility();
+  if(!keyMode||caseStage.isOpen)return;
+  const card=event.target.closest('[data-workflow-card]');if(!card)return;
+  const i=cards.indexOf(card),held=caseStage.heldIndex;
+  // Tab can select the next card while the previous wheel gesture is draining.
+  if(held!=null&&held!==i)caseStage.resumeCooldown(i,caseStage.releaseTime,null);
+  if(quiet())return;
+  keyboard=true;pin(i,true);visibility();
  };
  const blur=()=>win.queueMicrotask(()=>{if(!rail.contains(doc.activeElement)){keyboard=false;visibility();}});
  const lost=event=>{event.preventDefault();ready=false;slider?.destroy();slider=null;fallback();};

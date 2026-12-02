@@ -54,8 +54,11 @@ test('cold deep links wait for the selected photo, then open and return with the
  f.advance(600);assert.equal(f.dialog.style.clipPath,curtainClip(0));assert.equal(f.frames.size,0);
  f.finishPhoto();await Promise.resolve();f.advance(100);
  assert.notEqual(f.dialog.style.clipPath,curtainClip(0));
- assert.equal(f.dialog.dataset.phase,'opening');f.advance(curtainDuration(true));assert.equal(f.dialog.dataset.phase,'open');
- f.leave();assert.equal(f.dialog.style.clipPath,curtainClip(1));f.advance(curtainDuration(false));assert.equal(f.dialog.open,false);
+ f.advance(curtainDuration(true)-101);assert.equal(f.dialog.dataset.phase,'opening');
+ f.advance(1);assert.equal(f.dialog.dataset.phase,'open');
+ f.leave();assert.equal(f.dialog.style.clipPath,curtainClip(1));
+ f.advance(curtainDuration(false)-1);assert.equal(f.dialog.dataset.phase,'closing');assert.equal(f.dialog.open,true);
+ f.advance(1);assert.equal(f.dialog.open,false);
 });
 
 test('history reversals start at the currently painted edge and retain the same modal and card',t=>{
@@ -64,9 +67,9 @@ test('history reversals start at the currently painted edge and retain the same 
  const origin=f.stage.originFor(0),first=f.dialog.style.clipPath;assert.equal(origin.top,1247);
  f.leave();assert.equal(f.dialog.style.clipPath,first);
  f.advance(32);const reverse=f.dialog.style.clipPath;assert.notEqual(reverse,first);
- f.show(true);assert.equal(f.dialog.style.clipPath,reverse);f.advance(350);
+ f.show(true);assert.equal(f.dialog.style.clipPath,reverse);f.advance(curtainDuration(true));
  assert.equal(f.dialog.open,true);assert.equal(f.dialog.dataset.phase,'open');
- f.leave();f.advance(250);assert.equal(f.doc.activeElement,f.link);assert.equal(f.stage.originFor(0),origin);
+ f.leave();f.advance(curtainDuration(false));assert.equal(f.doc.activeElement,f.link);assert.equal(f.stage.originFor(0),origin);
 });
 
 test('reduced motion is synchronous and late photo callbacks cannot reopen a dismissed case',async t=>{
