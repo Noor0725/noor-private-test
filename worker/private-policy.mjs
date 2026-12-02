@@ -1,4 +1,4 @@
-import {legacyProjectRoute} from '../public/js/project-route.js';
+import {projectPathHash} from '../public/js/project-route.js';
 // Owner-only, text-only synthetic preview policy. No Sites-injected identity is trusted.
 const allowed=new Set(['projectCreate','agentRegister','agentUpdate','agentRetry','sourceCreate','agentAttach','agentDeliver','reviewDecide']);
 const noStore={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'};
@@ -20,10 +20,9 @@ export async function privateFetch(request,env,ctx,{appFetch,handleNoor}){
  else if(p.startsWith('/api/'))return deny(403,'endpoint_not_enabled_for_private_candidate');
  else{
   if(!['GET','HEAD'].includes(request.method))return deny(405,'method_not_allowed');
-  const redirect=legacyProjectRoute(p+url.search);
-  if(redirect)response=new Response(null,{status:308,headers:{Location:'/'+redirect}});
-  else if(env.ASSETS){const a=await env.ASSETS.fetch(request);if(a.status!==404)response=a}
-  response??=await appFetch(request,env,ctx);
+  const entry=projectPathHash(p)?new Request(new URL('/',url),request):request;
+  if(env.ASSETS){const a=await env.ASSETS.fetch(entry);if(a.status!==404)response=a}
+  response??=await appFetch(entry,env,ctx);
  }
  const headers=new Headers(response.headers);headers.set('Cache-Control','private, no-store');headers.set('Vary','Cookie');return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
 }

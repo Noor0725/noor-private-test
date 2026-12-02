@@ -1,20 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {legacyProjectRoute,letterReturnTarget} from '../../public/js/project-route.js';
+import {projectPathHash,projectHref,letterReturnTarget} from '../../public/js/project-route.js';
 import {saveLetterPreview,takeLetterPreview} from '../../public/js/letter-transfer.js';
 import {emptyPersonalWorkspace,createPersonalProject} from '../../public/js/personal-workspace.js';
 import {startProjectRounds} from '../../public/js/project-rounds.js';
 
-test('physical and hash bookmarks use the same encoded project and round',()=>{
- for(const prefix of ['/','#/']){
-  assert.equal(legacyProjectRoute('#workflows'),'#/workflows');
- assert.equal(legacyProjectRoute(prefix+'projects/p%20%26%202/?tab=old&round=2'),'#/workflows?project=p+%26+2&round=2');
-  assert.equal(legacyProjectRoute(prefix+'projects'),null);
- }
- assert.equal(legacyProjectRoute('/projects/%ZZ'),null);
- assert.equal(letterReturnTarget(new URLSearchParams('projectId=p&from=activity')).href,'/#/activity');
- assert.equal(letterReturnTarget(new URLSearchParams('projectId=p&from=control')).href,'/#/workflows?project=p');
- assert.equal(letterReturnTarget(new URLSearchParams('from=control')).href,'/#/control');
+test('project paths resolve to their own chapter or detail',()=>{
+ for(const path of ['/projects','/projects/'])assert.equal(projectPathHash(path),'#/projects');
+ assert.equal(projectPathHash('/projects/p%20%26%202/'),'#/projects/p%20%26%202');
+ assert.equal(projectHref('p & 2',2),'#/projects/p%20%26%202?round=2');
+ for(const path of ['/projects/%ZZ','/projects/a/b','/other'])assert.equal(projectPathHash(path),null);
+});
+test('letter origins survive direct entry, round selection and inbox scope changes',()=>{
+ const back=query=>letterReturnTarget(new URLSearchParams(query)).href;
+ assert.equal(back({from:'project',projectId:'p & 2',projectQuery:'tab=files&round=2'}),'/#/projects/p%20%26%202?tab=files&round=2');
+ assert.equal(back({from:'project',projectId:'other',fromProject:'p'}),'/#/projects/p');
+ assert.equal(back({from:'workflow',projectId:'p & 2'}),'/#/workflows?project=p+%26+2');
+ assert.equal(back({from:'workflow',fromProject:'original',projectId:'other'}),'/#/workflows?project=original');
+ assert.equal(back({from:'activity',projectId:'p'}),'/#/activity');
+ assert.equal(back({from:'control'}),'/#/control');
+ assert.equal(back({projectId:'p'}),'/#/workflows?project=p');
 });
 test('a project-scoped, single-use round preview expires after 60 seconds and carries no write authority',()=>{
  const data=emptyPersonalWorkspace(),at='2026-12-02T00:00:00Z',id='test-round';

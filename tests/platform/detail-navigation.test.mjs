@@ -4,7 +4,7 @@ import {detailPresentation,readingTransition,readRoute,parentRoute,mountDetailNa
 import {internalActionMarkup} from '../../public/js/internal-actions.js';
 
 test('long reading routes are pages, approval reviews and workflow nodes are inspectors',()=>{
- for(const hash of ['#/artifacts?selected=f&version=v2','#/library?selected=m&version=v1','#/library?view=files&type=text&page=2','#/agents?agent=HERMES','#/agents?selected=job'])assert.equal(detailPresentation(readRoute(hash)),'page');
+ for(const hash of ['#/projects/p?round=2','#/projects/p?tab=files','#/artifacts?selected=f&version=v2','#/library?selected=m&version=v1','#/library?view=files&type=text&page=2','#/agents?agent=HERMES','#/agents?selected=job'])assert.equal(detailPresentation(readRoute(hash)),'page');
  assert.equal(detailPresentation(readRoute('#/approvals?selected=r')),'inspector');
  for(const hash of ['#/workflows?project=p&step=inputs','#/workflows?project=p&view=templates'])assert.equal(detailPresentation(readRoute(hash)),'inspector');
  for(const hash of ['#/projects?status=active','#/activity?selected=e','#/library'])assert.equal(detailPresentation(readRoute(hash)),'chapter');
@@ -13,6 +13,8 @@ test('long reading routes are pages, approval reviews and workflow nodes are ins
  assert.equal(detailPresentation(readRoute('#/agents?agent=GENSPARK')),'chapter');
 });
 test('direct links have filtered parent URLs without carrying record or version selections',()=>{
+ assert.equal(parentRoute(readRoute('#/projects/p?round=2&status=active')),'#/projects?status=active');
+ assert.equal(readRoute('#/projects/p%20%26%202').path[1],'p & 2');
  assert.equal(parentRoute(readRoute('#/workflows?project=p&round=2')),'#/workflows');
  assert.equal(parentRoute(readRoute('#/artifacts?project=p&type=text&selected=f&version=v2')),'#/artifacts?project=p&type=text');
  assert.equal(parentRoute(readRoute('#/library?type=text&page=2&selected=m&version=v1')),'#/library?type=text&page=2&view=files');

@@ -1,6 +1,6 @@
 import {agentWorkspaceMarkup} from './agent-workspace.js';
 import {internalActionMarkup} from './internal-actions.js';
-const labels={artifacts:'文件与版本',library:'资料库',agents:'智能体工作'};
+const labels={projects:'项目详情',artifacts:'文件与版本',library:'资料库',agents:'智能体工作'};
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 export function detailPageMarkup({doc=document,route,html,returnHref,data,scope,loading=false,unavailable=false,hostedShowcase=false}){
@@ -18,6 +18,11 @@ export function detailPageMarkup({doc=document,route,html,returnHref,data,scope,
  // Keep a named focus destination without adding visible detail-page chrome.
  if(page==='library'&&!route.q.get('selected')&&detail?.matches('.library-loop')){
   detail.id='detail-page-title';detail.tabIndex=-1;
+  return internalActionMarkup(`<div class="noor-detail-body">${detail.outerHTML}</div>`);
+ }
+ if(page==='projects'&&detail?.querySelector('.round-project')){
+  const heading=detail.querySelector('h3');
+  heading.id='detail-page-title';heading.tabIndex=-1;
   return internalActionMarkup(`<div class="noor-detail-body">${detail.outerHTML}</div>`);
  }
  const heading=detail?.querySelector('.agent-workspace-hero h2')||detail?.querySelector('.detail-intro h3,.night-material-heading h3,.agent-detail-heading h3,.night-library-top h3,h3');

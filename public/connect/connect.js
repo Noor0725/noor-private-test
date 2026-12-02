@@ -194,7 +194,12 @@ export function mountConnect(doc=document){
   const next=new URL(currentUrl.pathname,doc.location.origin);
   if(scopePicker.value)next.searchParams.set('projectId',scopePicker.value);
   next.searchParams.set('screen','1');
-  if(originPage==='control'||originPage==='activity')next.searchParams.set('from',originPage);
+  if(['control','activity','project','workflow'].includes(originPage))next.searchParams.set('from',originPage);
+  if(originPage==='project'||originPage==='workflow'){
+   const origin=params.get('fromProject')||projectId;
+   if(origin)next.searchParams.set('fromProject',origin);
+   if(params.has('projectQuery'))next.searchParams.set('projectQuery',params.get('projectQuery'));
+  }
   if(activeFilter!=='all')next.searchParams.set('filter',activeFilter);
   if(query)next.searchParams.set('q',query);
   doc.location.assign(next.href);
@@ -208,7 +213,7 @@ export function mountConnect(doc=document){
   scopePicker.replaceChildren(global);
   for(const [id,name] of choices){const option=element('option',null,name);option.value=id;scopePicker.append(option);}
   scopePicker.value=projectId||'';get('project-picker').hidden=!choices.size;
-  if(originPage!=='activity'&&projectId&&current?.name)get('back-link').setAttribute('aria-label','返回项目 '+current.name);
+  if(originPage!=='activity'&&projectId&&current?.name&&!params.has('fromProject'))get('back-link').setAttribute('aria-label',label+' '+current.name);
  }
  function applyFilter(){
   for(const button of jobsRoot.querySelectorAll('.job-filter'))button.setAttribute('aria-pressed',String(button.dataset.filter===activeFilter));

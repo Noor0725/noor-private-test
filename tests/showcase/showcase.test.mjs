@@ -36,6 +36,16 @@ test('the published HTML uses the live chapter order and a neutral JavaScript pr
  assert.match(html,/<noscript><div class="noscript">请启用 JavaScript 以查看工作台。<\/div><\/noscript>/);
  assert.doesNotMatch(html,/本地交互原型|未连接任何真实服务/);
 });
+test('project list and details serve the dynamic shell without an HTTP redirect',async()=>{
+ for(const method of ['GET','HEAD'])for(const path of ['/projects','/projects/','/projects/project-1?round=2']){
+  const response=await worker.fetch(new Request('https://business.ethansilas.com'+path,{method}),{ASSETS:{fetch(request){
+   assert.equal(new URL(request.url).pathname,'/');assert.equal(request.method,method);
+   return new Response(method==='HEAD'?null:'workspace',{headers:{'Content-Type':'text/html'}});
+  }}});
+  assert.equal(response.status,200);assert.equal(response.headers.get('Location'),null);
+  assert.equal(response.headers.get('Cache-Control'),'no-store');
+ }
+});
 test('retired entry redirects without replacing the client-side route and retired code is unavailable',async()=>{
  for(const old of ['/static','/static/','/static.html','/?display=static','/index.html?display=static']){
   const response=await worker.fetch(new Request('https://ethansilas.com'+old+(old.includes('?')?'&':'?')+'keep=yes'));

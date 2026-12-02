@@ -36,7 +36,9 @@ test('workflow cards keep one round entry per project and mark the current progr
 test('the workflow project keeps version-bound inputs and outputs and one handoff entry',()=>{
  const html=render(fixture(),'project=ppt').split('<template data-workflow-case>')[1];
  assert.match(html,/查看交接信 ↗/);
- assert.doesNotMatch(html,/项目详情 ↗|data-detail-return/);
+ assert.match(html,/data-noor-route="#\/projects\/ppt[^"]*"[^>]*>项目详情 ↗/);
+ assert.match(html,/from=workflow/);
+ assert.doesNotMatch(html,/data-detail-return/);
  assert.match(html,/data-version="brief-v1"/);
  assert.match(html,/selected=course-input&version=course-input-v1/);
  assert.match(html,/往轮版本与文字交接/);

@@ -1,9 +1,10 @@
-import {legacyProjectRoute,isWorkflowProject} from './project-route.js';
+import {isWorkflowProject} from './project-route.js';
 // A URL describes the workspace being read. Reviews and workflow nodes use a drawer.
 export function readRoute(href){
  if(typeof href!=='string'||!href.startsWith('#/'))return null;
- const [path,query='']=href.slice(2).split('?');
- return {path:path.split('/'),q:new URLSearchParams(query),hash:href};
+ const at=href.indexOf('?'),parts=(at<0?href.slice(2):href.slice(2,at)).split('/');
+ if(parts[0]==='projects'&&parts[1]){try{parts[1]=decodeURIComponent(parts[1]);}catch{return null;}}
+ return {path:parts,q:new URLSearchParams(at<0?'':href.slice(at+1)),hash:href};
 }
 export function workflowInspectorRoute(route){return Boolean(route?.path[0]==='workflows'&&(route.q.get('step')||route.q.get('view')==='templates'));}
 export function detailPresentation(route){
@@ -11,7 +12,7 @@ export function detailPresentation(route){
  const {path,q}=route,page=path[0];
  if(isWorkflowProject(route))return 'case';
  if((page==='approvals'&&q.get('selected'))||workflowInspectorRoute(route))return 'inspector';
- if((page==='artifacts'&&q.get('selected'))||(page==='library'&&(q.get('selected')||q.get('view')==='files'||q.get('type')))||(page==='agents'&&(q.get('agent')||q.get('selected'))))return 'page';
+ if((page==='projects'&&path[1])||(page==='artifacts'&&q.get('selected'))||(page==='library'&&(q.get('selected')||q.get('view')==='files'||q.get('type')))||(page==='agents'&&(q.get('agent')||q.get('selected'))))return 'page';
  return 'chapter';
 }
 export function detailIdentity(route){
@@ -24,7 +25,7 @@ export function detailIdentity(route){
 // Only the long-reading destinations requested for the shared page curtain.
 // Versions, tabs and filters within one reading surface remain local updates.
 export function readingTransition(from,to,{direction='forward'}={}){
- const reading=route=>['artifacts','library','agents'].includes(route?.path[0])&&detailPresentation(route)==='page';
+ const reading=route=>['projects','artifacts','library','agents'].includes(route?.path[0])&&detailPresentation(route)==='page';
  if([from,to].every(r=>r?.path[0]==='agents'&&r.q.has('agent')&&!r.q.has('selected')))return null;
  if(!reading(from)&&!reading(to))return null;
  if(reading(from)&&reading(to)&&detailIdentity(from)===detailIdentity(to))return null;
@@ -35,6 +36,7 @@ export function parentRoute(route){
  const q=new URLSearchParams(route.q),page=route.path[0];
  for(const key of ['selected','version','tab'])q.delete(key);
  if(page==='agents')q.delete('agent');
+ if(page==='projects')q.delete('round');
  if(page==='workflows')for(const key of ['step','template','view'])q.delete(key);
  if(page==='library'){
   if(route.q.get('selected'))q.set('view','files');
@@ -77,7 +79,7 @@ export function mountDetailNavigation({doc=document,onNavigate}){
  function cancelRestoration(){win.cancelAnimationFrame(frame);frame=0;if(settlement){settlement.resolve(false);settlement=null;}}
  function scheduleRestore(next,restore){generation++;cancelRestoration();pending={href:next,restore,generation};}
  function navigate(next,{replace=false,keepPosition=false,direction='forward'}={}){
-  next=legacyProjectRoute(next)||next;
+  if(next==='#workflows')next='#/workflows';
   if(!readRoute(next))return false;
   if(next===href()){onNavigate({from:href(),to:next,direction:'refresh'});return true;}
   const previous=remember(),same=detailIdentity(readRoute(next))&&detailIdentity(readRoute(next))===detailIdentity(readRoute(previous.href));
@@ -105,8 +107,7 @@ export function mountDetailNavigation({doc=document,onNavigate}){
   }
  };
  const traversal=()=>{
-  const redirect=legacyProjectRoute(win.location.hash);
-  if(redirect)history.replaceState(history.state,'',address(redirect));
+  if(win.location.hash==='#workflows')history.replaceState(history.state,'',address('#/workflows'));
   // Inspector pushes at the same URL; its own popstate listener owns those.
   if(win.location.hash===lastHash)return;
   const from=lastHash,index=current()?.index??lastIndex,direction=index<lastIndex?'back':'forward';

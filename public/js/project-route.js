@@ -4,13 +4,18 @@ export function workflowProjectHref(id,round){
  return '#/workflows?'+q;
 }
 
-export function legacyProjectRoute(address){
- if(address==='#workflows')return '#/workflows';
- const match=/^#?\/projects\/([^/?#]+)\/?(?:\?([^#]*))?$/.exec(address);
+export function projectHref(id,round){
+ const q=new URLSearchParams();
+ if(/^[1-9]\d*$/.test(round??''))q.set('round',round);
+ return '#/projects/'+encodeURIComponent(id)+(q.size?'?'+q:'');
+}
+
+// Physical bookmarks serve the same document as their hash counterparts.
+export function projectPathHash(pathname){
+ const match=/^\/projects(?:\/([^/?#]+))?\/?$/.exec(pathname);
  if(!match)return null;
- let id;
- try{id=decodeURIComponent(match[1]);}catch{return null;}
- return workflowProjectHref(id,new URLSearchParams(match[2]).get('round'));
+ try{if(match[1])decodeURIComponent(match[1]);}catch{return null;}
+ return '#/projects'+(match[1]?'/'+match[1]:'');
 }
 
 export function isWorkflowProject(route){
@@ -20,6 +25,12 @@ export function isWorkflowProject(route){
 export function letterReturnTarget(params){
  const from=params.get('from'),project=params.get('projectId');
  if(from==='activity')return {href:'/#/activity',label:'返回活动记录'};
+ const origin=params.get('fromProject')||project;
+ if(from==='project'&&origin){
+  const q=new URLSearchParams(params.get('projectQuery')||'');
+  return {href:'/'+projectHref(origin)+(q.size?'?'+q:''),label:'返回项目'};
+ }
+ if(from==='workflow'&&origin)return {href:'/'+workflowProjectHref(origin),label:'返回工作流'};
  if(project)return {href:'/'+workflowProjectHref(project),label:'返回项目'};
  if(from==='control')return {href:'/#/control',label:'返回中控台'};
  return {href:'/#/overview',label:'返回工作台'};

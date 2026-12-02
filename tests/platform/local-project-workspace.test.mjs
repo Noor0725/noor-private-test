@@ -246,11 +246,11 @@ test('the app selects a real workspace from its hostname before reading any reco
 test('successful local save stops old observers, suppresses old dialog focus and commits detail without animation frames',()=>{
  const app=fs.readFileSync(new URL('../../public/js/app.js',import.meta.url),'utf8');
  const implementation=app.slice(app.indexOf('function navigatePage('),app.indexOf('function render(){'));
- const events=[],context={location:{hash:'#/workflows?project=project-new'},controlScreen:{hidden:false},closeControlScreen:restore=>{assert.equal(restore,false);events.push('close-desk');},navigationGeneration:0,queuedRender:true,pageTransition:{cancel:()=>events.push('cancel-curtain'),run:()=>{throw Error('local save must not wait for RAF');}},renderView:()=>events.push('render-detail')};
+ const events=[],context={location:{hash:'#/projects/project-new'},controlScreen:{hidden:false},closeControlScreen:restore=>{assert.equal(restore,false);events.push('close-desk');},navigationGeneration:0,queuedRender:true,pageTransition:{cancel:()=>events.push('cancel-curtain'),run:()=>{throw Error('local save must not wait for RAF');}},renderView:()=>events.push('render-detail')};
  vm.runInNewContext(implementation,context);
  let destination;
  revealSavedLocalProject('project-new',{capture:()=>events.push('stop-stream'),close:options=>{assert.equal(options.restoreFocus,false);events.push('close-no-focus');},navigate:(href,options)=>{destination=href;events.push('navigate');context.navigatePage(options);}});
- assert.equal(destination,'#/workflows?project=project-new');assert.deepEqual(events,['stop-stream','close-no-focus','navigate','close-desk','cancel-curtain','render-detail']);assert.equal(context.queuedRender,false);
+ assert.equal(destination,'#/projects/project-new');assert.deepEqual(events,['stop-stream','close-no-focus','navigate','close-desk','cancel-curtain','render-detail']);assert.equal(context.queuedRender,false);
  assert.match(app,/if\(shouldRestore\)restoreFocus\(\)/);
  assert.match(app,/revealSavedLocalProject\(result\.project\.id/);
 });

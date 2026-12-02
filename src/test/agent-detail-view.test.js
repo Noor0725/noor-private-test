@@ -46,7 +46,7 @@ test('Mac Hermes execution opens the persisted text task without counting it as 
   const workspace={...data,projects:[{id:'p',name:'项目'}],tasks:[{id:'t',projectId:'p',title:'原任务'}]};
   const html=view('HERMES',{state:'local',reportState:'ok',reports:[{taskId:'t',id:'r',source:'local-hermes',status:'completed',receivedAt:at}]},workspace,'local');
   assert.match(html,/本机已接入/);assert.match(html,/本机执行/);assert.match(html,/已完成/);
-  assert.ok(html.includes('data-text-task="t"'));assert.ok(html.includes('href="#/workflows?project=p"'));
+  assert.ok(html.includes('data-text-task="t"'));assert.ok(html.includes('href="#/projects/p"'));
   assert.match(html,/累计上传<\/dt><dd>—/);assert.match(html,/未开通/);
 });
 test('Mac workspace activity stays attributable without exposing other seats or counting approvals',()=>{

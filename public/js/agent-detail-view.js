@@ -1,4 +1,3 @@
-import {workflowProjectHref} from './project-route.js';
 import {agentDetailIdentity} from './agent-detail-data.js';
 import {TARGET_AGENTS} from './manager-desk.js';
 import {projectHandoffLink,letterUrl} from './project-handoff.js';
@@ -180,14 +179,14 @@ function projectTasks(data, jobs, identity, query, options, result) {
     const actions = taskButtons(job,data,options);
     return `<details class="ad-job" data-agent-job="${escape(job.id)}"${query.get('selected') === job.id ? ' open' : ''}>
       <summary><span><strong>${escape(job.title)}</strong><small>${escape(project.name)}</small></span><i aria-hidden="true"></i></summary>
-      <div class="ad-job-links">${link(workflowProjectHref(project.id),'所属项目')}${projectHandoffLink(data,project.id,/^ct_(?:job|upload)_/.test(job.id)?{jobId:job.id}:{})}${job.taskUrl && /^https:\/\//.test(job.taskUrl) ? `<a href="${escape(job.taskUrl)}" target="_blank" rel="noopener">原任务 ↗</a>` : ''}${actions}</div>
+      <div class="ad-job-links">${link('#/projects/'+encodeURIComponent(project.id),'所属项目')}${projectHandoffLink(data,project.id,/^ct_(?:job|upload)_/.test(job.id)?{jobId:job.id}:{})}${job.taskUrl && /^https:\/\//.test(job.taskUrl) ? `<a href="${escape(job.taskUrl)}" target="_blank" rel="noopener">原任务 ↗</a>` : ''}${actions}</div>
       ${versions || materials ? `<ul class="ad-versions">${versions}${materials}</ul>` : ''}</details>`;
   }).join('');
   const hermesTasks = identity.id === 'HERMES' && options.scope === 'local' ? (result.reports || []).map(report => {
     const task = data.tasks?.find(row => row.id === report.taskId);
     const project = task && projectMap.get(task.projectId);
     if (report.source !== 'local-hermes' || !project || (query.get('project') && query.get('project') !== project.id)) return '';
-    return `<div class="ad-local-task" data-agent-job="${escape(task.id)}">${localTaskLink(task, task.title)}<div>${link(workflowProjectHref(project.id),project.name)}<span>${escape(reportStates[report.status])}</span></div></div>`;
+    return `<div class="ad-local-task" data-agent-job="${escape(task.id)}">${localTaskLink(task, task.title)}<div>${link('#/projects/'+encodeURIComponent(project.id),project.name)}<span>${escape(reportStates[report.status])}</span></div></div>`;
   }).join('') : '';
   const register = ['CODEX','HERMES'].includes(identity.id) && options.scope === 'personal' && options.canWrite === true && !options.error && !options.loading && data.projects?.some(p=>p.lifecycle==='active')
     ? '<button type="button" class="ad-link" data-action="agent-register">登记任务</button>' : '';

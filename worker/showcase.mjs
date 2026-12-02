@@ -1,5 +1,5 @@
 import {serveOfficeLink} from '../lib/noor/letter-preview.mjs';
-import {legacyProjectRoute,letterReturnTarget,letterStartsOpen} from '../public/js/project-route.js';
+import {projectPathHash,letterReturnTarget,letterStartsOpen} from '../public/js/project-route.js';
 import {handleRoundDispatch} from '../lib/noor/round-dispatch.mjs';
 import {handleConnectAuth,ownerSession,verifyOwnerCsrf,verifyOwnerWrite,CONNECT_ORIGIN,BUSINESS_ORIGIN,CONNECT_OWNER_ID} from '../lib/noor/connect-auth.mjs';
 import {handleActivity,handleUpload} from '../lib/noor/agent-upload.mjs';
@@ -76,8 +76,6 @@ export default {
    // An empty fragment on Location would replace a previous hash route.
    return new Response(null,{status:308,headers:{Location:'/'+url.search,'Cache-Control':'no-store'}});
   }
-  const projectRoute=legacyProjectRoute(path+url.search);
-  if(projectRoute)return new Response(null,{status:308,headers:{Location:'/'+projectRoute}});
   if(path==='/connect')return new Response(null,{status:308,headers:{Location:'/connect/'+url.search,'Cache-Control':'no-store'}});
   if(path==='/connect/'||path==='/connect/index.html'){
    const response=await env.ASSETS.fetch(request),headers=new Headers(response.headers);
@@ -112,6 +110,7 @@ export default {
   }
   const versioned=/^\/assets\/v-[a-f\d]{16}\//.test(path);
   let assetRequest=request;
+  if(projectPathHash(path))assetRequest=new Request(new URL('/',url),request);
   if(versioned){const physical=new URL(request.url);physical.pathname=path.replace(/^\/assets\/v-[a-f\d]{16}\//,'/assets/');assetRequest=new Request(physical,request);}
   const response=await env.ASSETS.fetch(assetRequest);
   const headers=new Headers(response.headers);

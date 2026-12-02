@@ -17,6 +17,15 @@ export function letterUrl(params={},hostname=globalThis.location?.hostname){
  return (local?'/connect/index.html':'/connect/')+(query.size?'?'+query:'');
 }
 
+// Keep the source page even when a project tab links to an approval or a different round.
+export function projectLetterHref(href,id,query){
+ const target=new URL(href,globalThis.location.origin);
+ target.searchParams.set('from','project');
+ if(target.searchParams.get('projectId')!==id)target.searchParams.set('fromProject',id);
+ if(query.size)target.searchParams.set('projectQuery',query.toString());
+ return target.pathname+target.search+target.hash;
+}
+
 export function legacyApprovalLetter(href,hostname){
  if(typeof href!=='string'||!/^#\/approvals(?:\?|$)/.test(href))return null;
  const q=new URLSearchParams(href.split('?')[1]);
