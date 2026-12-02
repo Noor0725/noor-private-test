@@ -558,7 +558,13 @@ function renderView(){
   }
  }else{delete document.documentElement.dataset.detailPage;detailPage.replaceChildren();}
  const projectRound=fullPage&&section==='projects'?detailPage.querySelector('.round-project'):null;
- if(projectRound)cleanupRoundScene=mountRoundScene(projectRound,projectRound.querySelector('.round-scene img'));
+ const sceneImage=projectRound?.querySelector('.round-scene img');
+ if(sceneImage){
+  // Wait for the photograph's pixels before the historical sampler reads its canvas.
+  const mount=()=>{if(detailPage.contains(sceneImage))cleanupRoundScene=mountRoundScene(projectRound,sceneImage);};
+  if(sceneImage.decode)sceneImage.decode().then(mount,mount);
+  else mount();
+ }
  const hasRoundRelated=projectRound||streaming&&section==='workflows';
  if(!hasRoundRelated&&state.scope==='personal'&&['projects','approvals','artifacts','library','workflows'].includes(section)){
   const related=jobs(d).filter(j=>section==='projects'?j.projectId===path[1]:section==='approvals'?j.deliveries.some(x=>x.approvalId===q.get('selected')):section==='artifacts'?j.deliveries.some(x=>x.fileId===q.get('selected')):section==='library'?j.inputs.some(x=>x.materialId===q.get('selected')):j.projectId===q.get('project'));
