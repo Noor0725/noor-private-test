@@ -13,7 +13,12 @@ export function trackProgress(scroll,top,span,count){
  if(count<2||span<=0)return 0;
  return Math.max(0,Math.min(count-1,(scroll-top)/span*(count-1)));
 }
-export function mountWorkflowCanvas(root,_clock,{onProject=()=>{}}={}){
+function workflowSettled(state){
+ const nearest=Math.round(state.targetProgress);
+ return state.entry>=1&&!state.locked&&state.openPhase==='idle'&&
+  Math.abs(state.targetProgress-nearest)<.00001&&Math.abs(state.outputProgress-nearest)<.00001;
+}
+export function mountWorkflowCanvas(root,clock,{onProject=()=>{}}={}){
  const chapter=root.querySelector('#chapter-workflows'),rail=chapter?.querySelector('.workflow-rail');
  const cards=[...(rail?.querySelectorAll('[data-workflow-card]')||[])];
  const track=chapter?.querySelector('.workflow-cases-space'),stage=track?.querySelector('.workflow-cases-stage');
@@ -37,7 +42,7 @@ export function mountWorkflowCanvas(root,_clock,{onProject=()=>{}}={}){
  const grain=doc.createElement('div');grain.className='workflow-stage-grain';grain.setAttribute('aria-hidden','true');
  stage.prepend(backgrounds);stage.append(canvas,grain);
  let caseStage=null,navHeld=false,heldScroll=0,heldAnimations=[];
- let dead=false,slider=null,assets=[],links=new Map(),generation=0,entryStarted=false,hasEntered=false,ready=false;
+ let dead=false,slider=null,assets=[],generation=0,entryStarted=false,hasEntered=false,ready=false;
  let start=0,span=0,width=0,height=0,viewWidth=0,viewHeight=0,textureSize='',builtQuiet=false,inView=false,active=-1,pointerDown=null,keyboard=false,keyMode=false,resizeTimer=0,measureFrame=0,lastTarget=-1,syncedScroll=null;
  const quiet=()=>reduced.matches||compactReading.matches||html.dataset.reducedMotion==='true';
  const modalOpen=()=>Boolean(doc.querySelector('#detail-dialog[open]'));
@@ -51,9 +56,12 @@ export function mountWorkflowCanvas(root,_clock,{onProject=()=>{}}={}){
  function fallback(){chapter.dataset.workflowMotion='static';canvas.hidden=true;cards.forEach(c=>{c.inert=false;});}
  function measure(){
   measureFrame=0;if(dead||navHeld)return;
-  const card=cards[0].getBoundingClientRect(),vw=stage.clientWidth,vh=stage.clientHeight;
-  const sizeChanged=width!==card.width||height!==card.height||viewWidth!==vw||viewHeight!==vh;
-  width=card.width;height=card.height;viewWidth=vw;viewHeight=vh;
+  // Compositor scale on the returning rail is visual only. Measuring its
+  // transformed rectangle here would rebuild all GPU textures mid-dissolve.
+  const box=win.getComputedStyle(cards[0]);
+  const w=parseFloat(box.width),h=parseFloat(box.height),vw=stage.clientWidth,vh=stage.clientHeight;
+  const sizeChanged=width!==w||height!==h||viewWidth!==vw||viewHeight!==vh;
+  width=w;height=h;viewWidth=vw;viewHeight=vh;
   span=chapter.dataset.workflowMotion==='static'?0:workflowTrackTravel(cards.length,vh);
   const travel=span+'px';
   if(track.style.getPropertyValue('--workflow-travel')!==travel)track.style.setProperty('--workflow-travel',travel);
@@ -104,6 +112,10 @@ export function mountWorkflowCanvas(root,_clock,{onProject=()=>{}}={}){
  }
  function motion(state){
   canvas.workflowState=state;caseStage?.motion(state);
+  // At an exact stop the live DOM supplies glass, hover and keyboard feedback.
+  // Between stops the original textured meshes own every frame of the fold.
+  const settled=workflowSettled(state);
+  chapter.toggleAttribute('data-workflow-settled',settled);
   chapter.dataset.workflowEntry=state.entry>=1?'complete':'playing';
  }
  let nearStage=false;
@@ -111,16 +123,16 @@ export function mountWorkflowCanvas(root,_clock,{onProject=()=>{}}={}){
   if(!nearStage){builtQuiet=quiet();chapter.dataset.workflowMotion=builtQuiet?'static':'loading';measure();return;}
   await caseStage?.close({immediate:true});
   const token=++generation;slider?.destroy();slider=null;ready=false;entryStarted=hasEntered;
-  assets.forEach(a=>{URL.revokeObjectURL(a.image);URL.revokeObjectURL(a.pickImage);});assets=[];links.clear();
+  assets.forEach(a=>URL.revokeObjectURL(a.image));assets=[];
   builtQuiet=quiet();chapter.dataset.workflowMotion=builtQuiet?'static':'loading';canvas.hidden=true;measure();textureSize=width+'x'+height;
   if(quiet()||dead){fallback();return;}
   try{
    await doc.fonts.ready;
-   const next=await Promise.all(cards.map((card,i)=>workflowCardTexture(card,i,cards.length,i*8+1)));
-   if(dead||token!==generation){next.forEach(a=>{URL.revokeObjectURL(a.image);URL.revokeObjectURL(a.pickImage);});return;}
-   assets=next;next.forEach(a=>a.links.forEach(({id,link})=>links.set(id,link)));
+   const next=await Promise.all(cards.map(card=>workflowCardTexture(card)));
+   if(dead||token!==generation){next.forEach(a=>URL.revokeObjectURL(a.image));return;}
+   assets=next;
    lastTarget=trackProgress(win.scrollY,start,span,cards.length);
-   slider=createSlider(canvas,{projects:next.map((a,i)=>({...a,id:cards[i].dataset.workflowCard,gallery:[]})),pickImages:next.map(a=>a.pickImage),nativeTrack:true,openRect:()=>caseStage.rect(),onOpenChange:phase=>caseStage.enginePhase(phase),initialProgress:lastTarget,planeWidth:()=>width,planeHeight:()=>height,skipEntry:hasEntered,
+   slider=createSlider(canvas,{projects:next.map((a,i)=>({...a,id:cards[i].dataset.workflowCard,gallery:[]})),nativeTrack:true,openRect:()=>caseStage.rect(),onOpenChange:phase=>caseStage.enginePhase(phase),initialProgress:lastTarget,planeWidth:()=>width,planeHeight:()=>height,skipEntry:hasEntered,
     onFrame:frame,onMotion:motion,onSnap:snap,onReady:()=>{if(dead||token!==generation)return;ready=true;chapter.dataset.workflowMotion='webgl';chapter.dataset.workflowReady='true';measure();slider.setProgress(lastTarget,false);if(navHeld){navHeld=false;visibility();navHeld=true;slider.setNavigationHold(true);}scroll();},
     onError:()=>{if(dead||token!==generation)return;fallback();slider?.destroy();slider=null;},
    });
@@ -129,7 +141,11 @@ export function mountWorkflowCanvas(root,_clock,{onProject=()=>{}}={}){
  }
  function pickCard(event){
   if(!pointerDown||Math.hypot(event.clientX-pointerDown.x,event.clientY-pointerDown.y)>8){pointerDown=null;return;}
-  pointerDown=null;const r=canvas.getBoundingClientRect(),id=slider?.hitTest(event.clientX-r.left,event.clientY-r.top),link=links.get(id);if(link){link.focus({preventScroll:true});link.click();visibility();}
+  pointerDown=null;
+  const r=canvas.getBoundingClientRect();
+  const index=slider?.hitTest((event.clientX-r.left)*canvas.clientWidth/r.width,(event.clientY-r.top)*canvas.clientHeight/r.height);
+  const link=cards[index]?.querySelector('.workflow-current-link');
+  if(link){link.focus({preventScroll:true});link.click();visibility();}
  }
  const down=event=>{pointerDown={x:event.clientX,y:event.clientY};};
  const cancelPointer=()=>{pointerDown=null;};
@@ -154,7 +170,16 @@ export function mountWorkflowCanvas(root,_clock,{onProject=()=>{}}={}){
   }
  }
  const requestMeasure=()=>{if(!measureFrame&&!dead)measureFrame=win.requestAnimationFrame(resize);};
- caseStage=mountWorkflowCaseStage({chapter,stage,canvas,cards,getSlider:()=>slider,quiet,onReturn:index=>{keyboard=false;keyMode=false;onProject(cards[index].dataset.workflowCard);requestMeasure();visibility();}});
+ caseStage=mountWorkflowCaseStage({
+  chapter,stage,canvas,cards,getSlider:()=>slider,quiet,syncLock:()=>clock?.syncLock?.(),
+  onReturn(index){
+   keyboard=false;keyMode=false;
+   // closeItem synchronously centred this stop. Make its live surface available
+   // even if Escape interrupted Enter before the next GPU frame was drawn.
+   chapter.toggleAttribute('data-workflow-settled',ready&&Boolean(slider));
+   onProject(cards[index].dataset.workflowCard);requestMeasure();visibility();
+  },
+ });
  const navigation=event=>{
   const next=Boolean(event.detail.open);if(next===navHeld)return;
   if(next){
@@ -180,5 +205,5 @@ export function mountWorkflowCanvas(root,_clock,{onProject=()=>{}}={}){
  doc.addEventListener('keydown',key,true);doc.addEventListener('pointerdown',pointer,true);rail.addEventListener('focusin',focus);rail.addEventListener('focusout',blur);
  canvas.addEventListener('pointerdown',down,{passive:true});canvas.addEventListener('pointercancel',cancelPointer);canvas.addEventListener('click',pickCard);canvas.addEventListener('pointerleave',leave);
  canvas.addEventListener('webglcontextlost',lost);canvas.addEventListener('webglcontextrestored',restored);configure();
- return()=>{doc.removeEventListener('noor:navigation-toggle',navigation);caseStage.dispose();dead=true;generation++;win.clearTimeout(resizeTimer);slider?.destroy();win.cancelAnimationFrame(measureFrame);io.disconnect();sizeObserver.disconnect();prefs.disconnect();modal.disconnect();win.removeEventListener('scroll',scroll);win.removeEventListener('resize',resize);reduced.removeEventListener('change',configure);doc.removeEventListener('keydown',key,true);doc.removeEventListener('pointerdown',pointer,true);rail.removeEventListener('focusin',focus);rail.removeEventListener('focusout',blur);canvas.remove();backgrounds.remove();grain.remove();assets.forEach(a=>{URL.revokeObjectURL(a.image);URL.revokeObjectURL(a.pickImage);});delete chapter.dataset.workflowMotion;delete chapter.dataset.workflowReady;delete chapter.dataset.workflowMultiple;track.style.removeProperty('--workflow-travel');};
+ return()=>{doc.removeEventListener('noor:navigation-toggle',navigation);caseStage.dispose();dead=true;generation++;win.clearTimeout(resizeTimer);slider?.destroy();win.cancelAnimationFrame(measureFrame);io.disconnect();sizeObserver.disconnect();prefs.disconnect();modal.disconnect();win.removeEventListener('scroll',scroll);win.removeEventListener('resize',resize);reduced.removeEventListener('change',configure);doc.removeEventListener('keydown',key,true);doc.removeEventListener('pointerdown',pointer,true);rail.removeEventListener('focusin',focus);rail.removeEventListener('focusout',blur);canvas.remove();backgrounds.remove();grain.remove();assets.forEach(a=>URL.revokeObjectURL(a.image));delete chapter.dataset.workflowMotion;delete chapter.dataset.workflowReady;delete chapter.dataset.workflowMultiple;delete chapter.dataset.workflowSettled;track.style.removeProperty('--workflow-travel');};
 }

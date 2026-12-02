@@ -473,10 +473,9 @@ function releaseGalleryVideo(draw) {
   video.load();
   draw.video = void 0;
 }
-function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCaseFrame, nativeTrack, openRect, initialProgress = 0, planeHeight, planeWidth, skipEntry, onSnap, onMotion, onError, pickImages }) {
+function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCaseFrame, nativeTrack, openRect, initialProgress = 0, planeHeight, planeWidth, skipEntry, onSnap, onMotion, onError }) {
   const PROJECT_COUNT3 = projects.length;
   const PROJECTS3 = projects;
-  let pickTextures = [];
   const gl = canvas.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true, depth: true }) || canvas.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: true, depth: true });
   if (!gl) throw new Error("WebGL not supported");
   gl.enable(gl.BLEND);
@@ -936,28 +935,6 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
     };
   };
   const beginHeaderClose = (index) => {
-    if (nativeTrack) {
-      const first = items[index].sides[0];
-      const scale = { ...first.offsetScale }, pos = { ...first.offsetPos };
-      const t02 = performance.now();
-      animEndsAt = t02 + OPEN.closeMs;
-      tracks = [{ t0: t02, dur: OPEN.closeMs, ease: easeOutExpo, apply: (k) => {
-        surfaceMix = 1 - k;
-        applyItem(index, (mesh) => {
-          mesh.progress = 0;
-          mesh.hide = 0;
-          mesh.transition = 0;
-          mesh.curviness = 0;
-          mesh.ripple = 0;
-          mesh.scaleProgress = 0;
-          mesh.offsetScale.x = scale.x * (1 - k);
-          mesh.offsetScale.y = scale.y * (1 - k);
-          mesh.offsetPos.x = pos.x * (1 - k);
-          mesh.offsetPos.y = pos.y * (1 - k);
-        });
-      } }];
-      return;
-    }
     const hero = caseTeaserRect(vw, vh);
     const screenY = hero.y - caseOutputY;
     const slot = sliderSlot(index);
@@ -1503,14 +1480,9 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
   applySize(canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight);
   last = performance.now();
   schedule();
-  Promise.all([
-    Promise.all(projects.map((p) => loadTexture(gl, p.image))),
-    Promise.all((pickImages || []).map((src) => loadTexture(gl, src)))
-  ]).then(([textures, picking]) => {
-    pickTextures = picking;
+  Promise.all(projects.map((p) => loadTexture(gl, p.image))).then((textures) => {
     if (disposed) {
       textures.forEach((t) => gl.deleteTexture(t));
-      picking.forEach((t) => gl.deleteTexture(t));
       return;
     }
     projects.forEach((project, i) => {
@@ -1569,16 +1541,29 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
       progressSnapAt = snap ? performance.now() + 100 : 0;
     },
     hitTest: (x, y) => {
-      if (!ready || locked || !pickTextures.length) return 0;
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      if (!ready || locked) return -1;
+      const px = Math.min(canvas.width - 1, Math.max(0, Math.floor(x * canvas.width / vw)));
+      const py = canvas.height - 1 - Math.min(canvas.height - 1, Math.max(0, Math.floor(y * canvas.height / vh)));
+      const visible = items.map((item, index) => ({ item, index, mesh: item.sides[0] })).filter(({ mesh }) => mesh.hide !== 1).sort((a, b) => b.mesh.model[14] - a.mesh.model[14]);
+      const pixel = new Uint8Array(4), time = performance.now() / 1e3;
+      let hit = -1;
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(px, py, 1, 1);
       gl.disable(gl.BLEND);
-      items.forEach((item, i) => item.sides.forEach((mesh) => drawMesh(mesh, pickTextures[i], performance.now() / 1e3, { grayscale: 0 })));
-      const pixel = new Uint8Array(4);
-      gl.readPixels(Math.round(x * canvas.width / vw), Math.round((vh - y) * canvas.height / vh), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+      for (const { item, index, mesh } of visible) {
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        drawMesh(mesh, item.textures[0], time);
+        gl.readPixels(px, py, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+        if (pixel[3]) {
+          hit = index;
+          break;
+        }
+      }
       gl.enable(gl.BLEND);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      items.forEach((item) => item.sides.forEach((mesh) => drawMesh(mesh, item.textures[0], performance.now() / 1e3)));
-      return Math.round(pixel[3] / Math.max(1, Math.floor(240 / (PROJECT_COUNT3 * 8))));
+      for (const { item, mesh } of visible.reverse()) drawMesh(mesh, item.textures[0], time);
+      gl.disable(gl.SCISSOR_TEST);
+      return hit;
     },
     addDelta: (x, y) => {
       if (openPhase === "open") {
@@ -1617,6 +1602,19 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
       startOpen(index);
     },
     closeItem: () => {
+      if (nativeTrack && openIndex !== null) {
+        const index = openIndex;
+        centerAnim = null;
+        pendingOpen = -1;
+        closeAfterOpen = false;
+        progressSnapAt = snapAt = animEndsAt = 0;
+        targetProgress = index;
+        virtualY = outputY = index * (planePx + vh * SLIDER.spacingRatio);
+        finishClose();
+        layout();
+        schedule();
+        return;
+      }
       if (openPhase === "opening") closeAfterOpen = true;
       else if (openPhase === "open") beginClose();
     },
@@ -1643,7 +1641,6 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
       window.clearTimeout(timer);
       io.disconnect();
       document.removeEventListener("visibilitychange", wake);
-      pickTextures.forEach((texture) => gl.deleteTexture(texture));
       releaseGalleryDraws();
       items.forEach((item) => item.textures.forEach((t) => gl.deleteTexture(t)));
       textureCache.forEach((t, src) => {

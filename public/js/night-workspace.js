@@ -1,5 +1,5 @@
 import {shelves,archiveCategories} from './source-archive.js';
-import {projectPhase,phaseLabel,projectRounds,roundName} from './project-rounds.js';
+import {workflowPhase,workflowPhaseLabel,projectRounds,roundName,roundResults,agentName,resultFormat} from './project-rounds.js';
 import {projectHandoffLink} from './project-handoff.js';
 import {workflowBackground,focalStyle} from './workflow-backgrounds.js';
 import {renderWorkflowCase} from './workflow-case-content.js';
@@ -57,19 +57,45 @@ function renderMaterial(d,m,q,params,categoryParams,paging,ui){
  return `<div class="night-workspace night-library night-material-view"><nav class="night-material-breadcrumb" aria-label="资料位置">${a('library','← 返回资料列表',params,'text-link')}${a('library','资料分类',categoryParams,'text-link')}</nav><article class="night-material"><header class="night-material-heading"><p class="night-eyebrow">${e(typeNames[m.type])} / ${e(v.label)}</p><h3>${e(m.name)}</h3>${badge(d.isDemo?'本地示例':'个人资料',true)}</header>${refs.map(ref=>projectHandoffLink(d,ref.projectId,{label:refs.length>1?((d.projects.find(p=>p.id===ref.projectId)?.name||'项目')+' · 文字交接'):'文字交接'})).join(' ')}${requested&&!materialVersion(d,m.id,requested)?'<p class="notice" role="status">请求的来源版本不存在，当前显示最新版本。</p>':''}${rows([['来源',m.source],['正在查看',v.label+(v.id===m.currentVersionId?' · 最新来源版本':' · 历史来源版本')],['被引用',refs.length+' 个项目']])}<div class="night-material-preview">${preview(d,m,v.id,'library')}</div><details class="night-disclosure night-source-links"><summary>关联项目 <span>${refs.length}</span></summary><div class="night-disclosure-body">${refs.map(r=>`<div class="night-binding"><div><strong>${e(paging.index.projectNames.get(r.projectId)||'未找到项目')}</strong><small>${e(materialVersion(d,m.id,r.versionId)?.label)}${r.versionId!==m.currentVersionId?' · 保留既有引用':''}</small></div>${a('projects/'+r.projectId,'查看项目',{tab:'materials'},'text-link')}</div>`).join('')||'<p class="subtle">尚未关联项目。</p>'}</div></details><div class="button-row night-source-actions"><button type="button" class="outline-button" data-action="link-material" data-material="${e(m.id)}" data-version="${e(v.id)}" ${active?'':'disabled'}>引用 ${e(v.label)} 到项目</button></div>${!active?'<p class="subtle">暂无进行中的项目，项目同步后可引用资料版本。</p>':''}<details class="night-disclosure night-versions"><summary>来源版本 <span>${m.versions.length}</span></summary><div class="night-disclosure-body"><ol class="history-list">${[...m.versions].reverse().map(vv=>`<li><a ${vv.id===v.id?'aria-current="true"':''} href="${e(url('library',{...params,selected:m.id,version:vv.id}))}">${e(vv.label)}${vv.id===m.currentVersionId?' · 最新':''}</a><p>${e(vv.summary)}</p></li>`).join('')}</ol><div class="button-row">${!d.isDemo?`<button type="button" class="outline-button" data-action="file-source" data-material="${e(m.id)}">选择文件创建来源新版</button>`:''}${m.type==='text'?`<button type="button" class="outline-button" data-action="source-version" data-material="${e(m.id)}">${d.isDemo?'创建来源新版本（演示）':'创建来源新版本'}</button>`:''}</div></div></details></article></div>`;
 }
 
+const railSteps=[['working','协作中'],['review','待我审批'],['delivered','已交付']];
+const railAction={working:'查看进度',review:'审阅交付',delivered:'查看归档',unstarted:'查看项目'};
+
+function workflowCard(d,p,index,selected,{e,url}){
+ const phase=workflowPhase(d,p),record=projectRounds(d,p.id);
+ const number=record?.finalRound||record?.rounds.length;
+ const round=number&&record.rounds[number-1];
+ const submitted=round?roundResults(d,round).filter(row=>row.version):[];
+ const submitters=[...new Set(submitted.map(row=>agentName(row.agent)))];
+ const summary=submitters.length?submitters.join(' · ')+' 已提交本轮产物':round?.brief||p.description;
+ const formats=new Map();
+ for(const row of submitted){
+  const kind=resultFormat(row)||'产物';
+  formats.set(kind,(formats.get(kind)||0)+1);
+ }
+ const tags=[...formats].map(([format,count])=>format+' × '+count);
+ if(!round){
+  const count=d.files.filter(file=>file.projectId===p.id).length;
+  if(count)tags.push('产物 × '+count);
+ }
+ if(round?.assignments.length)tags.push('Grok Bot 派单');
+ else if(p.owner)tags.push(p.owner+' 负责');
+ const current=railSteps.findIndex(([key])=>key===phase);
+ const steps=railSteps.map(([,label],i)=>`<li data-step-state="${i===current?'current':i<current?'complete':'upcoming'}"${i===current?' aria-current="step"':''}><span class="workflow-step-track" aria-hidden="true"></span><span>0${i+1} ${label}</span></li>`).join('');
+ const background=workflowBackground(p,index),action=railAction[phase];
+ const href=e(url('workflows',{project:p.id,step:'rounds'}));
+ return `<article class="workflow-journey-card" data-workflow-card="${e(p.id)}" data-phase="${phase}" data-workflow-bg-src="${e(background.src)}" data-workflow-bg-focal="${e(focalStyle(background.focalPoint))}"${background.fallback?` data-workflow-bg-fallback="${e(background.fallback)}"`:''} data-workflow-current="${p.id===selected}" aria-label="${e(p.name)} · 工作流">
+  <div class="workflow-journey-card-surface">
+   <header class="workflow-order-heading"><small>${e([p.category,number?roundName(number).toUpperCase():'待启动'].filter(Boolean).join(' · '))}</small><span class="workflow-card-phase" data-phase="${phase}"><i aria-hidden="true"></i>${workflowPhaseLabel[phase]}</span></header>
+   <div class="workflow-order-copy"><h3>${e(p.name)}</h3>${summary?`<p>${e(summary)}</p>`:''}${tags.length?`<div class="workflow-card-tags">${tags.map(tag=>`<span>${e(tag)}</span>`).join('')}</div>`:''}</div>
+   <footer class="workflow-card-footer"><ol class="workflow-card-steps" aria-label="工作流进度">${steps}</ol><div class="workflow-card-action"><a id="workflow-rounds-${e(p.id)}" class="workflow-current-link" data-workflow-step="rounds" data-workflow-project-id="${e(p.id)}" href="${href}" aria-haspopup="dialog" aria-controls="workflow-case-dialog" aria-label="${action} · ${e(p.name)}" data-reference-text-motion="off"><span class="workflow-card-hit" aria-hidden="true"></span>${action} <span class="workflow-card-arrow" aria-hidden="true">↗</span></a></div></footer>
+  </div></article>`;
+}
+
 function renderWorkflow(d,q,ui){
  const {e,url,a}=ui;
  if(!d.projects.length)return `<div class="night-workspace night-workflows"><p class="night-empty">暂无项目运行。</p>${a('projects','进入项目',{},'text-link')}</div>`;
  const requested=q.get('project');
  const project=requested?d.projects.find(p=>p.id===requested):d.projects[0];
- const cards=d.projects.map((p,index)=>{
-  const phase=projectPhase(d,p), record=projectRounds(d,p.id);
-  const progress=phase==='delivered'?1:phase==='review'?2/3:1/3, background=workflowBackground(p,index);
-  const href=e(url('workflows',{project:p.id,step:'rounds'}));
-  return `<article class="workflow-journey-card" style="--workflow-progress:${progress}" data-workflow-card="${e(p.id)}" data-workflow-bg-src="${e(background.src)}" data-workflow-bg-focal="${e(focalStyle(background.focalPoint))}"${background.fallback?` data-workflow-bg-fallback="${e(background.fallback)}"`:''} data-workflow-current="${p.id===project?.id}" aria-label="${e(p.name)} · 工作流">
-    <div class="workflow-journey-card-surface"><header class="workflow-order-heading"><div class="workflow-order-copy"><h3><a class="workflow-order-link" href="${href}" aria-controls="workflow-case-dialog" aria-haspopup="dialog">${e(p.name)}</a></h3>${p.deadline?`<p>${e(p.deadline)}</p>`:''}</div></header>
-    <div class="workflow-order-status"><h4>${phaseLabel[phase]}</h4>${record?`<p>${roundName(record.finalRound||record.rounds.length)}</p>`:''}<a id="workflow-rounds-${e(p.id)}" class="workflow-current-link" data-workflow-step="rounds" data-workflow-project-id="${e(p.id)}" href="${href}" aria-controls="workflow-case-dialog" aria-haspopup="dialog">查看轮次 ↗</a></div>
-    <div class="workflow-progress"><div class="workflow-progress-track" aria-hidden="true"><span></span></div><ol class="workflow-card-steps" aria-label="工作流进度">${Object.entries(phaseLabel).map(([key,label])=>`<li${key===phase?' class="is-current" aria-current="step"':''}><strong>${label}</strong></li>`).join('')}</ol></div></div></article>`;
- }).join('');
+ const cards=d.projects.map((p,index)=>workflowCard(d,p,index,project?.id,ui)).join('');
  return `<div class="night-workspace workflow-journey" data-workflow-journey><div class="workflow-rail-viewport"><div class="workflow-rail" aria-label="项目工作流">${cards}</div></div>${project?renderWorkflowCase(d,project.id,q.get('round')):'<p class="night-empty" role="status">未找到指定项目。</p>'}</div>`;
 }

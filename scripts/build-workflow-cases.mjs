@@ -1,5 +1,5 @@
 // Archive source is preserved in vendor/. The workflow shader variant removes
-// hover deformation and shimmer; native open/close uses original Track/easing.
+// hover deformation and shimmer; native opening retains the original Track/easing.
 // No framework or scrolling library is bundled.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,12 +16,10 @@ inject('  onReady: () => void;',`  onReady: () => void;
   skipEntry?: boolean;
   onSnap?: (index: number) => void;
   onMotion?: (state: unknown) => void;
-  onError?: (error: unknown) => void;
-  pickImages?: string[];`);
-inject('{ projects, onFrame, onReady, onOpenChange, onCaseFrame }: Options,','{ projects, onFrame, onReady, onOpenChange, onCaseFrame, nativeTrack, openRect, initialProgress = 0, planeHeight, planeWidth, skipEntry, onSnap, onMotion, onError, pickImages }: Options,');
+  onError?: (error: unknown) => void;`);
+inject('{ projects, onFrame, onReady, onOpenChange, onCaseFrame }: Options,','{ projects, onFrame, onReady, onOpenChange, onCaseFrame, nativeTrack, openRect, initialProgress = 0, planeHeight, planeWidth, skipEntry, onSnap, onMotion, onError }: Options,');
 inject('  const gl =',`  const PROJECT_COUNT = projects.length;
   const PROJECTS = projects;
-  let pickTextures: WebGLTexture[] = [];
   const gl =`);
 // The host supplies portrait dimensions; upstream timing remains unchanged. Scroll events update a target, never the interpolated output.
 inject('  let planePx = 1;', '  let planePx = 1;\n  let planeWide = 1;');
@@ -97,14 +95,6 @@ inject('    schedule();\n  };\n\n  const startEntry',`    if (inView && !documen
   };
 
   const startEntry`);
-inject('  Promise.all(projects.map((p) => loadTexture(gl, p.image)))',`  Promise.all([
-    Promise.all(projects.map((p) => loadTexture(gl, p.image))),
-    Promise.all((pickImages || []).map((src) => loadTexture(gl, src))),
-  ])`);
-inject('    .then((textures) => {',`    .then(([textures, picking]) => {
-      pickTextures = picking;`);
-inject('        textures.forEach((t) => gl.deleteTexture(t));',`        textures.forEach((t) => gl.deleteTexture(t));
-        picking.forEach((t) => gl.deleteTexture(t));`);
 inject('      ready = true;\n      layout();', `      ready = true;\n      if (skipEntry) {\n        entry = 1; locked = false; renderingLocked = false;\n        outputY = virtualY = targetProgress * (planePx + vh * SLIDER.spacingRatio);\n        items.forEach(item => item.sides.forEach(mesh => { mesh.hide = 0; }));\n      }\n      layout();`);
 inject('      console.warn(err);','      onError?.(err);');
 inject('    inView = entry?.isIntersecting ?? true;',`    if (!navigationHeld) inView = entry?.isIntersecting ?? true;
@@ -112,9 +102,8 @@ inject('    inView = entry?.isIntersecting ?? true;',`    if (!navigationHeld) i
 inject('  io.observe(canvas);',`  io.observe(canvas);
   const wake = () => { if (!document.hidden && inView) { last = performance.now(); schedule(); } };
   document.addEventListener('visibilitychange', wake);`);
-// Picking uses the very same vertex/fragment shaders and deformed meshes.
-// Link IDs are stored in texture alpha, which the original fragment shader
-// preserves. Blending is disabled only for this immediate offscreen readback.
+// One action per card. Pick the frontmost real texel under the pointer, using
+// the exact same projection and textures as the visible fold.
 inject('  return {\n    addDelta:',`  return {
     setNavigationHold: (held: boolean) => {
       if (held === navigationHeld) return;
@@ -131,29 +120,36 @@ inject('  return {\n    addDelta:',`  return {
       progressSnapAt = snap ? performance.now() + 100 : 0;
     },
     hitTest: (x: number, y: number) => {
-      if (!ready || locked || !pickTextures.length) return 0;
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      if (!ready || locked) return -1;
+      const px = Math.min(canvas.width-1,Math.max(0,Math.floor(x*canvas.width/vw)));
+      const py = canvas.height-1-Math.min(canvas.height-1,Math.max(0,Math.floor(y*canvas.height/vh)));
+      const visible = items.map((item,index)=>({item,index,mesh:item.sides[0]}))
+        .filter(({mesh})=>mesh.hide!==1).sort((a,b)=>b.mesh.model[14]-a.mesh.model[14]);
+      const pixel = new Uint8Array(4), time = performance.now()/1000;
+      let hit = -1;
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(px,py,1,1);
       gl.disable(gl.BLEND);
-      items.forEach((item, i) => item.sides.forEach(mesh => drawMesh(mesh, pickTextures[i], performance.now() / 1000, {grayscale: 0})));
-      const pixel = new Uint8Array(4);
-      gl.readPixels(Math.round(x * canvas.width / vw), Math.round((vh - y) * canvas.height / vh), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+      for (const {item,index,mesh} of visible) {
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        drawMesh(mesh,item.textures[0],time);
+        gl.readPixels(px,py,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+        if (pixel[3]) { hit=index; break; }
+      }
       gl.enable(gl.BLEND);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      items.forEach(item => item.sides.forEach(mesh => drawMesh(mesh, item.textures[0], performance.now() / 1000)));
-      // WebKit may quantize a sampled alpha one unit below the PNG byte.
-      // Spaced codes keep every real link distinct through that conversion.
-      return Math.round(pixel[3] / Math.max(1,Math.floor(240/(PROJECT_COUNT*8))));
+      for (const {item,mesh} of visible.reverse()) drawMesh(mesh,item.textures[0],time);
+      gl.disable(gl.SCISSOR_TEST);
+      return hit;
     },
     addDelta:`);
 inject('      io.disconnect();',`      io.disconnect();
-      document.removeEventListener('visibilitychange', wake);
-      pickTextures.forEach(texture => gl.deleteTexture(texture));`);
+      document.removeEventListener('visibilitychange', wake);`);
 
 inject('  const drawMesh = (mesh: Mesh, texture: WebGLTexture, time: number, extra?: { grayscale?: number }) => {',`  const drawMesh = (mesh: Mesh, texture: WebGLTexture, time: number, extra?: { grayscale?: number }) => {
     if (nativeTrack && openPhase !== "idle") return;`);
 
-// Rigid UI panels share the original open/close timing functions and easing.
-// Native DOM scroll owns the expanded content; no gallery/second scroll engine.
+// Keep the original opening timeline; the modal supplies the expanded content.
 inject('const isolateOpen = openIndex !== null && openPhase !== "closing";', 'const isolateOpen = openIndex !== null && (nativeTrack || openPhase !== "closing");');
 inject('    const target = caseTeaserRect(vw, vh);','    const target = nativeTrack && openRect ? openRect() : caseTeaserRect(vw, vh);');
 inject('        x: target.width / Math.max(planePx, 1) - 1,','        x: target.width / Math.max(planeWide, 1) - 1,');
@@ -171,16 +167,22 @@ inject('    const zoom = zoomTarget(index);\n    applyItem(index, (mesh) => {',`
       return;
     }
     applyItem(index, (mesh) => {`);
-inject('  const beginHeaderClose = (index: number) => {',`  const beginHeaderClose = (index: number) => {
-    if (nativeTrack) {
-      const first=items[index].sides[0];
-      const scale={...first.offsetScale},pos={...first.offsetPos};
-      const t0=performance.now();animEndsAt=t0+OPEN.closeMs;
-      tracks=[{t0,dur:OPEN.closeMs,ease:easeOutExpo,apply:(k)=>{
-        surfaceMix=1-k;
-        applyItem(index,mesh=>{mesh.progress=0;mesh.hide=0;mesh.transition=0;mesh.curviness=0;mesh.ripple=0;mesh.scaleProgress=0;mesh.offsetScale.x=scale.x*(1-k);mesh.offsetScale.y=scale.y*(1-k);mesh.offsetPos.x=pos.x*(1-k);mesh.offsetPos.y=pos.y*(1-k);});
-      }}];return;
-    }`);
+// Exit visuals run on the host compositor. Return the real, pickable slider
+// to its selected stop immediately, including an interrupted centering/open track.
+inject('    closeItem: () => {', `    closeItem: () => {
+      if (nativeTrack && openIndex !== null) {
+        const index = openIndex;
+        centerAnim = null;
+        pendingOpen = -1;
+        closeAfterOpen = false;
+        progressSnapAt = snapAt = animEndsAt = 0;
+        targetProgress = index;
+        virtualY = outputY = index * (planePx + vh * SLIDER.spacingRatio);
+        finishClose();
+        layout();
+        schedule();
+        return;
+      }`);
 inject('  const startCase = (index: number) => {','  const startCase = (index: number) => {\n    if (nativeTrack) {surfaceMix=1;return;}');
 inject('  const finishClose = () => {','  const finishClose = () => {\n    surfaceMix=0;');
 inject('    sides: [Mesh, Mesh];', '    sides: Mesh[];');

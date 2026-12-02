@@ -1,13 +1,12 @@
 // Render the real project panel into a retina texture. The accessible DOM and
-// GPU picking texture share the same typesetting and actual link rectangles.
+// GPU mesh share the same typography, dimensions and rounded silhouette.
 function blob(canvas){return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(URL.createObjectURL(b)):reject(Error('Workflow texture encoding failed')),'image/png'));}
 function inlineStyles(source,target){
  const style=getComputedStyle(source);
  for(const key of style)target.style.setProperty(key,style.getPropertyValue(key));
  [...source.children].forEach((child,i)=>inlineStyles(child,target.children[i]));
 }
-export async function workflowCardTexture(card,index,count,firstLinkId){
- const pickStride=Math.max(1,Math.floor(240/(count*8)));
+export async function workflowCardTexture(card){
  const bounds=card.getBoundingClientRect(),width=Math.ceil(bounds.width),height=Math.ceil(bounds.height);
  const clone=card.cloneNode(true);inlineStyles(card,clone);
  // The site's text-motion enhancer hides source text and paints glyphs with
@@ -28,7 +27,6 @@ export async function workflowCardTexture(card,index,count,firstLinkId){
   label.append(...control.childNodes);control.replaceWith(label);
  }
  Object.assign(clone.style,{position:'relative',left:'0',top:'0',margin:'0',transform:'none',opacity:'1',visibility:'visible',boxShadow:'none'});
- clone.querySelector('.workflow-order-mark span')?.style.setProperty('white-space','nowrap');
  clone.setAttribute('xmlns','http://www.w3.org/1999/xhtml');
  // A self-contained data SVG has no cross-origin resources and stays readable
  // by canvas in Chrome and WebKit. The normal DOM is retained as the fallback.
@@ -38,24 +36,7 @@ export async function workflowCardTexture(card,index,count,firstLinkId){
  const canvas=document.createElement('canvas');canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);
  const ctx=canvas.getContext('2d');ctx.scale(ratio,ratio);
  const cardStyle=getComputedStyle(card);ctx.beginPath();ctx.roundRect(0,0,width,height,parseFloat(cardStyle.borderRadius)||0);ctx.clip();
- // WebKit's foreignObject rasterizer can omit overflow corner clipping.
- // Reapply the existing progress geometry/colors from the DOM, without restyling.
- const track=card.querySelector('.workflow-progress-track'),fill=track?.firstElementChild;
  ctx.drawImage(image,0,0,width,height);
- if(track&&fill){
-  const r=track.getBoundingClientRect(),f=fill.getBoundingClientRect(),style=getComputedStyle(track),x=r.x-bounds.x,y=r.y-bounds.y;
-  ctx.save();ctx.beginPath();ctx.roundRect(x,y,r.width,r.height,parseFloat(style.borderRadius)||0);ctx.clip();
-  ctx.fillStyle=style.backgroundColor;ctx.fillRect(x,y,r.width,r.height);
-  ctx.fillStyle=getComputedStyle(fill).backgroundColor;ctx.fillRect(f.x-bounds.x,f.y-bounds.y,f.width,f.height);
-  ctx.restore();
- }
- const pick=document.createElement('canvas');pick.width=width;pick.height=height;const p=pick.getContext('2d'),links=[];p.fillStyle=`rgba(255,255,255,${firstLinkId*pickStride/255})`;p.beginPath();p.roundRect(0,0,width,height,parseFloat(cardStyle.borderRadius)||0);p.fill();
- // Alpha encodes an integer ID. Replace each hit rectangle instead of blending
- // it with the whole-card hit area, which would add the two IDs together.
- const hit=link=>{if(!link)return;const id=firstLinkId+links.length,r=link.getBoundingClientRect(),x=r.left-bounds.left,y=r.top-bounds.top;p.clearRect(x,y,r.width,r.height);p.fillStyle=`rgba(255,255,255,${id*pickStride/255})`;p.fillRect(x,y,r.width,r.height);links.push({id,link});};
- hit(card.querySelector('.workflow-order-link'));hit(card.querySelector('.workflow-current-link'));
- card.querySelectorAll('.workflow-card-node').forEach(hit);
  const grain=()=>{let seed=7351;ctx.save();ctx.fillStyle='#f3e5d4';for(let n=0;n<width*height/22;n++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const x=seed%width;seed=(Math.imul(seed,1664525)+1013904223)>>>0;ctx.globalAlpha=.018;ctx.fillRect(x,seed%height,.55,.55)}ctx.restore()};grain();
- const [texture,pickImage]=await Promise.all([blob(canvas),blob(pick)]);
- return {image:texture,pickImage,links,imageSize:{width:canvas.width,height:canvas.height}};
+ return {image:await blob(canvas),imageSize:{width:canvas.width,height:canvas.height}};
 }

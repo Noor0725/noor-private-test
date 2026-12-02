@@ -12,7 +12,9 @@ function harness(t){
  const pending=new Map(),observers=[],scrolls=[];let serial=0,dialogOpen=false,menuOpen=false,engineCreations=0;
  const media={reduce:{...target(),matches:false},coarse:{...target(),matches:false}};
  const html={dataset:{},style:{overflow:'auto'},scrollHeight:12000},dialog={};
+ const workflowDialog={open:false};
  const doc={...target(),hidden:false,documentElement:html,querySelectorAll:selector=>selector==='dialog'?[dialog]:[],querySelector(selector){
+  if(selector==='#workflow-case-dialog')return workflowDialog;
   if(selector==='#detail-dialog')return dialog;
   return (selector.includes('dialog[open]')&&dialogOpen)||(selector.includes('aria-expanded=true')&&menuOpen)?{}:null;
  }};
@@ -32,7 +34,7 @@ function harness(t){
  t.after(()=>{c.dispose();for(const [key,value] of Object.entries(saved)){if(value===undefined)delete globalThis[key];else globalThis[key]=value;}});
  const flush=(time=16.67)=>{const batch=[...pending.values()];pending.clear();batch.forEach(fn=>fn(time));};
  const mutate=node=>{for(const o of observers)if(!o.dead&&o.targets.some(x=>x.node===node))o.fn();};
- return {root,doc,win,html,dialog,media,pending,observers,scrolls,c,flush,mutate,
+ return {root,doc,win,html,dialog,workflowDialog,media,pending,observers,scrolls,c,flush,mutate,
   engineCreations:()=>engineCreations,
   setDialog:v=>{dialogOpen=v;mutate(dialog);},setMenu:v=>{menuOpen=v;mutate(root);}
  };
@@ -95,6 +97,16 @@ test('dialog locks restore overflow while navigation keeps the sticky scroll anc
  h.setMenu(true);h.setDialog(false);assert.equal(h.html.style.overflow,'clip');
  h.setMenu(false);assert.equal(h.html.style.overflow,'clip');assert.equal(h.html.dataset.scrollLocked,undefined);
  h.setDialog(true);h.c.dispose();assert.equal(h.html.style.overflow,'clip');assert.equal(h.html.dataset.scrollLocked,undefined);
+});
+
+test('a file preview nested in the workflow modal preserves the sticky rail and releases wheel input on exit',t=>{
+ const h=harness(t);
+ h.workflowDialog.open=true;h.c.syncLock();
+ h.setDialog(true);h.setDialog(false);
+ assert.equal(h.html.style.overflow,'auto');
+ h.workflowDialog.open=false;h.c.syncLock();
+ assert.equal(h.html.dataset.scrollLocked,undefined);
+ h.setDialog(true);assert.equal(h.html.dataset.scrollLocked,'true');
 });
 
 test('system and in-app reduced motion make navigation immediate and complete synchronously',t=>{

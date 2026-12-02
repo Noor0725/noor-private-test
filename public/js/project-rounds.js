@@ -29,6 +29,19 @@ export function projectPhase(data,project){
 }
 export const phaseLabel={working:'智能体协作中',review:'待我审批',delivered:'已交付'};
 
+// The workflow rail reports round activity. A recorded legacy delivery still
+// has an archive, even if the project predates numbered rounds.
+export function workflowPhase(data,project){
+ const phase=projectPhase(data,project);
+ return phase==='delivered'||projectRounds(data,project.id)?phase:'unstarted';
+}
+export const workflowPhaseLabel={...phaseLabel,unstarted:'暂无轮次'};
+export const agentName=id=>({codex:'Codex',antigravity:'Antigravity'})[id?.toLowerCase()]||id;
+export function resultFormat({file,version,sourceVersion}){
+ const name=(sourceVersion?.attachment||version?.attachment)?.name||file.name;
+ return /\.([a-z0-9]{1,9})$/i.exec(name)?.[1].toUpperCase()||(file.type==='text'?'TXT':'');
+}
+
 export function startProjectRounds(data,projectId,brief,now){
  check(data.projects.some(project=>project.id===projectId&&project.lifecycle==='active'),'项目不存在或已关闭');
  check(!projectRounds(data,projectId),'此项目已有轮次');

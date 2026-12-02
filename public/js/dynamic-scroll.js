@@ -35,9 +35,9 @@ export function mountDynamicScroll(root,{ticker=null}={}){
  function syncLock(){
   const menuNext=Boolean(doc.querySelector('.stream-nav [data-stream-menu][aria-expanded=true]'));
   if(menuNext!==menuLocked){menuLocked=menuNext;cancelMomentum();}
-  // A disclosure must not change the sticky viewport's scroll ancestor.
-  // Modal dialogs retain their existing overflow lock; navigation blocks input.
-  const next=Boolean(doc.querySelector('dialog[open],[data-reference-settings][data-settings-open="true"]')); 
+  // The workflow modal contains its own scrolling. Changing root overflow
+  // unpins its sticky WebGL canvas and stops the opening animation offscreen.
+  const next=!doc.querySelector('#workflow-case-dialog')?.open&&Boolean(doc.querySelector('dialog[open],[data-reference-settings][data-settings-open="true"]'));
   if(next===locked)return;
   cancelMomentum();locked=next;
   if(next){previousOverflow=html.style.overflow;html.style.overflow='hidden';html.dataset.scrollLocked='true';}
@@ -65,7 +65,7 @@ export function mountDynamicScroll(root,{ticker=null}={}){
  if(ticker)ticker.add(tick,false,true);
  configure();syncLock();
  return {
-  subscribe(fn){subscribers.add(fn);request();return()=>subscribers.delete(fn);},request,cancelMomentum,scrollTo,
+  subscribe(fn){subscribers.add(fn);request();return()=>subscribers.delete(fn);},request,cancelMomentum,scrollTo,syncLock,
   dispose(){if(disposed)return;disposed=true;if(ticker)ticker.remove(tick);else win.cancelAnimationFrame(frame);prefs.disconnect();locks.disconnect();size.disconnect();cleanups.forEach(fn=>fn());subscribers.clear();if(locked)html.style.overflow=previousOverflow;delete html.dataset.scrollLocked;delete html.dataset.scrollEngine;delete html.dataset.chapterJump;journey=null;}
  };
 }
