@@ -17,7 +17,7 @@ export function mountWorkflowCaseStage({chapter,cards,quiet,pin,syncLock}){
  const stopText=mountReferenceTextMotion(dialog);
  let index=0,phase='idle',trigger=null,until=0,fadeFrame=0,stopScene=()=>{},scene=null,rendered='';
  const held=()=>phase!=='idle'||win.performance.now()<until;
- let guardTimer=0;
+ let guardTimer=0,openingInput=null;
  function syncInputGuard(){
   win.clearTimeout(guardTimer);
   if(held()){
@@ -51,10 +51,10 @@ export function mountWorkflowCaseStage({chapter,cards,quiet,pin,syncLock}){
   scroll.replaceChildren(content);scroll.scrollTop=previousScroll;rendered=html;
  }
  function cancelFade(){win.cancelAnimationFrame(fadeFrame);fadeFrame=0;}
- function fade(detailFrom,cardFrom,opening,done){
+ function fade(detailFrom,cardFrom,opening,started,done){
   cancelFade();
   const detailTo=opening?1:0,cardTo=opening?0:1;
-  const duration=opening?enterMs:exitMs,started=win.performance.now();
+  const duration=opening?enterMs:exitMs;
   // One monotonic clock owns both layers including the final paint. Reading the
   // current inline values also allows a close to reverse an unfinished entry.
   const paint=amount=>{
@@ -82,15 +82,18 @@ export function mountWorkflowCaseStage({chapter,cards,quiet,pin,syncLock}){
   trigger=null;
  }
  function close({immediate=false,restore=true}={}){
+  const started=win.performance.now();
   if(phase==='idle'){if(!restore)until=0;return;}
   if(immediate){until=restore?win.performance.now()+cooldownMs:0;release(restore);return;}
   if(phase==='closing')return;
   until=win.performance.now()+cooldownMs;
   const detail=Number(win.getComputedStyle(dialog).opacity),card=Number(win.getComputedStyle(rail).opacity);
   setPhase('closing');pin(index);
-  fade(detail,card,false,()=>release(true));
+  fade(detail,card,false,started,()=>release(true));
  }
  function request(i,content,html,opener){
+  const started=openingInput?.card===cards[i]?openingInput.at:win.performance.now();
+  openingInput=null;
   if((phase==='open'||phase==='opening')&&i===index){
    if(rendered!==html)install(content,html);
    return;
@@ -103,7 +106,7 @@ export function mountWorkflowCaseStage({chapter,cards,quiet,pin,syncLock}){
   dialog.hidden=false;dialog.showModal();syncLock();dial.focus({preventScroll:true});
   // Direct links and a remounted reader are already on the selected project.
   if(!fromCard){dialog.style.opacity='1';rail.style.opacity='0';setPhase('open');return;}
-  fade(.32,1,true,()=>setPhase('open'));
+  fade(.32,1,true,started,()=>setPhase('open'));
  }
  const requestCase=e=>{
   const template=doc.createElement('template');template.innerHTML=e.detail.html;
@@ -134,6 +137,7 @@ export function mountWorkflowCaseStage({chapter,cards,quiet,pin,syncLock}){
  doc.addEventListener('noor:workflow-case',requestCase);doc.addEventListener('noor:workflow-case-leave',leave);
  return {
   get heldIndex(){return held()?index:null;},get releaseTime(){return until;},get isOpen(){return phase!=='idle';},
+  recordPick(card){openingInput={card,at:win.performance.now()};},
   resumeCooldown(i,time){index=i;until=time;syncInputGuard();},measure,close,
   dispose(){
    doc.removeEventListener('noor:workflow-case',requestCase);doc.removeEventListener('noor:workflow-case-leave',leave);

@@ -183,7 +183,16 @@ export function mountWorkflowCanvas(root,clock){
    lastTarget=caseStage?.heldIndex??trackProgress(win.scrollY,start,span,cards.length);
    if(lastTarget>=.5)hasEntered=entryStarted=true;
    slider=createSlider(canvas,{projects:next.map((a,i)=>({...a,id:cards[i].dataset.workflowCard,gallery:[]})),nativeTrack:true,initialProgress:lastTarget,planeWidth:()=>width,planeHeight:()=>height,skipEntry:hasEntered,
-    onFrame:frame,onMotion:motion,onSnap:snap,onReady:()=>{if(dead||token!==generation)return;ready=true;chapter.dataset.workflowMotion='webgl';chapter.dataset.workflowReady='true';measure();if(caseStage.heldIndex!=null)pin(caseStage.heldIndex,true);else slider.setProgress(lastTarget,false);if(navHeld){navHeld=false;visibility();navHeld=true;slider.setNavigationHold(true);}scroll();},
+    onFrame:frame,onMotion:motion,onSnap:snap,onReady:()=>{
+     if(dead||token!==generation)return;
+     ready=true;chapter.dataset.workflowMotion='webgl';chapter.dataset.workflowReady='true';measure();
+     if(caseStage.heldIndex!=null)pin(caseStage.heldIndex,true);
+     // Native scrolling may finish while card textures load. Read its current
+     // position again so the same idle snap also runs after initialization.
+     else{lastTarget=-1;syncedScroll=null;}
+     if(navHeld){navHeld=false;visibility();navHeld=true;slider.setNavigationHold(true);}
+     scroll();
+    },
     onError:()=>{if(dead||token!==generation)return;fallback();slider?.destroy();slider=null;},
    });
    slider.resize(viewWidth,viewHeight);slider.setMouse(-10000,-10000);
@@ -216,7 +225,8 @@ export function mountWorkflowCanvas(root,clock){
   const moved=event.detail>0&&(!pointerDown||pointerDown.card!==card||
    Math.hypot(event.clientX-pointerDown.x,event.clientY-pointerDown.y)>8);
   pointerDown=null;
-  if(!canPick(card)||moved){event.preventDefault();event.stopImmediatePropagation();}
+  if(!canPick(card)||moved){event.preventDefault();event.stopImmediatePropagation();return;}
+  caseStage.recordPick(card);
  }
  const key=event=>{if(caseStage.heldIndex===null)parked=-1;if(event.key==='Tab'){keyMode=true;chapter.dataset.workflowInput='keyboard';}};
  const focus=event=>{

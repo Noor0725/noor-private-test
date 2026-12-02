@@ -35,6 +35,7 @@ import {themePreferences,THEME_STORAGE_KEY,LEGACY_THEME_KEY} from './theme-prefe
 import {themeStatus} from './theme-editor.js';
 import {AGENTS,counts,fileVersion,decide} from './workflow-model.js';
 import {e,url,overview,artifactPreview,renderPage as renderBusinessPage} from './workflow-views.js';
+import {renderWorkflowCase} from './workflow-case-content.js';
 import {createControlDeskMotion} from './control-desk-motion.js';
 import {managerDeskMarkup,mountManagerDesk,nextPendingApproval,readTime} from './manager-desk.js';
 import {fetchAgentActivity,withUploadActivity} from './agent-activity-client.js';
@@ -282,7 +283,9 @@ document.addEventListener('noor:workflow-case-dismiss',()=>{
  else navigation.navigate('#/workflows',{replace:true,keepPosition:true});
 });
 document.addEventListener('noor:workflow-stage-ready',()=>{if(state.hasLoaded)inspector.sync();});
-const inspector=mountDetailInspector({dialog,render:({path,q})=>renderPage(state.data,path,q,state.mode),show,close,navigate:href=>navigation.navigate(href),returnToParent:()=>navigation.back()});
+const inspector=mountDetailInspector({dialog,render:route=>state.scope!=='local'&&detailPresentation(route)==='case'
+ ?renderWorkflowCase(state.data,route.q.get('project'),route.q.get('round')):renderPage(state.data,route.path,route.q,state.mode),
+ show,close,navigate:href=>navigation.navigate(href),returnToParent:()=>navigation.back()});
 const navigation=mountDetailNavigation({onNavigate:change=>{close();navigatePage(change);}});
 if(stream){convertInternalAnchors(document);document.addEventListener('click',event=>{const b=event.target.closest('[data-noor-route]');if(!b||event.defaultPrevented||!plainRouteClick(event,b))return;event.preventDefault();const href=b.dataset.noorRoute;if(inspector.open(href,b))return;navigation.navigate(href);});}
 async function mutate(change){
