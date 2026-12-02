@@ -61,6 +61,7 @@
 #chapter-workflows .workflow-current-link:focus:not(:focus-visible),
 #chapter-workflows[data-workflow-input=pointer] .workflow-current-link:focus{outline:none;box-shadow:none}
 #chapter-workflows[data-workflow-input=keyboard] .workflow-current-link:focus-visible{outline:1px solid #c7a383;outline-offset:3px}
+.workflow-case-dialog,
 #chapter-workflows :is(.workflow-rail-viewport,.workflow-rail,.workflow-journey-card,.workflow-journey-card-surface,.workflow-case-canvas){transition:none}
 :root[data-display-mode=dynamic] #route-view #chapter-workflows :is(button,a):is(:hover,:focus-visible,:active){color:#ffc18f!important;background:transparent!important}
 #chapter-workflows :is(button,a):focus-visible{outline:2px solid #f1a36b;outline-offset:4px}

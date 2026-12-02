@@ -15,7 +15,7 @@ export function mountWorkflowCaseStage({chapter,cards,quiet,pin,syncLock}){
  dial.innerHTML='<span class="workflow-dial-ring" aria-hidden="true"><span class="workflow-dial-x"></span></span>';
  dialog.append(scroll,dial);doc.body.append(dialog);
  const stopText=mountReferenceTextMotion(dialog);
- let index=0,phase='idle',trigger=null,until=0,effects=[],stopScene=()=>{},scene=null,rendered='';
+ let index=0,phase='idle',trigger=null,until=0,fadeFrame=0,stopScene=()=>{},scene=null,rendered='';
  const held=()=>phase!=='idle'||win.performance.now()<until;
  let guardTimer=0;
  function syncInputGuard(){
@@ -50,21 +50,26 @@ export function mountWorkflowCaseStage({chapter,cards,quiet,pin,syncLock}){
   const previousScroll=rendered?scroll.scrollTop:0;
   scroll.replaceChildren(content);scroll.scrollTop=previousScroll;rendered=html;
  }
- function cancelFade(){for(const a of effects)a.cancel();effects=[];}
+ function cancelFade(){win.cancelAnimationFrame(fadeFrame);fadeFrame=0;}
  function fade(detailFrom,cardFrom,opening,done){
   cancelFade();
   const detailTo=opening?1:0,cardTo=opening?0:1;
-  dialog.style.opacity=String(detailTo);rail.style.opacity=String(cardTo);
-  if(quiet()){done();return;}
-  const options={duration:opening?enterMs:exitMs,easing:'cubic-bezier(.25,.1,.25,1)'};
-  const detail=dialog.animate([{opacity:detailFrom},{opacity:detailTo}],options);
-  const card=rail.animate([{opacity:cardFrom},{opacity:cardTo}],options);
-  const start=doc.timeline.currentTime;
-  if(start!==null){detail.startTime=start;card.startTime=start;}
-  effects=[detail,card];
-  Promise.all(effects.map(a=>a.finished)).then(()=>{
-   if(effects[0]===detail){effects=[];done();}
-  },()=>{});
+  const duration=opening?enterMs:exitMs,started=win.performance.now();
+  // One monotonic clock owns both layers including the final paint. Reading the
+  // current inline values also allows a close to reverse an unfinished entry.
+  const paint=amount=>{
+   dialog.style.opacity=String(detailFrom+(detailTo-detailFrom)*amount);
+   rail.style.opacity=String(cardFrom+(cardTo-cardFrom)*amount);
+  };
+  if(quiet()){paint(1);done();return;}
+  paint(0);
+  const tick=()=>{
+   const fraction=Math.min(1,(win.performance.now()-started)/duration);
+   paint(1-Math.pow(1-fraction,3));
+   if(fraction===1){fadeFrame=0;done();}
+   else fadeFrame=win.requestAnimationFrame(tick);
+  };
+  fadeFrame=win.requestAnimationFrame(tick);
  }
  function release(restore){
   if(restore)until=Math.max(until,win.performance.now()+cooldownMs);

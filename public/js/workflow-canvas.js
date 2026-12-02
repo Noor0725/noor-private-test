@@ -51,7 +51,8 @@ export function mountWorkflowCanvas(root,clock){
  stage.prepend(backgrounds);stage.append(canvas,grain);
  let pinnedPosition=null,parked=-1;
  let caseStage=null,navHeld=false,heldScroll=0,heldAnimations=[],wheelRemainder=0;
- let dead=false,slider=null,assets=[],generation=0,entryStarted=false,hasEntered=false,ready=false;
+ const directList=win.location.hash==='#/workflows';
+ let dead=false,slider=null,assets=[],generation=0,entryStarted=directList,hasEntered=directList,ready=false;
  let start=0,trackHeight=0,span=0,width=0,height=0,viewWidth=0,viewHeight=0,textureSize='',builtQuiet=false,inView=false,active=-1,pointerDown=null,keyboard=false,keyMode=false,resizeTimer=0,measureFrame=0,lastTarget=-1,syncedScroll=null;
  const quiet=()=>reduced.matches||compactReading.matches||html.dataset.reducedMotion==='true';
  const modalOpen=()=>Boolean(doc.querySelector('#detail-dialog[open]'));
