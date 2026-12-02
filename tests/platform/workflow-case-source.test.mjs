@@ -66,3 +66,18 @@ test('glass blurs stage-space photography while sampling card ink at native reso
  assert.doesNotMatch(shader,/frost\(image,/);
  assert.match(engine,/blendFuncSeparate\(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA\)/);
 });
+
+test('card and expanded reader use the same panel tint, blur radius and photographic veil',()=>{
+ const card=read('public/css/workflow-canvas.css'),detail=read('public/css/reference-project-reveal.css');
+ const glass=read('public/js/workflow-glass.js');
+ for(const css of [card,detail]){
+  assert.ok(css.includes('rgb(var(--round-panel-rgb) /'));
+  assert.ok(css.includes('blur(var(--round-panel-blur))'));
+  assert.ok(css.includes('background:var(--workflow-photo-veil)'));
+ }
+ assert.ok(glass.includes("getPropertyValue('--round-panel-blur')"));
+ for(const stop of ['angle','start','mid','stop','end']){
+  assert.ok(detail.includes('var(--workflow-veil-'+stop+')'));
+  assert.ok(glass.includes("getPropertyValue('--workflow-veil-"+stop+"')"));
+ }
+});

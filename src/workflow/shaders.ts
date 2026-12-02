@@ -15,7 +15,7 @@ uniform vec2 glassTexel, glassBuffer;
 varying vec2 vTexCoord;
 
 // Five Gaussian weights per axis packed into three bilinear samples. One
-// texel spans 18 CSS pixels. Only the photograph goes through this kernel.
+// texel spans the shared panel blur radius. Only the photograph is filtered.
 vec3 blurRow(sampler2D photo, vec2 uv, float dx) {
   return 0.40262 * texture2D(photo, uv).rgb
        + 0.29869 * (texture2D(photo, uv - vec2(dx, 0.)).rgb

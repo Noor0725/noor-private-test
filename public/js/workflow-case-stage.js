@@ -1,11 +1,11 @@
 import {mountReferenceTextMotion} from './reference-text-motion.js';
 import {mountRoundScene} from './round-scene.js';
+import {mountWorkflowPanelGlass} from './workflow-glass.js';
 
 const enterMs=360,exitMs=240,cooldownMs=320,wheelQuietMs=140;
 
 export function mountWorkflowCaseStage({chapter,cards,quiet,pin,syncLock}){
  const doc=chapter.ownerDocument,win=doc.defaultView;
- const rail=chapter.querySelector('.workflow-rail-viewport');
  const dialog=doc.createElement('dialog');
  dialog.id='workflow-case-dialog';dialog.className='workflow-case-dialog';dialog.hidden=true;
  dialog.setAttribute('aria-labelledby','workflow-case-title');
@@ -15,7 +15,7 @@ export function mountWorkflowCaseStage({chapter,cards,quiet,pin,syncLock}){
  dial.innerHTML='<span class="workflow-dial-ring" aria-hidden="true"><span class="workflow-dial-x"></span></span>';
  dialog.append(scroll,dial);doc.body.append(dialog);
  const stopText=mountReferenceTextMotion(dialog);
- let index=0,phase='idle',trigger=null,until=0,fadeFrame=0,stopScene=()=>{},scene=null,rendered='';
+ let index=0,phase='idle',trigger=null,until=0,fadeFrame=0,stopScene=()=>{},scene=null,panelGlass=null,rendered='';
  const held=()=>phase!=='idle'||win.performance.now()<until;
  let guardTimer=0,openingInput=null;
  function syncInputGuard(){
@@ -39,44 +39,45 @@ export function mountWorkflowCaseStage({chapter,cards,quiet,pin,syncLock}){
   const y=Math.min(win.innerWidth<760?48:50,win.innerHeight*.12);
   for(const [key,value] of Object.entries({x:(win.innerWidth-width)/2,y,width,height:win.innerHeight-2*y}))
    dialog.style.setProperty('--case-'+key,value+'px');
+  panelGlass?.measure();
  }
  function setPhase(value){
   phase=value;dialog.dataset.phase=value;scroll.inert=value==='closing';
   chapter.toggleAttribute('data-workflow-case-open',value!=='idle');syncInputGuard();
  }
  function install(content,html){
-  stopScene();scene?.remove();scene=content.querySelector('.round-scene');
+  panelGlass?.dispose();stopScene();scene?.remove();scene=content.querySelector('.round-scene');
   if(scene){dialog.prepend(scene);stopScene=mountRoundScene(dialog,scene.querySelector('img'));}
   const previousScroll=rendered?scroll.scrollTop:0;
   scroll.replaceChildren(content);scroll.scrollTop=previousScroll;rendered=html;
+  panelGlass=scene?mountWorkflowPanelGlass(scene,scroll):null;
  }
  function cancelFade(){win.cancelAnimationFrame(fadeFrame);fadeFrame=0;}
- function fade(detailFrom,cardFrom,opening,started,done){
+ function fade(detailFrom,opening,started,done){
   cancelFade();
-  const detailTo=opening?1:0,cardTo=opening?0:1;
+  const detailTo=opening?1:0;
   const duration=opening?enterMs:exitMs;
-  // One monotonic clock owns both layers including the final paint. Reading the
-  // current inline values also allows a close to reverse an unfinished entry.
-  const paint=amount=>{
-   dialog.style.opacity=String(detailFrom+(detailTo-detailFrom)*amount);
-   chapter.style.setProperty('--workflow-rail-opacity',String(cardFrom+(cardTo-cardFrom)*amount));
-  };
-  if(quiet()){paint(1);done();return;}
-  paint(0);
+  // The dialog includes the photograph. Fade that composite over the intact
+  // card so overlapping glass never exposes extra light midway through.
+  chapter.style.setProperty('--workflow-rail-opacity','1');
   const tick=()=>{
-   const fraction=Math.min(1,(win.performance.now()-started)/duration);
-   paint(1-Math.pow(1-fraction,3));
-   if(fraction===1){fadeFrame=0;done();}
+   const fraction=quiet()?1:Math.min(1,(win.performance.now()-started)/duration);
+   dialog.style.opacity=String(detailFrom+(detailTo-detailFrom)*(1-Math.pow(1-fraction,3)));
+   if(fraction===1){
+    if(opening)chapter.style.setProperty('--workflow-rail-opacity','0');
+    fadeFrame=0;done();
+   }
    else fadeFrame=win.requestAnimationFrame(tick);
   };
-  fadeFrame=win.requestAnimationFrame(tick);
+  dialog.style.opacity=String(detailFrom);
+  if(quiet())tick();else fadeFrame=win.requestAnimationFrame(tick);
  }
  function release(restore){
   if(restore)until=Math.max(until,win.performance.now()+cooldownMs);
   cancelFade();setPhase('idle');dialog.hidden=true;
   if(dialog.open)dialog.close();
   syncLock();chapter.style.removeProperty('--workflow-rail-opacity');dialog.style.removeProperty('opacity');
-  stopScene();scene?.remove();scene=null;stopScene=()=>{};
+  panelGlass?.dispose();panelGlass=null;stopScene();scene?.remove();scene=null;stopScene=()=>{};
   scroll.replaceChildren();rendered='';
   if(restore){pin(index);trigger?.focus({preventScroll:true});}
   trigger=null;
@@ -87,9 +88,9 @@ export function mountWorkflowCaseStage({chapter,cards,quiet,pin,syncLock}){
   if(immediate){until=restore?win.performance.now()+cooldownMs:0;release(restore);return;}
   if(phase==='closing')return;
   until=win.performance.now()+cooldownMs;
-  const detail=Number(win.getComputedStyle(dialog).opacity),card=Number(win.getComputedStyle(rail).opacity);
+  const detail=Number(win.getComputedStyle(dialog).opacity);
   setPhase('closing');pin(index);
-  fade(detail,card,false,started,()=>release(true));
+  fade(detail,false,started,()=>release(true));
  }
  function request(i,content,html,opener){
   const started=openingInput?.card===cards[i]?openingInput.at:win.performance.now();
@@ -103,10 +104,10 @@ export function mountWorkflowCaseStage({chapter,cards,quiet,pin,syncLock}){
   const fromCard=opener?.isConnected&&cards[index].contains(opener);
   trigger=fromCard?opener:cards[index].querySelector('.workflow-current-link');
   setPhase('opening');pin(index,true);install(content,html);measure();
-  dialog.hidden=false;dialog.showModal();syncLock();dial.focus({preventScroll:true});
+  dialog.hidden=false;dialog.showModal();panelGlass?.measure();syncLock();dial.focus({preventScroll:true});
   // Direct links and a remounted reader are already on the selected project.
   if(!fromCard){dialog.style.opacity='1';chapter.style.setProperty('--workflow-rail-opacity','0');setPhase('open');return;}
-  fade(.32,1,true,started,()=>setPhase('open'));
+  fade(.32,true,started,()=>setPhase('open'));
  }
  const requestCase=e=>{
   const template=doc.createElement('template');template.innerHTML=e.detail.html;

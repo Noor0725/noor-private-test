@@ -10,7 +10,7 @@ function decode(url){
  return image.decode().then(()=>image);
 }
 export async function workflowGlassPhotos(cards,backgrounds){
- // This small sheet is sampled through an 18 CSS pixel blur. The stage keeps
+ // This small sheet is sampled through the panel blur. The stage keeps
  // its original full-resolution photographs and their native download order.
  photoSheet??=decode(WORKFLOW_GLASS_SHEET.src).catch(()=>{photoSheet=null;return null;});
  const sheet=await photoSheet;
@@ -45,16 +45,16 @@ function screenPhoto(canvas,photo,img,sceneWidth,sceneHeight,width,height,style)
  const [fx,fy]=getComputedStyle(img).objectPosition.split(' ').map(n=>parseFloat(n)/100);
  const coverWidth=Math.max(sceneWidth,sceneHeight*photo.aspect),coverHeight=coverWidth/photo.aspect;
  ctx.drawImage(photo.image,photo.x,photo.y,photo.w,photo.h,(sceneWidth-coverWidth)*fx,(sceneHeight-coverHeight)*fy,coverWidth,coverHeight);
- // Match the two scrims above the photograph, including the extended iOS scene.
- ctx.save();ctx.translate(sceneWidth/2,sceneHeight/2);
- const rx=parseFloat(style.getPropertyValue('--scene-vignette-x')),ry=parseFloat(style.getPropertyValue('--scene-vignette-y'));
- ctx.scale(rx,ry);
- const vignette=ctx.createRadialGradient(0,0,0,0,0,1);
- vignette.addColorStop(0,style.getPropertyValue('--scene-vignette'));vignette.addColorStop(1,'transparent');
- ctx.fillStyle=vignette;ctx.fillRect(-sceneWidth/(2*rx),-sceneHeight/(2*ry),sceneWidth/rx,sceneHeight/ry);ctx.restore();
- const edge=ctx.createLinearGradient(0,0,0,sceneHeight),shade=style.getPropertyValue('--scene-edge');
- edge.addColorStop(0,shade);edge.addColorStop(.06,'transparent');edge.addColorStop(.94,'transparent');edge.addColorStop(1,shade);
- ctx.fillStyle=edge;ctx.fillRect(0,0,sceneWidth,sceneHeight);
+ // CSS gradients project the viewport corners onto the gradient axis.
+ const angle=parseFloat(style.getPropertyValue('--workflow-veil-angle'))*Math.PI/180;
+ const dx=Math.sin(angle),dy=-Math.cos(angle);
+ const half=(Math.abs(dx)*sceneWidth+Math.abs(dy)*sceneHeight)/2;
+ const cx=sceneWidth/2,cy=sceneHeight/2;
+ const veil=ctx.createLinearGradient(cx-half*dx,cy-half*dy,cx+half*dx,cy+half*dy);
+ veil.addColorStop(0,style.getPropertyValue('--workflow-veil-start'));
+ veil.addColorStop(parseFloat(style.getPropertyValue('--workflow-veil-stop'))/100,style.getPropertyValue('--workflow-veil-mid'));
+ veil.addColorStop(1,style.getPropertyValue('--workflow-veil-end'));
+ ctx.fillStyle=veil;ctx.fillRect(0,0,sceneWidth,sceneHeight);
 }
 
 export function mountWorkflowGlass(gl,program,photos,scene,selection){
@@ -69,7 +69,7 @@ export function mountWorkflowGlass(gl,program,photos,scene,selection){
   const key=[width,height,sceneWidth,sceneHeight].join('/');
   if(key===size)return;
   size=key;
-  const style=getComputedStyle(scene),blur=parseFloat(style.getPropertyValue('--workflow-blur'));
+  const style=getComputedStyle(scene),blur=parseFloat(style.getPropertyValue('--round-panel-blur'));
   tintAlpha=Math.round(255*parseFloat(style.getPropertyValue('--workflow-glass-alpha')))/255;
   tile.width=Math.max(1,Math.round(width/blur));tile.height=Math.max(1,Math.round(height/blur));
   gl.activeTexture(gl.TEXTURE1);
@@ -98,4 +98,54 @@ export function mountWorkflowGlass(gl,program,photos,scene,selection){
   gl.activeTexture(gl.TEXTURE0);
  }
  return {resize,bind,dispose(){textures.forEach(texture=>gl.deleteTexture(texture));}};
+}
+
+// A dialog scrollport can isolate CSS backdrop filters from its photograph.
+// Blur one copy of the scene and expose it through the actual panel bounds.
+export function mountWorkflowPanelGlass(scene,scroll){
+ const doc=scene.ownerDocument,source=scene.querySelector('img');
+ const panels=[...scroll.querySelectorAll('.round-overview,.round-panel,.round-disclosures')];
+ if(!source||!panels.length||!doc.defaultView.ResizeObserver)return null;
+
+ const svgNode=name=>doc.createElementNS('http://www.w3.org/2000/svg',name);
+ const svg=svgNode('svg'),clip=svgNode('clipPath');
+ svg.setAttribute('width','0');svg.setAttribute('height','0');svg.style.position='absolute';
+ clip.id='workflow-panel-windows';clip.setAttribute('clipPathUnits','userSpaceOnUse');svg.append(clip);
+ const windows=panels.map(panel=>{
+  const rect=svgNode('rect');clip.append(rect);return {panel,rect,top:0};
+ });
+ const viewport=doc.createElement('div'),light=doc.createElement('div'),photo=source.cloneNode(false);
+ viewport.className='workflow-panel-viewport';light.className='workflow-panel-light';
+ light.style.clipPath='url(#'+clip.id+')';
+ light.append(photo);viewport.append(light);scene.append(svg,viewport);
+
+ function onScroll(){
+  const offset=scroll.scrollTop;
+  for(const item of windows)item.rect.setAttribute('y',String(item.top-offset));
+ }
+ function measure(){
+  const origin=scene.getBoundingClientRect();
+  if(!origin.width)return;
+  const offset=scroll.scrollTop;
+  for(const item of windows){
+   const box=item.panel.getBoundingClientRect(),radius=parseFloat(getComputedStyle(item.panel).borderRadius);
+   item.top=box.top-origin.top+offset;
+   for(const [key,value] of Object.entries({x:box.left-origin.left,width:box.width,height:box.height,rx:radius}))
+    item.rect.setAttribute(key,String(value));
+  }
+  onScroll();
+ }
+ function syncPhoto(){if(photo.src!==source.src)photo.src=source.src;}
+ function showLight(){if(photo.naturalWidth)scroll.setAttribute('data-workflow-panel-light','');}
+ const observer=new doc.defaultView.ResizeObserver(measure);
+ observer.observe(scroll);observer.observe(scroll.firstElementChild);
+ for(const panel of panels)observer.observe(panel);
+ source.addEventListener('load',syncPhoto);photo.addEventListener('load',showLight);
+ scroll.addEventListener('scroll',onScroll,{passive:true});
+ measure();showLight();
+ return {measure,dispose(){
+  observer.disconnect();scroll.removeEventListener('scroll',onScroll);
+  source.removeEventListener('load',syncPhoto);photo.removeEventListener('load',showLight);
+  scroll.removeAttribute('data-workflow-panel-light');viewport.remove();svg.remove();
+ }};
 }
