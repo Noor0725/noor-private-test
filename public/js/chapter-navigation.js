@@ -9,7 +9,7 @@ export function mountChapterNavigation(nav,{jump,toStatic}) {
  const window=document.defaultView;
  const reduced=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   ||document.documentElement.dataset.reducedMotion==='true';
- let opened=false,disposed=false,openFrame=0,secondFrame=0,hideTimer=0,labelAnimation=null;
+ let opened=!menu.hidden&&!menu.inert,disposed=false,openFrame=0,secondFrame=0,hideTimer=0,labelAnimation=null;
  let currentLabel=current.textContent;
  const clearPending=()=>{
   window.cancelAnimationFrame(openFrame);window.cancelAnimationFrame(secondFrame);
@@ -79,6 +79,10 @@ export function mountChapterNavigation(nav,{jump,toStatic}) {
   const next=e.key==='Home'?0:e.key==='End'?buttons.length-1:(index+(e.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length;
   e.preventDefault();buttons[next]?.focus();
  };
+ // A workspace read may replace chapter content while the directory is opening.
+ // Adopt the retained disclosure and finish its pending paint in this controller.
+ if(opened)applyOpen();
+ else if(!menu.hidden)finishClose();
  nav.addEventListener('click',click);nav.addEventListener('focusout',focusOut);
  menu.addEventListener('transitionend',onTransition);
  document.addEventListener('pointerdown',outside);document.addEventListener('keydown',key);
@@ -98,9 +102,11 @@ export function mountChapterNavigation(nav,{jump,toStatic}) {
     [{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'translateY(0)'}],
     {duration:220,easing:'cubic-bezier(.2,.65,.3,1)'});
   },
-  dispose(){
-   if(opened)setOpen(false);
-   delete document.documentElement.dataset.navigationOpen;
+  dispose({preserveOpen=false}={}){
+   if(!preserveOpen){
+    if(opened)setOpen(false);
+    delete document.documentElement.dataset.navigationOpen;
+   }
    disposed=true;clearPending();labelAnimation?.cancel();
    nav.removeEventListener('click',click);nav.removeEventListener('focusout',focusOut);
    menu.removeEventListener('transitionend',onTransition);

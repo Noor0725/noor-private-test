@@ -1,4 +1,5 @@
 const palettes=new Map();
+const sampleSize=36;
 
 export function sceneTone(pixels){
  const totals=[0,0,0];
@@ -17,25 +18,56 @@ export function sceneTone(pixels){
  return weightSum?totals.map(value=>Math.round(value/weightSum)).join(' '):'';
 }
 
+// Retain a tiny luminance map alongside the historical chroma-weighted tone.
+// The list can then read the strip behind the text without another canvas read.
+export function projectSceneSample(image){
+ if(!image?.naturalWidth)return null;
+ const key=image.currentSrc||image.src;
+ if(palettes.has(key))return palettes.get(key);
+ const canvas=image.ownerDocument.createElement('canvas');
+ canvas.width=canvas.height=sampleSize;
+ let sample=null;
+ try{
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  ctx.drawImage(image,0,0,sampleSize,sampleSize);
+  const pixels=ctx.getImageData(0,0,sampleSize,sampleSize).data;
+  const light=new Float32Array(sampleSize*sampleSize);
+  let total=0;
+  for(let i=0;i<light.length;i++){
+   const offset=i*4;
+   light[i]=(.2126*pixels[offset]+.7152*pixels[offset+1]+.0722*pixels[offset+2])/255;
+   total+=light[i];
+  }
+  const mean=total/light.length;
+  const gray=Math.round(mean*255);
+  sample={tone:sceneTone(pixels)||[gray,gray,gray].join(' '),mean,light};
+ }catch{/* Remote photographs without CORS use the neutral glass. */}
+ palettes.set(key,sample);
+ return sample;
+}
+
+export function projectStripLight(sample,image,strip){
+ // Project photos use object-fit:cover, horizontally centered and top aligned.
+ const box=image.getBoundingClientRect();
+ const scale=Math.max(box.width/image.naturalWidth,box.height/image.naturalHeight);
+ if(!scale)return sample.mean;
+ const width=image.naturalWidth*scale,height=image.naturalHeight*scale;
+ const left=box.left+(box.width-width)/2;
+ const index=value=>Math.max(0,Math.min(sampleSize-1,Math.floor(value*sampleSize)));
+ const x0=index((strip.left-left)/width),x1=index((strip.right-left)/width);
+ const y0=index((strip.top-box.top)/height),y1=index((strip.bottom-box.top)/height);
+ let total=0;
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)total+=sample.light[y*sampleSize+x];
+ return total/((x1-x0+1)*(y1-y0+1));
+}
+
 export function mountRoundScene(surface,image){
  if(!image)return()=>{};
  const apply=()=>{
-  if(!image.naturalWidth)return;
-  const key=image.currentSrc||image.src;
-  if(!palettes.has(key)){
-   const canvas=image.ownerDocument.createElement('canvas');
-   canvas.width=36;canvas.height=36;
-   const ctx=canvas.getContext('2d',{willReadFrequently:true});
-   try{
-    ctx.drawImage(image,0,0,36,36);
-    palettes.set(key,sceneTone(ctx.getImageData(0,0,36,36).data));
-   }catch{
-    // A custom cross-origin image may be viewable but disallow pixel reads.
-    palettes.set(key,'');
-   }
-  }
-  const tone=palettes.get(key);
-  if(tone)surface.style.setProperty('--round-scene-rgb',tone);
+  const sample=projectSceneSample(image);
+  if(!sample)return;
+  surface.style.setProperty('--round-scene-rgb',sample.tone);
+  surface.style.setProperty('--round-panel-opacity',(0.76+sample.mean*.16).toFixed(3));
  };
  const fallback=()=>{
   const src=image.dataset.sceneFallback;
@@ -47,6 +79,6 @@ export function mountRoundScene(surface,image){
  return()=>{
   image.removeEventListener('load',apply);
   image.removeEventListener('error',fallback);
-  surface.style.removeProperty('--round-scene-rgb');
+  surface.style.removeProperty('--round-scene-rgb');surface.style.removeProperty('--round-panel-opacity');
  };
 }

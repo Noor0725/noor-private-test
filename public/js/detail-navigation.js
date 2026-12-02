@@ -77,8 +77,12 @@ export function mountDetailNavigation({doc=document,onNavigate}){
    const section=doc.getElementById('chapter-projects'),home=section?.querySelector('.bt-home');
    if(home){
     const rect=section.getBoundingClientRect();
-    entry.projectList={id:projectId,top:Math.max(Math.min(0,rect.top),Math.min(0,win.innerHeight-rect.height)),touch:home.dataset.touchProject===projectId};
+    entry.projectList={id:projectId,top:rect.top,touch:home.dataset.touchProject===projectId};
    }
+  }
+  if(readRoute(href())?.path[0]==='library'&&detailPresentation(readRoute(href()))==='chapter'){
+   const section=doc.getElementById('chapter-library');
+   if(section?.getBoundingClientRect)entry.libraryList={top:section.getBoundingClientRect().top};
   }
   positions.set(positionKey(entry),entry);
   history.replaceState({...history.state,noorPage:entry},'',address(href()));return entry;

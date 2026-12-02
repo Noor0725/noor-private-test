@@ -41,7 +41,7 @@ export function mountDynamicScroll(root,{ticker=null}={}){
   }
   // The workflow modal contains its own scrolling. Changing root overflow
   // unpins its sticky WebGL canvas and stops the opening animation offscreen.
-  const next=!doc.querySelector('#workflow-case-dialog')?.open&&Boolean(doc.querySelector('dialog[open],[data-reference-settings][data-settings-open="true"]'));
+  const next=!doc.querySelector('#workflow-case-dialog')?.open&&Boolean(doc.querySelector('dialog[open]'));
   if(next===locked)return;
   cancelMomentum();locked=next;
   if(next){previousOverflow=html.style.overflow;html.style.overflow='hidden';html.dataset.scrollLocked='true';}

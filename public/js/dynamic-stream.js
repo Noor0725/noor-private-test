@@ -65,6 +65,13 @@ export function captureStream(){
   if(track&&track.top<=1&&track.bottom>=stage.clientHeight-1)
    viewportAnchor={id:'chapter-workflows',route:lastRoute,offset:-track.top};
  }
+ if(location.hash===lastRoute&&lastRoute.startsWith('#/library')&&!document.documentElement.dataset.detailPage){
+  const atlas=document.getElementById('chapter-library')?.getBoundingClientRect();
+  // A short atlas can start below the usual 100px reading probe. A late data
+  // refresh must keep the visible atlas in place even at a chapter boundary.
+  if(atlas&&atlas.top<window.innerHeight&&atlas.bottom>0)
+   viewportAnchor={id:'chapter-library',route:lastRoute,top:atlas.top};
+ }
  const atProjects=location.hash===lastRoute&&lastRoute.split('?')[0]==='#/projects';
  if(atProjects&&document.documentElement.dataset.chapterJump==='true'){
   // A read can settle while the home button is scrolling past Overview.
@@ -96,7 +103,7 @@ export function captureStream(){
   const summary=filterForm.elements.namedItem(name)?.parentElement.querySelector('summary');
   if(summary)viewportAnchor={id:'chapter-activity',filter:name,top:summary.getBoundingClientRect().top};
  }
- drafts=[...document.querySelectorAll('.dynamic-chapter input:not([type=file]),.dynamic-chapter textarea,.dynamic-chapter select')].map(n=>({chapter:n.closest('.dynamic-chapter').dataset.chapter,context:n.closest('.dynamic-chapter').dataset.context,key:n.id||n.name,form:n.form?.id||n.form?.dataset.filter,value:n.value,checked:n.checked})).filter(x=>x.key&&x.key!=='review-comment'&&x.chapter!=='settings');dispose();
+ drafts=[...document.querySelectorAll('.dynamic-chapter input:not([type=file]),.dynamic-chapter textarea,.dynamic-chapter select')].map(n=>({chapter:n.closest('.dynamic-chapter').dataset.chapter,context:n.closest('.dynamic-chapter').dataset.context,key:n.id||n.name,form:n.form?.id||n.form?.dataset.filter,value:n.value,checked:n.checked})).filter(x=>x.key&&x.key!=='review-comment'&&x.chapter!=='settings');dispose({preserveOpen:location.hash===lastRoute});
 }
 function artwork(id){
  const video=chapterVideoMarkup(id);if(video)return video;
@@ -173,7 +180,7 @@ export function updateStreamMarkup(root,markup){
  }
  refreshChapterAssets(root);
 }
-export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mountDemoMotion,fromControl=false,data}={}){
+export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mountDemoMotion,fromControl=false,data,libraryReturn}={}){
  // Presentation is independent of the business request. Loading affects data
  // labels and context synchronization, never the videos or visual clock.
  if(readDisplayMode()!=='dynamic')return;
@@ -199,8 +206,9 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
  const stopSettingsMotion=mountSettingsMotion(root),stopFlowSurfaces=mountFlowSurfaces(document),stopActivityTimeline=mountActivityTimeline(root,data,{restoreReading:Boolean(auditReading)});
  for(const s of drafts){const chapter=root.querySelector(`[data-chapter="${s.chapter}"]`);for(const n of chapter?.querySelectorAll('input:not([type=file]),textarea,select')||[])if(matchesStreamField(s,chapter,n)){n.value=s.value;if(n.type==='checkbox')n.checked=s.checked;}}
  let settings,navigation,scrollClock,entryAnchor=null,interactionChapter=null,stopRefinements=()=>{},stopProjects=()=>{};
- settings=mountReferenceSettings(root,{manageScroll:false,onClose:()=>{interactionChapter=null;if(settingsReturnPosition){window.scrollTo({...settingsReturnPosition,behavior:'instant'});settingsReturnPosition=null;}if(location.hash.startsWith('#/settings')){history.replaceState(history.state,'',chapterURL(settingsReturnHash));lastRoute=location.hash;const id=location.hash.replace(/^#\//,'').split(/[/?]/)[0];navigation?.setCurrent(id,chapters.find(([key])=>key===id)?.[1]||'');if(typeof document.title==='string')document.title='NOOR · '+(chapters.find(([key])=>key===id)?.[1]||'总览')+(document.title.includes('')?'':'');window.dispatchEvent(new Event('noor:route-context'));}}});
- const jump=(id,focus=false,smooth=false)=>{if(id==='settings'){if(!settings.isOpen&&!settingsReturnPosition)settingsReturnPosition={top:window.scrollY,left:window.scrollX||0};navigation?.close();interactionChapter='settings';navigation?.setCurrent('settings','设置');settings.open({trigger:toggle});return;}if(settings.isOpen)settings.close({notify:false,restoreFocus:false,immediate:true});settingsReturnPosition=null;interactionChapter=null;scrollClock?.cancelMomentum();navigation?.close();const section=document.getElementById('chapter-'+id);if(focus)section?.querySelector(`#stream-title-${id}`)?.focus({preventScroll:true});
+ const restoreSettingsPosition=()=>{if(settingsReturnPosition)window.scrollTo({...settingsReturnPosition,behavior:'instant'});};
+ settings=mountReferenceSettings(root,{manageScroll:false,beforeClose:restoreSettingsPosition,onClose:()=>{interactionChapter=null;restoreSettingsPosition();settingsReturnPosition=null;if(location.hash.startsWith('#/settings')){history.replaceState(history.state,'',chapterURL(settingsReturnHash));lastRoute=location.hash;const id=location.hash.replace(/^#\//,'').split(/[/?]/)[0];navigation?.setCurrent(id,chapters.find(([key])=>key===id)?.[1]||'');if(typeof document.title==='string')document.title='NOOR · '+(chapters.find(([key])=>key===id)?.[1]||'总览')+(document.title.includes('')?'':'');window.dispatchEvent(new Event('noor:route-context'));}}});
+ const jump=(id,focus=false,smooth=false)=>{if(id==='settings'){scrollClock?.cancelMomentum();if(!settings.isOpen&&!settingsReturnPosition)settingsReturnPosition={top:window.scrollY,left:window.scrollX||0};navigation?.close();interactionChapter='settings';navigation?.setCurrent('settings','设置');settings.open({trigger:toggle});return;}if(settings.isOpen)settings.close({notify:false,restoreFocus:false,immediate:true});settingsReturnPosition=null;interactionChapter=null;scrollClock?.cancelMomentum();navigation?.close();const section=document.getElementById('chapter-'+id);if(focus)section?.querySelector(`#stream-title-${id}`)?.focus({preventScroll:true});
   if(id==='projects'&&section){
    const align=()=>{
     if(location.hash.split('?')[0]!=='#/projects'||document.documentElement.dataset.detailPage)return;
@@ -293,7 +301,11 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
   startMotion();
  });
  const activityReadyEntry=ready&&activityEntryPending&&activityEntry;if(activityReadyEntry)activityEntryPending=false;
- if(returning||projectEntry&&!projectReading&&(!lastRoute||route!==lastRoute||viewportAnchor?.id==='chapter-projects'&&Math.abs(viewportAnchor.top)<=1)){
+ const atlasReading=libraryReturn||(!fromControl&&!libraryEntryPending&&ready&&viewportAnchor?.id==='chapter-library'&&viewportAnchor.route===route?viewportAnchor:null);
+ if(atlasReading){
+  libraryEntryPending=false;lastRoute=route;interactionChapter='library';navigation.setCurrent('library','资料库');
+  startMotion();entryAnchor=anchorChapterEntry(root,root.querySelector('#chapter-library'),atlasReading.top);
+ }else if(returning||projectEntry&&!projectReading&&(!lastRoute||route!==lastRoute||viewportAnchor?.id==='chapter-projects'&&Math.abs(viewportAnchor.top)<=1)){
   lastRoute=route;interactionChapter='projects';navigation.setCurrent('projects','项目');
   const section=root.querySelector('#chapter-projects');
   if(returning)section.querySelector('.bt-fade-in')?.getAnimations().forEach(animation=>animation.finish());
@@ -345,5 +357,5 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
    }
   });
  }else if(fromControl||route!==lastRoute||activityReadyEntry){const id=route.replace(/^#\//,'').split(/[/?]/)[0],prior=lastRoute.replace(/^#\//,'').split(/[/?]/)[0];restoreFrame=restore(()=>{if(id==='activity'&&prior==='activity'&&!activityReadyEntry&&!activitySelected&&viewportAnchor?.id==='chapter-activity'){const section=root.querySelector('#chapter-activity');window.scrollBy(0,section.getBoundingClientRect().top-viewportAnchor.top);}else if(activityReadyEntry||(id==='activity'&&activityEntry)){jump('activity');if(ready){const detail=activitySelected&&root.querySelector('#chapter-activity .activity-record-detail');entryAnchor=anchorChapterEntry(root,detail||root.querySelector('.reference-activity-opening'));}}else if(id===prior&&id!=='overview'&&id!=='settings'){const section=document.getElementById('chapter-'+id);const detail=section?.querySelector('.night-review-detail,.night-file-detail,.night-detail-view,.night-material-view,.night-event.is-open');(detail||section?.querySelector('.stream-chapter-body'))?.scrollIntoView({behavior:'instant',block:'start'});}else jump(id||'overview');});lastRoute=route;}else if(viewportAnchor){const anchor=viewportAnchor;restoreFrame=restore(()=>{const section=document.getElementById(anchor.id);if(section)window.scrollBy(0,section.getBoundingClientRect().top-anchor.top);});}else startMotion();
- dispose=()=>{if(entryAnchor&&!entryAnchor.active()){if(libraryEntry)libraryEntryPending=false;if(workflowEntry)workflowEntryPending=false;}entryAnchor?.dispose();deskObserver?.disconnect();stopActivityTimeline();settings.dispose();stopFlowSurfaces();stopSettingsMotion();disposed=true;cancelAnimationFrame(restoreFrame);motionCleanup();nightCleanup();stopRefinements();stopProjects();scrollClock?.dispose();navigation.dispose();window.removeEventListener('wheel',releaseContext);window.removeEventListener('touchmove',releaseContext);window.removeEventListener('keydown',releaseContext);root.removeEventListener('pointerdown',context,true);root.removeEventListener('focusin',context,true);root.removeEventListener('click',click);};
+ dispose=(options)=>{if(entryAnchor&&!entryAnchor.active()){if(libraryEntry)libraryEntryPending=false;if(workflowEntry)workflowEntryPending=false;}entryAnchor?.dispose();deskObserver?.disconnect();stopActivityTimeline();settings.dispose();stopFlowSurfaces();stopSettingsMotion();disposed=true;cancelAnimationFrame(restoreFrame);motionCleanup();nightCleanup();stopRefinements();stopProjects();scrollClock?.dispose();navigation.dispose(options);window.removeEventListener('wheel',releaseContext);window.removeEventListener('touchmove',releaseContext);window.removeEventListener('keydown',releaseContext);root.removeEventListener('pointerdown',context,true);root.removeEventListener('focusin',context,true);root.removeEventListener('click',click);};
 }

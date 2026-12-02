@@ -70,3 +70,17 @@ test('workflow receives close before a chapter jump and before the disclosure la
  assert.deepEqual(seen,[{open:true,expanded:undefined,jumps:0},{open:false,expanded:'true',jumps:0}]);
  assert.deepEqual(f.jumps,['projects']);f.control.dispose();
 });
+
+test('a same-chapter data refresh preserves the settings entry during the first opening frame',()=>{
+ const f=fixture();
+ f.fire(f.nav,'click',{target:f.toggle});
+ f.control.dispose({preserveOpen:true});
+ const next=mountChapterNavigation(f.nav,{jump:id=>f.jumps.push(id)});
+ assert.equal(f.menu.hidden,false);
+ assert.equal(f.menu.inert,false);
+ assert.equal(f.menu.dataset.menuOpen,'true');
+ f.fire(f.nav,'click',{target:f.buttons[1]});
+ assert.deepEqual(f.jumps,['projects']);
+ assert.equal(f.menu.inert,true);
+ next.dispose();
+});

@@ -57,11 +57,61 @@ function screenPhoto(canvas,photo,img,sceneWidth,sceneHeight,width,height,style)
  ctx.fillStyle=veil;ctx.fillRect(0,0,sceneWidth,sceneHeight);
 }
 
+// Sample the transmitted photograph once at two texels per blur radius. A
+// separable Gaussian is identical on both axes and costs nothing during a fold.
+// Keep the filtered pixels for both the GPU mesh and the dialog's panel windows.
+const plates=new WeakMap();
+function gaussianPass(input,width,height,sigma,horizontal){
+ const output=new Float32Array(input.length),radius=Math.ceil(3*sigma);
+ const weights=Array.from({length:radius*2+1},(_,i)=>Math.exp(-.5*((i-radius)/sigma)**2));
+ const total=weights.reduce((a,b)=>a+b);
+ for(let i=0;i<weights.length;i++)weights[i]/=total;
+ const length=horizontal?width:height,stride=horizontal?4:width*4;
+ const indices=Array.from({length},(_,i)=>weights.map((_,k)=>(Math.max(0,Math.min(length-1,i+k-radius))-i)*stride));
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+  const base=(y*width+x)*4,offsets=indices[horizontal?x:y];
+  let r=0,g=0,b=0;
+  for(let i=0;i<weights.length;i++){
+   const src=base+offsets[i],w=weights[i];
+   r+=input[src]*w;g+=input[src+1]*w;b+=input[src+2]*w;
+  }
+  output[base]=r;output[base+1]=g;output[base+2]=b;
+ }
+ return output;
+}
+
+export function filterWorkflowLight(pixels,sigmaX,sigmaY,saturation){
+ const rows=gaussianPass(pixels.data,pixels.width,pixels.height,sigmaX,true);
+ const rgb=gaussianPass(rows,pixels.width,pixels.height,sigmaY,false);
+ for(let i=0;i<rgb.length;i+=4){
+  const gray=.2126*rgb[i]+.7152*rgb[i+1]+.0722*rgb[i+2];
+  for(let channel=0;channel<3;channel++)pixels.data[i+channel]=gray+(rgb[i+channel]-gray)*saturation;
+  pixels.data[i+3]=255;
+ }
+}
+
+function glassPlate(photo,img,scene,width,height){
+ const style=getComputedStyle(scene),blur=parseFloat(style.getPropertyValue('--round-panel-blur'));
+ const saturation=parseFloat(style.getPropertyValue('--workflow-glass-saturation'));
+ const sceneWidth=scene.clientWidth||width,sceneHeight=scene.clientHeight||height;
+ const key=[width,height,sceneWidth,sceneHeight,blur,saturation,getComputedStyle(img).objectPosition].join('/');
+ const cached=plates.get(photo);
+ if(cached?.key===key)return cached.tile;
+ const tile=scene.ownerDocument.createElement('canvas');
+ tile.width=Math.max(1,Math.round(width*2/blur));tile.height=Math.max(1,Math.round(height*2/blur));
+ screenPhoto(tile,photo,img,sceneWidth,sceneHeight,width,height,style);
+ const ctx=tile.getContext('2d'),pixels=ctx.getImageData(0,0,tile.width,tile.height);
+ filterWorkflowLight(pixels,blur*tile.width/width,blur*tile.height/height,saturation);
+ ctx.putImageData(pixels,0,0);
+ plates.set(photo,{key,tile,width,height});
+ return tile;
+}
+
 export function mountWorkflowGlass(gl,program,photos,scene,selection){
  const uniform=name=>gl.getUniformLocation(program,name);
- const a=uniform('glassPhotoA'),b=uniform('glassPhotoB'),mix=uniform('glassMix'),step=uniform('glassTexel'),buffer=uniform('glassBuffer'),enabled=uniform('glassEnabled');
+ const a=uniform('glassPhotoA'),b=uniform('glassPhotoB'),mix=uniform('glassMix'),buffer=uniform('glassBuffer'),enabled=uniform('glassEnabled');
  const materialAlpha=uniform('glassTintAlpha');
- const textures=photos.map(()=>gl.createTexture()),tile=scene.ownerDocument.createElement('canvas');
+ const textures=photos.map(()=>gl.createTexture());
  const images=[...scene.querySelectorAll('img')];
  let size='',tintAlpha=1;
  function resize(width,height){
@@ -69,12 +119,11 @@ export function mountWorkflowGlass(gl,program,photos,scene,selection){
   const key=[width,height,sceneWidth,sceneHeight].join('/');
   if(key===size)return;
   size=key;
-  const style=getComputedStyle(scene),blur=parseFloat(style.getPropertyValue('--round-panel-blur'));
+  const style=getComputedStyle(scene);
   tintAlpha=Math.round(255*parseFloat(style.getPropertyValue('--workflow-glass-alpha')))/255;
-  tile.width=Math.max(1,Math.round(width/blur));tile.height=Math.max(1,Math.round(height/blur));
   gl.activeTexture(gl.TEXTURE1);
   for(const [i,photo] of photos.entries()){
-   if(photo)screenPhoto(tile,photo,images[i],sceneWidth,sceneHeight,width,height,style);
+   const tile=photo&&glassPlate(photo,images[i],scene,width,height);
    gl.bindTexture(gl.TEXTURE_2D,textures[i]);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
@@ -92,7 +141,7 @@ export function mountWorkflowGlass(gl,program,photos,scene,selection){
   gl.uniform1f(enabled,photos[lo]&&(amount===0||photos[hi])?1:0);
   gl.uniform1f(materialAlpha,tintAlpha);
   gl.uniform2f(buffer,gl.drawingBufferWidth,gl.drawingBufferHeight);
-  gl.uniform2f(step,1/tile.width,1/tile.height);gl.uniform1f(mix,amount);
+  gl.uniform1f(mix,amount);
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,textures[lo]);gl.uniform1i(a,1);
   gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,textures[amount===0?lo:hi]);gl.uniform1i(b,2);
   gl.activeTexture(gl.TEXTURE0);
@@ -123,15 +172,21 @@ export function mountWorkflowPanelGlass(scene,scroll,decoded){
   preview.height=Math.max(1,Math.round(preview.width/decoded.aspect));
   preview.style.cssText=source.style.cssText;
   preview.getContext('2d').drawImage(decoded.image,decoded.x,decoded.y,decoded.w,decoded.h,0,0,preview.width,preview.height);
-  photo=preview.cloneNode(false);
-  photo.width=Math.min(512,preview.width);photo.height=Math.max(1,Math.round(photo.width/decoded.aspect));
-  const ctx=photo.getContext('2d');ctx.imageSmoothingQuality='high';ctx.drawImage(preview,0,0,photo.width,photo.height);
+  photo=doc.createElement('canvas');
+  if(!decoded.glass){
+   photo.width=Math.min(512,preview.width);photo.height=Math.max(1,Math.round(photo.width/decoded.aspect));
+   photo.style.cssText=source.style.cssText;
+   photo.getContext('2d').drawImage(preview,0,0,photo.width,photo.height);
+  }
   preview.className='workflow-scene-preview';scene.prepend(preview);
  }else photo=source.cloneNode(false);
  const viewport=doc.createElement('div'),light=doc.createElement('div');
  viewport.className='workflow-panel-viewport';light.className='workflow-panel-light';
  light.style.clipPath='url(#'+clip.id+')';
- light.append(photo);viewport.append(light);scene.append(svg,viewport);
+ const filtered=doc.createElement('div');filtered.className='workflow-panel-photo';
+ filtered.toggleAttribute('data-filtered',Boolean(decoded?.glass));
+ filtered.append(photo);light.append(filtered);viewport.append(light);scene.append(svg,viewport);
+ let visiblePlate=null;
 
  function onScroll(){
   const offset=scroll.scrollTop;
@@ -139,7 +194,19 @@ export function mountWorkflowPanelGlass(scene,scroll,decoded){
  }
  function measure(){
   const origin=scene.getBoundingClientRect();
-  if(!origin.width)return;
+  if(!origin.width||!origin.height)return;
+  if(decoded?.glass){
+   // Both scenes overscan mobile browser chrome. Only transmit the pixels in
+   // the visible viewport, exactly as the rail's drawing buffer does.
+   const cached=plates.get(decoded.glass),width=scene.parentElement.clientWidth,height=scene.parentElement.clientHeight;
+   if(!width||!height)return;
+   const plate=cached?.width===width&&cached.height===height?cached.tile:glassPlate(decoded.glass,source,scene,width,height);
+   if(visiblePlate!==plate){
+    photo.width=plate.width;photo.height=plate.height;
+    photo.style.width=width+'px';photo.style.height=height+'px';
+    photo.getContext('2d').drawImage(plate,0,0);visiblePlate=plate;
+   }
+  }
   const offset=scroll.scrollTop;
   for(const item of windows){
    const box=item.panel.getBoundingClientRect(),radius=parseFloat(getComputedStyle(item.panel).borderRadius);

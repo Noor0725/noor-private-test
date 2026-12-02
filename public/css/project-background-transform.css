@@ -61,18 +61,18 @@
 
 #chapter-projects .bt-hover-band {
   position: absolute;
-  inset: 0;
-  transform: translate3d(0,0,0) scaleY(0);
-  transform-origin: 0 0;
+  inset: 0 0 auto;
+  height: 0;
   z-index: 1;
   pointer-events: none;
   opacity: 0;
-  background: rgb(255 255 255 / .16);
+  background: color-mix(in srgb,rgb(var(--bt-tone,155 163 174)) 68%,white);
+  mix-blend-mode:var(--bt-band-blend,screen);
   will-change: transform, opacity;
-  transition: transform 150ms cubic-bezier(.2,0,0,1), opacity 110ms ease;
+  transition: transform 150ms cubic-bezier(.2,0,0,1), height 150ms cubic-bezier(.2,0,0,1), background-color 170ms ease, opacity 110ms ease;
 }
 
-#chapter-projects .bt-home.is-active .bt-hover-band {opacity:1}
+#chapter-projects .bt-hover-band.is-active {opacity:var(--bt-band-alpha,.22)}
 #chapter-projects .bt-home-bg[data-holding] .bt-home-plate {background:var(--project-return-photo) center top/cover}
 #chapter-projects .bt-home-bg[data-holding] .bt-home-base {opacity:0}
 #chapter-projects .bt-project-client {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
@@ -96,7 +96,7 @@
   min-height: 44px;
   padding: 16px 24px;
   font-size: clamp(13px, 1.05vw, 15px);
-  line-height: 1.25;
+  line-height: clamp(19px,1.39vw,20px);
   color: var(--study-ink, #eee9dd);
   text-shadow: 0 1px 4px rgb(0 0 0 / .55);
   transition: color 0.25s ease;
@@ -183,8 +183,8 @@ html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) > .s
 #chapter-projects .bt-home *,#chapter-projects .bt-home *::before,#chapter-projects .bt-home *::after {box-sizing:border-box;}
 #chapter-projects .bt-projects {margin:0;}
 #chapter-projects .bt-project {width:100%;padding-inline:clamp(16px,2.2vw,24px);border:0;border-radius:0;background:none;box-shadow:none;appearance:none;font-family:inherit;font-weight:inherit;text-transform:none;text-align:left;letter-spacing:normal;color:#fff;cursor:pointer;}
-#chapter-projects .bt-home.is-active .bt-project.is-hovered {color:#fff;}
-#chapter-projects .bt-home:has(:focus-visible) .bt-hover-band {background:rgb(255 255 255 / .25);}
+#chapter-projects .bt-home.is-active .bt-project.is-hovered {color:var(--bt-active-ink,#fff)!important;text-shadow:var(--bt-active-shadow);}
+#chapter-projects:has(.bt-project:focus-visible) .bt-hover-band {outline:1px solid currentColor;outline-offset:-1px}
 #chapter-projects .bt-project span {overflow-wrap:anywhere;}
 #chapter-projects .bt-home-bg {transition:none;}
 #chapter-projects .bt-home-bg-veil {opacity:0;}
@@ -209,7 +209,7 @@ html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) > .s
  html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) {--bt-list-title-size:clamp(46px,12vw,80px);}
 }
 @media(max-width:560px) {
- #chapter-projects .bt-project {padding:16px 12px;font-size:12px;line-height:1.45;}
+ #chapter-projects .bt-project {grid-template-columns:minmax(0,1.18fr) minmax(0,1.12fr) minmax(50px,.46fr);padding:16px 12px;font-size:12px;line-height:19px;}
 }
 @media(prefers-reduced-motion:reduce) {
  #chapter-projects :is(.bt-home-bg img,.bt-home-bg-veil,.bt-hover-band,.bt-project) {transition:none;}
@@ -221,7 +221,7 @@ html[data-reduced-motion=true] #chapter-projects .bt-fade-in {animation:none;}
 html[data-display-mode=dynamic] #route-view #chapter-projects {scroll-margin-top:-20px;}
 html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) > .stream-chapter-body::before,
 html[data-display-mode=dynamic] #route-view #chapter-projects:has(.bt-home) > .stream-chapter-body::after {display:none!important;}
-html[data-display-mode=dynamic] #chapter-projects .bt-project:is(:hover,:focus-visible,:active) {color:#fff!important;background:none!important;border:0!important;outline:0!important;box-shadow:none!important;transform:none!important;}
+html[data-display-mode=dynamic] #chapter-projects .bt-project:is(:hover,:focus-visible,:active) {color:var(--bt-active-ink,#fff)!important;background:none!important;border:0!important;outline:0!important;box-shadow:none!important;transform:none!important;}
 :root[data-display-mode=dynamic] #route-view #chapter-projects .bt-project::before,
 :root[data-display-mode=dynamic] #route-view #chapter-projects .bt-project::after{content:none!important;}
 @media(max-width:767px) {html[data-display-mode=dynamic] #route-view #chapter-projects {scroll-margin-top:0;}}

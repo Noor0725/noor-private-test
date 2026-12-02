@@ -1,5 +1,6 @@
-// The desk stays in the chapter flow. While its curved edge crosses the viewport,
-// translate that same element over the opening film, then hand it back to the page.
+import {curtainClip,curtainDuration,curtainProgress} from './curved-curtain.js';
+// The same desk moves to a viewport layer while its edge crosses the film.
+// A marker retains its place in the scrollable Overview chapter.
 const clamp=value=>Math.min(1,Math.max(0,value));
 const ease=value=>1-(1-clamp(value))**3;
 const groupNames=['top','kpis','main'];
@@ -7,15 +8,12 @@ export function createControlDeskMotion(section){
  const doc=section.ownerDocument,win=doc.defaultView;
  const reduced=win.matchMedia('(prefers-reduced-motion: reduce)');
  const quiet=()=>reduced.matches||doc.documentElement.dataset.reducedMotion==='true'||doc.hidden;
- let frame=0,complete=null,listeners=null,preferences=null,posedTop=0,mask=0,groups=[0,0,0];
+ let frame=0,complete=null,listeners=null,preferences=null,marker=null,posedTop=0,mask=0,groups=[0,0,0];
  section.dataset.controlPhase='closed';
  const changing=()=>['opening','closing'].includes(section.dataset.controlPhase);
  function paint(){
-  const height=win.innerHeight;
-  const edge=-posedTop+height*(mask*1.04-.02),bow=Math.sin(Math.PI*mask)*height*.065;
+  section.style.setProperty('--cc-clip',curtainClip(mask));
   section.style.setProperty('--cc-reveal',String(mask));
-  section.style.setProperty('--cc-edge',`${edge}px`);
-  section.style.setProperty('--cc-bow',`${bow}px`);
   groupNames.forEach((name,i)=>section.style.setProperty('--cc-show-'+name,String(groups[i])));
  }
  function stop(){
@@ -25,12 +23,16 @@ export function createControlDeskMotion(section){
  }
  function finish(open){
   const callback=complete;complete=null;stop();
+  const focused=doc.activeElement;
+  const restoreFocus=open&&focused&&section.contains(focused);
+  if(marker){marker.replaceWith(section);marker=null;}
   section.dataset.controlPhase=open?'open':'closed';
   mask=open?1:0;groups.fill(mask);
-  for(const key of ['--cc-anchor','--cc-reveal','--cc-edge','--cc-bow',...groupNames.map(name=>'--cc-show-'+name)])section.style.removeProperty(key);
+  for(const key of ['--cc-clip','--cc-reveal',...groupNames.map(name=>'--cc-show-'+name)])section.style.removeProperty(key);
   if(open){
    const top=win.scrollY+section.getBoundingClientRect().top-posedTop;
    win.scrollTo({top,left:win.scrollX,behavior:'instant'});
+   if(restoreFocus&&doc.activeElement!==focused)focused.focus({preventScroll:true});
   }
   callback?.();
  }
@@ -39,21 +41,24 @@ export function createControlDeskMotion(section){
   if(!immediate&&phase===(open?'opening':'closing'))return;
   const wasChanging=changing();stop();complete=onFinish;
   if(!wasChanging)posedTop=open?0:Math.min(0,section.getBoundingClientRect().top);
-  if(!open&&home&&!wasChanging)win.scrollTo({top:home.top,left:home.left,behavior:'instant'});
-  if(immediate||quiet()){finish(open);return;}
-  section.dataset.controlPhase=open?'opening':'closing';
-  if(!wasChanging){
-   const anchor=posedTop-section.getBoundingClientRect().top;
-   section.style.setProperty('--cc-anchor',`${anchor}px`);
+
+  if(!wasChanging&&!immediate&&!quiet()){
+   marker=doc.createComment('control-screen');
+   section.before(marker);
+   doc.body.append(section);
   }
+  section.dataset.controlPhase=open?'opening':'closing';
+  section.scrollTop=-posedTop;
+  if(home)win.scrollTo({top:home.top,left:home.left,behavior:'instant'});
+  if(immediate||quiet()){finish(open);return;}
   const fromMask=mask,fromGroups=groups.slice();
   const distance=open?1-Math.min(mask,...groups):Math.max(mask,...groups);
   if(distance<.001){finish(open);return;}
-  const duration=(open?600:470)*distance,start=win.performance.now();
+  const duration=curtainDuration(open)*distance,start=win.performance.now();
   const tick=now=>{
    const t=clamp((now-start)/duration);
    if(t>=1){finish(open);return;}
-   mask=open?fromMask+(1-fromMask)*ease(t/.72):fromMask*(1-ease((t-.26)/.74));
+   mask=curtainProgress(t,open,fromMask);
    groups=fromGroups.map((from,i)=>open?from+(1-from)*ease((t-.10-i*.075)/.75):from*(1-ease((t-(2-i)*.055)/.58)));
    paint();frame=win.requestAnimationFrame(tick);
   };

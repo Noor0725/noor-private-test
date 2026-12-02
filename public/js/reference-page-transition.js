@@ -1,138 +1,92 @@
-// A visual curtain around the existing route commit. History, scrolling and
-// focus remain owned by detail-navigation; no business content is cloned.
-const clamp = n => Math.max(0, Math.min(1, n));
-const out = n => 1 - (1 - n) ** 3;
-let serial = 0;
+import {curtainClip,curtainDuration,curtainProgress} from './curved-curtain.js';
 
-export function mountReferencePageTransition(host) {
- const doc = host.ownerDocument, win = doc.defaultView, html = doc.documentElement;
- const layer = doc.createElement('div'), id = `reference-page-mask-${++serial}`;
- layer.className = 'reference-page-transition'; layer.hidden = true;
- layer.setAttribute('aria-hidden', 'true'); layer.dataset.pageTransition = 'idle';
- layer.innerHTML = `<svg width="0" height="0" aria-hidden="true"><defs><clipPath id="${id}" clipPathUnits="objectBoundingBox"><path d="M0 0H1V0H0Z"/></clipPath></defs></svg><div class="reference-page-transition-sheet"></div>`;
- host.append(layer);
- const path = layer.querySelector('path'), sheet = layer.querySelector('.reference-page-transition-sheet');
- const media = win.matchMedia('(prefers-reduced-motion: reduce)');
- const quiet = () => media.matches || html.dataset.reducedMotion === 'true';
- const touched = new Map();
- let job = null, frame = 0, progress = 0, disposed = false;
- const active = token => !disposed && job === token;
- function mask(value) {
-  progress = clamp(value); sheet.style.visibility = '';
-  sheet.style.clipPath = progress >= 1 ? 'none' : `url(#${id})`;
-  const edge = progress * 1.06 - .03, bow = Math.sin(Math.PI * progress) * .075;
-  path.setAttribute('d', `M0 0H1V${edge}Q.5 ${edge + 2 * bow} 0 ${edge}Z`);
+// Both compositor snapshots cover the viewport at their own reading positions.
+// Only the upper surface is clipped. The destination is already laid out when
+// the edge starts moving, including when the user returns to a scrolled list.
+function curtainFrames(opening){
+ return Array.from({length:25},(_,i)=>{
+  const offset=i/24;
+  return {offset,clipPath:curtainClip(curtainProgress(offset,opening))};
+ });
+}
+
+export function mountReferencePageTransition(host){
+ const doc=host.ownerDocument,win=doc.defaultView,html=doc.documentElement;
+ const media=win.matchMedia('(prefers-reduced-motion: reduce)');
+ const quiet=()=>doc.hidden||media.matches||html.dataset.reducedMotion==='true';
+ const layer=doc.createElement('div'),sheet=doc.createElement('div');
+ layer.className='reference-page-transition';layer.hidden=true;layer.dataset.pageTransition='idle';
+ layer.setAttribute('aria-hidden','true');sheet.className='reference-page-transition-sheet';
+ layer.append(sheet);host.append(layer);
+ const frames={enter:curtainFrames(true),return:curtainFrames(false)};
+ // Install the keyframes before asking the browser to capture the old page.
+ // This also works on WebKit versions without WAAPI pseudo-element targeting.
+ const style=doc.createElement('style');
+ style.textContent=Object.entries(frames).map(([name,steps])=>
+  '@keyframes noor-curtain-'+name+'{'+steps.map(({offset,clipPath})=>offset*100+'%{clip-path:'+clipPath+'}').join('')+'}'
+ ).join('\n');
+ doc.head.append(style);
+ let job=null;
+ function cancel(){
+  if(!job)return;
+  const old=job;job=null;
+  old.transition?.skipTransition();old.animation?.cancel();
+  layer.hidden=true;layer.dataset.pageTransition='idle';sheet.style.removeProperty('background');
+  delete html.dataset.pageTransition;delete html.dataset.curtainDirection;
+  html.style.removeProperty('--curtain-duration');
  }
- function groups(root) {
-  if (!root || root.hidden) return [];
-  const body = root.querySelector('.noor-detail-body');
-  const content = body?.firstElementChild;
-  const parts = content && body.children.length === 1 && content.children.length > 1 ? [...content.children] : [...(body?.children || [])];
-  const nodes = [root.querySelector('.noor-detail-nav'), ...parts].filter(node => node && node.getClientRects().length);
-  // Keep a few meaningful reading groups, never animate every table row.
-  const visible = nodes.filter(node => { const r = node.getBoundingClientRect(); return r.bottom >= 0 && r.top < win.innerHeight; }).slice(0, 5);
-  return (visible.length ? visible : nodes.slice(0, 2)).map(node => {
-   if (!touched.has(node)) touched.set(node, {node, progress:1, clip:node.style.getPropertyValue('clip-path'), translate:node.style.getPropertyValue('translate'), willChange:node.style.getPropertyValue('will-change')});
-   return touched.get(node);
-  });
- }
- function paintGroup(group, value) {
-  group.progress = clamp(value);
-  const edge = group.progress * 102 - 2, bow = Math.sin(Math.PI * group.progress) * 5;
-  group.node.style.clipPath = group.progress === 1 ? group.clip : `polygon(0 0,100% 0,100% ${edge}%,75% ${edge + bow * .75}%,50% ${edge + bow}%,25% ${edge + bow * .75}%,0 ${edge}%)`;
-  group.node.style.translate = group.progress === 1 ? group.translate : `0 ${(1 - group.progress) * 12}px`;
-  group.node.style.willChange = 'clip-path,translate';
- }
- function restoreGroups() {
-  for (const group of touched.values()) {
-   for (const [name,value] of [['clip-path',group.clip],['translate',group.translate],['will-change',group.willChange]]) {
-    if (value) group.node.style.setProperty(name,value); else group.node.style.removeProperty(name);
-   }
-  }
-  touched.clear();
- }
- function phase(name) { layer.dataset.pageTransition = name; }
- function tween(token, duration, render) {
-  return new Promise(resolve => {
-   const start = win.performance.now();
-   token.stopStep = () => resolve(false);
-   const tick = now => {
-    if (!active(token)) { resolve(false); return; }
-    const t = token.immediate || quiet() ? 1 : clamp((now - start) / Math.max(1,duration));
-    render(t);
-    if (t === 1) { token.stopStep = null; frame = 0; resolve(true); }
-    else frame = win.requestAnimationFrame(tick);
-   };
-   tick(start);
-  });
- }
- function stop({preserve = false} = {}) {
-  if (job) { const previous = job; job = null; win.cancelAnimationFrame(frame); frame = 0; previous.stopStep?.(); previous.resolve(false); }
-  if (!preserve) { restoreGroups(); layer.hidden = true; phase('idle'); delete html.dataset.pageTransition; progress = 0; }
- }
- function finish(token) {
-  if (!active(token)) return;
-  job = null; restoreGroups(); layer.hidden = true; phase('idle'); delete html.dataset.pageTransition; progress = 0;
-  token.resolve(true);
- }
- async function perform(token, options) {
-  const returning = options.direction === 'return';
-  const currentGroups = returning ? groups(options.source) : [];
-  if (returning && currentGroups.length && sheet.style.visibility === 'hidden') progress = 0;
-  if (returning && currentGroups.length && progress === 0) {
-   sheet.style.visibility = 'hidden'; phase('content-out');
-   const starts = currentGroups.map(group => group.progress), end = 220 + (currentGroups.length - 1) * 55;
-   if (!await tween(token,end,t=>{
-    const time=t*end;
-    currentGroups.forEach((group,i)=>{const p=clamp((time-(currentGroups.length-1-i)*55)/220);paintGroup(group,starts[i]*(1-p*p));});
-   })) return;
-   mask(1);
-  } else {
-   phase('cover');
-   const start=progress;
-   if (!await tween(token,340*(1-start),t=>mask(start+(1-start)*out(t)))) return;
-  }
-  if (!active(token)) return;
-  phase('commit');
-  // commit must resolve after the existing navigation restored scroll/focus.
-  const committed = await options.commit();
-  if (!active(token)) return;
-  if (committed === false) { stop(); return; }
-  if (returning) {
-   phase('uncover');
-   if (!await tween(token,240,t=>mask(1-t*t))) return;
-  } else {
-   const incoming = groups(options.resolveTarget?.());
-   incoming.forEach(group=>paintGroup(group,0));
-   sheet.style.visibility='hidden'; progress=0; phase('content-in');
-   const end=400+Math.max(0,incoming.length-1)*75;
-   if (!await tween(token,end,t=>{
-    const time=t*end;incoming.forEach((group,i)=>paintGroup(group,out(clamp((time-i*75)/400))));
-   })) return;
-  }
-  finish(token);
- }
- function run(options) {
-  if (disposed) return Promise.resolve(false);
-  const wasVisible = !layer.hidden && sheet.style.visibility !== 'hidden';
-  stop({preserve:true});
-  if (!wasVisible) progress=0;
-  const colorNode = options.source || options.resolveTarget?.();
-  const color = options.background || (colorNode && win.getComputedStyle(colorNode).getPropertyValue('--reading-ground')) || '#0c0d0e';
-  sheet.style.background=color; layer.hidden=false; html.dataset.pageTransition='true';
-  let resolve;
-  const promise = new Promise(done=>{resolve=done;});
-  const token={key:options.key,resolve,promise,immediate:Boolean(options.immediate),stopStep:null};job=token;
-  void perform(token,options).catch(error=>{if(active(token)){stop();options.onError?.(error);}});
-  return promise;
- }
- // Block only user scrolling during the short curtain. Programmatic history
- // restoration remains free to run; no overflow or scroll-lock state is saved.
- const wheel = event => { if(job) event.preventDefault(); };
- const key = event => { if(job&&['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(event.key)&&!event.altKey&&!event.metaKey&&!event.ctrlKey)event.preventDefault(); };
- layer.addEventListener('wheel',wheel,{passive:false});layer.addEventListener('touchmove',wheel,{passive:false});doc.addEventListener('keydown',key,true);
- const reduce=()=>{if(quiet()&&job)job.immediate=true;};
+ const reduce=()=>{if(job&&quiet()){job.transition?.skipTransition();job.animation?.finish();}};
  media.addEventListener?.('change',reduce);
- const observer=new win.MutationObserver(reduce);observer.observe(html,{attributes:true,attributeFilter:['data-reduced-motion']});
- return {run,cancel:()=>stop(),get busy(){return Boolean(job);},dispose(){if(disposed)return;stop();disposed=true;observer.disconnect();media.removeEventListener?.('change',reduce);doc.removeEventListener('keydown',key,true);layer.remove();}};
+ doc.addEventListener('visibilitychange',reduce);
+ const observer=new win.MutationObserver(reduce);
+ observer.observe(html,{attributes:true,attributeFilter:['data-reduced-motion']});
+ async function run({direction,commit,background,onError}){
+  cancel();
+  const token={};job=token;
+  const opening=direction!=='return';
+  const update=async()=>{
+   if(job!==token||token.committed)return false;
+   token.committed=true;return commit();
+  };
+  try{
+   if(quiet()){await update();return;}
+   const name=opening?'enter':'return',duration=curtainDuration(opening);
+   html.dataset.pageTransition='true';html.dataset.curtainDirection=name;
+   html.style.setProperty('--curtain-duration',duration+'ms');
+   layer.dataset.pageTransition=opening?'cover':'uncover';
+   if(doc.startViewTransition){
+    token.transition=doc.startViewTransition(update);
+    token.transition.ready.catch(()=>{});
+    await token.transition.finished;
+   }else{
+    // Browsers without viewport snapshots keep the source on screen until a
+    // photographic curtain covers it. Restore the destination before uncovering.
+    if(background)sheet.style.background=background;
+    layer.hidden=false;
+    const play=async(key,time)=>{
+     token.animation=sheet.animate(frames[key],{duration:quiet()?0:time,fill:'both'});
+     await token.animation.finished;
+    };
+    await play('enter',duration*.5);
+    if(job!==token)return;
+    await update();
+    if(job!==token)return;
+    layer.dataset.pageTransition='uncover';await play('return',duration*.5);
+   }
+  }catch(error){
+   if(job===token){
+    if(!token.committed)await update();
+    else onError?.(error);
+   }
+  }finally{if(job===token)cancel();}
+ }
+ const block=event=>{if(job&&event.cancelable)event.preventDefault();};
+ const keys=event=>{if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End',' '].includes(event.key)&&!event.metaKey&&!event.ctrlKey&&!event.altKey)block(event);};
+ win.addEventListener('wheel',block,{passive:false,capture:true});win.addEventListener('touchmove',block,{passive:false,capture:true});
+ doc.addEventListener('keydown',keys,true);
+ return {run,cancel,get busy(){return Boolean(job);},dispose(){
+  cancel();observer.disconnect();media.removeEventListener?.('change',reduce);doc.removeEventListener('visibilitychange',reduce);
+  win.removeEventListener('wheel',block,true);win.removeEventListener('touchmove',block,true);doc.removeEventListener('keydown',keys,true);
+  layer.remove();style.remove();
+ }};
 }

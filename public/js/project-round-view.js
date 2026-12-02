@@ -21,14 +21,14 @@ function projectActivity(data,id){
  return `<section class="round-panel round-activity"><h4>关键时间线与活动记录</h4>${items?`<ol>${items}</ol>`:'<p>暂无活动记录</p>'}</section>`;
 }
 
-function fileCard(row,showVersionNote=false){
+function fileCard(row,showVersionNote=false,showAuthor=false){
  const {file,version,source,sourceVersion,agent}=row;
  const attachment=sourceVersion?.attachment||version.attachment;
  const target=sourceVersion?{id:source.id,version:sourceVersion.id,scope:'library'}:{id:file.id,version:version.id,scope:'output'};
  const attrs='data-version="'+e(target.version)+'" data-scope="'+target.scope+'"';
  const name=attachment?.name||file.name;
  const by=agent?agentName(agent)+' 提交':'';
- const summary=showVersionNote?[...new Set([by,version.summary].filter(Boolean))].join(' · '):'';
+ const summary=showVersionNote?[...new Set([by,version.summary].filter(Boolean))].join(' · '):showAuthor?by:'';
  const preview=`data-action="artifact-preview" data-file="${e(target.id)}"`;
  const controls=(roundDownloadName(name)?'':`<button type="button" ${preview} ${attrs}>预览</button>`)+`<button type="button" data-download="${e(target.id)}" ${attrs}>下载</button>`;
  return `<article class="round-file"><b>${e(resultFormat(row)||'文件')}</b><div class="round-file-copy"><strong title="${e(name)}">${e(name)}</strong>${summary?`<small>${e(summary)}</small>`:''}</div><span class="round-file-actions">${controls}</span></article>`;
@@ -45,7 +45,7 @@ function legacyResult(data,file,version,projectJobs){
  return {file,version};
 }
 
-function leadPreview(row){
+function leadPreview(row,authorInRow){
  if(!row)return '<p>暂无交付成果</p>';
  const {file,version,sourceVersion}=row,attachment=sourceVersion?.attachment||version.attachment;
  const mime=attachment?.mime||'';
@@ -54,6 +54,7 @@ function leadPreview(row){
  }
  const text=attachment&&!mime.startsWith('text/')?version.summary:
   sourceVersion?.content||version.content||version.summary;
+ if(authorInRow&&row.agent&&text?.trim()===agentName(row.agent)+' 提交')return '';
  return text?`<div class="round-preview">${renderNightMarkdown(text,{links:true})}</div>`:'';
 }
 
@@ -98,9 +99,9 @@ export function projectRoundMarkup(data,project,{selected,workflow=false}={}){
     ${round?`<ol class="round-agents"><li><strong>Grok Bot</strong><small>${results.length?'已派单':'待派单'}</small><p>${e(round.brief)}</p></li>${results.map(row=>`<li><strong>${e(agentName(row.agent))}</strong><small>${row.version?'已提交':'待提交'}</small><p>${e(row.version?.summary||row.instruction)}</p></li>`).join('')}</ol>`:`<p>暂无轮次</p>${canStart?`<button type="button" data-action="round-start" data-project="${e(project.id)}">发起 Round 01</button>`:''}`}
    </section>
    <section class="round-panel"><header><h4>${round?'本轮交付成果':'项目产物'}</h4>${finalLabel?`<small>${finalLabel}</small>`:''}</header>
-    ${lead?fileCard(lead):''}
-    ${leadPreview(lead)}
-    ${otherResults.length?`<div class="round-results">${otherResults.map(row=>row.version?fileCard(row):`<article class="round-file"><strong>${e(agentName(row.agent))}</strong><small>待提交</small></article>`).join('')}</div>`:''}
+    ${lead?fileCard(lead,false,!workflow):''}
+    ${leadPreview(lead,!workflow)}
+    ${otherResults.length?`<div class="round-results">${otherResults.map(row=>row.version?fileCard(row,false,!workflow):`<article class="round-file"><strong>${e(agentName(row.agent))}</strong><small>待提交</small></article>`).join('')}</div>`:''}
     ${round&&(!workflow||canReview)?`<div class="round-actions">${!workflow||!round.decision?`<a href="${e(letterHref(project.id,number))}">${canReview&&!round.decision?'提出修改意见':'查看文字交接'}</a>`:''}${canReview?`<button type="button" data-action="round-final" data-project="${e(project.id)}" data-round="${number}">确认终版</button>`:''}</div>`:''}
    </section>
   </div>

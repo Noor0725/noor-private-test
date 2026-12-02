@@ -108,6 +108,21 @@ test('returning after a desktop-to-mobile resize restores the library entry and 
  assert.notEqual(f.win.scrollY,940,'the desktop scroll offset is obsolete after responsive reflow');f.nav.dispose();
 });
 
+test('return marks retain fractional viewport offsets for partially visible short lists',()=>{
+ const projects=fixture('#/projects'),chapter=projects.node(null,'chapter-projects');
+ chapter.getBoundingClientRect=()=>({top:73.25,height:900});
+ chapter.querySelector=()=>({dataset:{touchProject:'p'}});
+ projects.click(projects.node('#/projects/p'));
+ assert.deepEqual(projects.entries[0].state.noorPage.projectList,{id:'p',top:73.25,touch:true});
+ projects.nav.dispose();
+
+ const library=fixture('#/library'),atlas=library.node(null,'chapter-library');
+ atlas.getBoundingClientRect=()=>({top:-142.5});
+ library.click(library.node('#/library?view=files'));
+ assert.equal(library.entries[0].state.noorPage.libraryList.top,-142.5);
+ library.nav.dispose();
+});
+
 test('reading curtain covers the reading pages and agents and their return, leaving local tabs and inspectors alone',()=>{
  for(const [from,to] of [['#/artifacts','#/artifacts?selected=f'],['#/library','#/library?view=files&type=text'],['#/library?view=files&type=text','#/library?selected=m']]){
   assert.equal(readingTransition(readRoute(from),readRoute(to)),'enter');

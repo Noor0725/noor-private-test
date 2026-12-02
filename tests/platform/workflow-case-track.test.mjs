@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {workflowSceneMix} from '../../public/js/workflow-glass.js';
+import {workflowSceneMix,filterWorkflowLight} from '../../public/js/workflow-glass.js';
 import {trackProgress,workflowTrackTravel} from '../../public/js/workflow-canvas.js';
 
 test('an empty or single-card workflow has zero pinned travel in either direction',()=>{
@@ -51,4 +51,25 @@ test('photograph and glass sample adjacent scenes from the same fold position',(
  assert.deepEqual(workflowSceneMix(1,3),{lo:1,hi:2,amount:0});
  assert.deepEqual(workflowSceneMix(5,3),{lo:2,hi:2,amount:0});
  assert.deepEqual(workflowSceneMix(.5,1),{lo:0,hi:0,amount:0});
+});
+
+
+test('glass light preserves flat fields and applies a symmetric Gaussian before saturation',()=>{
+ const make=(width,height,rgb)=>({width,height,data:new Uint8ClampedArray(Array.from({length:width*height},()=>[...rgb,255]).flat())});
+ const flat=make(13,13,[100,100,100]);
+ filterWorkflowLight(flat,2,2,1.35);
+ assert.ok(flat.data.every((value,i)=>value===(i%4===3?255:100)));
+ const patch=make(13,13,[0,0,0]);
+ const pixel=(x,y)=>4*(y*13+x);
+ patch.data.fill(255,pixel(6,6),pixel(6,6)+3);
+ filterWorkflowLight(patch,2,2,1.35);
+ const at=(x,y)=>patch.data[pixel(x,y)];
+ assert.equal(at(6,6),10);
+ assert.equal(at(4,6),6);
+ assert.equal(at(4,6),at(6,4));
+ assert.equal(at(4,6),at(8,6));
+ assert.equal(at(0,0),0);
+ const tint=make(4,4,[110,80,50]);
+ filterWorkflowLight(tint,2,2,1.35);
+ assert.deepEqual([...tint.data.slice(0,4)],[119,79,38,255]);
 });

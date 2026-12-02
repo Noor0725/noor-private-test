@@ -61,9 +61,10 @@ export function mountWorkflowCanvas(root,syncLock){
  let photoSources,decodedPhotos,sceneMix=workflowSceneMix(0,cards.length);
  function casePhoto(index){
   const img=scenes[index].querySelector('img');
-  if(decodedPhotos?.[index]&&(!img.complete||!img.naturalWidth||img.currentSrc.startsWith('data:')))return decodedPhotos[index];
-  if(img.complete&&img.naturalWidth)return {image:img,x:0,y:0,w:img.naturalWidth,h:img.naturalHeight,aspect:img.naturalWidth/img.naturalHeight};
-  return null;
+  const glass=decodedPhotos?.[index];
+  if(img.complete&&img.naturalWidth&&!img.currentSrc.startsWith('data:'))
+   return {image:img,x:0,y:0,w:img.naturalWidth,h:img.naturalHeight,aspect:img.naturalWidth/img.naturalHeight,glass};
+  return glass?{...glass,glass}:null;
  }
  function paintScene(progress){
   sceneMix=workflowSceneMix(progress,cards.length);

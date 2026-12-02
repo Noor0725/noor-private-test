@@ -10,7 +10,7 @@ import {revealDialog,cancelDialogMotion} from './interaction-motion.js';
 import {mountDetailInspector} from './detail-inspector.js';
 import {readRoute,detailPresentation,readingTransition,mountDetailNavigation,plainRouteClick} from './detail-navigation.js';
 import {mountReferencePageTransition} from './reference-page-transition.js';
-import {mountProjectReaderTransition,projectPhotoURL} from './project-reader-transition.js';
+import {projectPhotoURL} from './project-photo.js';
 import {mountLibraryLoop} from './library-loop.js';
 import {detailPageMarkup} from './detail-page.js';
 import {mountRoundScene} from './round-scene.js';
@@ -69,7 +69,6 @@ const controlMotion=createControlDeskMotion(controlScreen);
 let controlReturn=null,controlDataChanged=false,arrivingFromControl=false,openBookmarkedControl=location.hash==='#/control';
 if(openBookmarkedControl)history.replaceState(history.state,'',location.pathname+location.search+'#/overview');
 const pageTransition=stream?mountReferencePageTransition(document.body):null;
-const projectTransition=stream?mountProjectReaderTransition(document):null;
 let displayedHref=location.hash||'#/overview',viewRendered=false,queuedRender=false,navigationGeneration=0;
 const blank=emptyPersonalWorkspace;
 const localProjects=createDiskProjectStore();
@@ -414,23 +413,7 @@ function navigatePage(change={}){
  // A successful save must show its result even if a hidden WebKit tab pauses
  // animation frames. Ordinary browsing keeps the existing animated curtain.
  if(change.direction==='local-save'){pageTransition?.cancel();queuedRender=false;void renderView();return;}
- const from=readRoute(document.documentElement.dataset.detailPage?displayedHref:change.from||displayedHref),to=route();
- projectTransition?.cancel();
- if(projectTransition&&viewRendered&&state.hasLoaded&&from?.path[0]==='projects'&&to.path[0]==='projects'&&Boolean(from.path[1])!==Boolean(to.path[1])){
-  pageTransition.cancel();
-  const returning=!to.path[1],id=to.path[1]||from.path[1];
-  void projectTransition.run({id,returning,commit:photo=>{
-   if(generation!==navigationGeneration)return false;
-   if(returning){
-    const mark=history.state?.noorPage?.projectList;
-    stream.restoreProjectList({...mark,id,photo});
-   }
-   queuedRender=false;return renderView({projectChange:true,returningProject:returning});
-  }}).finally(()=>{
-   if(generation===navigationGeneration&&queuedRender){queuedRender=false;void renderView();}
-  });
-  return;
- }
+ const from=readRoute(pageTransition?.busy||document.documentElement.dataset.detailPage?displayedHref:change.from||displayedHref),to=route();
  // A Flow drawer does not rebuild or unpin the background reading track.
  if(detailPresentation(from)==='case'&&to.path[0]!=='workflows')document.dispatchEvent(new Event('noor:workflow-case-leave'));
  if(viewRendered&&state.hasLoaded&&readDisplayMode()==='dynamic'&&from?.path[0]==='workflows'&&to.path[0]==='workflows'&&([from,to].some(r=>['case','inspector'].includes(detailPresentation(r))))&&document.querySelector('[data-workflow-journey]')){
@@ -443,15 +426,33 @@ function navigatePage(change={}){
  const editingLibrary=from?.path[0]==='library'&&to.path[0]==='library'&&from.q.get('view')==='files'&&to.q.get('view')==='files'&&!from.q.get('selected')&&!to.q.get('selected');
  if(pageTransition?.busy&&!direction&&!editingLibrary)direction=readingTransition(null,to)?'enter':'return';
  if(!pageTransition||!viewRendered||!state.hasLoaded||!direction){pageTransition?.cancel();queuedRender=false;void renderView();return;}
- void pageTransition.run({key:generation,direction,source:detailPage,resolveTarget:()=>detailPage,
-  commit:()=>{if(generation!==navigationGeneration)return false;queuedRender=false;return renderView();},
+ const sameChapter=from?.path[0]===to.path[0];
+ const projects=sameChapter&&to.path[0]==='projects'&&Boolean(from.path[1])!==Boolean(to.path[1]);
+ const library=sameChapter&&to.path[0]==='library'&&detailPresentation(from)!==detailPresentation(to);
+ const returning=detailPresentation(to)==='chapter';
+ let photo='';
+ if(projects){
+  const id=to.path[1]||from.path[1];
+  const image=returning?detailPage.querySelector('.round-scene img'):document.querySelector('#chapter-projects img[data-bg-project="'+CSS.escape(id)+'"]');
+  const url=projectPhotoURL(image);if(url)photo='url('+JSON.stringify(url)+')';
+ }
+ const background=photo?photo+' center top / cover no-repeat':library?'url("/assets/motion/library-source-hq-20261028.jpg") center / cover no-repeat':null;
+ void pageTransition.run({direction,background,
+  commit:()=>{
+   if(generation!==navigationGeneration)return false;
+   const entry=history.state?.noorPage;
+   const sameWidth=entry?.viewportWidth===window.innerWidth;
+   if(projects&&returning)stream.restoreProjectList({...entry?.projectList,id:from.path[1],top:sameWidth?entry.projectList?.top:0,photo});
+   queuedRender=false;
+   return renderView({readerChange:true,returningProject:projects&&returning,photo,libraryReturn:library&&returning?{top:sameWidth?entry.libraryList?.top||0:0}:null});
+  },
   onError:error=>console.error('Reading page transition failed',error)
  }).then(()=>{if(generation===navigationGeneration&&queuedRender&&!pageTransition.busy){queuedRender=false;void renderView();}});
 }
 function render(){
  // Reads/preferences may finish while the curtain is covering the old page.
  // Commit the freshest state once covered; do not expose a mid-transition render.
- if(pageTransition?.busy||projectTransition?.busy){queuedRender=true;return Promise.resolve(false);}
+ if(pageTransition?.busy){queuedRender=true;return Promise.resolve(false);}
  if(route().path[0]==='workflows'&&document.querySelector('#chapter-workflows[data-workflow-render-held]')){
   workflowRedraw=true;
   if(document.querySelector('#workflow-case-dialog[open][data-phase=open]'))inspector.sync();
@@ -485,7 +486,7 @@ function openControlScreen(trigger){
  }
  trigger.setAttribute('aria-expanded','true');
  controlScreen.inert=false;
- controlMotion.run(true);
+ controlMotion.run(true,{home:controlReturn});
  controlScreen.focus({preventScroll:true});
 }
 function closeControlScreen(restore=true){
@@ -503,6 +504,7 @@ function closeControlScreen(restore=true){
   const redraw=controlDataChanged;
   controlDataChanged=false;
   if(redraw&&restore)render();
+  if(restore&&position)window.scrollTo({top:position.top,left:position.left,behavior:'instant'});
  }});
 }
 document.addEventListener('keydown',event=>{
@@ -510,7 +512,7 @@ document.addEventListener('keydown',event=>{
   event.preventDefault();closeControlScreen();
  }
 });
-function renderView({projectChange=false,returningProject=false}={}){
+function renderView({readerChange=false,returningProject=false,photo,libraryReturn}={}){
  const letter=legacyApprovalLetter(location.hash);
  if(letter){location.replace(letter);return Promise.resolve(true);}
  if(!controlScreen.hidden&&route().path[0]==='overview'){
@@ -578,7 +580,7 @@ function renderView({projectChange=false,returningProject=false}={}){
  const projectRound=fullPage&&section==='projects'?detailPage.querySelector('.round-project'):null;
  const sceneImage=projectRound?.querySelector('.round-scene img');
  if(sceneImage){
-  const backdrop=document.documentElement.style.getPropertyValue('--project-transition-photo')||'url('+JSON.stringify(projectPhotoURL(sceneImage))+')';
+  const backdrop=photo||'url('+JSON.stringify(projectPhotoURL(sceneImage))+')';
   sceneImage.parentElement.style.backgroundImage=backdrop;
   // Wait for the photograph's pixels before the historical sampler reads its canvas.
   const mount=()=>{if(detailPage.contains(sceneImage))cleanupRoundScene=mountRoundScene(projectRound,sceneImage);};
@@ -595,9 +597,9 @@ function renderView({projectChange=false,returningProject=false}={}){
  if(hostedShowcase)document.querySelectorAll('[data-action="library-open-local"]').forEach(button=>button.remove());
  const reviewId=document.querySelector('[data-review]')?.dataset.review;if(reviewId&&$('#review-comment'))$('#review-comment').value=drafts.read('review-comment',{aid:reviewId})?.comment||'';
  mountDisplayMode(render);
- if(!fullPage)mountStream(render,state.hasLoaded,{fromControl,data:d});else if(section==='agents'&&!source?.identity)cleanupDetailVideos=stream.mountAgentDetailVideo(detailPage);
+ if(!fullPage)mountStream(render,state.hasLoaded,{fromControl,data:d,libraryReturn});else if(section==='agents'&&!source?.identity)cleanupDetailVideos=stream.mountAgentDetailVideo(detailPage);
  if(fullPage&&section==='library'&&!q.get('selected'))cleanupLibraryLoop=mountLibraryLoop(detailPage,d,q);
- const restored=navigation.afterRender({ready:state.hasLoaded||!!state.error,fullPage,preserveViewport:returningProject,immediate:projectChange});
+ const restored=navigation.afterRender({ready:state.hasLoaded||!!state.error,fullPage,preserveViewport:returningProject,immediate:readerChange});
  if(streaming&&!fullPage){
   const opening=$('#chapter-overview .narrative-opening');
   if(opening&&opening.nextElementSibling!==controlScreen)opening.after(controlScreen);

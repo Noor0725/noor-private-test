@@ -11,22 +11,9 @@ uniform vec2 planeSize, imageSize, offsetScale;
 uniform int hide;
 uniform float grayscale, glassEnabled, glassMix, glassTintAlpha;
 uniform sampler2D glassPhotoA, glassPhotoB;
-uniform vec2 glassTexel, glassBuffer;
+uniform vec2 glassBuffer;
 varying vec2 vTexCoord;
 
-// Five Gaussian weights per axis packed into three bilinear samples. One
-// texel spans the shared panel blur radius. Only the photograph is filtered.
-vec3 blurRow(sampler2D photo, vec2 uv, float dx) {
-  return 0.40262 * texture2D(photo, uv).rgb
-       + 0.29869 * (texture2D(photo, uv - vec2(dx, 0.)).rgb
-                  + texture2D(photo, uv + vec2(dx, 0.)).rgb);
-}
-vec3 frost(sampler2D photo, vec2 uv) {
-  vec2 delta = 1.18243 * glassTexel;
-  return 0.40262 * blurRow(photo, uv, delta.x)
-       + 0.29869 * (blurRow(photo, uv - vec2(0., delta.y), delta.x)
-                  + blurRow(photo, uv + vec2(0., delta.y), delta.x));
-}
 void main() {
   if (hide == 1) discard;
   vec2 plane = planeSize * (1. + offsetScale);
@@ -39,8 +26,8 @@ void main() {
 
   // Position the transmitted light in stage space, even while the mesh folds.
   vec2 screen = gl_FragCoord.xy / glassBuffer;
-  vec3 light = frost(glassPhotoA, screen);
-  if (glassMix > 0.) light = mix(light, frost(glassPhotoB, screen), glassMix);
+  vec3 light = texture2D(glassPhotoA, screen).rgb;
+  if (glassMix > 0.) light = mix(light, texture2D(glassPhotoB, screen).rgb, glassMix);
   float coverage = min(1., face.a / glassTintAlpha);
   gl_FragColor = vec4(mix(light, face.rgb, face.a / coverage), coverage);
 }`;

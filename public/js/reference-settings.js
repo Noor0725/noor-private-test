@@ -1,16 +1,14 @@
 // The business renderer owns the supplied HTML and its delegated events. This
 // module owns only the independent settings surface, its mask and accessibility.
-let markupId = 0;
+import {curtainClip,curtainDuration,curtainProgress} from './curved-curtain.js';
 const sessions = new WeakMap();
 const clamp = value => Math.max(0, Math.min(1, value));
 const easeOut = value => 1 - (1 - value) ** 3;
 const focusSelector = 'a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])';
 
 export function settingsOverlayMarkup(content, artwork = '') {
- const id = `reference-settings-mask-${++markupId}`;
  return `<section id="chapter-settings" class="reference-settings stream-layout-settings" data-reference-settings data-chapter-theme="rose" data-stream-palette="rose" data-settings-open="false" data-settings-phase="closed" role="dialog" aria-modal="true" aria-labelledby="reference-settings-label" aria-hidden="true" hidden>
-  <svg class="reference-settings-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><clipPath id="${id}" clipPathUnits="objectBoundingBox"><path data-settings-mask d="M0 0H1V0H0Z"/></clipPath></defs></svg>
-  <div class="reference-settings-sheet" data-settings-sheet style="clip-path:url(#${id})">
+  <div class="reference-settings-sheet">
    <div class="reference-settings-scroll" data-settings-scroll tabindex="-1">
     <div class="reference-settings-layout">
      ${artwork ? `<div class="reference-settings-art" data-settings-art>${artwork}</div>` : ''}
@@ -29,17 +27,23 @@ export function settingsOverlayMarkup(content, artwork = '') {
  * manageScroll:false lets an existing application scroll lock own overflow.
  * dispose() preserves an open DOM surface for the app's body-only refresh cycle.
  */
-export function mountReferenceSettings(root, {onOpen, onClose, manageScroll = true} = {}) {
+export function mountReferenceSettings(root, {onOpen, beforeClose, onClose, manageScroll = true} = {}) {
  const section = root?.matches?.('[data-reference-settings]') ? root : root?.querySelector('[data-reference-settings]');
  if (!section) return {open:async()=>false, close:async()=>false, refresh:()=>{}, dispose:()=>{}, get isOpen(){return false;}};
  const doc = section.ownerDocument, win = doc.defaultView, html = doc.documentElement;
- const sheet = section.querySelector('[data-settings-sheet]');
- const mask = section.querySelector('[data-settings-mask]');
  const scroller = section.querySelector('[data-settings-scroll]');
  const closeButton = section.querySelector('[data-reference-settings-close]');
  const title = section.querySelector('#reference-settings-label');
  const reduced = win.matchMedia('(prefers-reduced-motion: reduce)');
  const quiet = () => reduced.matches || html.dataset.reducedMotion === 'true';
+ // Let the scrollport consume native gestures without changing the root's
+ // overflow. Changing the root scroll container would unpin the live Hero.
+ const contain=event=>{
+  if(!section.contains(event.target)||scroller.contains(event.target)&&!scroller.inert)return;
+  if(event.type==='keydown'&&!['ArrowUp','ArrowDown','PageUp','PageDown','Home','End',' '].includes(event.key))return;
+  if(event.type==='keydown'&&event.key===' '&&event.target.closest('button'))return;
+  if(event.cancelable)event.preventDefault();
+ };
  const oldSession = sessions.get(section);
  let returnFocus = oldSession?.returnFocus || null;
  let phase = section.dataset.settingsOpen === 'true' && !section.hidden ? 'open' : 'closed';
@@ -47,18 +51,13 @@ export function mountReferenceSettings(root, {onOpen, onClose, manageScroll = tr
  let disposed = false, frame = 0, job = null, maskProgress = wasOpen ? 1 : 0;
  let lock = null, inerted = [], groups = [], focusGuard = false;
  let desiredOpen = wasOpen;
- const originalMask = `url(#${mask.parentElement.id})`;
 
  const visible = node => Boolean(node?.isConnected && !node.closest('[hidden],[inert]') && node.getClientRects().length && win.getComputedStyle(node).visibility !== 'hidden');
  const externalDialog = () => [...doc.querySelectorAll('dialog[open]')].some(node => !section.contains(node));
  const focus = node => { if (visible(node)) node.focus({preventScroll:true}); };
  function setMask(progress) {
   maskProgress = clamp(progress);
-  if (maskProgress >= 1) { sheet.style.clipPath = 'none'; return; }
-  sheet.style.clipPath = originalMask;
-  const edge = maskProgress * 1.06 - .03;
-  const bow = Math.sin(Math.PI * maskProgress) * .075;
-  mask.setAttribute('d', `M0 0H1V${edge}Q.5 ${edge + bow * 2} 0 ${edge}Z`);
+  section.style.clipPath = maskProgress === 1 ? 'none' : curtainClip(maskProgress);
  }
  function setGroup(group, progress) {
   group.progress = clamp(progress);
@@ -134,33 +133,22 @@ export function mountReferenceSettings(root, {onOpen, onClose, manageScroll = tr
   }
   resolve(true);
  }
- function animateOpening(resolve, immediate, takeFocus) {
-  const fromMask = maskProgress, starts = groups.map(group => group.progress);
-  const total = 150 + Math.max(0, groups.length - 1) * 75 + 400;
-  const start = win.performance.now();
-  const render = now => {
-   if (disposed || !desiredOpen) return;
-   const time = immediate || quiet() ? total : now - start;
-   setMask(fromMask + (1 - fromMask) * easeOut(clamp(time / 340)));
-   groups.forEach((group, i) => setGroup(group, starts[i] + (1 - starts[i]) * easeOut(clamp((time - 150 - i * 75) / 400))));
-   if (time >= total) finishOpen(resolve, takeFocus); else frame = win.requestAnimationFrame(render);
-  };
-  render(start);
- }
- function animateClosing(resolve, options) {
-  const starts = groups.map(group => group.progress), fromMask = maskProgress;
-  const contentEnd = 220 + Math.max(0, groups.length - 1) * 55;
-  const total = contentEnd + 240, start = win.performance.now();
-  const render = now => {
-   if (disposed || desiredOpen) return;
-   const time = options.immediate || quiet() ? total : now - start;
-   groups.forEach((group, i) => {
-    const t = clamp((time - (groups.length - 1 - i) * 55) / 220);
-    setGroup(group, starts[i] * (1 - t * t));
+ function animate(open,resolve,options) {
+  const from=maskProgress,starts=groups.map(group=>group.progress);
+  const distance=Math.abs((open?1:0)-from);
+  const duration=curtainDuration(open)*distance,start=win.performance.now();
+  const render=now=>{
+   if(disposed||desiredOpen!==open)return;
+   const t=options.immediate||quiet()||!duration?1:clamp((now-start)/duration);
+   setMask(curtainProgress(t,open,from));
+   groups.forEach((group,i)=>{
+    const order=open?i:groups.length-1-i;
+    const p=easeOut(clamp((t-order*.045)/.85));
+    setGroup(group,starts[i]+((open?1:0)-starts[i])*p);
    });
-   const t = clamp((time - contentEnd) / 240);
-   setMask(fromMask * (1 - t * t));
-   if (time >= total) finishClose(resolve, options); else frame = win.requestAnimationFrame(render);
+   if(t<1)frame=win.requestAnimationFrame(render);
+   else if(open)finishOpen(resolve,options.takeFocus);
+   else finishClose(resolve,options);
   };
   render(start);
  }
@@ -179,7 +167,7 @@ export function mountReferenceSettings(root, {onOpen, onClose, manageScroll = tr
   const promise = new Promise(resolve => { job = {resolve}; });
   job.promise = promise;
   job.takeFocus = takeFocus;
-  animateOpening(job.resolve, immediate, takeFocus);
+  animate(true, job.resolve, {immediate,takeFocus});
   return promise;
  }
  function close({restoreFocus = true, notify = true, immediate = false} = {}) {
@@ -191,7 +179,8 @@ export function mountReferenceSettings(root, {onOpen, onClose, manageScroll = tr
   const promise = new Promise(resolve => { job = {resolve}; });
   job.promise = promise;
   job.closeOptions = {restoreFocus, notify, immediate};
-  animateClosing(job.resolve, {restoreFocus, notify, immediate});
+  if(notify)beforeClose?.();
+  animate(false, job.resolve, {restoreFocus, notify, immediate});
   return promise;
  }
  function keydown(event) {
@@ -217,6 +206,7 @@ export function mountReferenceSettings(root, {onOpen, onClose, manageScroll = tr
  mutation.observe(html, {attributes:true, attributeFilter:['data-reduced-motion']});
  reduced.addEventListener?.('change', preference);
  section.addEventListener('click', click);
+ for(const type of ['wheel','touchmove','keydown'])section.addEventListener(type,contain,{passive:false});
  doc.addEventListener('keydown', keydown, true); doc.addEventListener('focusin', containFocus, true);
  root.addEventListener('noor:settings-synced', refresh);
  refresh();
@@ -234,6 +224,7 @@ export function mountReferenceSettings(root, {onOpen, onClose, manageScroll = tr
    if (desiredOpen) { setMask(1); groups.forEach(group => setGroup(group, 1)); updatePhase('open'); scroller.inert = false; }
    else if (phase === 'closing') { section.hidden = true; section.dataset.settingsOpen = 'false'; section.setAttribute('aria-hidden', 'true'); updatePhase('closed'); }
    release(); mutation.disconnect(); reduced.removeEventListener?.('change', preference);
+   for(const type of ['wheel','touchmove','keydown'])section.removeEventListener(type,contain);
    section.removeEventListener('click', click); root.removeEventListener('noor:settings-synced', refresh);
    doc.removeEventListener('keydown', keydown, true); doc.removeEventListener('focusin', containFocus, true);
   }

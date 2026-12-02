@@ -15,14 +15,18 @@ function fixture() {
     requestAnimationFrame: fn => {frames.set(++id, fn); return id;},
     cancelAnimationFrame: key => frames.delete(key),
   });
-  Object.assign(doc, {defaultView: win, documentElement: {dataset: {}}});
+  const chapter={};
+  let parent=chapter;
+  const marker={replaceWith: element=>{assert.equal(element,section);parent=chapter;}};
+  Object.assign(doc, {defaultView: win, documentElement: {dataset: {}},createComment:()=>marker,
+    body:{append:element=>{assert.equal(element,section);parent=doc.body;}}});
   Object.assign(section, {
-    ownerDocument: doc, dataset: {},
+    ownerDocument: doc, dataset: {},before: node=>assert.equal(node,marker),
     style: {
       setProperty: (key, value) => styles.set(key, value),
       removeProperty: key => styles.delete(key),
     },
-    getBoundingClientRect: () => ({top: 1600 - win.scrollY + (parseFloat(styles.get('--cc-anchor')) || 0)}),
+    getBoundingClientRect: () => ({top: parent===doc.body?0:1600-win.scrollY}),
   });
   const advance = elapsed => {
     now += elapsed;
@@ -30,14 +34,15 @@ function fixture() {
     frames.clear();
     for (const fn of callbacks) fn(now);
   };
-  return {motion: createControlDeskMotion(section), win, section, media, styles, frames, advance};
+  return {isViewportLayer:()=>parent===doc.body,motion: createControlDeskMotion(section), win, section, media, styles, frames, advance};
 }
 
 test('desk reversals keep the visible edge and commit only the last intent', () => {
-  const {motion, win, section, styles, frames, advance} = fixture();
+  const {motion, win, section, styles, frames, advance,isViewportLayer} = fixture();
   const finished = [], home = {top: 32, left: 0};
   const run = (open, label) => motion.run(open, {home, onFinish: () => finished.push(label)});
   run(true, 'first opening');
+  assert.equal(isViewportLayer(),true);
   advance(160);
   const openingEdge = Number(styles.get('--cc-reveal'));
   assert.ok(openingEdge > 0 && openingEdge < 1);
@@ -51,6 +56,7 @@ test('desk reversals keep the visible edge and commit only the last intent', () 
   advance(1000);
   assert.equal(section.dataset.controlPhase, 'open');
   assert.equal(win.scrollY, 1600);
+  assert.equal(isViewportLayer(),false);
   assert.equal(styles.size, 0);
   run(false, 'closed');
   assert.equal(section.dataset.controlPhase, 'closing');

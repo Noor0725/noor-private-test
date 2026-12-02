@@ -35,11 +35,9 @@
   letter-spacing: 0; font-variant-numeric: tabular-nums; text-align: left;
 }
 #control-screen:is([data-control-phase=opening],[data-control-phase=closing]) {
-  position: relative; z-index: 6; isolation: isolate; translate: 0 var(--cc-anchor,0px);
-  clip-path: polygon(0 0,100% 0,100% var(--cc-edge),87.5% calc(var(--cc-edge) + .4375 * var(--cc-bow)),
-    75% calc(var(--cc-edge) + .75 * var(--cc-bow)),62.5% calc(var(--cc-edge) + .9375 * var(--cc-bow)),
-    50% calc(var(--cc-edge) + var(--cc-bow)),37.5% calc(var(--cc-edge) + .9375 * var(--cc-bow)),
-    25% calc(var(--cc-edge) + .75 * var(--cc-bow)),12.5% calc(var(--cc-edge) + .4375 * var(--cc-bow)),0 var(--cc-edge));
+  position:fixed;inset:0;z-index:1500;isolation:isolate;height:100dvh;overflow:hidden;
+  clip-path:var(--cc-clip);overscroll-behavior:contain;
+
 }
 #control-screen:is([data-control-phase=opening],[data-control-phase=closing]) > :is(.cc-top,.cc-kpis,.cc-main) {
   opacity: var(--cc-content,1); translate: 0 calc((1 - var(--cc-content,1)) * 10px);

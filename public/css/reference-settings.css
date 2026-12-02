@@ -5,8 +5,7 @@
  width:100%;height:100dvh;min-height:0;margin:0;padding:0!important;
  color:var(--text);background:transparent;overflow:hidden;
 }
-.reference-settings-defs {position:absolute;pointer-events:none}
-.reference-settings-sheet {position:absolute;inset:0;background:var(--night-bg,var(--page-bg));will-change:clip-path}
+.reference-settings-sheet {position:absolute;inset:0;background:var(--night-bg,var(--page-bg))}
 .reference-settings-scroll {height:100%;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;scroll-padding-top:100px;outline:none}
 .reference-settings-layout {display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);align-items:start;gap:clamp(28px,4vw,72px);width:100%;max-width:1720px;min-height:100%;margin:auto;padding:112px clamp(24px,4vw,72px) 48px}
 .reference-settings-layout:not(:has(.reference-settings-art)) {grid-template-columns:minmax(0,1fr);max-width:1100px}
@@ -19,8 +18,8 @@
 .reference-settings-close:active {translate:0 1px}
 .reference-settings-close:focus-visible {outline:2px solid var(--accent);outline-offset:4px}
 .reference-settings-reveal {will-change:clip-path,translate}
-.reference-settings[data-settings-phase=open] .reference-settings-reveal,
-.reference-settings[data-settings-phase=open] .reference-settings-sheet {will-change:auto}
+.reference-settings[data-settings-phase=open] .reference-settings-reveal {will-change:auto}
+.reference-settings:is([data-settings-phase=opening],[data-settings-phase=closing]) {will-change:clip-path}
 .reference-settings-art {position:sticky;top:108px;min-width:0}
 :root[data-display-mode=dynamic] #route-view #chapter-settings.reference-settings .reference-settings-art :is(.demo-heading,.stream-chapter-heading,.water-journey,.water-journey-sticky) {position:relative!important;inset:auto;display:flex!important;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:24px;width:100%;height:auto;min-height:0!important;max-height:none;margin:0!important;padding:0;background:transparent;overflow:visible}
 :root[data-display-mode=dynamic] #route-view #chapter-settings.reference-settings .reference-settings-art :is(.demo-media,.demo-parallax-media,.stream-chapter-art,.water-stage) {position:relative;inset:auto;z-index:0;display:block;order:0;width:100%;height:auto;min-width:0;max-width:none;min-height:0;margin:0;padding:0;transform:none!important;translate:none!important;scale:none!important;overflow:visible}

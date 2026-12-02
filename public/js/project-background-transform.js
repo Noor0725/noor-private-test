@@ -1,4 +1,5 @@
 import {afterFirstScreenIdle,prepareProjectPhoto} from './chapter-assets.js';
+import {projectSceneSample,projectStripLight} from './round-scene.js';
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Adapted from the supplied LiamHome.tsx. See vendor/bg-transform/PORT.md.
 export const PROJECT_BG_POOL=Object.freeze([
@@ -40,7 +41,7 @@ export function mountProjectBackgroundTransform(root,selection){
  const photos=new Map([...bg.querySelectorAll('[data-bg-project]')].map(image=>[image.dataset.bgProject,image]));
  const pending=new Set(photos.values()),ready=new Set(),failed=new Set();
  const stopTools=mountProjectMenuTools(section,root);
- section.prepend(bg);
+ section.prepend(bg,band);
  let active=null,mode=null,shown=null,pointer='',mouse=null,frame=0,downloads=0,disposed=false;
  let restoring=Boolean(selection),warming=false,retryTimer=0,retryDelay=1000;
 
@@ -50,6 +51,7 @@ export function mountProjectBackgroundTransform(root,selection){
   shown?.classList.remove('is-active');
   image?.classList.add('is-active');
   shown=image;
+  schedule();
  }
  function pump(){
   while(!disposed&&warming&&downloads<2&&pending.size){
@@ -73,10 +75,28 @@ export function mountProjectBackgroundTransform(root,selection){
  function paint(){
   frame=0;
   if(!active)return;
-  const y=active.offsetTop,height=active.offsetHeight,trackHeight=home.offsetHeight;
-  if(trackHeight)band.style.transform=`translate3d(0,${y}px,0) scaleY(${height/trackHeight})`;
+  // Grid items are centered and shrink-wrap their visible line boxes, including
+  // the two-line clamp. Button padding belongs only to the hit target.
+  const boxes=[...active.children].map(node=>node.getBoundingClientRect());
+  const text=boxes.reduce((highest,box)=>box.height>highest.height?box:highest);
+  const height=text.height+8,top=text.top-4;
+  band.style.height=height+'px';
+  band.style.transform='translate3d(0,'+(top-section.getBoundingClientRect().top)+'px,0)';
+  if(home.getAnimations().some(animation=>animation.playState==='running'))schedule();
+  const image=shown||bg.querySelector('.bt-home-base');
+  const sample=projectSceneSample(image);
+  if(!sample)return;
+  const light=projectStripLight(sample,image,{left:0,right:win.innerWidth,top,bottom:top+height})*.84;
+  const bright=light>.55;
+  section.style.setProperty('--bt-tone',sample.tone);
+  section.style.setProperty('--bt-band-alpha',String(bright ? .18+light*.12 : .26-light*.12));
+  // Screen lifts shadows; the historical difference blend preserves definition
+  // across illuminated skin, sky and other midtones.
+  section.style.setProperty('--bt-band-blend',light>.21?'difference':'screen');
+  section.style.setProperty('--bt-active-ink',bright?'#121519':'#fff');
+  section.style.setProperty('--bt-active-shadow',bright?'0 1px 3px #ffffff94':'0 1px 4px #000b');
  }
- function schedule(){if(!frame)frame=win.requestAnimationFrame(paint);}
+ function schedule(){if(active&&!frame)frame=win.requestAnimationFrame(paint);}
  function select(row,source=null){
   if(row===active&&mode===source)return;
   active?.classList.remove('is-hovered');active=row;mode=source;
@@ -84,7 +104,7 @@ export function mountProjectBackgroundTransform(root,selection){
   else delete home.dataset.activeProject;
   if(source==='touch')home.dataset.touchProject=row.dataset.projectId;
   else delete home.dataset.touchProject;
-  home.classList.toggle('is-active',!!row);bg.classList.toggle('is-active',!!row);
+  band.classList.toggle('is-active',!!row);home.classList.toggle('is-active',!!row);bg.classList.toggle('is-active',!!row);
   if(!row){showPhoto(null);return;}
   schedule();
   const image=photos.get(row.dataset.projectId);
@@ -127,7 +147,8 @@ export function mountProjectBackgroundTransform(root,selection){
  },{rootMargin:'65% 0px'});
  near.observe(section);win.addEventListener('online',warm);
  const resize=new win.ResizeObserver(schedule);
- resize.observe(home);for(const row of rows)resize.observe(row);
+ win.addEventListener('scroll',schedule,{passive:true});
+ resize.observe(section);resize.observe(home);for(const row of rows)resize.observe(row);
  doc.addEventListener('pointermove',move,{passive:true});
  doc.addEventListener('pointerdown',down,true);
  doc.addEventListener('keydown',key);
@@ -141,7 +162,7 @@ export function mountProjectBackgroundTransform(root,selection){
   win.cancelAnimationFrame(frame);paint();band.getAnimations().forEach(animation=>animation.finish());
  }
  return ()=>{
-  disposed=true;win.clearTimeout(retryTimer);win.removeEventListener('online',warm);near.disconnect();resize.disconnect();stopTools();win.cancelAnimationFrame(frame);bg.remove();
+  disposed=true;win.clearTimeout(retryTimer);win.removeEventListener('online',warm);near.disconnect();resize.disconnect();stopTools();win.removeEventListener('scroll',schedule);win.cancelAnimationFrame(frame);bg.remove();band.remove();
   doc.removeEventListener('pointermove',move);doc.removeEventListener('pointerdown',down,true);doc.removeEventListener('keydown',key);
   home.removeEventListener('focusin',focus);home.removeEventListener('focusout',blur);win.removeEventListener('click',click,true);
   win.removeEventListener('hashchange',route);win.removeEventListener('noor:route-context',route);

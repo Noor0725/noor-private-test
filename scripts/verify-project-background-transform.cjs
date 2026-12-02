@@ -38,11 +38,22 @@ fs.mkdirSync(dir,{recursive:true});
   assert.equal(await page.locator('#stream-title-projects').getAttribute('role'),'heading');
   assert.equal(await page.locator('.bt-project a,.bt-project button,.bt-project svg,.bt-project-trigger').count(),0);assert(!(await page.locator('.bt-projects').textContent()).includes('↗'));
   const bounds=await page.locator('.bt-project').first().boundingBox();assert(Math.abs(bounds.x)<1);assert(Math.abs(bounds.width-width)<1);
-  assert.equal(metrics.rowFont,mobile?'13px':'15px');assert.equal(metrics.band.blend,'normal');assert.equal(metrics.band.height,'18px');assert.equal(metrics.band.transition,'0.18s');assert(metrics.band.filter.includes('blur(14px)'));assert(metrics.band.color.includes('0.12'));assert.equal(metrics.veil,'rgba(0, 0, 0, 0.16)');assert.equal(metrics.band.display==='none',mobile);
+  assert.equal(metrics.rowFont,mobile?'12px':'15px');
+  assert.notEqual(metrics.band.display,'none');
+  assert.equal(metrics.veil,'rgba(0, 0, 0, 0.16)');
+  const activeBand=async()=>page.locator('#chapter-projects').evaluate(section=>{
+   const band=section.querySelector('.bt-hover-band'),rect=band.getBoundingClientRect();
+   const row=section.querySelector('.bt-project.is-hovered');
+   const text=[...row.children].map(node=>node.getBoundingClientRect()).sort((a,b)=>b.height-a.height)[0];
+   return {above:text.top-rect.top,below:rect.bottom-text.bottom,fill:getComputedStyle(band).backgroundColor};
+  });
+  const checkFit=band=>{
+   assert.ok(Math.abs(band.above-4)<.6&&Math.abs(band.below-4)<.6,JSON.stringify(band));
+  };
   assert.equal(metrics.background.width,width);assert.equal(metrics.background.height,height);assert(metrics.images.every(i=>i.loaded));assert.equal(metrics.images[0].src,'/assets/projects/revelation/scene-03.jpg');
   assert.deepEqual(metrics.images.slice(1).map(i=>i.src),['/assets/projects/revelation/clean-01.png','/assets/projects/revelation/clean-02.jpg','/assets/projects/revelation/clean-03.jpg','/assets/projects/revelation/clean-04.png','/assets/projects/revelation/clean-05.png','/assets/projects/revelation/clean-06.png']);assert.equal(await page.locator('.project-transform-tools').count(),0);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   result.sizes.push({width,height,...metrics});await shot('idle');
-  await activate(0);assert.equal(await page.locator('.bt-project.is-hovered').getAttribute('data-project-id'),await page.locator('.bt-project').first().getAttribute('data-project-id'));assert.equal(new URL(page.url()).hash,'#/projects');await shot('warm');
+  await activate(0);assert.equal(await page.locator('.bt-project.is-hovered').getAttribute('data-project-id'),await page.locator('.bt-project').first().getAttribute('data-project-id'));assert.equal(new URL(page.url()).hash,'#/projects');await shot('warm');const firstBand=await activeBand();checkFit(firstBand);
   if(!mobile){
    const rect=await page.locator('.bt-project').first().boundingBox(),x=rect.x+rect.width-3,y=rect.y+rect.height/2;
    const initial=await page.locator('.bt-project').first().getAttribute('data-project-id');
@@ -54,7 +65,7 @@ fs.mkdirSync(dir,{recursive:true});
    await page.locator('.bt-project').nth(1).hover();assert.equal(await page.locator('.bt-home-bg img[data-bg-project].is-active').getAttribute('data-bg-project'),await page.locator('.bt-project').nth(1).getAttribute('data-project-id'),'moving the mouse updates immediately');
    await go();
   }
-  await activate(1);assert.equal(await page.locator('.bt-home-bg img[data-bg-project].is-active').getAttribute('src'),'/assets/projects/revelation/clean-02.jpg');await shot('cool');
+  await activate(1);assert.equal(await page.locator('.bt-home-bg img[data-bg-project].is-active').getAttribute('src'),'/assets/projects/revelation/clean-02.jpg');await shot('cool');const nextBand=await activeBand();checkFit(nextBand);assert.notEqual(firstBand.fill,nextBand.fill);
   await blank();await restored();await shot('reset');
   await activate(0);const destination=await page.locator('.bt-project').first().getAttribute('data-noor-route');
   const edge=await rowEdge(0);await (mobile?edge.row.tap({position:edge.position}):edge.row.click({position:edge.position}));
@@ -62,7 +73,7 @@ fs.mkdirSync(dir,{recursive:true});
   await shot('detail');await page.goBack();await page.waitForSelector('.bt-project');await page.waitForTimeout(600);
   if(mobile){await blank();await page.locator('.bt-project-title').first().tap();assert.equal(await page.locator('.night-detail-view').count(),0);assert.equal(await page.locator('.bt-project.is-hovered').count(),1);await page.locator('.bt-project-client').first().tap();await page.waitForSelector('.night-detail-view');await go();}
   else {await page.locator('.bt-project').first().focus();await page.locator('.bt-project').first().press('Enter');await page.waitForSelector('.night-detail-view');await go();}
-  result.checks.push(`${width}: only eyebrow/PROJECTS title, no arrows or nested actions, viewport-wide row hit area, ${mobile?'first tap previews / second tap opens (edge, name and description)':'hover previews / whole-row click and keyboard Enter open'}, blank restores, back navigation, unchanged photo/band styling`);
+  result.checks.push(`${width}: only eyebrow/PROJECTS title, no arrows or nested actions, viewport-wide row hit area, ${mobile?'first tap previews / second tap opens (edge, name and description)':'hover previews / whole-row click and keyboard Enter open'}, blank restores, back navigation, photo-derived strip at four pixels from the text`);
   await openFilters();await page.waitForTimeout(600);await shot('filters');
   await page.locator('[data-project-filter-panel] select[name=category]').selectOption('文案');
   await page.waitForFunction(()=>document.querySelectorAll('.bt-project').length===2);assert((await page.locator('.bt-project-title').allTextContents()).includes('操作手册'));

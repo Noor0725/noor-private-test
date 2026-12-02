@@ -18,6 +18,9 @@ export function detailPageMarkup({doc=document,route,html,returnHref,data,scope,
  // Keep a named focus destination without adding visible detail-page chrome.
  if(page==='library'&&!route.q.get('selected')&&detail?.matches('.library-loop')){
   detail.id='detail-page-title';detail.tabIndex=-1;
+  // Category and tab changes may have added history entries since the atlas.
+  if(/^#\/library(?:\?|$)/.test(returnHref)&&!/[?&](?:view=files|selected=|type=)/.test(returnHref))
+   detail.querySelector('.archive-back')?.setAttribute('data-detail-return','');
   return internalActionMarkup(`<div class="noor-detail-body">${detail.outerHTML}</div>`);
  }
  if(page==='projects'&&detail?.querySelector('.round-project')){

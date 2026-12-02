@@ -1,3 +1,4 @@
+import {projectSceneSample,projectStripLight} from '../../public/js/round-scene.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
@@ -44,4 +45,22 @@ test('empty project data renders an empty state without demo rows',()=>{
  const html=projectBackgroundMarkup({d:{projects:[],files:[]},list:[]});
  assert.ok(html.includes('暂无符合条件的项目'));
  assert.ok(!html.includes('data-project-id='));
+});
+
+
+test('the hover strip uses the visible photographic crop and the reader reuses its palette',()=>{
+ const data=new Uint8ClampedArray(36*36*4);
+ for(let i=0;i<36*36;i++)data.set(i<36*18?[10,20,30,255]:[180,210,240,255],i*4);
+ let reads=0;
+ const context={drawImage(){},getImageData(){reads++;return {data};}};
+ const image={src:'same-origin-photo',naturalWidth:400,naturalHeight:800,
+  ownerDocument:{createElement:()=>({getContext:()=>context})},
+  getBoundingClientRect:()=>({width:400,height:600,left:0,top:0})};
+ const sample=projectSceneSample(image);
+ const strip=top=>projectStripLight(sample,image,{left:0,right:400,top,bottom:top+20});
+ assert.ok(strip(315)<.1); // An object-fit:cover photo retains its native 800px height.
+ assert.ok(strip(470)>.75);
+ assert.equal(projectSceneSample(image),sample);
+ assert.equal(reads,1);
+ assert.ok(Number(sample.tone.split(' ')[2])>Number(sample.tone.split(' ')[0]));
 });

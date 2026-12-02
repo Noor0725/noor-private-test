@@ -62,7 +62,7 @@ test('glass blurs stage-space photography while sampling card ink at native reso
  const shader=read('src/workflow/shaders.ts'),engine=read('public/js/workflow-case-engine.js');
  assert.match(shader,/vec4 face = texture2D\(image, uv\)/);
  assert.match(shader,/gl_FragCoord.xy \/ glassBuffer/);
- assert.match(shader,/frost\(glassPhotoA, screen\)/);
+ assert.match(shader,/texture2D\(glassPhotoA, screen\)/);
  assert.doesNotMatch(shader,/frost\(image,/);
  assert.match(engine,/blendFuncSeparate\(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA\)/);
 });
@@ -70,11 +70,14 @@ test('glass blurs stage-space photography while sampling card ink at native reso
 test('card and expanded reader use the same panel tint, blur radius and photographic veil',()=>{
  const card=read('public/css/workflow-canvas.css'),detail=read('public/css/reference-project-reveal.css');
  const glass=read('public/js/workflow-glass.js');
- for(const css of [card,detail]){
-  assert.ok(css.includes('rgb(var(--round-panel-rgb) /'));
-  assert.ok(css.includes('blur(var(--round-panel-blur))'));
-  assert.ok(css.includes('background:var(--workflow-photo-veil)'));
- }
+ const shader=read('src/workflow/shaders.ts');
+ assert.match(detail,/:where\(#chapter-workflows,#workflow-case-dialog\)\s*\{[^}]+--workflow-glass-alpha:\.56;/);
+ for(const token of ['--round-panel-rgb:24 19 16','--round-panel-blur:22px','--workflow-glass-saturation:1.35','--workflow-glass-border:rgba(255,240,228,.16)'])assert.ok(detail.includes(token));
+ for(const css of [card,detail])for(const token of ['var(--workflow-glass-fill)','var(--workflow-glass-filter','var(--workflow-glass-border)','background:var(--workflow-photo-veil)'])assert.ok(css.includes(token),token);
+ assert.ok(glass.includes("getPropertyValue('--workflow-glass-saturation')"));
+ assert.ok(glass.includes('glassPlate(photo,images[i],scene,width,height)'));
+ assert.ok(glass.includes('glassPlate(decoded.glass,source,scene,width,height)'));
+ assert.ok(shader.includes('texture2D(glassPhotoA, screen).rgb'));
  assert.ok(glass.includes("getPropertyValue('--round-panel-blur')"));
  for(const stop of ['angle','start','mid','stop','end']){
   assert.ok(detail.includes('var(--workflow-veil-'+stop+')'));
