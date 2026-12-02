@@ -72,7 +72,7 @@ export async function bundleChapters(output, sourceHtml) {
  html=version(html.replace(/url\('\.\/assets\/projects\/revelation\/scene-03\.jpg'\)/,"url('data:image/webp;base64,"+projectPreview+"')"))
   .replace('<!--CHAPTER_STYLE-->','<link rel="stylesheet" href="'+prefix+'workspace.css"><link data-chapter-fonts="'+prefix+'chapter-fonts.css">')
   .replace('<!--CHAPTER_APP-->','<script type="module" src="'+prefix+'workspace.js"></script>')
-  .replace(/(<script>[^<]+)(<\/script>)/,(_all,script,end)=>script+preload+end)
+  .replace(/(<script>[\s\S]*?)(<\/script>)/,(_all,script,end)=>script+preload+end)
   .replace('<script>(()=>{const root=document.documentElement;const overview=', '<template id="first-overview">'+version(opening)+'</template>\n<script>(()=>{const root=document.documentElement;const overview=')
   .replace(/(<script>\(\(\)=>\{const root=document.documentElement;const overview=[\s\S]*?\}\)\(\);)(<\/script>)/,(_all,script,end)=>script+showOpening+end);
  if(!html.includes(showOpening)||!html.includes(preload)||!html.includes(prefix+'workspace.js'))throw Error('Incomplete chapter shell');

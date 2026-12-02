@@ -1,12 +1,14 @@
 import {workspaceLetters,roundLetter} from './letter-state.js';
+import {navigateLetter} from './letter-navigation.js';
 
 export const ENVELOPE_URL='/connect/letter/envelope-v1.webp';
 const key='noor.letter-preview.v1';
 const ttl=60000;
 const short=text=>typeof text==='string'?text.slice(0,1600):'';
 const documentSummary=doc=>doc&&({name:doc.name,versionLabel:doc.versionLabel,agent:doc.agent,
- content:short(doc.content),summary:short(doc.summary),fileId:doc.fileId,versionId:doc.versionId,
- materialId:doc.materialId,materialVersionId:doc.materialVersionId});
+ content:short(doc.content),contentTruncated:(doc.content||doc.summary||'').length>1600,summary:short(doc.summary),fileId:doc.fileId,versionId:doc.versionId,
+ materialId:doc.materialId,materialVersionId:doc.materialVersionId,
+ attachment:doc.attachment&&{fileId:doc.attachment.fileId,name:doc.attachment.name,mime:doc.attachment.mime,size:doc.attachment.size}});
 
 export function targetLetter(jobs,{id,approval}){
  return (approval&&jobs.find(job=>job.review?.id===approval))||(id&&jobs.find(job=>job.id===id));
@@ -29,6 +31,7 @@ export function saveLetterPreview(storage,target,data,revision,now=Date.now()){
  if(!job&&(wanted.id||wanted.approval))return;
  const preview=job?{id:job.id,title:job.title,status:job.status,projectId,projectName:project.name,
   source:job.source,round:job.round,roundNote:short(job.roundNote),agent:job.agent,at:job.at,createdAt:job.createdAt,
+  owner:job.owner,submissions:job.submissions,previousComment:short(job.previousComment),roundCount:job.roundCount,
   input:documentSummary(job.input),result:documentSummary(job.result),documents:job.documents?.map(documentSummary),
   review:job.review&&{id:job.review.id,status:job.review.status,question:short(job.review.question),comment:short(job.review.comment)},
   canSubmit:false,canDecide:false}:null;
@@ -74,13 +77,18 @@ export function mountLetterLinks(doc,getSnapshot){
   const target=new URL(a.href);
   try{const snapshot=getSnapshot();if(snapshot)saveLetterPreview(win.sessionStorage,target,snapshot.data,snapshot.revision);}catch{}
   let sent=false;
-  const follow=()=>{if(sent)return;sent=true;win.clearTimeout(fallback);win.location.assign(target.href);};
+  const follow=()=>{if(sent)return;sent=true;win.clearTimeout(fallback);navigateLetter(doc,target.href);};
   const fallback=win.setTimeout(follow,80);
   win.requestAnimationFrame(()=>win.setTimeout(follow,0));
  });
- win.addEventListener('pageshow',()=>{pending?.removeAttribute('aria-busy');pending=null;});
+ win.addEventListener('pageshow',()=>{pending?.removeAttribute('aria-busy');pending=null;delete doc.documentElement.dataset.letterLeave;});
  // Touch and keyboard users may open a letter without any hover interval.
  return function prepareEnvelope(){
-  if(!win.navigator.connection?.saveData)prefetch(ENVELOPE_URL,'image');
+  if(win.navigator.connection?.saveData)return;
+  prefetch(ENVELOPE_URL,'image');
+  prefetch('/connect/connect.css','style');
+  prefetch('/connect/paper.css','style');
+  const modules=doc.querySelector('meta[name="noor-letter-modules"]')?.content;
+  if(modules)for(const url of modules.split(' '))prefetch(url,'script');
  };
 }

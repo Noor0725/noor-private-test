@@ -1,8 +1,12 @@
+import {coverGestures} from './letter-gesture.js';
+import {installLetterBack} from '../js/letter-navigation.js';
 // Let the full-resolution photograph use the connection first. Opening the
 // envelope during the download starts the inbox immediately and keeps the click.
 const entry=document.querySelector('script[data-letter-app]').dataset.letterApp;
 const photo=document.querySelector('.envelope-photo');
 const trigger=document.getElementById('open-letter');
+installLetterBack(document);
+const stopGestures=coverGestures(trigger);
 let loading=false,requested=false,failed=false;
 
 function openDirectly(){
@@ -15,18 +19,26 @@ function openDirectly(){
 async function loadInbox(){
  if(loading)return;
  loading=true;
- try{await import(entry);}
+ const style=document.querySelector('link[data-paper-css]');
+ const styled=style?new Promise(resolve=>{
+  style.addEventListener('load',resolve,{once:true});
+  style.addEventListener('error',resolve,{once:true});
+  style.href=style.dataset.paperCss;
+ }):Promise.resolve();
+ try{await Promise.all([styled,import(entry)]);}
  catch{
   failed=true;
   if(requested)openDirectly();
   return;
  }
+ stopGestures();
  trigger.removeEventListener('click',onOpen);
  trigger.removeAttribute('aria-busy');
  if(requested)trigger.click();
 }
 
-function onOpen(){
+function onOpen(event){
+ event.stopImmediatePropagation();
  requested=true;
  trigger.setAttribute('aria-busy','true');
  if(failed)openDirectly();

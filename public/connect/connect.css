@@ -1,21 +1,16 @@
 @font-face {
- font-family:"Letter English";src:url("/connect/letter/analogue-italic.otf") format("opentype");
+ font-family:"Analogue";src:url("/connect/letter/analogue-italic.otf") format("opentype");
  font-weight:400;font-style:italic;font-display:swap;
  unicode-range:U+0030-0039,U+0041-005A,U+0061-007A;
 }
 @font-face {
- font-family:"Letter English";src:url("/connect/letter/analogue.otf") format("opentype");
+ font-family:"Analogue";src:url("/connect/letter/analogue.otf") format("opentype");
  font-weight:400;font-style:normal;font-display:swap;
  unicode-range:U+0030-0039,U+0041-005A,U+0061-007A;
 }
-@font-face {
- font-family:"Letter UI";src:url("/connect/letter/letter-ui-v1.woff2") format("woff2");
- font-weight:400;font-style:normal;font-display:swap;
- unicode-range:U+3000-9FFF,U+FF00-FFEF;
-}
 * {box-sizing:border-box}
 html,body {width:100%;height:100%;margin:0;overflow:hidden}
-body {background:#835647;color:var(--ink);font:19px/1.42 var(--script)}
+body {background:#835647;color:var(--ink);font:19px/1.75 var(--paper-serif,serif)}
 button,select,input,textarea {color:inherit;font:inherit}
 button {background:none;border:0;padding:0;cursor:pointer}
 button,a,select,summary {touch-action:manipulation}
@@ -27,7 +22,7 @@ a {color:inherit}
 .letter-room,.envelope-photo,#open-letter {position:absolute;inset:0;width:100%;height:100%}
 .letter-room {overflow:hidden;pointer-events:none;user-select:none;transform-origin:54% 51%}
 .envelope-photo {display:block;object-fit:cover;object-position:50% 50%}
-#open-letter {z-index:3;cursor:pointer}
+#open-letter {z-index:3;cursor:pointer;touch-action:none}
 #open-letter:focus-visible {outline:2px solid #ffe4be;outline-offset:-6px}
 .stage-nav {
   position:absolute;z-index:4;top:max(7px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));

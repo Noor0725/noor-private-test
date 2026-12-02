@@ -1,3 +1,4 @@
+import {serveOfficeLink} from '../lib/noor/letter-preview.mjs';
 import {legacyProjectRoute,letterReturnTarget,letterStartsOpen} from '../public/js/project-route.js';
 import {handleRoundDispatch} from '../lib/noor/round-dispatch.mjs';
 import {handleConnectAuth,ownerSession,verifyOwnerCsrf,verifyOwnerWrite,CONNECT_ORIGIN,BUSINESS_ORIGIN,CONNECT_OWNER_ID} from '../lib/noor/connect-auth.mjs';
@@ -46,6 +47,10 @@ export default {
     return await handleConnectText(request,env,{ownerId:session.ownerId,businessOwnerId:BUSINESS_OWNER_ID,csrfVerified});
    }catch{return deny(503,'unavailable','文字工作区暂不可用，已保存记录保持不变');}
   }
+  if(path.startsWith('/api/noor/letter-preview/office/')){
+   if(!shared&&url.origin!==CONNECT_ORIGIN)return deny(403,'origin_required','预览域名无效');
+   try{return await serveOfficeLink(request,env,BUSINESS_OWNER_ID);}catch{return deny(503,'preview_unavailable','附件预览暂不可用');}
+  }
   if(closedPath(path))return closed();
   if(businessPath(path)){
    if(!shared&&url.origin!==CONNECT_ORIGIN)return deny(403,'origin_required','请使用正式网站入口');
@@ -77,7 +82,7 @@ export default {
   if(path==='/connect/'||path==='/connect/index.html'){
    const response=await env.ASSETS.fetch(request),headers=new Headers(response.headers);
    headers.set('Cache-Control',shared?'private, max-age=60':'private, no-store');headers.set('Referrer-Policy','no-referrer');
-   headers.set('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'");
+   headers.set('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'sha256-SREix9zPMZHrSuo8zRSjb672r1gsHIh96MJuaZq6iJo=' https://fonts.googleapis.com; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com; media-src 'self' blob:; frame-src 'self' blob: https://*.officeapps.live.com; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'");
    headers.set('X-Frame-Options','DENY');
    const page=new Response(response.body,{status:response.status,headers});
    if(request.method==='HEAD'||!response.ok||!headers.get('Content-Type')?.includes('text/html'))return page;
@@ -85,8 +90,19 @@ export default {
    const html=new HTMLRewriter()
     .on('#back-link',{element(link){link.setAttribute('href',href);link.setAttribute('aria-label',label);}})
     .on('#back-label',{element(span){span.setInnerContent(label);}});
-   if(!letterStartsOpen(url.searchParams)){
-    html.on('link[rel="modulepreload"]',{element(link){link.remove();}})
+   if(letterStartsOpen(url.searchParams)){
+    // A direct review opens on paper. Reserve the full-resolution photo for folding the letter.
+    html.on('link[rel="preload"][as="image"]',{element(link){link.remove();}})
+     .on('body',{element(body){body.setAttribute('data-letter','open');}})
+     .on('.letter-room, #open-letter',{element(layer){layer.setAttribute('hidden','');}})
+     .on('#letter-paper, #close-letter',{element(layer){layer.removeAttribute('hidden');}})
+     .on('.envelope-photo',{element(photo){
+      photo.setAttribute('data-cover-src',photo.getAttribute('src'));
+      photo.removeAttribute('src');photo.setAttribute('fetchpriority','low');
+     }});
+   }else{
+    html.on('link[href="/connect/paper.css"]',{element(link){link.setAttribute('data-paper-css','/connect/paper.css');link.removeAttribute('href');}})
+     .on('link[rel="modulepreload"]',{element(link){link.remove();}})
      .on('script[type="module"][src]',{element(script){
       script.setAttribute('data-letter-app',script.getAttribute('src'));
       script.setAttribute('src','/connect/letter-cover.js');
@@ -100,6 +116,7 @@ export default {
   const response=await env.ASSETS.fetch(assetRequest);
   const headers=new Headers(response.headers);
   if(headers.get('Content-Type')?.includes('text/html'))headers.set('Cache-Control','no-store');
+  else if(response.ok&&(path==='/connect/connect.css'||path==='/connect/paper.css'))headers.set('Cache-Control','public, max-age=60');
   else if(path==='/noor-visual-sw.js')headers.set('Cache-Control','private, no-store');
   else if((response.ok||response.status===304)&&(/^\/noor-visual\/[a-f\d]{24}\//.test(path)||path.startsWith('/assets/')||path.startsWith('/connect/bundles/')||path==='/connect/letter/envelope-v1.webp'))headers.set('Cache-Control','public, max-age=31536000, immutable');
   return new Response(response.body,{status:response.status,statusText:response.statusText,headers});

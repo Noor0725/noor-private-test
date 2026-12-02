@@ -16,6 +16,12 @@ export const STEPS = Object.freeze([
   {id:'draft-review',name:'初稿验收',actor:'本人 · 人工',description:'逐项核对初稿；与内容审核独立，不替代对外交付授权。'},
   {id:'handoff',name:'交接记录',actor:'本人',description:'人工确认两类审批后，可记录人工交接。不会发送文件或调用 Agent。'}
 ]);
+function attachmentMaterialType(mime){
+ if(mime.startsWith('image/'))return 'image';
+ if(mime==='text/plain')return 'text';
+ if(mime==='application/pdf')return 'pdf';
+ return 'restricted';
+}
 const text=v=>typeof v==='string'&&v.trim().length>0;
 const id=v=>text(v)&&/^[a-zA-Z0-9_-]+$/.test(v);
 const check=(condition,message)=>{if(!condition)throw new Error(message);};
@@ -40,7 +46,7 @@ export function validateWorkspace(d){
     arrayUnique(m.versions,'来源版本');check(m.versions.length>0,'来源版本不能为空');
     for(const v of m.versions){
       check(id(v.id)&&!allVersions.has(v.id)&&text(v.label)&&text(v.summary),'来源版本字段缺失或重复');allVersions.add(v.id);
-      if(v.attachment){check(!d.isDemo&&w.schema===2,'文件入库仅用于新版个人工作区');validateAttachment(v.attachment);check(m.type===(v.attachment.mime==='application/octet-stream'?'restricted':v.attachment.mime==='application/pdf'?'pdf':v.attachment.mime.startsWith('image/')?'image':'text'),'附件类型不符');}
+      if(v.attachment){check(!d.isDemo&&w.schema===2,'文件入库仅用于新版个人工作区');validateAttachment(v.attachment);check(m.type===attachmentMaterialType(v.attachment.mime),'附件类型不符');}
       if(m.type==='text')check(text(v.content),'来源文字不能为空');
       else if(!v.attachment)check(/^\.\/assets\/samples\/[a-zA-Z0-9_.-]+$/.test(v.url||''),'来源文件路径无效');
       if(v.previewImage)check(/^\.\/assets\/samples\/[a-zA-Z0-9_.-]+\.png$/.test(v.previewImage),'来源预览路径无效');
@@ -121,7 +127,7 @@ export function saveFileSource(d,{materialId,name,source,attachment,content,summ
  check(archiveShelf===undefined||['incoming','templates'].includes(archiveShelf),'请选择来件或母版分库');
  check(hasInputBinding(d),'文件入库仅用于新版个人工作区');validateAttachment(attachment);
  check(text(source)&&source.length<=200&&text(summary)&&summary.length<=1000,'请填写来源与版本说明');
- const type=attachment.mime==='application/octet-stream'?'restricted':attachment.mime==='application/pdf'?'pdf':attachment.mime.startsWith('image/')?'image':'text';
+ const type=attachmentMaterialType(attachment.mime);
  check(id(uid)&&!d.workspace.materials.some(m=>m.id===uid||m.versions.some(v=>v.id===uid)),'文件版本标识重复');
  let m=materialId?d.workspace.materials.find(m=>m.id===materialId):null;
  check(!materialId||m&&m.type===type,'新版文件必须与原资料类型一致');

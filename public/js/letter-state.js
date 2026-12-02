@@ -20,8 +20,10 @@ export function roundLetter(data,project,record,index,results=roundResults(data,
  const delivered=results.filter(item=>item.version);
  const documents=delivered.map(item=>({name:item.file.name,versionLabel:item.version.label,content:item.version.content,
   summary:item.version.summary,agent:item.agent,fileId:item.file.id,versionId:item.version.id,
-  materialId:item.source?.id,materialVersionId:item.sourceVersion?.id}));
+  materialId:item.source?.id,materialVersionId:item.sourceVersion?.id,attachment:item.sourceVersion?.attachment||item.version.attachment}));
+ const submissions=results.map(({agent,delivery})=>({agent,submittedAt:delivery?.at||null}));
  return {id:'round:'+number,title:roundName(number)+' · '+project.name,projectId:project.id,
+  owner:project.owner,submissions,roundCount:record.rounds.length,previousComment:record.rounds[index-1]?.decision?.comment||'',
   createdAt:round.requestedAt,at:delivered[0]?.version.at||round.requestedAt,status,source:'round',round:number,
   input:{name:'本轮指令',content:round.brief},documents,canSubmit:false,
   canDecide:latest&&status==='pending_review'&&!record.finalRound,roundNote:round.decision?.comment||''};
@@ -68,7 +70,7 @@ export function workspaceLetters(data,projectId=null){
    agent:job?.agent||approval.applicant,createdAt:approval.createdAt,at:approval.decidedAt||approval.createdAt,
    status,source:'review',canSubmit:active.has(approval.projectId),input:storedInput(data,input),
    result:{name:file.name,versionLabel:version.label,fileId:file.id,versionId:version.id,content:version.content||'',summary:version.summary||'',
-    materialId:delivery?.materialId,materialVersionId:delivery?.materialVersionId,attachment:material?.attachment},
+    materialId:delivery?.materialId,materialVersionId:delivery?.materialVersionId,attachment:material?.attachment||version.attachment},
    review:{id:approval.id,status:approval.status,kind:approval.kind,question:approval.question,comment:approval.comment||''}
   });
  }

@@ -1,14 +1,22 @@
-export function mountLetter(doc, {startFocused = false, onFocus = () => {}} = {}) {
+import {coverGestures} from './letter-gesture.js';
+export function mountLetter(doc, {startFocused = false, onFocus = () => {}, onOpen = () => {}} = {}) {
   const room = doc.querySelector('.letter-room');
   const paper = doc.getElementById('letter-paper');
+  const photo = room.querySelector('.envelope-photo');
   const trigger = doc.getElementById('open-letter');
   const close = doc.getElementById('close-letter');
   const reducedMotion = doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)');
-  const openDuration = 1100;
-  const closeDuration = 900;
+  const duration = 440;
   let opened = false;
   let tracks = [];
   paper.inert = true;
+
+  function prepareCover() {
+    if (!photo?.dataset.coverSrc) return;
+    photo.src = photo.dataset.coverSrc;
+    delete photo.dataset.coverSrc;
+    photo.decode?.().catch(() => {});
+  }
 
   function clearTracks() {
     for (const animation of tracks) {
@@ -37,6 +45,8 @@ export function mountLetter(doc, {startFocused = false, onFocus = () => {}} = {}
   function move(open) {
     if (opened === open) return;
     opened = open;
+    if(open)onOpen();
+    else prepareCover();
     trigger.setAttribute('aria-expanded', String(open));
     if (reducedMotion.matches || !paper.animate) { settle(); return; }
 
@@ -49,27 +59,23 @@ export function mountLetter(doc, {startFocused = false, onFocus = () => {}} = {}
     close.hidden = !open;
     doc.body.dataset.letter = open ? 'opening' : 'closing';
     if (!tracks.length) {
-      const timing = {duration:openDuration, easing:'linear', fill:'both'};
+      const timing = {duration, easing:'cubic-bezier(0.22, 1, 0.36, 1)', fill:'both'};
       const photo = room.animate([
-        {transform:'scale(1)', opacity:1, easing:'cubic-bezier(.35,0,.25,1)'},
-        {transform:'scale(1.055)', opacity:.78, offset:.46, easing:'ease-out'},
-        {transform:'scale(1.08)', opacity:0, offset:.81},
-        {transform:'scale(1.08)', opacity:0}
+        {transform:'scale(1)', opacity:1},
+        {transform:'scale(1.035)', opacity:0}
       ], timing);
       const page = paper.animate([
-        {transform:'translateY(26px)', opacity:0, offset:0},
-        {transform:'translateY(26px)', opacity:0, offset:.17, easing:'cubic-bezier(.32,0,.21,1)'},
-        {transform:'translateY(4px)', opacity:.98, offset:.72, easing:'cubic-bezier(.21,.65,.3,1)'},
-        {transform:'none', opacity:1}
+        {transform:'translateY(24px)', opacity:0},
+        {transform:'translateY(0)', opacity:1}
       ], timing);
       tracks = [photo,page];
-      for (const track of tracks) track.currentTime = open ? 0 : openDuration;
+      for (const track of tracks) track.currentTime = open ? 0 : duration;
       page.onfinish = () => {
         if (page.playState === 'finished') settle();
       };
     }
     for (const track of tracks) {
-      track.updatePlaybackRate(open ? 1 : -openDuration / closeDuration);
+      track.updatePlaybackRate(open ? 1 : -1);
       track.play();
     }
   }
@@ -77,18 +83,24 @@ export function mountLetter(doc, {startFocused = false, onFocus = () => {}} = {}
   reducedMotion.addEventListener('change', () => {
     if (reducedMotion.matches && tracks.length) settle();
   });
+  coverGestures(trigger);
   trigger.addEventListener('click', () => move(true));
   close.addEventListener('click', () => move(false));
   doc.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !event.defaultPrevented && opened) {
+    if (event.key === 'Escape' && !event.defaultPrevented && opened && !doc.querySelector('dialog[open]')) {
       event.preventDefault();
       move(false);
     }
   });
   if (startFocused) {
-    opened = true;
+    opened = true;onOpen();
     trigger.setAttribute('aria-expanded', 'true');
     settle();
+    if (photo?.dataset.coverSrc) {
+      close.addEventListener('pointerenter', prepareCover, {once:true});
+      close.addEventListener('focus', prepareCover, {once:true});
+      doc.defaultView.requestAnimationFrame(() => doc.defaultView.requestAnimationFrame(prepareCover));
+    }
   }
   return {open:() => move(true), close:() => move(false)};
 }
