@@ -5,6 +5,36 @@ import {libraryLoopItems, libraryLoopEligible} from './library-loop-view.js';
 // Remember the centered result by its real route when a reader goes back.
 const positions = new Map();
 
+function mountArchivePaper(preview, item) {
+  const doc = preview.ownerDocument;
+  const paper = doc.createElement('div');
+  paper.className = 'archive-paper';
+  paper.innerHTML = '<header><b>NOOR</b><small></small></header><div class="archive-paper-body" tabindex="0" role="region">' +
+    renderNightMarkdown(item.paper, {archivePreview: true}) + '</div>';
+  const badge = paper.querySelector('small');
+  if (item.label) badge.textContent = item.label;
+  else badge.remove();
+  const body = paper.querySelector('.archive-paper-body');
+  const article = body.firstElementChild;
+  body.setAttribute('aria-label', item.text);
+  if (!article.firstElementChild?.matches('h1')) {
+    const title = doc.createElement('h1');
+    title.textContent = item.title || item.text;
+    article.prepend(title);
+  }
+  preview.replaceChildren(paper);
+  const updateFade = () => body.toggleAttribute('data-more', body.scrollHeight - body.clientHeight - body.scrollTop > 1);
+  const resize = new ResizeObserver(updateFade);
+  resize.observe(body);
+  resize.observe(article);
+  body.addEventListener('scroll', updateFade, {passive: true});
+  updateFade();
+  return () => {
+    resize.disconnect();
+    body.removeEventListener('scroll', updateFade);
+  };
+}
+
 export function mountLibraryLoop(root, data, query) {
   const host = root.querySelector('.library-loop');
   if (!host) return () => {};
@@ -18,18 +48,13 @@ export function mountLibraryLoop(root, data, query) {
   const list = host.querySelector('.vloop__scrolling-container');
   const content = host.querySelector('.vloop__scrolling-content');
   const preview = host.querySelector('.vloop__cadre');
-  const theme = doc.defaultView.getComputedStyle(root);
-  const token = name => theme.getPropertyValue(name).trim();
-  const palette = {
-    ground: token('--business-ground'), surface: `rgb(${token('--business-inner-rgb')})`,
-    ink: token('--business-accent'), edge: `rgb(${token('--business-rgb')})`
-  };
-  const items = libraryLoopItems(data, query, undefined, palette);
+  const items = libraryLoopItems(data, query);
   const key = JSON.stringify([doc.documentElement.dataset.projectSource, query.get('type'), query.get('shelf'), query.get('category'), query.get('project'), query.get('q')]);
   const index = Math.max(0, items.findIndex(item => item.link === positions.get(key)));
   let request = 0;
   let active = null;
   let shown = null;
+  let releasePaper;
   let opened = null;
   let pointerStart = null;
   let moved = false;
@@ -37,13 +62,11 @@ export function mountLibraryLoop(root, data, query) {
   function showPreview(item) {
     if (item === shown) return;
     shown = item;
+    releasePaper?.();
+    releasePaper = null;
     const pending = ++request;
     if(item.paper){
-      const paper=doc.createElement('div');
-      paper.className='archive-paper';
-      paper.innerHTML='<header><b>NOOR</b><small></small></header><div class="archive-paper-body">'+renderNightMarkdown(item.paper)+'</div>';
-      paper.querySelector('small').textContent=item.label||'';
-      preview.replaceChildren(paper);
+      releasePaper = mountArchivePaper(preview, item);
       preview.setAttribute('aria-label',item.text+' · 预览');
       preview.removeAttribute('aria-busy');
       return;
@@ -121,6 +144,7 @@ export function mountLibraryLoop(root, data, query) {
   }, {...options, capture: true});
 
   return () => {
+    releasePaper?.();
     request++;
     controller.abort();
     const item = opened ?? items[Number(active?.dataset.index ?? index)];

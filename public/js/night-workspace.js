@@ -32,7 +32,7 @@ function renderLibraryAtlas(d,q,paging,{e,url}){
    <span class="archive-lines">${index}</span><span class="archive-foot"><span>${count}</span><span>进入分库 →</span></span></a>`;
  }).join('');
  return `<section class="night-workspace night-library night-library-home library-atlas-home" aria-label="资料分类">
-  <div class="library-atlas-tools"><div class="archive-categories" aria-label="业务品类">${filters}</div>
+  <div class="library-atlas-tools"><div class="archive-categories archive-pills" role="group" aria-label="业务品类">${filters}</div>
   <div class="archive-actions"><button type="button" data-action="file-source" data-shelf="incoming">+ 投递来件</button><button type="button" data-action="file-source" data-shelf="templates">+ 上传母版</button></div></div>
   <nav class="library-atlas" aria-label="资料分库">${cards}</nav></section>`;
 }

@@ -38,3 +38,21 @@ test('table delimiters, alignment, escaped cells and fenced examples preserve th
  assert.match(markup,/<td class="cell-right">12<\/td>/);
  assert.match(markup,/&lt;示例&gt;/);assert.match(markup,/<pre><code>\| A \| B \|/);
 });
+
+test('archive paper formats link labels and numbers while preserving literal document text',()=>{
+ const text = [
+  '# 原件', '## 来源', '### 核对',
+  '**[原件 `v1`](https://example.org/notes_(v1)?a=1&b=2)** 和 `[示例](url)`',
+  '[无效地址](data:text/plain,example) · ![插图](https://example.org/photo.png) · <示例>',
+  '', '| 名称 | 分数 | 说明 |', '| --- | --- | ---: |', '| 第一份 | 3:2 | 文字 |', '| 第二份 | 80% | 10 |'
+ ].join('\n');
+ const html = renderNightMarkdown(text,{archivePreview:true});
+ assert.match(html, /<h1>原件<\/h1><h2>来源<\/h2><h3>核对<\/h3>/);
+ assert.match(html, /<strong><a href="https:\/\/example.org\/notes_\(v1\)\?a=1&amp;b=2"[^>]*>原件 <code>v1<\/code>/);
+ assert.match(html, /<code>\[示例\]\(url\)<\/code>/);
+ assert.match(html, /无效地址 · 插图 · &lt;示例&gt;/);
+ assert.doesNotMatch(html, /data:text|<img|photo\.png/);
+ assert.match(html, /<td class="cell-right archive-number">3:2<\/td>/);
+ assert.match(html, /<td class="cell-left">10<\/td>/);
+ assert.doesNotMatch(renderNightMarkdown(text), /<a href=|archive-number|<h1>/);
+});
