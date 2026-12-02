@@ -59,9 +59,10 @@ test('text limits count UTF-8 bytes and unknown progress is not fabricated',()=>
  assert.equal(validState({revision:-1,jobs:[]}),false);
 });
 
-test('private UI does not cache content or inject API text as HTML; approval requires an explicit action',()=>{
+test('owner-only UI reads live data; shared previews are gated and approvals require an explicit action',()=>{
  const html=fs.readFileSync(new URL('../../public/connect/index.html',import.meta.url),'utf8'),js=fs.readFileSync(new URL('../../public/connect/connect.js',import.meta.url),'utf8'),css=fs.readFileSync(new URL('../../public/connect/connect.css',import.meta.url),'utf8');
- assert.doesNotMatch(js,/localStorage|sessionStorage|indexedDB|\.innerHTML\s*=/);
+ assert.doesNotMatch(js,/localStorage|indexedDB|\.innerHTML\s*=/);
+ assert.match(js,/if\(projectId&&\(local\|\|shared\)\)\{\s*try\{const preview=takeLetterPreview/);
  assert.match(js,/node\.textContent=text/);
  assert.match(js,/event\.submitter\?\.value/);assert.match(js,/window\.confirm/);
  assert.match(js,/decision==='returned'&&!comment/);

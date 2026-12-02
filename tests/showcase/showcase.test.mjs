@@ -15,7 +15,8 @@ test('logged-in owner state, command, upload and backup use a separate workspace
 test('bundled input is synthetic and the public build serves only dynamic',()=>{
  const sample=JSON.parse(fs.readFileSync('public/data/workflow-v3.json'));assert.equal(sample.isDemo,true);
  const html=fs.readFileSync('dist-showcase/index.html','utf8');assert.match(html,/dataset\.displayMode='dynamic'/);
- assert.match(html,/data-showcase="true" data-dynamic-only="true"/);assert.match(html,/\/noor-visual\/[a-f0-9]{24}\/js\/boot-dynamic\.js/);
+ assert.match(html,/data-showcase="true" data-dynamic-only="true"/);const entry=html.match(/<script type="module" src="(\/noor-visual\/[a-f0-9]{24}\/workspace\.js)"><\/script>/);
+ assert.ok(entry&&fs.existsSync('dist-showcase'+entry[1]));
  assert.doesNotMatch(html,/data-static-css|boot-static\.js|<template id="shell-/);
  assert.equal(fs.existsSync('dist-showcase/static.html'),false);assert.equal(fs.existsSync('public/js/boot-static.js'),true);
  for(const rel of ['js/boot-static.js','js/boot-legacy.js','js/static-business.js','js/static-agent-entry.js','js/static-workspace-views.js','css/page-themes.css','css/style-variants.css']){

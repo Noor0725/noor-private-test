@@ -61,7 +61,7 @@ export function auditDossier(d,row,index){
  const e=escape,{item,project,job,round,record,file,version,material,mv,attachment}=row;
  const related=round&&record?.rounds[round-1];
  const source={personal:'工作区操作',demo:'本地演示',sample:'示例记录','agent-upload':'智能体上传流水'}[item.source]||item.source;
- const review=project?letterUrl({projectId:project.id,jobId:round?'round:'+round:job?.id,approvalId:item.workspace?.approvalId||item.approvalId}):'';
+ const review=project?letterUrl({projectId:project.id,from:'activity',jobId:round?'round:'+round:job?.id,approvalId:item.workspace?.approvalId||item.approvalId}):'';
  const artifact=file?href('artifacts',{selected:file.id,version:version?.id}):material?href('library',{selected:material.id,version:mv?.id}):
   project&&d.files?.some(f=>f.projectId===project.id)?href('artifacts',{project:project.id}):'';
  const action=(url,label,cls='')=>url?`<a class="${cls}" href="${e(url)}">${label}</a>`:'';

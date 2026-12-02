@@ -5,7 +5,6 @@ import {workflowIntroMarkup} from '../../public/js/demo-story.js';
 import {renderPage} from '../../public/js/workflow-views.js';
 import {migrateWorkspace} from '../../public/js/workspace-model.js';
 import {validateWorkflow} from '../../public/js/workflow-model.js';
-import {projectBackground} from '../../public/js/project-background-transform.js';
 import {workflowBackground} from '../../public/js/workflow-backgrounds.js';
 import {startProjectRounds,workflowPhase} from '../../public/js/project-rounds.js';
 import {sceneTone} from '../../public/js/round-scene.js';
@@ -34,11 +33,10 @@ test('workflow cards keep one round entry per project and mark the current progr
  assert.equal(JSON.stringify(data),before);
 });
 
-test('project detail uses its list background and keeps legacy inputs and outputs accessible',()=>{
- const data=fixture(),project=data.projects.find(p=>p.id==='ppt');
- const html=renderPage(data,['projects',project.id],new URLSearchParams());
- assert.ok(html.includes(projectBackground(project,data).src));
- assert.match(html,/data-detail-return aria-label="返回项目列表"/);
+test('the workflow project keeps version-bound inputs and outputs and one handoff entry',()=>{
+ const html=render(fixture(),'project=ppt').split('<template data-workflow-case>')[1];
+ assert.match(html,/查看交接信 ↗/);
+ assert.doesNotMatch(html,/项目详情 ↗|data-detail-return/);
  assert.match(html,/data-version="brief-v1"/);
  assert.match(html,/selected=course-input&version=course-input-v1/);
  assert.match(html,/往轮版本与文字交接/);

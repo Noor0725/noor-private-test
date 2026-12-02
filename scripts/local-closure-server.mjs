@@ -1,4 +1,5 @@
 // LOCAL SYNTHETIC HARNESS ONLY. Not imported by any hosted app route or build.
+import {legacyProjectRoute} from '../public/js/project-route.js';
 import http from 'node:http';import fs from 'node:fs';import path from 'node:path';import {Readable} from 'node:stream';
 import shell from '../lib/noor/shell.mjs';import staticShell from '../lib/noor/shell-static.mjs';import dynamicShell from '../lib/noor/shell-dynamic.mjs';import {handleNoor} from '../lib/noor/service.mjs';import {READ_ONLY_MAINTENANCE} from '../lib/noor/write-policy.mjs';
 import {createStatusRuntime,handleSourceStatus,handleStatusView} from '../lib/status/service.mjs';import {handleStatusBackup} from '../lib/status/backup.mjs';import {openSqlite,initStatusSchema} from '../lib/status/sqlite-db.mjs';import {localDirectory,projectRoot} from '../lib/status/local-paths.mjs';
@@ -11,7 +12,7 @@ const fixedOwner='synthetic-local-owner';
 const rows=registry(Date.now()).map(g=>({...g,ownerId:fixedOwner,synthetic:true,validFrom:Date.now()-86400000,validUntil:Date.now()+86400000}));
 const runtime=createStatusRuntime({db:status.db,registry:rows,keyForSource:g=>KEYS[g.sourceId]});
 const bucket={async get(){return null;},async put(){throw Error('SYNTHETIC_PREVIEW_FILES_DISABLED');}};
-const mime={'.js':'text/javascript','.css':'text/css','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.svg':'image/svg+xml','.json':'application/json','.otf':'font/otf','.woff2':'font/woff2','.mp4':'video/mp4'};
+const mime={'.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.svg':'image/svg+xml','.json':'application/json','.otf':'font/otf','.woff2':'font/woff2','.mp4':'video/mp4'};
 const server=http.createServer(async(req,res)=>{
  try{
   if(req.headers.host!=='127.0.0.1:4195'||!['127.0.0.1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress)){res.writeHead(403).end();return;}
@@ -19,7 +20,9 @@ const server=http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://127.0.0.1:4195'),owner=(req.headers.cookie||'').split(';').some(c=>c.trim()==='noor_closure_synthetic_user=1')?fixedOwner:null;
   let data;if(!['GET','HEAD'].includes(req.method)){const chunks=[];let size=0;for await(const b of req){size+=b.length;if(size>4096){res.writeHead(413).end();return;}chunks.push(b);}data=Buffer.concat(chunks);}
   const request=new Request(url,{method:req.method,headers:req.headers,...(data?{body:data}:{})});let response,drop=false;
-  if(url.pathname==='/api/status-report'){
+  const redirect=legacyProjectRoute(url.pathname+url.search);
+  if(redirect&&['GET','HEAD'].includes(req.method))response=new Response(null,{status:308,headers:{Location:'/'+redirect}});
+  else if(url.pathname==='/api/status-report'){
    if(req.headers['oai-sites-authorization']!=='Bearer '+PASSAGE){res.writeHead(401,{'Content-Type':'application/json'}).end('{"error":"synthetic_passage_required"}');return;}
    const fault=path.join(directory,'fault.json');if(fs.existsSync(fault)){const f=JSON.parse(fs.readFileSync(fault,'utf8'));drop=f.next==='drop-reply';fs.writeFileSync(fault,'{}');}
    response=await handleSourceStatus(request,runtime,{readOnly:READ_ONLY_MAINTENANCE});
@@ -31,7 +34,7 @@ const server=http.createServer(async(req,res)=>{
    const selected=url.searchParams.get('display')==='static'?staticShell:url.searchParams.get('display')==='dynamic'?dynamicShell:shell;
    response=new Response(selected.replace('<section class="stats"',banner+'<section class="stats"'),{headers:{'Content-Type':'text/html; charset=utf-8','Set-Cookie':'noor_closure_synthetic_user=1; Path=/; HttpOnly; SameSite=Strict','Cache-Control':'no-store'}});
   }else if(['GET','HEAD'].includes(req.method)){
-   const relative=decodeURIComponent(url.pathname).replace(/^\//,''),file=path.resolve(projectRoot,'dist/client',relative),base=path.join(projectRoot,'dist/client')+path.sep;
+   const relative=decodeURIComponent(url.pathname==='/connect/'?'/connect/index.html':url.pathname).replace(/^\//,''),file=path.resolve(projectRoot,'dist/client',relative),base=path.join(projectRoot,'dist/client')+path.sep;
    if(!file.startsWith(base)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404).end();return;}
    let noRanges=false;
    if(path.extname(file)==='.mp4'){

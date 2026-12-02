@@ -6,9 +6,7 @@
   <meta name="color-scheme" content="light">
   <meta name="robots" content="noindex,nofollow">
   <title>NOOR · 文字交接</title>
-  <link rel="preload" as="image" href="/connect/letter/envelope.jpg">
-  <link rel="preload" as="font" type="font/woff2" href="/connect/letter/chen.woff2" crossorigin>
-  <link rel="stylesheet" href="/connect/letter-fonts.css">
+  <link rel="preload" as="image" href="/connect/letter/envelope-v1.webp" fetchpriority="high">
   <link rel="stylesheet" href="/connect/connect.css">
   <link rel="stylesheet" href="/connect/paper.css">
   <script type="module" src="/connect/connect.js"></script>
@@ -16,12 +14,13 @@
 <body class="connect-page" data-letter="closed">
   <main id="letter-stage">
     <div class="letter-room" aria-hidden="true">
-      <img class="envelope-photo" src="/connect/letter/envelope.jpg" alt="" draggable="false" fetchpriority="high">
+      <img class="envelope-photo" src="/connect/letter/envelope-v1.webp" alt="" width="1920" height="1280" decoding="async" elementtiming="letter-envelope" draggable="false" fetchpriority="high">
     </div>
     <button type="button" id="open-letter" aria-label="拆开信件" aria-controls="letter-paper" aria-expanded="false"></button>
     <nav class="stage-nav" aria-label="文字交接导航">
       <a id="back-link" href="/#/overview" aria-label="返回工作台">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+        <span id="back-label" aria-hidden="true">返回工作台</span>
       </a>
       <button type="button" id="close-letter" aria-label="合上信件" aria-controls="letter-paper" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>

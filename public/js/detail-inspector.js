@@ -1,3 +1,4 @@
+import {isWorkflowProject} from './project-route.js';
 import {legacyApprovalLetter} from './project-handoff.js';
 import {applyDrawerTheme} from './drawer-theme.js';
 import {LANDO_EXPO,flashPress,cancelDialogMotion} from './interaction-motion.js';
@@ -10,12 +11,15 @@ export function mountDetailInspector({doc=document,dialog,render,show,close,navi
  function open(href,trigger,{historyEntry=true,remember=true,animate=true}={}){
   const letter=legacyApprovalLetter(href,win.location.hostname);
   if(letter){win.location.assign(letter);return true;}
-  const route=internalRoute(href);if(!isInspectorRoute(route))return false;
-  const workflow=workflowInspectorRoute(route);
+  const route=internalRoute(href),project=isWorkflowProject(route);
+  if(project&&historyEntry){opener=trigger?.closest?.('[data-workflow-card]')?trigger:null;navigate(href);return true;}
+  if(!project&&!isInspectorRoute(route))return false;
+  const workflow=project||workflowInspectorRoute(route);
   if(workflow&&doc.querySelector('#workflow-case-dialog')){
    const request=new win.CustomEvent('noor:workflow-case',{cancelable:true,detail:{href,trigger,html:render(route)}});
    if(!doc.dispatchEvent(request))return true;
   }
+  if(project)return false;
   if(workflow&&historyEntry&&navigate){
    if(win.history.state?.noorInspector&&href===win.location.hash)win.history.back();
    else navigate(href);
@@ -61,5 +65,5 @@ export function mountDetailInspector({doc=document,dialog,render,show,close,navi
  const pop=()=>{const href=win.history.state?.noorInspector?.href;if(href)open(href,opener,{historyEntry:false});else if(active){if(win.location.hash===backdropHash&&workflowInspectorRoute(internalRoute(win.location.hash)))open(win.location.hash,opener,{historyEntry:false,remember:false});else{restoreOnClose=win.location.hash===backdropHash;finishClose();}}};
  const closed=()=>{if(!active||dialog.open)return;active=false;closing=false;currentHref='';trail=[];delete dialog.dataset.inspectorPage;animation?.cancel();animation=null;cancelDialogMotion(dialog);for(const source of doc.querySelectorAll('[data-inspector-source]'))source.removeAttribute('data-inspector-source');delete doc.documentElement.dataset.inspectorOpen;dialog.classList.remove('noor-inspector','is-closing');if(!fromHistory&&win.history.state?.noorInspector){const state={...win.history.state};delete state.noorInspector;win.history.replaceState(state,'',win.location.href);}const restore=restoreOnClose,target=opener?.isConnected?opener:opener?.id?doc.getElementById(opener.id):null;restore&&target?.focus({preventScroll:true});const position=returnScroll;restoreFrame=win.requestAnimationFrame(()=>{if(!active){if(restore)win.scrollTo({...position,behavior:'instant'});win.history.scrollRestoration=restoration;}});};
  doc.addEventListener('click',click,true);dialog.addEventListener('cancel',cancel,true);dialog.addEventListener('close',closed);win.addEventListener('popstate',pop);
- return {open,sync(){const href=win.history.state?.noorInspector?.href||win.location.hash;if(workflowInspectorRoute(internalRoute(win.location.hash)))open(href,opener,{historyEntry:false,remember:false,animate:!active});},dispose(){animation?.cancel();win.cancelAnimationFrame(restoreFrame);if(active)win.history.scrollRestoration=restoration;doc.removeEventListener('click',click,true);dialog.removeEventListener('cancel',cancel,true);dialog.removeEventListener('close',closed);win.removeEventListener('popstate',pop);}};
+ return {open,sync(){const href=win.history.state?.noorInspector?.href||win.location.hash;if(isWorkflowProject(internalRoute(win.location.hash))||workflowInspectorRoute(internalRoute(win.location.hash)))open(href,opener,{historyEntry:false,remember:false,animate:!active});},dispose(){animation?.cancel();win.cancelAnimationFrame(restoreFrame);if(active)win.history.scrollRestoration=restoration;doc.removeEventListener('click',click,true);dialog.removeEventListener('cancel',cancel,true);dialog.removeEventListener('close',closed);win.removeEventListener('popstate',pop);}};
 }

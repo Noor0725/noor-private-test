@@ -1,3 +1,4 @@
+import {legacyProjectRoute,isWorkflowProject} from './project-route.js';
 // A URL describes the workspace being read. Reviews and workflow nodes use a drawer.
 export function readRoute(href){
  if(typeof href!=='string'||!href.startsWith('#/'))return null;
@@ -8,11 +9,13 @@ export function workflowInspectorRoute(route){return Boolean(route?.path[0]==='w
 export function detailPresentation(route){
  if(!route)return 'chapter';
  const {path,q}=route,page=path[0];
+ if(isWorkflowProject(route))return 'case';
  if((page==='approvals'&&q.get('selected'))||workflowInspectorRoute(route))return 'inspector';
- if((page==='projects'&&path[1])||(['artifacts'].includes(page)&&q.get('selected'))||(page==='library'&&(q.get('selected')||q.get('view')==='files'||q.get('type')))||(page==='agents'&&(q.get('agent')||q.get('selected'))))return 'page';
+ if((page==='artifacts'&&q.get('selected'))||(page==='library'&&(q.get('selected')||q.get('view')==='files'||q.get('type')))||(page==='agents'&&(q.get('agent')||q.get('selected'))))return 'page';
  return 'chapter';
 }
 export function detailIdentity(route){
+ if(isWorkflowProject(route))return 'workflows/'+route.q.get('project');
  if(workflowInspectorRoute(route))return 'workflows';
  if(detailPresentation(route)!=='page')return null;
  const {path,q}=route;
@@ -21,13 +24,14 @@ export function detailIdentity(route){
 // Only the long-reading destinations requested for the shared page curtain.
 // Versions, tabs and filters within one reading surface remain local updates.
 export function readingTransition(from,to,{direction='forward'}={}){
- const reading=route=>['projects','artifacts','library','agents'].includes(route?.path[0])&&detailPresentation(route)==='page';
+ const reading=route=>['artifacts','library','agents'].includes(route?.path[0])&&detailPresentation(route)==='page';
  if([from,to].every(r=>r?.path[0]==='agents'&&r.q.has('agent')&&!r.q.has('selected')))return null;
  if(!reading(from)&&!reading(to))return null;
  if(reading(from)&&reading(to)&&detailIdentity(from)===detailIdentity(to))return null;
  return direction==='back'||direction==='return'||!reading(to)?'return':'enter';
 }
 export function parentRoute(route){
+ if(isWorkflowProject(route))return '#/workflows';
  const q=new URLSearchParams(route.q),page=route.path[0];
  for(const key of ['selected','version','tab'])q.delete(key);
  if(page==='agents')q.delete('agent');
@@ -73,6 +77,7 @@ export function mountDetailNavigation({doc=document,onNavigate}){
  function cancelRestoration(){win.cancelAnimationFrame(frame);frame=0;if(settlement){settlement.resolve(false);settlement=null;}}
  function scheduleRestore(next,restore){generation++;cancelRestoration();pending={href:next,restore,generation};}
  function navigate(next,{replace=false,keepPosition=false,direction='forward'}={}){
+  next=legacyProjectRoute(next)||next;
   if(!readRoute(next))return false;
   if(next===href()){onNavigate({from:href(),to:next,direction:'refresh'});return true;}
   const previous=remember(),same=detailIdentity(readRoute(next))&&detailIdentity(readRoute(next))===detailIdentity(readRoute(previous.href));
@@ -100,6 +105,8 @@ export function mountDetailNavigation({doc=document,onNavigate}){
   }
  };
  const traversal=()=>{
+  const redirect=legacyProjectRoute(win.location.hash);
+  if(redirect)history.replaceState(history.state,'',address(redirect));
   // Inspector pushes at the same URL; its own popstate listener owns those.
   if(win.location.hash===lastHash)return;
   const from=lastHash,index=current()?.index??lastIndex,direction=index<lastIndex?'back':'forward';

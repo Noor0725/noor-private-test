@@ -20,6 +20,17 @@ fs.cpSync('public',output,{recursive:true,errorOnExist:true,force:false,filter:s
   (!/^noor-visual\/[a-f0-9]{24}\/manifest\.json$/.test(relative)||
    JSON.parse(fs.readFileSync(source,'utf8')).core.every(asset=>!retiredStaticClient(asset.path)));
 }});
+// Keep the standalone letter's entry graph in one request; its Mac adapter loads on demand.
+const letterOutput=path.join(output,'connect','bundles');
+const letter=await build({
+ entryPoints:['public/connect/connect.js'],outdir:letterOutput,entryNames:'[name]-[hash]',chunkNames:'chunk-[hash]',
+ bundle:true,splitting:true,minify:true,metafile:true,format:'esm',platform:'browser',target:'es2022'
+});
+const [entry,entryInfo]=Object.entries(letter.metafile.outputs).find(([,item])=>item.entryPoint==='public/connect/connect.js');
+const letterPreloads=entryInfo.imports.filter(item=>item.kind==='import-statement')
+ .map(item=>'<link rel="modulepreload" href="/connect/bundles/'+path.basename(item.path)+'">').join('\n  ');
+const letterIndex=path.join(output,'connect','index.html');
+fs.writeFileSync(letterIndex,fs.readFileSync(letterIndex,'utf8').replace('<script type="module"',letterPreloads+'\n  <script type="module"').replace('/connect/connect.js','/connect/bundles/'+path.basename(entry)));
 // Keep previously published immutable module URLs available to open tabs.
 const previousReleases={
  'a67af44d8aa17d7839320b87':'626dadc9c7cff650d64abaacea1c52b3c1ae58df1034c1806eb9b89e1c55c6b9',
@@ -59,5 +70,5 @@ fs.writeFileSync(path.join(output,'public-submit.html'),'<!doctype html><html la
 // Pages uses _worker.js as the advanced-mode script. Workers assets must not publish it.
 fs.writeFileSync(path.join(output,'.assetsignore'),'_worker.js\n',{flag:'wx'});
 const policy=`default-src 'self'; script-src 'self' ${shellScriptHashes.join(' ')}; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'`;
-fs.writeFileSync(path.join(output,'_headers'),`/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: same-origin\n  Content-Security-Policy: ${policy}\n/\n  Cache-Control: no-store\n/index.html\n  Cache-Control: no-store\n/noor-visual-sw.js\n  Cache-Control: private, no-store\n/noor-visual/*\n  Cache-Control: public, max-age=31536000, immutable\n/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n/connect/*\n  Cache-Control: private, no-store\n  Referrer-Policy: no-referrer\n`,{flag:'wx'});
+fs.writeFileSync(path.join(output,'_headers'),`/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: same-origin\n  Content-Security-Policy: ${policy}\n/\n  Cache-Control: no-store\n/index.html\n  Cache-Control: no-store\n/noor-visual-sw.js\n  Cache-Control: private, no-store\n/noor-visual/*\n  Cache-Control: public, max-age=31536000, immutable\n/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n/connect/*\n  Referrer-Policy: no-referrer\n/connect/bundles/*\n  Cache-Control: public, max-age=31536000, immutable\n/connect/letter/envelope-v1.webp\n  Cache-Control: public, max-age=31536000, immutable\n`,{flag:'wx'});
 console.log('Built the NOOR workspace and its Cloudflare worker.');

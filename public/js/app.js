@@ -1,3 +1,4 @@
+import {mountLetterLinks} from './letter-transfer.js';
 import {letterUrl,legacyApprovalLetter} from './project-handoff.js';
 import {uploadAgentRole} from './agent-roles.js';
 import {saveTextTask,textFileForTask} from './local-text-tasks.js';
@@ -11,7 +12,6 @@ import {readRoute,detailPresentation,readingTransition,mountDetailNavigation,pla
 import {mountReferencePageTransition} from './reference-page-transition.js';
 import {mountLibraryLoop} from './library-loop.js';
 import {detailPageMarkup} from './detail-page.js';
-import {mountRoundScene} from './round-scene.js';
 import {quickActionsMarkup,mountQuickActions} from './quick-actions.js';
 import {presentationReady} from './boot.js';
 import {readDisplayMode,navigateDisplayMode,publicDynamicOnly} from './display-mode.js';
@@ -140,8 +140,9 @@ let state={scope:initialScope,data:blank(initialScope),mode:'normal',error:'',lo
 
 const themePreviewBar=document.createElement('aside');themePreviewBar.className='theme-preview-bar';themePreviewBar.setAttribute('aria-label','页面风格预览');themePreviewBar.hidden=true;document.body.append(themePreviewBar);
 let pendingRestore=null,cloudRevision=0,cloudSaving=false,cloudUploading=false;
+const prepareEnvelope=mountLetterLinks(document,()=>state.hasLoaded&&!state.error&&(sharedCloud||isMacWorkspace)?
+ {data:state.data,revision:isMacWorkspace?localSnapshot?.revision:cloudRevision}:null);
 let cleanupDetailVideos=()=>{};
-let cleanupRoundScene=()=>{};
 let detailRead=null;
 let cleanupQuickActions=()=>{};
 let cleanupLibraryLoop=()=>{};
@@ -271,6 +272,12 @@ detailPage.addEventListener('click',event=>{
  const input=detailPage.querySelector('#archive-search');
  input.value='';input.focus();filterArchive(input);
 });
+document.addEventListener('noor:workflow-case-dismiss',()=>{
+ const entry=history.state?.noorPage;
+ if(entry?.href===location.hash&&entry.parent?.href==='#/workflows')navigation.back();
+ else navigation.navigate('#/workflows',{replace:true,keepPosition:true});
+});
+document.addEventListener('noor:workflow-stage-ready',()=>{if(state.hasLoaded)inspector.sync();});
 const inspector=mountDetailInspector({dialog,render:({path,q})=>renderPage(state.data,path,q,state.mode),show,close,navigate:href=>navigation.navigate(href),returnToParent:()=>navigation.back()});
 const navigation=mountDetailNavigation({onNavigate:change=>{close();navigatePage(change);}});
 if(stream){convertInternalAnchors(document);document.addEventListener('click',event=>{const b=event.target.closest('[data-noor-route]');if(!b||event.defaultPrevented||!plainRouteClick(event,b))return;event.preventDefault();const href=b.dataset.noorRoute;if(inspector.open(href,b))return;navigation.navigate(href);});}
@@ -395,7 +402,8 @@ function navigatePage(change={}){
  if(change.direction==='local-save'){pageTransition?.cancel();queuedRender=false;void renderView();return;}
  const from=readRoute(document.documentElement.dataset.detailPage?displayedHref:change.from||displayedHref),to=route();
  // A Flow drawer does not rebuild or unpin the background reading track.
- if(viewRendered&&state.hasLoaded&&readDisplayMode()==='dynamic'&&from?.path[0]==='workflows'&&to.path[0]==='workflows'&&(detailPresentation(from)==='inspector'||detailPresentation(to)==='inspector')&&document.querySelector('[data-workflow-journey]')){
+ if(viewRendered&&state.hasLoaded&&readDisplayMode()==='dynamic'&&from?.path[0]==='workflows'&&to.path[0]==='workflows'&&([from,to].some(r=>['case','inspector'].includes(detailPresentation(r))))&&document.querySelector('[data-workflow-journey]')){
+  if(detailPresentation(from)==='case'&&detailPresentation(to)!=='case')document.dispatchEvent(new Event('noor:workflow-case-leave'));
   pageTransition?.cancel();queuedRender=false;stream.adoptWorkflowInspectorRoute(to.path,to.q);displayedHref=location.hash||'#/workflows';
   navigation.afterRender({ready:true,fullPage:false});inspector.sync();return;
  }
@@ -480,9 +488,9 @@ function renderView(){
  if(!wasDetail)captureStream();
  if(state.scope==='local'&&state.hasLoaded){const safe=localProjectRoute(state.data,route());if(safe.hash!==(location.hash||'#/overview')){resetProjectSourceContexts(stream);replaceProjectLocation(safe.hash);}}
  cleanupDetailVideos();cleanupDetailVideos=()=>{};
- cleanupRoundScene();cleanupRoundScene=()=>{};
  const quickActionsFocused=$('#workspace-scope-bar').contains(document.activeElement);cleanupQuickActions();
  const {path,q}=route(),section=path[0],isOverview=section==='overview',streaming=readDisplayMode()==='dynamic';
+ if(section==='activity'||detailPresentation({path,q})==='case')prepareEnvelope();
  const source=detailSource({path,q});
  syncDetailRead(source);
  const fullPage=Boolean(source?.identity)||(streaming&&detailPresentation({path,q})==='page');
@@ -527,11 +535,8 @@ function renderView(){
    detailPage.innerHTML=detailPageMarkup({data:d,scope:state.scope,route:{path,q},html:renderPage(d,path,q,state.mode),returnHref:navigation.returnHref(),loading:state.loading&&!state.hasLoaded,unavailable,hostedShowcase});
   }
  }else{delete document.documentElement.dataset.detailPage;detailPage.replaceChildren();}
- const projectRound=fullPage&&section==='projects'?detailPage.querySelector('.round-project'):null;
- if(projectRound)cleanupRoundScene=mountRoundScene(projectRound,projectRound.querySelector('.round-scene img'));
- const hasRoundRelated=projectRound||streaming&&section==='workflows';
- if(!hasRoundRelated&&state.scope==='personal'&&['projects','approvals','artifacts','library','workflows'].includes(section)){
-  const related=jobs(d).filter(j=>section==='projects'?j.projectId===path[1]:section==='approvals'?j.deliveries.some(x=>x.approvalId===q.get('selected')):section==='artifacts'?j.deliveries.some(x=>x.fileId===q.get('selected')):section==='library'?j.inputs.some(x=>x.materialId===q.get('selected')):j.projectId===q.get('project'));
+ if(state.scope==='personal'&&['approvals','artifacts','library'].includes(section)){
+  const related=jobs(d).filter(j=>section==='approvals'?j.deliveries.some(x=>x.approvalId===q.get('selected')):section==='artifacts'?j.deliveries.some(x=>x.fileId===q.get('selected')):section==='library'?j.inputs.some(x=>x.materialId===q.get('selected')):j.projectId===q.get('project'));
   const host=fullPage?detailPage.querySelector('.noor-detail-body'):streaming?$('#chapter-'+section+' .stream-chapter-body'):$('#route-view');
   if(related.length)host?.insertAdjacentHTML('beforeend',`<section class="panel page-panel"><h3>关联的智能体任务登记</h3><div class="button-row">${related.map(j=>`<a class="outline-button" href="${e(url('agents',{selected:j.id}))}">${e(j.agent)} · ${e(j.title)} · ${e(agentJobState(d,j).label)}</a>`).join('')}</div><p class="subtle">来源见任务记录：人工登记、合成测试或未经核验的 Agent 自报；不代表后台已连接。</p></section>`);
  }
@@ -674,7 +679,7 @@ document.addEventListener('click',async event=>{
    b.disabled=true;
    try{
     await cloudMutate('roundDecide',{projectId,round:Number(b.dataset.round),decision:'confirmed'});
-    if(!b.hasAttribute('data-artifact-final'))go('projects/'+projectId,{round:b.dataset.round});
+    if(!b.hasAttribute('data-artifact-final'))go('workflows',{project:projectId,round:b.dataset.round});
     toast(b.hasAttribute('data-artifact-final')?'已标记为已交付':'已确认终版');
    }
    catch(error){b.disabled=false;toast(error.message);}
@@ -772,8 +777,8 @@ document.addEventListener('submit',async event=>{
   if(form.id==='local-import-form'){const file=form.elements.backup.files[0];if(!file||file.size>30*1024*1024)throw Error('请选择小于 30 MiB 的项目备份。');const result=await localProjects.importProjects({expectedRaw:localSnapshot.raw,text:await file.text()});localSnapshot=result;state.data=result.data;drafts.remove(form.id,form.dataset);close();await render();toast('备份已导入，原有项目保持不变。');}
   if(form.id==='file-source-form'){const selected=form.querySelector('[name=file]').files[0],a=await readLocalFile(selected),{content,...attachment}=a;let m;await mutate(d=>m=saveFileSource(d,{...values,archiveShelf:form.dataset.shelf,materialId:form.dataset.material,attachment,content},uuid('source-file')));close();go('library',{selected:m.id});toast('文件已保存到这台 Mac，未上传。');}
   if(form.id==='import-backup-form'){const file=form.querySelector('[name=backup]').files[0];if(!file||file.size>MAX_WORKSPACE_BYTES)throw Error('请选择不超过 2 MiB 的 JSON 备份');const result=parseBackup(await file.text());await verifyBackupImages(result.data);if(state.scope!=='personal'||state.error||state.loading)throw Error('请先切换到有效个人工作区');showRestorePreview(result);}
-  if(form.id==='personal-project-form'){let p;await mutate(d=>p=form.dataset.project?editPersonalProject(d,form.dataset.project,values,new Date().toISOString(),uuid('event')):createPersonalProject(d,values,new Date().toISOString(),uuid('project')));close();go('projects/'+p.id);toast('项目已保存到这台 Mac。');}
-  if(form.id==='personal-task-form'){await mutate(d=>saveTask(d,{...values,projectId:form.dataset.project,id:form.dataset.task},new Date().toISOString(),uuid('task')));close();go('projects/'+form.dataset.project,{tab:'tasks'});toast('任务已保存。');}
+  if(form.id==='personal-project-form'){let p;await mutate(d=>p=form.dataset.project?editPersonalProject(d,form.dataset.project,values,new Date().toISOString(),uuid('event')):createPersonalProject(d,values,new Date().toISOString(),uuid('project')));close();go('workflows',{project:p.id});toast('项目已保存到这台 Mac。');}
+  if(form.id==='personal-task-form'){await mutate(d=>saveTask(d,{...values,projectId:form.dataset.project,id:form.dataset.task},new Date().toISOString(),uuid('task')));close();go('workflows',{project:form.dataset.project});toast('任务已保存。');}
   if(form.id==='personal-artifact-form'){let f;await mutate(d=>f=registerTextArtifact(d,values,new Date().toISOString(),uuid('file')));close();go('artifacts',{selected:f.id,project:f.projectId});toast('v1.0 已登记，尚未送审。');}
   if(form.id==='personal-review-form'){let r;await mutate(d=>r=submitVersion(d,{...values,fileId:form.dataset.file,versionId:form.dataset.version},new Date().toISOString(),uuid('review')));close();go('approvals',{selected:r.id,project:r.projectId});toast('已将指定版本加入本地审批队列。');}
   if(form.id==='source-form'){let m;await mutate(d=>m=createSource(d,values,uuid('source')));close();go('library',{selected:m.id});toast('已保存本地文字资料，尚未关联项目。');}
@@ -835,7 +840,7 @@ async function cloudForm(form,values){
  if(state.scope!=='personal')throw Error('请在云端工作区提交表单');
  let result;
  switch(form.id){
- case 'round-start-form':await cloudMutate('roundStart',{projectId:form.dataset.project,brief:values.brief});close();go('projects/'+form.dataset.project);break;
+ case 'round-start-form':await cloudMutate('roundStart',{projectId:form.dataset.project,brief:values.brief});close();go('workflows',{project:form.dataset.project});break;
  case 'agent-report-form':{const {reference,...args}=values;const [materialId,versionId]=(reference||'').split('|');result=await cloudMutate('agentReport',{...args,observedAt:new Date(values.observedAt).toISOString(),...(materialId?{materialId,versionId}:{})});close();go('agents',{selected:result.id});break;}
  case 'agent-link-form':result=await cloudMutate('agentLink',{jobId:form.dataset.job,...values});close();go('agents',{selected:result.id});break;
  case 'agent-register-form':result=await cloudMutate('agentRegister',values);close();go('agents',{selected:result.id});break;
@@ -847,8 +852,8 @@ async function cloudForm(form,values){
   if(form.dataset.project)result=await cloudMutate('projectEdit',{projectId:form.dataset.project,values});
   else if(!controlScreen.hidden)result=await cloudMutate('projectCreate',values);
   else throw Error('请从中控台新建项目');
-  close();go('projects/'+result.id);break;
- case 'personal-task-form':await cloudMutate('taskSave',{...values,projectId:form.dataset.project,...(form.dataset.task?{id:form.dataset.task}:{})});close();go('projects/'+form.dataset.project,{tab:'tasks'});break;
+  close();go('workflows',{project:result.id});break;
+ case 'personal-task-form':await cloudMutate('taskSave',{...values,projectId:form.dataset.project,...(form.dataset.task?{id:form.dataset.task}:{})});close();go('workflows',{project:form.dataset.project});break;
  case 'personal-artifact-form':result=await cloudMutate('artifactCreate',values);close();go('artifacts',{selected:result.id,project:result.projectId});break;
  case 'personal-review-form':result=await cloudMutate('reviewSubmit',{...values,fileId:form.dataset.file,versionId:form.dataset.version});close();go('approvals',{selected:result.id,project:result.projectId});break;
  case 'new-version-form':result=await cloudMutate('versionCreate',{fileId:form.dataset.file,...values});close();go('artifacts',{selected:form.dataset.file,version:result.id});break;

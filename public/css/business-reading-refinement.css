@@ -3,10 +3,6 @@
    polish-surfaces.css. Navigation, dialog geometry, motion and media are owned
    by the existing modules; this file changes only their reading presentation. */
 
-:root[data-display-mode=dynamic][data-detail-page=projects] #detail-page {
- --business-ground:#171714;--business-rgb:224 177 104;--business-accent:#f1d0a2;
- --business-panel-rgb:34 32 25;--business-inner-rgb:26 25 20;
-}
 :root[data-display-mode=dynamic][data-detail-page=artifacts] #detail-page {
  --business-ground:#211829;--business-rgb:185 147 232;--business-accent:#e5ccff;
  --business-panel-rgb:45 32 54;--business-inner-rgb:36 25 43;
@@ -25,7 +21,7 @@
 }
 
 /* An explicit token boundary replaces the former fixed black reader. */
-:root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page,
+:root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page,
 :root[data-display-mode=dynamic] #detail-dialog.noor-inspector:is([data-inspector-page=approvals],[data-inspector-page=workflows]) {
  --business-text:#f0ede7;
  --business-muted:color-mix(in srgb,var(--business-accent) 48%,#a9a5a0);
@@ -45,7 +41,7 @@
  color:var(--business-text);color-scheme:dark;
 }
 
-:root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page {
+:root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page {
  background:
   radial-gradient(ellipse 70vw 540px at 82% 120px,rgb(var(--business-rgb) / .13),transparent 76%),
   radial-gradient(ellipse 65vw 540px at 8% 650px,rgb(var(--business-rgb) / .035),transparent 78%),
@@ -53,25 +49,25 @@
  background-attachment:scroll;
  padding-bottom:max(80px,env(safe-area-inset-bottom,0px));
 }
-:root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page :is(.noor-detail-nav,.noor-detail-body) {
+:root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page :is(.noor-detail-nav,.noor-detail-body) {
  max-width:1120px;
 }
-:root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .noor-detail-nav {
+:root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .noor-detail-nav {
  box-sizing:border-box;gap:16px;margin-bottom:28px;padding:8px 18px;
  border:1px solid var(--business-edge);border-radius:14px;
  background:rgb(var(--business-panel-rgb) / .76);
  box-shadow:inset 0 1px 0 #ffffff0c;
 }
-:root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .noor-detail-nav .text-link {
+:root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .noor-detail-nav .text-link {
  display:inline-flex;align-items:center;min-height:44px;padding:0;white-space:normal;line-height:1.6;color:var(--business-accent);
 }
-:root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .noor-detail-kind {
+:root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .noor-detail-kind {
  flex:none;font-size:12px;line-height:1.7;color:var(--business-muted);
 }
 
 /* Local workspace declarations previously reintroduced an unrelated gold or
    black palette. Carry the chapter tokens through these existing boundaries. */
-:root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page :is(.night-business,.night-workspace,.night-library-list,.night-file-detail,.night-material-view,.library-catalog-page),
+:root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page :is(.night-business,.night-workspace,.night-library-list,.night-file-detail,.night-material-view,.library-catalog-page),
 :root[data-display-mode=dynamic] #detail-dialog.noor-inspector:is([data-inspector-page=approvals],[data-inspector-page=workflows]) :is(.night-review-detail,.night-workflow-detail,.night-workspace) {
  --text:var(--business-text);--muted:var(--business-muted);--micro:var(--business-muted);--accent:var(--business-accent);
  --border:var(--business-edge);--line:var(--business-line);--page-bg:var(--business-ground);
@@ -80,103 +76,103 @@
  --selected-bg:rgb(var(--business-rgb) / .1);--button-text:var(--business-ground);
  color:var(--business-text);color-scheme:dark;
 }
-:root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .night-detail-view {
+:root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .night-detail-view {
  padding:0;border:0;background:none;box-shadow:none;
 }
-:root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page :is(.night-projects>.panel,.night-file-detail,.night-material-view,.night-library-list,.noor-detail-body>.page-panel) {
+:root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page :is(.night-projects>.panel,.night-file-detail,.night-material-view,.night-library-list,.noor-detail-body>.page-panel) {
  box-sizing:border-box;min-width:0;padding:clamp(22px,3.2vw,40px);
  border:1px solid var(--business-edge);border-radius:14px;
  background:linear-gradient(180deg,rgb(var(--business-panel-rgb) / .88),var(--business-ground));
  box-shadow:0 20px 50px #0003,inset 0 1px 0 #ffffff26;
 }
-:root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .noor-detail-body>.page-panel {
+:root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .noor-detail-body>.page-panel {
  margin-top:24px;
 }
-:root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page :is(.detail-intro h3,.night-material-heading h3) {
+:root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page :is(.detail-intro h3,.night-material-heading h3) {
  margin:0 0 16px;font-size:clamp(28px,3.6vw,44px);line-height:1.4;font-weight:400;letter-spacing:-.02em;color:var(--business-text);
 }
-:root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .detail-intro {
+:root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .detail-intro {
  gap:20px;align-items:flex-start;margin-bottom:18px;
 }
-:root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page :is(.detail-intro>div,.detail-intro>p,.detail-columns>*) {
+:root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page :is(.detail-intro>div,.detail-intro>p,.detail-columns>*) {
  min-width:0;
 }
-:root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page :is(.detail-intro p,.subtle,.preview-note,.detail-eyebrow,.meta-grid dt,.history-list p,.history-list small),
+:root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page :is(.detail-intro p,.subtle,.preview-note,.detail-eyebrow,.meta-grid dt,.history-list p,.history-list small),
 :root[data-display-mode=dynamic] #detail-dialog.noor-inspector:is([data-inspector-page=approvals],[data-inspector-page=workflows]) :is(.subtle,.preview-note,.detail-eyebrow,.meta-grid dt,.history-list p,.history-list small,.night-node-description) {
  color:var(--business-muted);line-height:1.85;
 }
-:root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .meta-grid {
+:root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .meta-grid {
  grid-template-columns:100px minmax(0,1fr);gap:10px 24px;margin:24px 0;font-size:14px;line-height:1.85;
 }
-:root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .meta-grid dd,
+:root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .meta-grid dd,
 :root[data-display-mode=dynamic] #detail-dialog.noor-inspector:is([data-inspector-page=approvals],[data-inspector-page=workflows]) .meta-grid dd {
  min-width:0;margin:0;color:var(--business-text);overflow-wrap:anywhere;
 }
-:root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .detail-columns {
+:root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .detail-columns {
  gap:18px;margin-top:24px;
 }
-:root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .inner-panel {
+:root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .inner-panel {
  padding:22px;margin-bottom:18px;border:1px solid var(--business-line);border-radius:12px;
  background:rgb(var(--business-inner-rgb) / .55);box-shadow:none;
 }
-:root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .inner-panel h3 {
+:root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .inner-panel h3 {
  font-size:20px;line-height:1.55;color:var(--business-text);
 }
 
 /* Tabs stay in normal flow and retain every original link and active state. */
-:root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .page-tabs,
+:root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .page-tabs,
 :root[data-display-mode=dynamic] #detail-dialog.noor-inspector:is([data-inspector-page=approvals],[data-inspector-page=workflows]) .page-tabs {
  gap:4px 6px;margin:24px 0;padding:6px;border:1px solid var(--business-line);border-radius:12px;background:rgb(var(--business-inner-rgb) / .6);
 }
-:root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .page-tabs :is(a,button[data-noor-route]),
+:root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .page-tabs :is(a,button[data-noor-route]),
 :root[data-display-mode=dynamic] #detail-dialog.noor-inspector:is([data-inspector-page=approvals],[data-inspector-page=workflows]) .page-tabs :is(a,button[data-noor-route]) {
  display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 14px;
  border:1px solid transparent;border-radius:8px;background:none;color:var(--business-muted);font-size:14px;line-height:1.6;text-align:center;
 }
-:root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .page-tabs .active,
+:root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .page-tabs .active,
 :root[data-display-mode=dynamic] #detail-dialog.noor-inspector:is([data-inspector-page=approvals],[data-inspector-page=workflows]) .page-tabs .active {
  color:var(--business-accent);border-color:var(--business-edge);background:rgb(var(--business-rgb) / .09);
 }
 
 /* Shared controls and status treatment match the main Business cards. */
-:root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page :is(.outline-button,.primary-button,.preview-toolbar button,input,textarea,select),
+:root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page :is(.outline-button,.primary-button,.preview-toolbar button,input,textarea,select),
 :root[data-display-mode=dynamic] #detail-dialog.noor-inspector:is([data-inspector-page=approvals],[data-inspector-page=workflows]) :is(.outline-button,.primary-button,.preview-toolbar button,input,textarea,select) {
  box-sizing:border-box;max-width:100%;min-height:44px;border:1px solid var(--business-edge);border-radius:8px;
  color:var(--business-text);background:var(--business-inner);box-shadow:none;line-height:1.65;
 }
-:root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .primary-button,
+:root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .primary-button,
 :root[data-display-mode=dynamic] #detail-dialog.noor-inspector:is([data-inspector-page=approvals],[data-inspector-page=workflows]) .primary-button {
  color:var(--business-ground);background:var(--business-accent);border-color:var(--business-accent);
 }
-:root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page :is(.badge,.status,.flow-tactile-pill),
+:root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page :is(.badge,.status,.flow-tactile-pill),
 :root[data-display-mode=dynamic] #detail-dialog.noor-inspector:is([data-inspector-page=approvals],[data-inspector-page=workflows]) :is(.badge,.status,.flow-tactile-pill) {
  border:1px solid var(--business-edge)!important;border-radius:6px!important;
  color:var(--business-accent)!important;background:var(--business-inner)!important;box-shadow:none!important;
 }
-:root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .neutral,
+:root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .neutral,
 :root[data-display-mode=dynamic] #detail-dialog.noor-inspector:is([data-inspector-page=approvals],[data-inspector-page=workflows]) .neutral {
  color:var(--business-muted)!important;
 }
-:root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page :is(.notice,.decision-question),
+:root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page :is(.notice,.decision-question),
 :root[data-display-mode=dynamic] #detail-dialog.noor-inspector:is([data-inspector-page=approvals],[data-inspector-page=workflows]) :is(.notice,.decision-question) {
  padding:16px 18px;border:1px solid var(--business-line);border-radius:10px;background:rgb(var(--business-rgb) / .06);color:var(--business-text);line-height:1.85;
 }
 
 /* Only generated text is recoloured. PDF/image/video elements keep their
    original pixels, sizing, backgrounds and native viewing controls. */
-:root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page :is(.night-document,.text-document),
+:root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page :is(.night-document,.text-document),
 :root[data-display-mode=dynamic] #detail-dialog.noor-inspector:is([data-inspector-page=approvals],[data-inspector-page=workflows]) :is(.night-document,.text-document) {
  max-width:100%;padding:22px 0;max-height:none;border:0;background:none;color:var(--business-text);font-size:15px;line-height:1.95;overflow-wrap:anywhere;
 }
-:root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .file-preview:has(.night-document,.text-document),
+:root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .file-preview:has(.night-document,.text-document),
 :root[data-display-mode=dynamic] #detail-dialog.noor-inspector:is([data-inspector-page=approvals],[data-inspector-page=workflows]) .file-preview:has(.night-document,.text-document) {
  background:none;border:0;color:var(--business-text);color-scheme:dark;
 }
-:root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .night-document :is(h3,h4,h5,h6,p),
+:root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .night-document :is(h3,h4,h5,h6,p),
 :root[data-display-mode=dynamic] #detail-dialog.noor-inspector:is([data-inspector-page=approvals],[data-inspector-page=workflows]) .night-document :is(h3,h4,h5,h6,p) {
  color:inherit;border-color:var(--business-line);
 }
-:root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .night-document :is(pre,blockquote,hr),
+:root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .night-document :is(pre,blockquote,hr),
 :root[data-display-mode=dynamic] #detail-dialog.noor-inspector:is([data-inspector-page=approvals],[data-inspector-page=workflows]) .night-document :is(pre,blockquote,hr) {
  border-color:var(--business-edge);background:var(--business-inner);color:var(--business-text);
 }
@@ -229,50 +225,50 @@
 }
 
 /* Focus is never painted over or clipped by a decorative overlay. */
-:root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page :is(a,button,summary,input,textarea,select):focus-visible,
+:root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page :is(a,button,summary,input,textarea,select):focus-visible,
 :root[data-display-mode=dynamic] #detail-dialog.noor-inspector:is([data-inspector-page=approvals],[data-inspector-page=workflows]) :is(a,button,summary,input,textarea,select):focus-visible {
  outline:2px solid var(--business-accent);outline-offset:4px;
 }
 @media(hover:hover) and (pointer:fine) {
- :root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page :is(.outline-button,.page-tabs a,.preview-toolbar button):hover,
+ :root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page :is(.outline-button,.page-tabs a,.preview-toolbar button):hover,
  :root[data-display-mode=dynamic] #detail-dialog.noor-inspector:is([data-inspector-page=approvals],[data-inspector-page=workflows]) :is(.outline-button,.page-tabs a,.preview-toolbar button):hover {
   color:var(--business-accent);border-color:var(--business-edge);background:var(--business-hover);
  }
 }
 @media(max-width:767px) {
- :root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page {
+ :root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page {
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-bottom:max(40px,env(safe-area-inset-bottom,0px));
  }
- :root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .noor-detail-nav {
+ :root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .noor-detail-nav {
   gap:12px;margin-bottom:18px;padding:6px 14px;border-radius:12px;
  }
- :root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page :is(.night-projects>.panel,.night-file-detail,.night-material-view,.night-library-list,.noor-detail-body>.page-panel) {
+ :root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page :is(.night-projects>.panel,.night-file-detail,.night-material-view,.night-library-list,.noor-detail-body>.page-panel) {
   padding:22px 18px;border-radius:14px;
  }
- :root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .detail-intro {
+ :root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .detail-intro {
   gap:12px;flex-wrap:wrap;
  }
- :root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page :is(.detail-intro h3,.night-material-heading h3) {
+ :root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page :is(.detail-intro h3,.night-material-heading h3) {
   font-size:clamp(26px,6.8vw,34px);line-height:1.45;
  }
- :root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .meta-grid {
+ :root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .meta-grid {
   grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:13px;
  }
- :root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .detail-columns {
+ :root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .detail-columns {
   grid-template-columns:minmax(0,1fr);gap:14px;margin-top:20px;
  }
- :root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .inner-panel {
+ :root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .inner-panel {
   padding:18px;margin-bottom:14px;
  }
- :root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .page-tabs,
+ :root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .page-tabs,
  :root[data-display-mode=dynamic] #detail-dialog.noor-inspector:is([data-inspector-page=approvals],[data-inspector-page=workflows]) .page-tabs {
   margin:20px 0;gap:4px;padding:5px;
  }
- :root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .page-tabs :is(a,button[data-noor-route]),
+ :root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page .page-tabs :is(a,button[data-noor-route]),
  :root[data-display-mode=dynamic] #detail-dialog.noor-inspector:is([data-inspector-page=approvals],[data-inspector-page=workflows]) .page-tabs :is(a,button[data-noor-route]) {
   flex:1 1 auto;padding:9px 10px;font-size:13px;
  }
- :root[data-display-mode=dynamic]:is([data-detail-page=projects],[data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page :is(.button-row,.preview-toolbar>div),
+ :root[data-display-mode=dynamic]:is([data-detail-page=artifacts],[data-detail-page=library]) #workspace #detail-page :is(.button-row,.preview-toolbar>div),
  :root[data-display-mode=dynamic] #detail-dialog.noor-inspector:is([data-inspector-page=approvals],[data-inspector-page=workflows]) :is(.button-row,.preview-toolbar>div) {
   flex-wrap:wrap;gap:10px;
  }

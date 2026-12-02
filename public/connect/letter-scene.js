@@ -86,8 +86,9 @@ export function mountLetter(doc, {startFocused = false, onFocus = () => {}} = {}
     }
   });
   if (startFocused) {
-    if (reducedMotion.matches) move(true);
-    else doc.defaultView.requestAnimationFrame(() => doc.defaultView.requestAnimationFrame(() => move(true)));
+    opened = true;
+    trigger.setAttribute('aria-expanded', 'true');
+    settle();
   }
   return {open:() => move(true), close:() => move(false)};
 }

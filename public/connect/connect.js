@@ -1,4 +1,6 @@
 import {cloudLetters,selectLetters} from './letter-inbox.js';
+import {takeLetterPreview,targetLetter} from '../js/letter-transfer.js';
+import {letterReturnTarget,letterStartsOpen} from '../js/project-route.js';
 import {mountLetter} from './letter-scene.js';
 export const TEXT_BYTE_LIMIT=30000;
 export const REQUEST_BYTE_LIMIT=32768;
@@ -143,10 +145,11 @@ export function mountConnect(doc=document){
  const currentUrl=new URL(doc.location.href);
  const projectId=currentUrl.searchParams.get('projectId');
  const params=currentUrl.searchParams;
- const fromControl=params.get('from')==='control';
+ const originPage=params.get('from');
  const wanted={id:params.get('jobId'),approval:params.get('approvalId')};
  if(!wanted.id&&currentUrl.hash){try{wanted.id=decodeURIComponent(currentUrl.hash.slice(1));}catch{}}
  let startQueue=params.get('queue')==='1';
+ const deepLink=letterStartsOpen(params,currentUrl.hash);
  let openFirst=!params.has('filter')&&!params.has('q')&&params.get('screen')!=='1';
  const query=(params.get('q')||'').trim();
  const initialFilter=params.get('filter');
@@ -156,9 +159,10 @@ export function mountConnect(doc=document){
  const get=id=>doc.getElementById(id),client=createApiClient({shared}),operations=createOperationCache(),drafts=new Map();
  let adapter=local?null:cloudLetters(client);
  const notice=get('notice'),workspace=get('workspace'),loginPanel=get('login-panel'),logout=get('logout'),jobsRoot=get('jobs'),createForm=get('create-job');
- if(fromControl){get('back-link').href='/#/control';get('back-link').setAttribute('aria-label','返回中控台');}
- else if(projectId){get('back-link').href='/#/projects/'+encodeURIComponent(projectId);get('back-link').setAttribute('aria-label','返回项目');}
- let state=null,writing=false,reading=false,ready=false,lastRead='',focusedJob='';
+ const back=get('back-link');
+ const {href,label}=letterReturnTarget(params);
+ back.href=href;back.setAttribute('aria-label',label);get('back-label').textContent=label;
+ let state=null,writing=false,reading=false,ready=false,lastRead='',focusedJob='',showingPreview=false;
  const rowKey=row=>JSON.stringify([row.projectId||'',row.id]);
  const queueRows=()=>selectLetters(state.jobs,'pending_review',query);
  const retry=get('retry-read'),composer=get('composer'),scopePicker=get('project-select');
@@ -180,7 +184,7 @@ export function mountConnect(doc=document){
   const next=new URL(currentUrl.pathname,doc.location.origin);
   if(scopePicker.value)next.searchParams.set('projectId',scopePicker.value);
   next.searchParams.set('screen','1');
-  if(fromControl)next.searchParams.set('from','control');
+  if(originPage==='control'||originPage==='activity')next.searchParams.set('from',originPage);
   if(activeFilter!=='all')next.searchParams.set('filter',activeFilter);
   if(query)next.searchParams.set('q',query);
   doc.location.assign(next.href);
@@ -194,7 +198,7 @@ export function mountConnect(doc=document){
   scopePicker.replaceChildren(global);
   for(const [id,name] of choices){const option=element('option',null,name);option.value=id;scopePicker.append(option);}
   scopePicker.value=projectId||'';get('project-picker').hidden=!choices.size;
-  if(!fromControl&&projectId&&current?.name)get('back-link').setAttribute('aria-label','返回项目 '+current.name);
+  if(originPage!=='activity'&&projectId&&current?.name)get('back-link').setAttribute('aria-label','返回项目 '+current.name);
  }
  function applyFilter(){
   for(const button of jobsRoot.querySelectorAll('.job-filter'))button.setAttribute('aria-pressed',String(button.dataset.filter===activeFilter));
@@ -253,10 +257,14 @@ export function mountConnect(doc=document){
   }
   for(const d of jobsRoot.querySelectorAll('details[data-open-key]'))drafts.set(d.dataset.openKey,{open:d.open});
  };
- const render=(next,{preserveDrafts=true}={})=>{
+ const render=(next,{preserveDrafts=true,preview=false}={})=>{
   if(!validState(next))throw Error('记录回执格式无效，当前输入已保留，请刷新后再试。');
+  const updatingPreview=showingPreview&&!preview,paper=get('letter-paper'),scrollTop=paper.scrollTop;
+  const active=updatingPreview&&jobsRoot.contains(doc.activeElement)?doc.activeElement:null;
+  const activeRow=active?.closest('article.job')?.dataset.rowKey;
+  showingPreview=preview;
   if(preserveDrafts)rememberDrafts();
-  state=next;lastRead=new Date().toLocaleString('zh-CN',{hour12:false});
+  state=next;lastRead=new Date(preview?next.at:Date.now()).toLocaleString('zh-CN',{hour12:false});
   renderScope(next);
   jobsRoot.replaceChildren();const jobs=Array.isArray(next.jobs)?next.jobs:[];get('empty').hidden=jobs.length>0;
   jobsRoot.append(summaryBar(jobs));
@@ -352,16 +360,24 @@ export function mountConnect(doc=document){
    }
    jobsRoot.append(article);
   });
-  const target=next.jobs.find(job=>wanted.approval?job.review?.id===wanted.approval:wanted.id&&job.id===wanted.id);
+  const target=targetLetter(next.jobs,wanted);
   const requestMissing=(wanted.id||wanted.approval)&&!target;
   if(target)focusedJob=rowKey(target);
   else if(!requestMissing&&(startQueue||openFirst)){
    const first=queueRows()[0]||(openFirst&&next.jobs[0]);focusedJob=first?rowKey(first):'';
   }
   else if(!next.jobs.some(job=>rowKey(job)===focusedJob))focusedJob='';
-  wanted.id=null;wanted.approval=null;startQueue=false;openFirst=false;
+  if(!preview||jobs.length){wanted.id=null;wanted.approval=null;startQueue=false;openFirst=false;}
   applyFilter();workspace.hidden=false;
-  if(target&&doc.body.dataset.letter==='open')focusLetter(target);
+  if(target&&doc.body.dataset.letter==='open'&&!preview&&!doc.activeElement?.closest('#workspace'))focusLetter(target);
+  if(updatingPreview){
+   const row=[...jobsRoot.querySelectorAll('article.job')].find(el=>el.dataset.rowKey===activeRow);
+   const focused=active&&[...(row||jobsRoot).querySelectorAll('h3,button,a,summary,input,textarea,pre')].find(el=>
+    el.tagName===active.tagName&&el.className===active.className&&el.name===active.name&&
+    (el.name||el.dataset.filter===active.dataset.filter&&el.textContent===active.textContent));
+   focused?.focus({preventScroll:true});
+   paper.scrollTop=scrollTop;
+  }
   if(requestMissing){get('empty').hidden=false;get('empty').textContent='此工作区未找到指定记录。';}
   if(ownerLogin){loginPanel.hidden=true;logout.hidden=false;}
  };
@@ -428,7 +444,9 @@ export function mountConnect(doc=document){
  get('refresh').addEventListener('click',refresh);retry.addEventListener('click',refresh);
  if(ownerLogin)logout.addEventListener('click',async()=>{if(writing)return;logout.disabled=true;try{await client.request('/api/noor/auth/logout',{method:'POST',body:'{}'});lock();inform('已退出，任务内容已从此页面清除。')}catch(error){handleError(error)}finally{logout.disabled=false}});
  createForm.addEventListener('submit',event=>{event.preventDefault();const values=Object.fromEntries(new FormData(createForm));if(!textFits(values.instruction)){inform('输入超过 30,000 UTF-8 字节，请缩短后提交。','error');return}write('new-job','/jobs',values,()=>{createForm.reset();closeComposer();activeFilter='all';},composeSource)});
- const deepLink=!!(wanted.id||wanted.approval||startQueue||params.get('screen')==='1');
+ if(projectId&&(local||shared)){
+  try{const preview=takeLetterPreview(doc.defaultView.sessionStorage,currentUrl);if(preview&&validState(preview))render(preview,{preview:true});}catch{}
+ }
  mountLetter(doc,{startFocused:deepLink,onFocus:()=>{
   if(!focusedJob)return;
   const row=[...jobsRoot.querySelectorAll('article')].find(node=>node.dataset.rowKey===focusedJob);

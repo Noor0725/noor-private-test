@@ -13,8 +13,8 @@ const block=selector=>{
 };
 
 test('reading palettes use the corresponding existing Business chapter tokens',()=>{
+ assert.doesNotMatch(css,/\[data-detail-page=projects\]/);
  const palettes={
-  projects:['#171714','224 177 104','#f1d0a2','34 32 25','26 25 20'],
   artifacts:['#211829','185 147 232','#e5ccff','45 32 54','36 25 43'],
   library:['#111e2c','144 174 232','#d2e0ff','27 43 60','21 34 48'],
   approvals:['#0d1b28','103 181 236','#c5e9ff','23 40 55','16 31 44'],

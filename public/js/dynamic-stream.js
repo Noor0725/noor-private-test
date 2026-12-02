@@ -198,7 +198,8 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
   // overview download when the user opens another chapter directly.
   scrollClock=mountDynamicScroll(root,{ticker});
   // A late workflow canvas callback must preserve archive and audit deep links.
-  const stopWorkflow=mountWorkflowCanvas(root,scrollClock,{onProject:id=>{if(settings.isOpen||location.hash.startsWith('#/settings')||location.hash.startsWith('#/library')||location.hash.startsWith('#/activity'))return;const q=new URLSearchParams({project:id});contexts.set('workflows',{path:['workflows'],q});interactionChapter='workflows';history.replaceState(history.state,'',chapterURL('#/workflows?'+q));lastRoute=location.hash;window.dispatchEvent(new Event('noor:route-context'));}});
+  const stopWorkflow=mountWorkflowCanvas(root,scrollClock);
+  if(root.ownerDocument.getElementById('workflow-case-dialog'))root.ownerDocument.dispatchEvent(new Event('noor:workflow-stage-ready'));
   const stopChapterCover=mountReferenceChapterCover(root,scrollClock);
   if(videoRoot!==root){stopVideos();videoRoot=root;stopVideos=mountChapterVideos(root);}
   else root.dispatchEvent?.(new Event('noor:content-update'));

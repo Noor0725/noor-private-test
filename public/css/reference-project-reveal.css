@@ -34,12 +34,7 @@ html[data-display-mode="dynamic"] #chapter-overview{padding-bottom:0!important;m
 .round-id {overflow-wrap:anywhere}
 .round-toolbar,.round-panel>header,.round-toolbar-actions,.round-actions {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .round-toolbar {padding:0 0 14px;border-bottom:1px solid var(--round-border);margin-bottom:16px}
-.round-toolbar:has(.round-back) {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:10px 14px}
 .round-heading {display:grid;gap:4px;min-width:0}
-.round-toolbar .round-back {display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--round-accent);text-decoration:none}
-.round-back svg {width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.round-toolbar .round-back:hover {background:var(--round-inset)}
-.round-toolbar .round-back:focus-visible {outline:2px solid var(--round-accent);outline-offset:2px}
 .round-project :is(button,a) {color:inherit}
 .round-project :is(button,a):hover {color:#fff}
 .round-toolbar-actions :is(button,a),.round-actions :is(button,a),.round-panel>button,.round-related .outline-button {padding:7px 10px;border:1px solid var(--round-border);border-radius:7px;background:var(--round-inset);cursor:pointer;text-decoration:none}
@@ -85,22 +80,17 @@ html[data-display-mode="dynamic"] #chapter-overview{padding-bottom:0!important;m
 @media (max-width:900px) {
  .round-layout {grid-template-columns:minmax(0,1fr)}
  .round-overview dl {grid-template-columns:repeat(2,minmax(0,1fr))}
- .round-toolbar:has(.round-back) {grid-template-columns:auto minmax(0,1fr)}
- .round-toolbar:has(.round-back) .round-toolbar-actions {grid-column:2}
 }
 @media (max-width:470px) {
  .round-results {grid-template-columns:minmax(0,1fr)}
  .round-file {padding:8px}
 }
-:root[data-display-mode=dynamic][data-detail-page=projects] #workspace #detail-page:has(.round-project) {padding:clamp(24px,4vh,44px) clamp(16px,3vw,44px) 48px}
-:root[data-display-mode=dynamic][data-detail-page=projects] #workspace #detail-page:has(.round-project) .noor-detail-body {max-width:1160px}
-#detail-page .round-project h3:focus {outline:none}
 .round-agents {position:relative;padding-left:19px}
 .round-agents::before {content:"";position:absolute;inset:14px auto 16px 4px;width:1px;background:var(--round-border)}
 .round-agents li {position:relative}
 .round-agents li::before {content:"";position:absolute;left:-19px;top:16px;width:9px;height:9px;border-radius:50%;background:var(--round-accent)}
 
-/* Workflow inspector. Project pages share the renderer and keep their own theme. */
+/* Workflow project overlay. */
 .round-project-workflow{
  --round-ink:#fff4ea;--round-muted:rgba(255,244,234,.64);--round-accent:#d9a05b;
  --round-border:rgba(255,255,255,.09);--round-surface:rgba(28,22,18,.78);--round-inset:rgba(255,255,255,.05);
@@ -169,3 +159,6 @@ html[data-display-mode="dynamic"] #chapter-overview{padding-bottom:0!important;m
  .round-project-workflow .round-toolbar-actions{justify-content:flex-start}
 }
 @media(prefers-reduced-motion:reduce){.round-chevron{transition:none}}
+
+a[href^="/connect/"]:is(:active,[aria-busy="true"]) {opacity:.65;cursor:progress}
+a[href^="/connect/"][aria-busy="true"] {outline:1px solid currentColor;outline-offset:2px}

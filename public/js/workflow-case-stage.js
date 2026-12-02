@@ -61,8 +61,8 @@ export function mountWorkflowCaseStage({chapter,stage,canvas,cards,getSlider,qui
   if(!quiet()&&getSlider()){win.scrollTo({top:target,behavior:'instant'});getSlider().setProgress(index,false);}
   const begin=()=>{
    if(dead)return;const slider=getSlider(),state=canvas.workflowState;
-   if(!quiet()&&slider&&!workflowCaseReady(state)){pending=win.requestAnimationFrame(begin);return;}
-   pending=0;open=true;phase=quiet()||!slider?'open':'opening';dialog.dataset.phase=phase;chapter.dataset.workflowExpanding='true';chapter.dataset.workflowCaseOpen='true';
+   if(opener&&!quiet()&&slider&&!workflowCaseReady(state)){pending=win.requestAnimationFrame(begin);return;}
+   pending=0;open=true;phase=quiet()||!slider||!opener?'open':'opening';dialog.dataset.phase=phase;chapter.dataset.workflowExpanding='true';chapter.dataset.workflowCaseOpen='true';
    dialog.hidden=false;dialog.inert=false;install(content);measure();dialog.append(dial);dialog.showModal();syncLock();dial.classList.add('is-close');dial.tabIndex=0;dial.setAttribute('aria-label','关闭项目详情');dial.focus({preventScroll:true});
    stamp();paint(phase==='open'?1:0);
    if(phase==='opening')slider.openItem(index);
@@ -139,20 +139,24 @@ export function mountWorkflowCaseStage({chapter,stage,canvas,cards,getSlider,qui
   const i=cards.findIndex(c=>c.dataset.workflowCard===content.dataset.project);if(i<0)return;
   e.preventDefault();request(i,content,e.detail.trigger);
  };
- const cancel=e=>{e.preventDefault();e.stopPropagation();close({start:e.timeStamp});};
+ function dismiss(event){
+  close({start:event.timeStamp});
+  doc.dispatchEvent(new win.Event('noor:workflow-case-dismiss'));
+ }
+ const cancel=e=>{e.preventDefault();e.stopPropagation();dismiss(e);};
  const containScroll=e=>{if(open&&!scroll.contains(e.target)&&e.cancelable)e.preventDefault();};
  dialog.addEventListener('wheel',containScroll,{passive:false});
  dialog.addEventListener('touchmove',containScroll,{passive:false});
  const click=e=>{
-  if(e.target.closest('.workflow-dial')){e.preventDefault();close({start:e.timeStamp});return;}
-  if(e.target===dialog)close({start:e.timeStamp});
+  if(e.target.closest('.workflow-dial')){e.preventDefault();dismiss(e);return;}
+  if(e.target===dialog)dismiss(e);
  };
  // Navigation to another chapter or a version viewer remains handled by the
  // existing application. Release the stage before that handler runs.
  const leaving=e=>{if(!open)return;const anchor=e.target.closest('a[href], [data-noor-route]');const href=anchor?.dataset.noorRoute||anchor?.getAttribute('href');if(href?.startsWith('#/')&&!href.startsWith('#/workflows'))leaveTimer=win.setTimeout(()=>close({immediate:true,restore:false}),0);};
- const pop=()=>close({immediate:true,restore:false});
- const pendingEscape=e=>{if(pending&&e.key==='Escape')close({immediate:true,restore:false});};
+ const leave=()=>{if(open||pending)close({immediate:true,restore:false});};
+ const pendingEscape=e=>{if(pending&&e.key==='Escape')dismiss(e);};
  doc.addEventListener('keydown',pendingEscape);
- doc.addEventListener('noor:workflow-case',event);dialog.addEventListener('cancel',cancel);dialog.addEventListener('click',click);dialog.addEventListener('click',leaving,true);win.addEventListener('popstate',pop);
- return {get isOpen(){return open;},rect,measure,motion,enginePhase,close,dispose(){stopText();dead=true;win.clearTimeout(leaveTimer);doc.removeEventListener('keydown',pendingEscape);win.cancelAnimationFrame(pending);close({immediate:true,restore:false});doc.removeEventListener('noor:workflow-case',event);dialog.remove();dial.remove();win.removeEventListener('popstate',pop);}};
+ doc.addEventListener('noor:workflow-case',event);dialog.addEventListener('cancel',cancel);dialog.addEventListener('click',click);dialog.addEventListener('click',leaving,true);doc.addEventListener('noor:workflow-case-leave',leave);
+ return {get isOpen(){return open;},rect,measure,motion,enginePhase,close,dispose(){stopText();dead=true;win.clearTimeout(leaveTimer);doc.removeEventListener('keydown',pendingEscape);win.cancelAnimationFrame(pending);close({immediate:true,restore:false});doc.removeEventListener('noor:workflow-case',event);dialog.remove();dial.remove();doc.removeEventListener('noor:workflow-case-leave',leave);}};
 }

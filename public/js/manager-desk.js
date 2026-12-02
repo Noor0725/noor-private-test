@@ -1,3 +1,4 @@
+import {workflowProjectHref} from './project-route.js';
 import {projectPhase,roundResults,roundName} from './project-rounds.js';
 // Manager desk: what needs handling now, data freshness, and agent access state.
 // Pure markup helpers; all actions reuse existing data-action / route handlers.
@@ -232,7 +233,7 @@ export function managerDeskMarkup(d,status){
  const active=[];
  for(const p of projects){
   const label=projectState(d,p),group=distributions.find(item=>item.label===label);group.count++;
-  if(label==='进行中'||label==='待我处理')active.push({title:p.name,project:p.stage,at:lastEvent.get(p.id),meta:label,tone:group.tone,href:link('projects/'+encodeURIComponent(p.id))});
+  if(label==='进行中'||label==='待我处理')active.push({title:p.name,project:p.stage,at:lastEvent.get(p.id),meta:label,tone:group.tone,href:workflowProjectHref(p.id)});
  }
  active.sort(byTime);
  const inProgress=distributions[1].count,ratio=projects.length?Math.round(100*inProgress/projects.length):0;

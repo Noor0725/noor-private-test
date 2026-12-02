@@ -18,7 +18,7 @@ function workflowSettled(state){
  return state.entry>=1&&!state.locked&&state.openPhase==='idle'&&
   Math.abs(state.targetProgress-nearest)<.00001&&Math.abs(state.outputProgress-nearest)<.00001;
 }
-export function mountWorkflowCanvas(root,clock,{onProject=()=>{}}={}){
+export function mountWorkflowCanvas(root,clock){
  const chapter=root.querySelector('#chapter-workflows'),rail=chapter?.querySelector('.workflow-rail');
  const cards=[...(rail?.querySelectorAll('[data-workflow-card]')||[])];
  const track=chapter?.querySelector('.workflow-cases-space'),stage=track?.querySelector('.workflow-cases-stage');
@@ -51,7 +51,6 @@ export function mountWorkflowCanvas(root,clock,{onProject=()=>{}}={}){
   const card=cards[index];canvas.dataset.activeProject=card.dataset.workflowCard;
   backgrounds.querySelectorAll('[data-scene]').forEach((scene,i)=>{scene.classList.toggle('is-active',i===index);if(i===index&&inView)revealChapterImage(scene.querySelector('img'));});
   cards.forEach((c,i)=>{c.dataset.workflowCurrent=String(i===index);});
-  if(!modalOpen())onProject(card.dataset.workflowCard);
  }
  function fallback(){chapter.dataset.workflowMotion='static';canvas.hidden=true;cards.forEach(c=>{c.inert=false;});}
  function measure(){
@@ -121,7 +120,7 @@ export function mountWorkflowCanvas(root,clock,{onProject=()=>{}}={}){
  let nearStage=false;
  async function configure(){
   if(!nearStage){builtQuiet=quiet();chapter.dataset.workflowMotion=builtQuiet?'static':'loading';measure();return;}
-  await caseStage?.close({immediate:true});
+  if(caseStage?.isOpen){caseStage.measure();return;}
   const token=++generation;slider?.destroy();slider=null;ready=false;entryStarted=hasEntered;
   assets.forEach(a=>URL.revokeObjectURL(a.image));assets=[];
   builtQuiet=quiet();chapter.dataset.workflowMotion=builtQuiet?'static':'loading';canvas.hidden=true;measure();textureSize=width+'x'+height;
@@ -177,7 +176,7 @@ export function mountWorkflowCanvas(root,clock,{onProject=()=>{}}={}){
    // closeItem synchronously centred this stop. Make its live surface available
    // even if Escape interrupted Enter before the next GPU frame was drawn.
    chapter.toggleAttribute('data-workflow-settled',ready&&Boolean(slider));
-   onProject(cards[index].dataset.workflowCard);requestMeasure();visibility();
+   requestMeasure();visibility();
   },
  });
  const navigation=event=>{

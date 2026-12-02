@@ -12,7 +12,7 @@
   "assets": {
     "directory": "./dist-showcase",
     "binding": "ASSETS",
-    "run_worker_first": ["/api", "/api/*"]
+    "run_worker_first": ["/api", "/api/*", "/projects/*", "/connect", "/connect/*"]
   },
   "d1_databases": [
     {"binding":"DB", "database_name":"noor-private-test", "database_id":"4e2e88d6-90b5-489b-a6a8-ec9abb138cce"},

@@ -1,3 +1,4 @@
+import {legacyProjectRoute,letterReturnTarget,letterStartsOpen} from '../public/js/project-route.js';
 import {handleRoundDispatch} from '../lib/noor/round-dispatch.mjs';
 import {handleConnectAuth,ownerSession,verifyOwnerCsrf,verifyOwnerWrite,CONNECT_ORIGIN,BUSINESS_ORIGIN,CONNECT_OWNER_ID} from '../lib/noor/connect-auth.mjs';
 import {handleActivity,handleUpload} from '../lib/noor/agent-upload.mjs';
@@ -70,13 +71,28 @@ export default {
    // An empty fragment on Location would replace a previous hash route.
    return new Response(null,{status:308,headers:{Location:'/'+url.search,'Cache-Control':'no-store'}});
   }
+  const projectRoute=legacyProjectRoute(path+url.search);
+  if(projectRoute)return new Response(null,{status:308,headers:{Location:'/'+projectRoute}});
   if(path==='/connect')return new Response(null,{status:308,headers:{Location:'/connect/'+url.search,'Cache-Control':'no-store'}});
   if(path==='/connect/'||path==='/connect/index.html'){
    const response=await env.ASSETS.fetch(request),headers=new Headers(response.headers);
-   headers.set('Cache-Control','private, no-store');headers.set('Referrer-Policy','no-referrer');
+   headers.set('Cache-Control',shared?'private, max-age=60':'private, no-store');headers.set('Referrer-Policy','no-referrer');
    headers.set('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'");
    headers.set('X-Frame-Options','DENY');
-   return new Response(response.body,{status:response.status,headers});
+   const page=new Response(response.body,{status:response.status,headers});
+   if(request.method==='HEAD'||!response.ok||!headers.get('Content-Type')?.includes('text/html'))return page;
+   const {href,label}=letterReturnTarget(url.searchParams);
+   const html=new HTMLRewriter()
+    .on('#back-link',{element(link){link.setAttribute('href',href);link.setAttribute('aria-label',label);}})
+    .on('#back-label',{element(span){span.setInnerContent(label);}});
+   if(!letterStartsOpen(url.searchParams)){
+    html.on('link[rel="modulepreload"]',{element(link){link.remove();}})
+     .on('script[type="module"][src]',{element(script){
+      script.setAttribute('data-letter-app',script.getAttribute('src'));
+      script.setAttribute('src','/connect/letter-cover.js');
+     }});
+   }
+   return html.transform(page);
   }
   const versioned=/^\/assets\/v-[a-f\d]{16}\//.test(path);
   let assetRequest=request;
@@ -85,7 +101,7 @@ export default {
   const headers=new Headers(response.headers);
   if(headers.get('Content-Type')?.includes('text/html'))headers.set('Cache-Control','no-store');
   else if(path==='/noor-visual-sw.js')headers.set('Cache-Control','private, no-store');
-  else if((response.ok||response.status===304)&&(/^\/noor-visual\/[a-f\d]{24}\//.test(path)||path.startsWith('/assets/')))headers.set('Cache-Control','public, max-age=31536000, immutable');
+  else if((response.ok||response.status===304)&&(/^\/noor-visual\/[a-f\d]{24}\//.test(path)||path.startsWith('/assets/')||path.startsWith('/connect/bundles/')||path==='/connect/letter/envelope-v1.webp'))headers.set('Cache-Control','public, max-age=31536000, immutable');
   return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
  }
 };

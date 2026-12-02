@@ -4,14 +4,16 @@ import {detailPresentation,readingTransition,readRoute,parentRoute,mountDetailNa
 import {internalActionMarkup} from '../../public/js/internal-actions.js';
 
 test('long reading routes are pages, approval reviews and workflow nodes are inspectors',()=>{
- for(const hash of ['#/projects/p?tab=files','#/artifacts?selected=f&version=v2','#/library?selected=m&version=v1','#/library?view=files&type=text&page=2','#/agents?agent=HERMES','#/agents?selected=job'])assert.equal(detailPresentation(readRoute(hash)),'page');
+ for(const hash of ['#/artifacts?selected=f&version=v2','#/library?selected=m&version=v1','#/library?view=files&type=text&page=2','#/agents?agent=HERMES','#/agents?selected=job'])assert.equal(detailPresentation(readRoute(hash)),'page');
  assert.equal(detailPresentation(readRoute('#/approvals?selected=r')),'inspector');
  for(const hash of ['#/workflows?project=p&step=inputs','#/workflows?project=p&view=templates'])assert.equal(detailPresentation(readRoute(hash)),'inspector');
- for(const hash of ['#/projects?status=active','#/activity?selected=e','#/workflows?project=p','#/library'])assert.equal(detailPresentation(readRoute(hash)),'chapter');
- assert.equal(readRoute('https://external.test/#/projects/p'),null);assert.equal(detailPresentation(readRoute('#/agents?agent=GENSPARK')),'chapter');
+ for(const hash of ['#/projects?status=active','#/activity?selected=e','#/library'])assert.equal(detailPresentation(readRoute(hash)),'chapter');
+ assert.equal(readRoute('https://external.test/#/projects/p'),null);
+ assert.equal(detailPresentation(readRoute('#/workflows?project=p')),'case');
+ assert.equal(detailPresentation(readRoute('#/agents?agent=GENSPARK')),'chapter');
 });
 test('direct links have filtered parent URLs without carrying record or version selections',()=>{
- assert.equal(parentRoute(readRoute('#/projects/p?tab=files&category=software&q=moon')),'#/projects?category=software&q=moon');
+ assert.equal(parentRoute(readRoute('#/workflows?project=p&round=2')),'#/workflows');
  assert.equal(parentRoute(readRoute('#/artifacts?project=p&type=text&selected=f&version=v2')),'#/artifacts?project=p&type=text');
  assert.equal(parentRoute(readRoute('#/library?type=text&page=2&selected=m&version=v1')),'#/library?type=text&page=2&view=files');
  assert.equal(parentRoute(readRoute('#/workflows?project=p&step=inputs&view=templates&template=lesson')),'#/workflows?project=p');
@@ -53,15 +55,15 @@ function fixture(hash='#/projects?status=active&q=moon',{defer=false}={}){
  return {nav,win,history,doc,node,heading,paint,click,emit,entries,changes,renderCount:()=>renders};
 }
 test('version navigation returns to the exact filtered list, scroll and opener; Back/Forward restore the detail',()=>{
- const f=fixture(),link=f.node('#/projects/p?tab=overview&status=active&q=moon');link.focus();
+ const f=fixture('#/artifacts?type=text&q=moon'),link=f.node('#/artifacts?selected=f&version=1&type=text&q=moon');link.focus();
  f.click(link);f.paint();assert.equal(f.win.scrollY,0);assert.equal(f.doc.activeElement,f.heading);
  assert.equal(f.history.state.existing,'keep');
- f.nav.navigate('#/projects/p?tab=files&status=active&q=moon');f.paint();
- assert.equal(f.nav.returnHref(),'#/projects?status=active&q=moon');
+ f.nav.navigate('#/artifacts?selected=f&version=2&type=text&q=moon');f.paint();
+ assert.equal(f.nav.returnHref(),'#/artifacts?type=text&q=moon');
  f.win.scrollY=420;f.emit('scroll');f.paint();
  const back=f.node(f.nav.returnHref());back.back=true;f.click(back);f.paint();
- assert.equal(f.win.location.hash,'#/projects?status=active&q=moon');assert.equal(f.win.scrollY,940);assert.equal(f.doc.activeElement,link);
- f.history.go(2);f.paint();assert.equal(f.win.location.hash,'#/projects/p?tab=files&status=active&q=moon');assert.equal(f.win.scrollY,420);
+ assert.equal(f.win.location.hash,'#/artifacts?type=text&q=moon');assert.equal(f.win.scrollY,940);assert.equal(f.doc.activeElement,link);
+ f.history.go(2);f.paint();assert.equal(f.win.location.hash,'#/artifacts?selected=f&version=2&type=text&q=moon');assert.equal(f.win.scrollY,420);
  assert.equal(f.renderCount(),4,'popstate and hashchange render each traversal once');f.nav.dispose();
 });
 test('modified clicks, new-tab targets and downloads are left entirely to the browser',()=>{
@@ -105,17 +107,17 @@ test('returning after a desktop-to-mobile resize restores the library entry and 
 });
 
 test('reading curtain covers the reading pages and agents and their return, leaving local tabs and inspectors alone',()=>{
- for(const [from,to] of [['#/projects','#/projects/p'],['#/artifacts','#/artifacts?selected=f'],['#/library','#/library?view=files&type=text'],['#/library?view=files&type=text','#/library?selected=m']]){
+ for(const [from,to] of [['#/artifacts','#/artifacts?selected=f'],['#/library','#/library?view=files&type=text'],['#/library?view=files&type=text','#/library?selected=m']]){
   assert.equal(readingTransition(readRoute(from),readRoute(to)),'enter');
   assert.equal(readingTransition(readRoute(to),readRoute(from),{direction:'back'}),'return');
  }
  assert.equal(readingTransition(readRoute('#/agents'),readRoute('#/agents?agent=HERMES')),'enter');
- for(const [from,to] of [['#/projects/p?tab=overview','#/projects/p?tab=files'],['#/artifacts?selected=f&version=1','#/artifacts?selected=f&version=2'],['#/library?view=files&type=text','#/library?view=files&type=image'],['#/approvals','#/approvals?selected=a']])assert.equal(readingTransition(readRoute(from),readRoute(to)),null);
+ for(const [from,to] of [['#/workflows','#/workflows?project=p'],['#/artifacts?selected=f&version=1','#/artifacts?selected=f&version=2'],['#/library?view=files&type=text','#/library?view=files&type=image'],['#/approvals','#/approvals?selected=a']])assert.equal(readingTransition(readRoute(from),readRoute(to)),null);
 });
 
 test('a deferred commit settles only after restoring the final scroll and focus',async()=>{
  const f=fixture(undefined,{defer:true});
- f.nav.navigate('#/projects/p');
+ f.nav.navigate('#/artifacts?selected=p');
  const settled=f.nav.afterRender({fullPage:true});
  assert.equal(f.win.scrollY,940);assert.notEqual(f.doc.activeElement,f.heading);
  f.paint();assert.equal(await settled,true);assert.equal(f.win.scrollY,0);assert.equal(f.doc.activeElement,f.heading);
@@ -124,20 +126,20 @@ test('a deferred commit settles only after restoring the final scroll and focus'
 
 test('rapid route replacement cancels stale restoration and never saves the source position as an unrendered detail',async()=>{
  const f=fixture(undefined,{defer:true});
- f.nav.navigate('#/projects/a');
+ f.nav.navigate('#/artifacts?selected=a');
  const cancelled=f.nav.afterRender({fullPage:true});
- f.nav.navigate('#/projects/b');
+ f.nav.navigate('#/artifacts?selected=b');
  assert.equal(await cancelled,false);
  assert.equal(f.entries[1].state.noorPage.scroll,undefined);
  assert.equal(f.entries[1].state.noorPage.focus,undefined);
  const settled=f.nav.afterRender({fullPage:true});f.paint();assert.equal(await settled,true);
- assert.equal(f.win.location.hash,'#/projects/b');assert.equal(f.win.scrollY,0);assert.equal(f.doc.activeElement,f.heading);
+ assert.equal(f.win.location.hash,'#/artifacts?selected=b');assert.equal(f.win.scrollY,0);assert.equal(f.doc.activeElement,f.heading);
  f.nav.dispose();
 });
 
 test('traversal reports its direction once and disposal settles an outstanding restoration',async()=>{
  const f=fixture(undefined,{defer:true});
- f.nav.navigate('#/projects/a');const first=f.nav.afterRender({fullPage:true});f.paint();assert.equal(await first,true);
+ f.nav.navigate('#/artifacts?selected=a');const first=f.nav.afterRender({fullPage:true});f.paint();assert.equal(await first,true);
  f.history.go(-1);assert.equal(f.changes.at(-1).direction,'back');assert.equal(f.changes.length,2);
  const abandoned=f.nav.afterRender({fullPage:false});f.nav.dispose();assert.equal(await abandoned,false);
  f.paint();assert.equal(f.win.scrollY,0,'disposed callback must not restore an obsolete page');

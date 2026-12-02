@@ -1,3 +1,4 @@
+import {workflowProjectHref} from './project-route.js';
 import {emptyPersonalWorkspace,validatePersonalWorkspace,createPersonalProject,editPersonalProject} from './personal-workspace.js';
 import {CATEGORIES} from './workflow-model.js';
 
@@ -54,7 +55,7 @@ export function revealSavedLocalProject(projectId,{capture,close,navigate}){
  if(typeof projectId!=='string'||!/^[a-zA-Z0-9_-]+$/.test(projectId))throw new LocalProjectError('项目标识无效，未跳转。','route');
  // Stop the old chapter's focus/scroll observers before closing the dialog.
  // Native close and the later close event must not restore an old route.
- capture?.();close({restoreFocus:false});return navigate('#/projects/'+projectId,{direction:'local-save'});
+ capture?.();close({restoreFocus:false});return navigate(workflowProjectHref(projectId),{direction:'local-save'});
 }
 export function createLocalProjectStore({storage,locks}={}){
  return {
