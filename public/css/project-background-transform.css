@@ -258,7 +258,7 @@ html[data-display-mode=dynamic] #chapter-projects .bt-project:is(:hover,:focus-v
 .chapter-pending > div {display:grid;gap:12px}
 .chapter-pending i {display:block;min-height:2.3rem;border:1px solid currentColor;border-radius:3px;opacity:.09;background:linear-gradient(90deg,currentColor,transparent 48%)}
 #chapter-workflows .chapter-pending i {min-height:4rem}
-html[data-display-mode=dynamic] #route-view #chapter-projects {
+:root[data-display-mode=dynamic] #route-view #chapter-projects.stream-layout-projects {
  background-image:var(--chapter-cover-preview,none)!important;background-size:cover!important;background-position:center!important;
 }
 #chapter-projects[data-projects-loading] {min-height:100vh;min-height:100svh;background-color:#1d1813}

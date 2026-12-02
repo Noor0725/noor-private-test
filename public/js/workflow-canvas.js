@@ -28,6 +28,7 @@ export function mountWorkflowCanvas(root,clock){
  if(!stage||!cards.length)return()=>{};
  const doc=root.ownerDocument,win=doc.defaultView,html=doc.documentElement;
  const reduced=win.matchMedia('(prefers-reduced-motion: reduce)');
+ const touch=win.matchMedia('(any-pointer: coarse)');
  const compactReading=win.matchMedia('(max-width:559px) and (max-height:475px), (max-height:279px)');
  chapter.toggleAttribute('data-workflow-multiple',cards.length>1);
  const canvas=doc.createElement('canvas');canvas.className='workflow-case-canvas';canvas.setAttribute('aria-hidden','true');canvas.hidden=true;
@@ -44,6 +45,7 @@ export function mountWorkflowCanvas(root,clock){
  });
  const grain=doc.createElement('div');grain.className='workflow-stage-grain';grain.setAttribute('aria-hidden','true');
  stage.prepend(backgrounds);stage.append(canvas,grain);
+ let pinnedPosition=null;
  let caseStage=null,navHeld=false,heldScroll=0,heldAnimations=[],wheelRemainder=0;
  let dead=false,slider=null,assets=[],generation=0,entryStarted=false,hasEntered=false,ready=false;
  let start=0,trackHeight=0,span=0,width=0,height=0,viewWidth=0,viewHeight=0,textureSize='',builtQuiet=false,inView=false,active=-1,pointerDown=null,keyboard=false,keyMode=false,resizeTimer=0,measureFrame=0,lastTarget=-1,syncedScroll=null;
@@ -57,10 +59,12 @@ export function mountWorkflowCanvas(root,clock){
  }
  function pin(index,force=false){
   const fixed=chapter.dataset.workflowMotion!=='static';
-  const bounds=(fixed?track:cards[index]).getBoundingClientRect();
-  const offset=fixed?workflowTrackTravel(cards.length,stage.clientHeight)*index/Math.max(1,cards.length-1):(bounds.height-win.innerHeight)/2;
-  const top=Math.max(0,win.scrollY+bounds.top+offset);
-  if(Math.abs(win.scrollY-top)>.55)win.scrollTo({top,behavior:'instant'});
+  if(force||pinnedPosition?.index!==index||pinnedPosition.fixed!==fixed){
+   const bounds=(fixed?track:cards[index]).getBoundingClientRect();
+   const offset=fixed?workflowTrackTravel(cards.length,stage.clientHeight)*index/Math.max(1,cards.length-1):(bounds.height-win.innerHeight)/2;
+   pinnedPosition={index,fixed,top:Math.max(0,win.scrollY+bounds.top+offset)};
+  }
+  if(Math.abs(win.scrollY-pinnedPosition.top)>.55)win.scrollTo({top:pinnedPosition.top,behavior:'instant'});
   wheelRemainder=0;
   if(force||lastTarget!==index){
    slider?.settleAt(index);
@@ -89,7 +93,7 @@ export function mountWorkflowCanvas(root,clock){
    if(vw&&vh)slider?.resize(vw,vh);
   }
   const rect=track.getBoundingClientRect();
-  start=win.scrollY+rect.top;trackHeight=rect.height;
+  start=win.scrollY+rect.top;trackHeight=rect.height;pinnedPosition=null;
   visibility();
  }
  function visibility(){
@@ -109,7 +113,6 @@ export function mountWorkflowCanvas(root,clock){
   if(navHeld){if(Math.abs(win.scrollY-heldScroll)>1)win.scrollTo({top:heldScroll,behavior:'instant'});return;}
   if(caseStage?.heldIndex!=null){pin(caseStage.heldIndex);return;}
   visibility();if(html.dataset.chapterJump==='true'||!slider||quiet()||modalOpen()||keyboard||caseStage?.isOpen)return;
-  start=win.scrollY+track.getBoundingClientRect().top;
   const value=trackProgress(win.scrollY,start,span,cards.length);
   if(syncedScroll!==null&&Math.abs(win.scrollY-syncedScroll)<2){syncedScroll=null;return;}
   syncedScroll=null;
@@ -145,6 +148,21 @@ export function mountWorkflowCanvas(root,clock){
   chapter.dataset.workflowEntry=state.entry>=1?'complete':'playing';
  }
  let nearStage=false;
+ async function prepareTextures(token){
+  if(!touch.matches)return Promise.all(cards.map(card=>workflowCardTexture(card)));
+  // Keep a single style-copy budget across all cards while native touch scrolling.
+  const next=[];
+  try{
+   for(const card of cards){
+    if(dead||token!==generation)break;
+    next.push(await workflowCardTexture(card,true));
+   }
+   return next;
+  }catch(error){
+   next.forEach(asset=>URL.revokeObjectURL(asset.image));
+   throw error;
+  }
+ }
  async function configure(){
   if(!nearStage){builtQuiet=quiet();chapter.dataset.workflowMotion=builtQuiet?'static':'loading';measure();return;}
   const token=++generation;slider?.destroy();slider=null;ready=false;entryStarted=hasEntered;
@@ -153,7 +171,7 @@ export function mountWorkflowCanvas(root,clock){
   if(quiet()||dead){fallback();return;}
   try{
    await doc.fonts.ready;
-   const next=await Promise.all(cards.map(card=>workflowCardTexture(card)));
+   const next=await prepareTextures(token);
    if(dead||token!==generation){next.forEach(a=>URL.revokeObjectURL(a.image));return;}
    assets=next;
    lastTarget=caseStage?.heldIndex??trackProgress(win.scrollY,start,span,cards.length);
@@ -231,7 +249,8 @@ export function mountWorkflowCanvas(root,clock){
  };
  doc.addEventListener('noor:navigation-toggle',navigation);
  const io=new win.IntersectionObserver(entries=>{visibility();if(!nearStage&&entries.some(entry=>entry.isIntersecting)){nearStage=true;void configure();}},{rootMargin:'200px',threshold:[0,.2,.8,1]});io.observe(track);
- const sizeObserver=new win.ResizeObserver(requestMeasure);sizeObserver.observe(root);sizeObserver.observe(stage);
+ const sizeObserver=new win.ResizeObserver(requestMeasure);
+ for(const node of [root,stage,track,...root.querySelectorAll('#chapter-overview,#chapter-projects,.workflow-intro')])sizeObserver.observe(node);
  const prefs=new win.MutationObserver(()=>{if(builtQuiet!==quiet())configure();});prefs.observe(html,{attributes:true,attributeFilter:['data-reduced-motion']});
  const dialog=doc.querySelector('#detail-dialog'),modal=new win.MutationObserver(visibility);if(dialog)modal.observe(dialog,{attributes:true,attributeFilter:['open']});
  win.addEventListener('scroll',scroll,{passive:true});win.addEventListener('resize',resize,{passive:true});reduced.addEventListener('change',configure);

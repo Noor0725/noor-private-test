@@ -1,14 +1,23 @@
 // Render the real project panel into a retina texture. The accessible DOM and
 // GPU mesh share the same typography, dimensions and rounded silhouette.
 function blob(canvas){return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(URL.createObjectURL(b)):reject(Error('Workflow texture encoding failed')),'image/png'));}
-function inlineStyles(source,target){
- const style=getComputedStyle(source);
- for(const key of style)target.style.setProperty(key,style.getPropertyValue(key));
- [...source.children].forEach((child,i)=>inlineStyles(child,target.children[i]));
+async function inlineStyles(source, target, sliceWork) {
+ const elements = [source, ...source.querySelectorAll('*')];
+ const copies = [target, ...target.querySelectorAll('*')];
+ let sliceStart = performance.now();
+ for (const [index, element] of elements.entries()) {
+  const style = getComputedStyle(element), copy = copies[index].style;
+  for (const key of style) copy.setProperty(key, style.getPropertyValue(key));
+  if (sliceWork && performance.now() - sliceStart >= 3) {
+   await new Promise(requestAnimationFrame);
+   sliceStart = performance.now();
+  }
+ }
 }
-export async function workflowCardTexture(card){
+export async function workflowCardTexture(card, sliceWork=false){
  const bounds=card.getBoundingClientRect(),width=Math.ceil(bounds.width),height=Math.ceil(bounds.height);
- const clone=card.cloneNode(true);inlineStyles(card,clone);
+ const clone=card.cloneNode(true);
+ await inlineStyles(card,clone,sliceWork);
  // The site's text-motion enhancer hides source text and paints glyphs with
  // pseudo-elements. Those pseudo-elements are absent from a standalone SVG.
  // Flatten its wrappers back to their source text, including after a resize
