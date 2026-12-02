@@ -48,9 +48,23 @@ export function resetStreamContexts(){
 export function matchesStreamField(saved,chapter,field){return saved.key!=='review-comment'&&chapter.dataset.context===saved.context&&(field.id||field.name)===saved.key&&(field.form?.id||field.form?.dataset.filter)===saved.form;}
 export const mountAgentDetailVideo=root=>mountChapterVideos(root);
 export function suspendStream(){stopVideos();stopVideos=()=>{};videoRoot=null;}
+function projectListEntrance(row){
+ return row.closest('.bt-projects')?.getAnimations?.().find(animation=>animation.animationName==='bt-fade-up');
+}
 export function captureStream(){
  const visible=[...document.querySelectorAll('.dynamic-chapter')].map(n=>({id:n.id,top:n.getBoundingClientRect().top,bottom:n.getBoundingClientRect().bottom})).findLast(n=>n.top<=100&&n.bottom>100);
  viewportAnchor=visible?{id:visible.id,top:visible.top}:null;
+ if(location.hash===lastRoute&&lastRoute.split('?')[0]==='#/projects'){
+  const home=document.querySelector('#chapter-projects .bt-home');
+  const touched=home?.dataset.touchProject;
+  const rows=home?.querySelectorAll(touched?'.bt-project.is-hovered':'.bt-project')||[];
+  for(const row of rows){
+   const rect=row.getBoundingClientRect();
+   if(rect.bottom<=0||rect.top>=window.innerHeight)continue;
+   viewportAnchor={id:'chapter-projects',route:lastRoute,projectId:row.dataset.projectId,touched,top:rect.top,entranceTime:projectListEntrance(row)?.currentTime};
+   break;
+  }
+ }
  if(location.hash===lastRoute&&lastRoute.split('?')[0]==='#/activity'){
   for(const selector of ['.activity-timeline','.audit-dossier']){
    const rect=document.querySelector(selector)?.getBoundingClientRect();
@@ -154,6 +168,8 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
  const activitySelected=activityEntry&&new URLSearchParams(location.hash.split('?')[1]).has('selected');
  if(!ready&&activityEntry)activityEntryPending=true;
  const auditReading=activityEntry&&viewportAnchor?.route===location.hash&&!fromControl?viewportAnchor:null;
+ const projectReading=!fromControl&&viewportAnchor?.projectId&&viewportAnchor.route===location.hash?viewportAnchor:null;
+ const projectRow=projectReading&&root.querySelector('#chapter-projects .bt-project[data-project-id="'+CSS.escape(projectReading.projectId)+'"]');
  const stopSettingsMotion=mountSettingsMotion(root),stopFlowSurfaces=mountFlowSurfaces(document),stopActivityTimeline=mountActivityTimeline(root,data,{restoreReading:Boolean(auditReading)});
  for(const s of drafts){const chapter=root.querySelector(`[data-chapter="${s.chapter}"]`);for(const n of chapter?.querySelectorAll('input:not([type=file]),textarea,select')||[])if(matchesStreamField(s,chapter,n)){n.value=s.value;if(n.type==='checkbox')n.checked=s.checked;}}
  let settings,navigation,scrollClock,entryAnchor=null,interactionChapter=null,stopRefinements=()=>{},stopProjects=()=>{};
@@ -187,8 +203,13 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
   if(e.type==='pointerdown'){activityEntryPending=false;libraryEntryPending=false;}
   const section=e.target.closest('.dynamic-chapter');
   if(!section)return;
-  if(interactionChapter==='activity'&&section.dataset.chapter!=='activity')interactionChapter=null;
+  if(['activity','projects'].includes(interactionChapter)&&section.dataset.chapter!==interactionChapter)interactionChapter=null;
+  const touchingProject=e.type==='pointerdown'&&['touch','pen'].includes(e.pointerType)&&e.target.closest('.bt-project');
+  if(touchingProject&&document.documentElement.dataset.chapterJump==='true')scrollClock?.cancelMomentum();
   syncContext(section.dataset.chapter);
+  if(touchingProject&&location.hash.split('?')[0]==='#/projects'){
+   interactionChapter='projects';navigation.setCurrent('projects','项目');
+  }
   if(e.target.closest('[data-activity-timeline],[data-audit-controls]')&&location.hash.split('?')[0]==='#/activity')interactionChapter='activity';
  };
  const releaseContext=e=>{if(e.defaultPrevented)return;if(e.type!=='keydown'||['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(e.key)){interactionChapter=null;activityEntryPending=false;libraryEntryPending=false;workflowEntryPending=false;}};
@@ -211,7 +232,7 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
   if(settings.isOpen||readingControl()||entryAnchor?.active()||interactionChapter||document.documentElement.dataset.chapterJump==='true'||document.documentElement.dataset.disclosureAnimating==='true'||document.querySelector('dialog[open]'))return;
   if(id!==current){current=id;const index=chapters.findIndex(x=>x[0]===id);if(index>=0)navigation.setCurrent(id,chapters[index][1]);}
   syncContext(id);
- },scrollClock);const stopDemo=mountStory(root,scrollClock);const stopText=mountReferenceTextMotion(root),stopAgents=mountReferenceAgentMotion(root),stopProjectBackground=mountProjectBackgroundTransform(root);motionCleanup=()=>{stopProjectBackground();stopChapterCover();stopAgents();stopText();stopNarrative();stopDemo();stopWorkflow();};};
+ },scrollClock);const stopDemo=mountStory(root,scrollClock);const stopText=mountReferenceTextMotion(root),stopAgents=mountReferenceAgentMotion(root),stopProjectBackground=mountProjectBackgroundTransform(root,projectRow&&projectReading.touched);motionCleanup=()=>{stopProjectBackground();stopChapterCover();stopAgents();stopText();stopNarrative();stopDemo();stopWorkflow();};};
  const route=location.hash;let restoreFrame=0;
  // The motion observer reports synchronously on mount: restore the requested
  // route/viewport first, so that report cannot replace an initial deep link.
@@ -235,6 +256,13 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
   // paint before browser scroll anchoring or a deferred chapter jump runs.
   workflowEntryPending=false;lastRoute=route;interactionChapter='workflows';
   navigation.setCurrent('workflows','工作流');startMotion();
+ }else if(projectRow){
+  // Keep the same project under the reader's finger when new workspace data arrives.
+  lastRoute=route;interactionChapter='projects';navigation.setCurrent('projects','项目');
+  const entrance=projectListEntrance(projectRow);
+  if(entrance&&projectReading.entranceTime!=null)entrance.currentTime=projectReading.entranceTime;
+  startMotion();
+  entryAnchor=anchorChapterEntry(root,projectRow,projectReading.top);
  }else if(auditReading){
   // Pinned chapters above the reader temporarily collapse during disposal.
   // Rebuild their layout and restore the visible row in this same paint.

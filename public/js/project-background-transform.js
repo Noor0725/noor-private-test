@@ -31,7 +31,7 @@ export function projectBackgroundMarkup({d,list,params={}}){
  const empty=list.length?'':'<p class="bt-project-empty" role="status">'+(d.projects.length?'没有符合筛选条件的项目。':'还没有项目。')+'</p>';
  return `<div class="bt-home" data-reference-text-motion="off"><div class="bt-home-bg" aria-hidden="true"><div class="bt-home-plate"><img class="bt-home-base is-active" src="${PROJECT_DEFAULT_BACKGROUND}" alt="" draggable="false">${list.map(p=>{const {src,fallback}=projectBackground(p,d);return `<img data-bg-project="${escape(p.id)}" src="${escape(src)}" data-bg-fallback="${escape(fallback)}" alt="" draggable="false">`;}).join('')}<div class="bt-home-bg-veil"></div></div></div><span class="bt-hover-band" aria-hidden="true"></span><ul class="bt-projects bt-fade-in" aria-label="项目列表">${list.map(p=>`<li><button type="button" class="bt-project" data-project-id="${escape(p.id)}" data-noor-route="${escape('#/projects/'+p.id+(Object.keys(params).length?'?'+new URLSearchParams(params):''))}" aria-label="查看 ${escape(p.name)} 详情"><span class="bt-project-title">${escape(p.name)}</span><span class="bt-project-client">${escape(p.description)}</span><span class="bt-project-industry">${escape(p.category||p.stage||'')}</span></button></li>`).join('')}</ul>${empty}</div>`;
 }
-export function mountProjectBackgroundTransform(root){
+export function mountProjectBackgroundTransform(root,touchedProjectId){
  const section=root.querySelector('#chapter-projects'),home=section?.querySelector('.bt-home');
  if(!home)return()=>{};
  const doc=root.ownerDocument,win=doc.defaultView,band=home.querySelector('.bt-hover-band'),bg=home.querySelector('.bt-home-bg');
@@ -42,6 +42,8 @@ export function mountProjectBackgroundTransform(root){
  const scrolling=()=>win.performance.now()-lastScroll<150;
  function setActive(row,source=null){
   if(row===active&&mode===source)return;
+  if(row&&source==='touch')home.dataset.touchProject=row.dataset.projectId;
+  else delete home.dataset.touchProject;
   active=row;mode=source;home.classList.toggle('is-active',!!row);bg.classList.toggle('is-active',!!row);base.classList.toggle('is-active',!row);
   for(const item of rows)item.classList.toggle('is-hovered',item===row);
   for(const image of images){const selected=image.dataset.bgProject===row?.dataset.projectId;image.classList.toggle('is-active',selected);if(selected)revealChapterImage(image);}
@@ -86,6 +88,8 @@ export function mountProjectBackgroundTransform(root){
  doc.addEventListener('pointerdown',outside);doc.addEventListener('keydown',key);doc.addEventListener('pointermove',move);
  const visibility=new win.IntersectionObserver(entries=>{if(!entries[0].isIntersecting&&active)setActive(null);});
  visibility.observe(section);
+ const touchedRow=touchedProjectId&&rows.find(row=>row.dataset.projectId===touchedProjectId);
+ if(touchedRow){lastPointer='touch';setActive(touchedRow,'touch');}
  win.addEventListener('scroll',scroll,{passive:true});win.addEventListener('hashchange',route);win.addEventListener('noor:route-context',route);
  return()=>{stopTools();visibility.disconnect();bg.remove();band.remove();win.clearTimeout(scrollTimer);errors.forEach(stop=>stop());for(const row of rows){row.removeEventListener('pointerenter',enter);row.removeEventListener('pointerleave',leave);row.removeEventListener('focusin',focus);row.removeEventListener('focusout',blur);}home.removeEventListener('pointerdown',down);win.removeEventListener('click',click,true);doc.removeEventListener('pointerdown',outside);doc.removeEventListener('keydown',key);doc.removeEventListener('pointermove',move);win.removeEventListener('scroll',scroll);win.removeEventListener('hashchange',route);win.removeEventListener('noor:route-context',route);};
 }
