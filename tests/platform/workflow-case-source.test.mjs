@@ -27,14 +27,18 @@ test('the shipped workflow engine excludes the unrelated reference demo project 
  assert.doesNotMatch(bundle,/BG_LOOKS|LOOK_VIDEOS|assets\/stills\/bg-|Retro Military|Surreal Nature/);
 });
 
-test('the detail reader never paints the scrolling deck or an opaque matte during opening or closing',()=>{
+test('the reader crossfades the same rail surface that paints the resting and scrolling card',()=>{
  const bundle=read('public/js/workflow-case-engine.js');
  const stage=read('public/js/workflow-case-stage.js');
  const css=read('public/css/workflow-canvas.css');
  assert.match(bundle,/if \(nativeTrack && openPhase !== "idle"\) return;/);
  assert.doesNotMatch(bundle,/uniform float surfaceMix|liftTextures|0\.090196,0\.074510/);
  assert.doesNotMatch(stage,/dialog\.append\(canvas/);
- assert.match(css,/data-workflow-case-open\] \.workflow-case-canvas\{visibility:hidden\}/);
+ assert.match(css,/\.workflow-case-canvas,\.workflow-rail-viewport\)\{opacity:var\(--workflow-rail-opacity,1\)\}/);
+ assert.match(stage,/setProperty\('--workflow-rail-opacity'/);
+ assert.doesNotMatch(css,/data-workflow-(?:settled|keyboard|case-open)[^{]*\.workflow-case-canvas\s*\{[^}]*visibility:hidden/);
+ assert.match(css,/not\(\[data-workflow-motion=static\]\) \.workflow-journey-card\{opacity:0;pointer-events:none/);
+ assert.match(css,/data-workflow-settled\] \.workflow-journey-card\[data-workflow-current=true\]\{pointer-events:auto\}/);
  assert.match(css,/\.workflow-case-scroll\{[^}]+border:0;background:transparent/);
  assert.doesNotMatch(css,/#workflow-case-dialog .*workflow-case-scroll\{background:/);
 });

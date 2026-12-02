@@ -37,6 +37,7 @@ const letterIndex=path.join(output,'connect','index.html');
 fs.writeFileSync(letterIndex,fs.readFileSync(letterIndex,'utf8').replace('  <link rel="stylesheet" href="/css/letter-navigation.css">\n','').replace('<script type="module"',letterPreloads+'\n  <script type="module"').replace('/connect/connect.js',letterEntry));
 // Keep previously published immutable module URLs available to open tabs.
 const previousReleases={
+ '2f138569026f7b572375f0d1':'7de1821bbefddb6aaf57f5de51b47ead0e3dda550a672d0e5e46a7d58f2d5650',
  '6bb21d5f88f319dc597500d6':'0a9629022a9d5a87a1a9fef55d432cfb32f5016635d278a2f844fc996823c501',
  '658422b6e8f374991396c39c':'ff49a88a97df3ee662bdf5aa6d3a664a542338f40eb72c80fd4c70e0fdd03ff7',
  'e2bafdc225b9f432b248622b':'10baad065ccfcd1a96322b27c5b583c6efaf1523c11fc7ae93369898430d4958',

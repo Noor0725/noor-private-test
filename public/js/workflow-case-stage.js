@@ -59,7 +59,7 @@ export function mountWorkflowCaseStage({chapter,cards,quiet,pin,syncLock}){
   // current inline values also allows a close to reverse an unfinished entry.
   const paint=amount=>{
    dialog.style.opacity=String(detailFrom+(detailTo-detailFrom)*amount);
-   rail.style.opacity=String(cardFrom+(cardTo-cardFrom)*amount);
+   chapter.style.setProperty('--workflow-rail-opacity',String(cardFrom+(cardTo-cardFrom)*amount));
   };
   if(quiet()){paint(1);done();return;}
   paint(0);
@@ -75,7 +75,7 @@ export function mountWorkflowCaseStage({chapter,cards,quiet,pin,syncLock}){
   if(restore)until=Math.max(until,win.performance.now()+cooldownMs);
   cancelFade();setPhase('idle');dialog.hidden=true;
   if(dialog.open)dialog.close();
-  syncLock();rail.style.removeProperty('opacity');dialog.style.removeProperty('opacity');
+  syncLock();chapter.style.removeProperty('--workflow-rail-opacity');dialog.style.removeProperty('opacity');
   stopScene();scene?.remove();scene=null;stopScene=()=>{};
   scroll.replaceChildren();rendered='';
   if(restore){pin(index);trigger?.focus({preventScroll:true});}
@@ -105,7 +105,7 @@ export function mountWorkflowCaseStage({chapter,cards,quiet,pin,syncLock}){
   setPhase('opening');pin(index,true);install(content,html);measure();
   dialog.hidden=false;dialog.showModal();syncLock();dial.focus({preventScroll:true});
   // Direct links and a remounted reader are already on the selected project.
-  if(!fromCard){dialog.style.opacity='1';rail.style.opacity='0';setPhase('open');return;}
+  if(!fromCard){dialog.style.opacity='1';chapter.style.setProperty('--workflow-rail-opacity','0');setPhase('open');return;}
   fade(.32,1,true,started,()=>setPhase('open'));
  }
  const requestCase=e=>{

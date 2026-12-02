@@ -38,23 +38,33 @@ const scenes={
 export function chapterURL(hash){return location.pathname+location.search+hash;}
 const contexts=new Map();let dispose=()=>{},lastRoute='',drafts=[],viewportAnchor=null,settingsReturnHash='#/overview',settingsReturnPosition=null;
 let videoRoot=null,stopVideos=()=>{},activityEntryPending=false,libraryEntryPending=false,workflowEntryPending=false,projectReturn=null;
+let workflowRoot=null,workflowMarkup=null,workflowClock=null,stopWorkflow=()=>{};
+function releaseWorkflow(){
+ stopWorkflow();stopWorkflow=()=>{};workflowRoot=null;workflowClock=null;workflowMarkup=null;
+}
 export function restoreProjectList(mark){projectReturn=mark;}
 export function adoptWorkflowInspectorRoute(path,q){
  contexts.set('workflows',{path,q:new URLSearchParams(q)});lastRoute=location.hash;
  window.dispatchEvent(new Event('noor:workflow-inspector-route'));
 }
 export function resetStreamContexts(){
- dispose();dispose=()=>{};activityEntryPending=false;libraryEntryPending=false;workflowEntryPending=false;contexts.clear();drafts=[];viewportAnchor=null;lastRoute='';settingsReturnHash='#/overview';settingsReturnPosition=null;
+ dispose();releaseWorkflow();dispose=()=>{};activityEntryPending=false;libraryEntryPending=false;workflowEntryPending=false;contexts.clear();drafts=[];viewportAnchor=null;lastRoute='';settingsReturnHash='#/overview';settingsReturnPosition=null;
 }
 export function matchesStreamField(saved,chapter,field){return saved.key!=='review-comment'&&chapter.dataset.context===saved.context&&(field.id||field.name)===saved.key&&(field.form?.id||field.form?.dataset.filter)===saved.form;}
 export const mountAgentDetailVideo=root=>mountChapterVideos(root);
-export function suspendStream(){stopVideos();stopVideos=()=>{};videoRoot=null;}
+export function suspendStream(){releaseWorkflow();stopVideos();stopVideos=()=>{};videoRoot=null;}
 function projectListEntrance(row){
  return row.closest('.bt-fade-in')?.getAnimations?.().find(animation=>animation.animationName==='bt-fade-up');
 }
 export function captureStream(){
  const visible=[...document.querySelectorAll('.dynamic-chapter')].map(n=>({id:n.id,top:n.getBoundingClientRect().top,bottom:n.getBoundingClientRect().bottom})).findLast(n=>n.top<=100&&n.bottom>100);
  viewportAnchor=visible?{id:visible.id,top:visible.top}:null;
+ if(workflowRoot&&location.hash===lastRoute&&lastRoute==='#/workflows'){
+  const stage=workflowRoot.querySelector('.workflow-cases-stage');
+  const track=stage?.parentElement.getBoundingClientRect();
+  if(track&&track.top<=1&&track.bottom>=stage.clientHeight-1)
+   viewportAnchor={id:'chapter-workflows',route:lastRoute,offset:-track.top};
+ }
  const atProjects=location.hash===lastRoute&&lastRoute.split('?')[0]==='#/projects';
  if(atProjects&&document.documentElement.dataset.chapterJump==='true'){
   // A read can settle while the home button is scrolling past Overview.
@@ -139,8 +149,11 @@ export function updateStreamMarkup(root,markup){
   const hud=chapter.querySelector('.stream-chapter-body [data-artifact-hud]');
   if(hud)gallery.append(hud);
  }
+ // Compare pristine markup. The mounted cards carry focus, GPU textures and
+ // fractional scroll progress that an unrelated data response must preserve.
+ const nextWorkflow=template.content.querySelector('#chapter-workflows .stream-chapter-body')?.innerHTML;
  if(!root.querySelector('.stream-nav')||pairs.some(([old,next])=>!old||!next)){
-  stopVideos();stopVideos=()=>{};videoRoot=null;placeAuditControls(template.content.querySelector('#chapter-activity'));placeArtifactHud(template.content.querySelector('#chapter-artifacts'));root.replaceChildren(template.content);refreshChapterAssets(root);return;
+  releaseWorkflow();workflowMarkup=nextWorkflow;stopVideos();stopVideos=()=>{};videoRoot=null;placeAuditControls(template.content.querySelector('#chapter-activity'));placeArtifactHud(template.content.querySelector('#chapter-artifacts'));root.replaceChildren(template.content);refreshChapterAssets(root);return;
  }
  for(const [old,next] of pairs){
   old.dataset.context=next.dataset.context;
@@ -148,7 +161,10 @@ export function updateStreamMarkup(root,markup){
   const index=old.querySelector('.workflow-project-index'),freshIndex=next.querySelector('.workflow-project-index');
   if(index&&freshIndex)index.replaceChildren(...freshIndex.childNodes);
   const body=old.querySelector('.stream-chapter-body'),fresh=next.querySelector('.stream-chapter-body');
-  body.replaceChildren(...fresh.childNodes);
+  if(old.id!=='chapter-workflows')body.replaceChildren(...fresh.childNodes);
+  else if(workflowRoot!==root||nextWorkflow!==workflowMarkup){
+   releaseWorkflow();workflowMarkup=nextWorkflow;body.replaceChildren(...fresh.childNodes);
+  }
   if(old.id==='chapter-activity')placeAuditControls(old);
   if(old.id==='chapter-artifacts')placeArtifactHud(old);
   if(old.id==='chapter-agents'){old.querySelector('.reference-agent-workspace')?.remove();const workspace=next.querySelector('.reference-agent-workspace');if(workspace)body.before(workspace);}
@@ -243,7 +259,11 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
   // overview download when the user opens another chapter directly.
   scrollClock=mountDynamicScroll(root,{ticker});
   // A late workflow canvas callback must preserve archive and audit deep links.
-  const stopWorkflow=mountWorkflowCanvas(root,scrollClock);
+  workflowClock=scrollClock;
+  if(workflowRoot!==root){
+   workflowRoot=root;
+   stopWorkflow=mountWorkflowCanvas(root,()=>{workflowClock?.cancelMomentum();workflowClock?.syncLock();});
+  }
   if(root.ownerDocument.getElementById('workflow-case-dialog'))root.ownerDocument.dispatchEvent(new Event('noor:workflow-stage-ready'));
   const stopChapterCover=mountReferenceChapterCover(root,scrollClock);
   if(videoRoot!==root){stopVideos();videoRoot=root;stopVideos=mountChapterVideos(root);}
@@ -254,7 +274,7 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
   if(settings.isOpen||readingControl()||entryAnchor?.active()||interactionChapter||document.documentElement.dataset.chapterJump==='true'||document.documentElement.dataset.disclosureAnimating==='true'||document.querySelector('dialog[open]'))return;
   if(id!==current){current=id;const index=chapters.findIndex(x=>x[0]===id);if(index>=0)navigation.setCurrent(id,chapters[index][1]);}
   syncContext(id);
- },scrollClock);const stopDemo=mountStory(root,scrollClock);const stopText=mountReferenceTextMotion(root),stopAgents=mountReferenceAgentMotion(root),stopProjectBackground=mountProjectBackgroundTransform(root,selection);motionCleanup=()=>{stopProjectBackground();stopChapterCover();stopAgents();stopText();stopNarrative();stopDemo();stopWorkflow();};};
+ },scrollClock);const stopDemo=mountStory(root,scrollClock);const stopText=mountReferenceTextMotion(root),stopAgents=mountReferenceAgentMotion(root),stopProjectBackground=mountProjectBackgroundTransform(root,selection);motionCleanup=()=>{stopProjectBackground();stopChapterCover();stopAgents();stopText();stopNarrative();stopDemo();workflowClock=null;};};
  const route=location.hash;let restoreFrame=0;
  // The motion observer reports synchronously on mount: restore the requested
  // route/viewport first, so that report cannot replace an initial deep link.
@@ -280,6 +300,12 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
   startMotion();
   entryAnchor=anchorChapterEntry(root,section,returning?.top||0);
   if(returning)root.querySelector('#chapter-projects .bt-project.is-hovered')?.focus({preventScroll:true});
+ }else if(workflowRoot===root&&viewportAnchor?.id==='chapter-workflows'&&viewportAnchor.route===route&&viewportAnchor.offset!=null){
+  const track=root.querySelector('.workflow-cases-space');
+  const delta=track.getBoundingClientRect().top+viewportAnchor.offset;
+  if(Math.abs(delta)>.55)window.scrollBy({top:delta,behavior:'instant'});
+  workflowEntryPending=false;lastRoute=route;interactionChapter='workflows';
+  navigation.setCurrent('workflows','工作流');startMotion();
  }else if(workflowReadingStop(root.querySelector('#chapter-workflows'))){
   // A data refresh can land during return. Restore the parked card in this
   // paint before browser scroll anchoring or a deferred chapter jump runs.

@@ -145,9 +145,16 @@ async function drain() {
   }
  }
 }
-function chapterFonts() {
+let fontSheetReady;
+export function chapterFonts() {
  const link=document.querySelector('link[data-chapter-fonts]');
- if(link && !link.hasAttribute('href')){link.href=link.dataset.chapterFonts;link.rel='stylesheet';}
+ if(!link||link.sheet)return Promise.resolve();
+ if(!fontSheetReady)fontSheetReady=new Promise(resolve=>{
+  const done=()=>{link.removeEventListener('load',done);link.removeEventListener('error',done);resolve();};
+  link.addEventListener('load',done);link.addEventListener('error',done);
+  link.rel='stylesheet';link.href=link.dataset.chapterFonts;
+ });
+ return fontSheetReady;
 }
 function prioritize(id) {
  if (!section(id)) return;

@@ -380,9 +380,8 @@ function loc(gl, program, name) {
 }
 function loadTexture(gl, src) {
   return new Promise((resolve, reject) => {
-    const image = new Image();
-    image.crossOrigin = "anonymous";
-    image.onload = () => {
+    const image = typeof src === "string" ? new Image() : src;
+    const upload = () => {
       const texture = gl.createTexture();
       if (!texture) {
         reject(new Error("texture"));
@@ -397,8 +396,12 @@ function loadTexture(gl, src) {
       gl.bindTexture(gl.TEXTURE_2D, null);
       resolve(texture);
     };
-    image.onerror = () => reject(new Error(src));
-    image.src = src;
+    if (typeof src === "string" && image instanceof HTMLImageElement) {
+      image.crossOrigin = "anonymous";
+      image.onload = upload;
+      image.onerror = () => reject(new Error(src));
+      image.src = src;
+    } else upload();
   });
 }
 function loadVideoTexture(gl, src) {
@@ -602,8 +605,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
   const applySize = (width, height) => {
     vw = Math.max(width, 1);
     vh = Math.max(height, 1);
-    const touch = window.matchMedia("(any-pointer: coarse)").matches;
-    const resolution = Math.min(window.devicePixelRatio || 1, touch ? Math.sqrt(15e5 / (vw * vh)) : 2, 2);
+    const resolution = Math.min(window.devicePixelRatio || 1, 2.5);
     canvas.width = Math.round(vw * SLIDER.pixelRatio * resolution);
     canvas.height = Math.round(vh * SLIDER.pixelRatio * resolution);
     canvas.style.width = `${vw}px`;
@@ -664,7 +666,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
         } else if (!renderingLocked) {
           mesh.hide = hidden ? 1 : 0;
         }
-        if (nativeTrack) mesh.grayscale = clamp(Math.abs(progress) / 0.65, 0, 1);
+        if (nativeTrack) mesh.grayscale = 0;
         placeMesh(x, y, mesh);
         if (nativeTrack && entry >= 1 && openPhase === "idle") {
           const distance = Math.abs(progress);
@@ -1291,7 +1293,9 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
     const maxY = Math.max(caseLayoutCache?.maxY ?? 1, 1);
     caseVirtualY = clamp(caseVirtualY - deltaY, 0, maxY);
   };
+  let sleeping = false;
   const schedule = () => {
+    sleeping = false;
     cancelAnimationFrame(raf);
     window.clearTimeout(timer);
     raf = requestAnimationFrame(tick);
@@ -1309,7 +1313,9 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
     if (navigationHeld) {
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       items.flatMap((item) => item.sides.map((mesh) => ({ mesh, texture: item.textures[0] }))).sort((a, b) => b.mesh.model[14] - a.mesh.model[14]).forEach(({ mesh, texture }) => drawMesh(mesh, texture, now / 1e3));
-      schedule();
+      cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+      sleeping = true;
       return;
     }
     const previousOutput = outputY;
@@ -1426,7 +1432,13 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
       }
       if (drawCase) gl.enable(gl.DEPTH_TEST);
     }
-    if (inView && !document.hidden) schedule();
+    const moving = entry > 0 && entry < 1 || progressSnapAt || outputY !== virtualY || openPhase !== "idle";
+    if (inView && !document.hidden && (!nativeTrack || moving)) schedule();
+    else {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+      sleeping = true;
+    }
   };
   const startEntry = () => {
     if (!ready || items.length === 0 || entry > 0) return;
@@ -1448,6 +1460,10 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
       });
     });
     entry = 1e-3;
+    if (sleeping) {
+      last = performance.now();
+      schedule();
+    }
   };
   applySize(canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight);
   last = performance.now();
@@ -1478,6 +1494,10 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
     layout();
     if (entryQueued) startEntry();
     onReady();
+    if (nativeTrack && !disposed) {
+      lastTickAt = -Infinity;
+      tick(performance.now());
+    }
   }).catch((err) => {
     onError?.(err);
   });
@@ -1511,6 +1531,10 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
       targetProgress = clamp(value, 0, PROJECT_COUNT3 - 1);
       if (!locked) virtualY = targetProgress * (planePx + vh * SLIDER.spacingRatio);
       progressSnapAt = snap ? performance.now() + 180 : 0;
+      if (sleeping) {
+        last = performance.now();
+        schedule();
+      }
     },
     settleAt: (index) => {
       targetProgress = clamp(index, 0, PROJECT_COUNT3 - 1);
@@ -1570,6 +1594,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
     },
     resize: (width, height) => {
       applySize(width, height);
+      if (sleeping) schedule();
       if (openIndex !== null && openPhase === "open" && caseActive) {
         caseLayoutCache = casePageLayout(vw, vh, PROJECTS3[openIndex]?.gallery ?? []);
       } else if (openIndex !== null && (openPhase === "open" || openPhase === "opening")) {

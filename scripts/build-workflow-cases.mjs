@@ -20,6 +20,14 @@ inject('{ projects, onFrame, onReady, onOpenChange, onCaseFrame }: Options,','{ 
 inject('  const gl =',`  const PROJECT_COUNT = projects.length;
   const PROJECTS = projects;
   const gl =`);
+// Upload native card canvases directly. URL-backed gallery images keep their loader.
+inject('function loadTexture(gl: WebGLRenderingContext, src: string)', 'function loadTexture(gl: WebGLRenderingContext, src: string | HTMLCanvasElement)');
+inject('    const image = new Image();\n    image.crossOrigin = "anonymous";\n    image.onload = () => {', `    const image = typeof src === "string" ? new Image() : src;
+    const upload = () => {`);
+inject('    image.onerror = () => reject(new Error(src));\n    image.src = src;', `    if (typeof src === "string" && image instanceof HTMLImageElement) {
+      image.crossOrigin = "anonymous"; image.onload = upload;
+      image.onerror = () => reject(new Error(src)); image.src = src;
+    } else upload();`);
 // The host supplies portrait dimensions; upstream timing remains unchanged. Scroll events update a target, never the interpolated output.
 inject('  let planePx = 1;', '  let planePx = 1;\n  let planeWide = 1;');
 inject('    planePx = vh * SLIDER.planeHeightRatio;', '    planePx = planeHeight?.() || vh * SLIDER.planeHeightRatio;\n    planeWide = planeWidth?.() || planePx;');
@@ -33,17 +41,14 @@ source = source.replaceAll('clipW(planePx)', 'clipW(planeWide)');
 source = source.replaceAll('vw * 0.5 - planePx * 0.5', 'vw * 0.5 - planeWide * 0.5');
 source = source.replaceAll('mesh.offsetPos.x = planePx *', 'mesh.offsetPos.x = planeWide *');
 // Render at device resolution. All projection and motion remain in CSS pixels.
-inject('    canvas.width = vw * SLIDER.pixelRatio;',`    const touch = window.matchMedia("(any-pointer: coarse)").matches;
-    // Only the animated WebGL card framebuffer has a pixel budget. The photo
-    // layers, card source textures and settled DOM are painted independently.
-    const resolution = Math.min(window.devicePixelRatio || 1, touch ? Math.sqrt(1_500_000 / (vw * vh)) : 2, 2);
+inject('    canvas.width = vw * SLIDER.pixelRatio;',`    const resolution = Math.min(window.devicePixelRatio || 1, 2.5);
     canvas.width = Math.round(vw * SLIDER.pixelRatio * resolution);`);
 inject('    canvas.height = vh * SLIDER.pixelRatio;','    canvas.height = Math.round(vh * SLIDER.pixelRatio * resolution);');
 inject('    gl.viewport(0, 0, vw, vh);','    gl.viewport(0, 0, canvas.width, canvas.height);');
 inject('      const y = wrap(origin - outputY + step * i, loop) - step;',`      const y = (nativeTrack ? origin - outputY + step * i : wrap(origin - outputY + step * i, loop)) - step;`);
 inject('      const progress = mapRange(y, vh, -step + spacing, -1, 1);', `      let progress = mapRange(y, vh, -step + spacing, -1, 1);
       if (nativeTrack && Math.abs(progress) < 1e-12) progress = 0;`);
-inject('        placeMesh(x, y, mesh);',`        if (nativeTrack) mesh.grayscale = clamp(Math.abs(progress) / 0.65, 0, 1);
+inject('        placeMesh(x, y, mesh);',`        if (nativeTrack) mesh.grayscale = 0;
         placeMesh(x, y, mesh);
         // Fit the complete fold inside the sticky viewport. Only the host
         // model matrix contains the fold; the workflow shader removes Z rotation.
@@ -72,7 +77,7 @@ inject('    const dt = Math.min(now - last, 48);\n    last = now;\n    const hz 
       items.flatMap(item=>item.sides.map(mesh=>({mesh,texture:item.textures[0]})))
         .sort((a,b)=>b.mesh.model[14]-a.mesh.model[14])
         .forEach(({mesh,texture})=>drawMesh(mesh,texture,now/1000));
-      schedule();
+      cancelAnimationFrame(raf); window.clearTimeout(timer); sleeping = true;
       return;
     }
     const previousOutput = outputY;
@@ -96,11 +101,25 @@ inject('    const frames = layout();', `    if (nativeTrack && progressSnapAt &&
     onMotion?.({openPhase, openIndex, targetProgress, outputProgress: outputY / (planePx + vh * SLIDER.spacingRatio), velocity, entry, locked, width: planeWide, height: planePx, frames: frames.map((f,i)=>({...f, grayscale:items[i].sides[0].grayscale, depth:items[i].sides[0].model[14], meshCount:items[i].sides.length}))});`);
 inject('    if (snapAt && now >= snapAt', '    if (!nativeTrack && snapAt && now >= snapAt');
 inject('    gl.uniform2f(u.mousePos, mouseClip.x, mouseClip.y);', '    gl.uniform2f(u.mousePos, nativeTrack && Math.abs(mesh.progress) > 0.01 ? -10000 : mouseClip.x, mouseClip.y);');
-inject('    schedule();\n  };\n\n  const startEntry',`    if (inView && !document.hidden) schedule();
+// The compositor retains the last full-resolution frame while the rail rests.
+inject('  const schedule = () => {', `  let sleeping = false;
+  const schedule = () => {
+    sleeping = false;`);
+inject('    schedule();\n  };\n\n  const startEntry',`    const moving = (entry > 0 && entry < 1) || progressSnapAt || outputY !== virtualY || openPhase !== "idle";
+    if (inView && !document.hidden && (!nativeTrack || moving)) schedule();
+    else {
+      cancelAnimationFrame(raf); window.clearTimeout(timer);
+      sleeping = true;
+    }
   };
 
   const startEntry`);
+inject('    entry = 0.001;', '    entry = 0.001;\n    if (sleeping) { last = performance.now(); schedule(); }');
+inject('      applySize(width, height);', '      applySize(width, height);\n      if (sleeping) schedule();');
 inject('      ready = true;\n      layout();', `      ready = true;\n      if (skipEntry) {\n        entry = 1; locked = false; renderingLocked = false;\n        outputY = virtualY = targetProgress * (planePx + vh * SLIDER.spacingRatio);\n        items.forEach(item => item.sides.forEach(mesh => { mesh.hide = 0; }));\n      }\n      layout();`);
+// Present the first complete layout in the same paint that reveals the canvas.
+inject('      onReady();', `      onReady();
+      if (nativeTrack && !disposed) { lastTickAt = -Infinity; tick(performance.now()); }`);
 inject('\n      console.warn(err);','\n      onError?.(err);');
 inject('    inView = entry?.isIntersecting ?? true;',`    if (!navigationHeld) inView = entry?.isIntersecting ?? true;
     if (inView || navigationHeld) { last = performance.now(); schedule(); }`);
@@ -122,6 +141,7 @@ inject('  return {\n    addDelta:',`  return {
       targetProgress = clamp(value, 0, PROJECT_COUNT - 1);
       if (!locked) virtualY = targetProgress * (planePx + vh * SLIDER.spacingRatio);
       progressSnapAt = snap ? performance.now() + 180 : 0;
+      if (sleeping) { last = performance.now(); schedule(); }
     },
     settleAt: (index: number) => {
       targetProgress = clamp(index, 0, PROJECT_COUNT - 1);
