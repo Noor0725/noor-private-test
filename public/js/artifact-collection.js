@@ -5,26 +5,13 @@ import {letterUrl} from './project-handoff.js';
 import {fileVersion} from './workflow-model.js';
 import {attachmentKind} from './attachment-preview.js';
 import {fileDetailHref} from './file-detail-origin.js';
+import {businessCategories, projectCategory} from './business-categories.js';
 
-const categories = [
-  ['slides', 'PPT 与演示', /^(?:ppt|ppt\s*与演示|演示文稿)$/i, /\b(?:pptx?|pitch deck)\b|演示文稿|路演稿/iu],
-  ['paper', '论文写作', /^论文(?:写作)?$/, /论文|毕业设计报告/u],
-  ['coursework', '高校课程作业', /^(?:高校)?课程作业$/, /课程作业|大学作业|高校作业|课程报告|课程设计/u],
-  ['cad', 'CAD 工程图', /^cad(?:\s*工程图|\s*设计与装配工程)?$/i, /\bcad\b|工程图|装配图/iu],
-  ['video', '视频制作', /^视频制作$/, /视频制作|剪辑|视频成片/u],
-  ['course', '精品课', /^精品课$/, /精品课|说课/u],
-  ['speech', '演讲稿', /^演讲稿$/, /演讲稿|演说稿|发言稿/u],
-];
 const agents = [['codex', 'Codex'], ['antigravity', 'Antigravity']];
 const escape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[ch]));
 const engineeringName = /\.(?:diff|patch|log|trace|map)$|\bgit\s*(?:commit|hash|diff|status|log)\b|\b(?:commit|sha)\s+[a-f\d]{7,40}\b|\bdiff --git\b|\b[a-f\d]{40}\b|代码差异|代码补丁|终端(?:执行|输出|日志)|视口(?:像素|计算)|(?:桌面|移动端|浏览器|路由|导航|布局|渲染|滚动|工作流|部署|权限|卡片).{0,18}(?:验收|实测|复测|验证|测试|日志|检查)|逐项实测|工程日志/iu;
 const textFormat = /\.(?:txt|md|json|csv)$/i;
 const stamp = new Intl.DateTimeFormat('zh-CN', {timeZone:'Asia/Shanghai', dateStyle:'short', timeStyle:'short'});
-
-function categoryFor(project) {
-  return categories.find(([, , alias]) => alias.test(project.category?.trim() ?? ''))
-    ?? categories.find(([, , , title]) => title.test(project.name));
-}
 
 function clientAsset({file, version, source, sourceVersion, agent}) {
   if (!file || !version) return null;
@@ -84,8 +71,7 @@ function projectDeliveries(data, project) {
   }
   const current = record?.finalRound || rounds.length;
   const phase = projectPhase(data, project);
-  const status = !record && project.lifecycle !== 'done' && phase === 'delivered' ? '已登记交接' : phaseLabel[phase];
-  return {project, rounds, current, category:categoryFor(project), phase, status, finalized:Boolean(record?.finalRound), legacy:[...older.values()]};
+  return {project, rounds, current, category:projectCategory(project.category), phase, status:phaseLabel[phase], finalized:Boolean(record?.finalRound), legacy:[...older.values()]};
 }
 
 function collectionHref(category, project, collapsed) {
@@ -130,24 +116,23 @@ function roundMarkup(group, round) {
 }
 
 export function artifactCollectionMarkup(data, q) {
-  const filter = categories.some(([key]) => key === q.get('category')) ? q.get('category') : '';
+  const category = businessCategories.find(([key]) => key === q.get('category'));
+  const filter = category?.[0] || '';
   const all = data.projects.map(project => projectDeliveries(data, project));
-  const list = filter ? all.filter(group => group.category?.[0] === filter) : all;
+  const list = category ? all.filter(group => group.category === category[1]) : all;
   const selected = list.find(group => group.project.id === q.get('project')) ?? list[0];
   const round = selected?.rounds[selected.current - 1];
-  const canFinalize = selected?.project.lifecycle === 'active' && !selected.finalized && round?.ready && !data.isDemo;
-  const filters = [['', '全部'], ...categories].map(([key, label]) => {
-    const count = key ? all.filter(group => group.category?.[0] === key).length : all.length;
-    return `<a href="${escape(collectionHref(key))}"${filter === key ? ' aria-current="page"' : ''}><span>${label}</span><small>${count}</small></a>`;
+  const canShowFinal = round && selected.phase !== 'delivered' && !data.isDemo;
+  const filters = [['', '全部'], ...businessCategories].map(([key, label]) => {
+    const count = key ? all.filter(group => group.category === label).length : all.length;
+    return `<a href="${escape(collectionHref(key || 'all'))}"${filter === key ? ' aria-current="page"' : ''}><span>${label}</span><small>${count}</small></a>`;
   }).join('');
   return `<div class="artifact-collection">
     <aside class="delivery-hud" data-artifact-hud aria-label="交付中控">
       <header class="delivery-hud-head"><h3>交付中控</h3><span>${all.length} 个项目</span></header>
       <nav class="delivery-filters" aria-label="业务品类">${filters}</nav>
       ${selected ? `<div class="delivery-focus"><div><small>当前项目</small><span class="delivery-status" data-phase="${selected.phase}">${selected.status}</span></div><strong>${escape(selected.project.name)}</strong><small>${selected.current ? roundName(selected.current) : '暂无轮次'}</small>
-        <button type="button" data-action="round-final" data-artifact-final data-project="${escape(selected.project.id)}"${round ? ` data-round="${round.number}"` : ''}${canFinalize ? '' : ' disabled'}>标记为已交付</button>
-        ${!canFinalize && selected.phase !== 'delivered' ? '<small>轮次成果交齐并可确认终版后可标记。</small>' : ''}
-        ${!data.isDemo && selected.project.lifecycle === 'active' ? `<button type="button" class="delivery-registration" data-action="new-artifact" data-project="${escape(selected.project.id)}">登记文字产物</button>` : ''}
+        ${canShowFinal ? `<button type="button" data-action="round-final" data-artifact-final data-project="${escape(selected.project.id)}" data-round="${round.number}"${round.ready ? '' : ' disabled'}>确认终版</button>` : ''}
       </div>` : ''}
     </aside>
     <div class="delivery-projects" aria-label="项目交付产物">
@@ -162,7 +147,7 @@ export function artifactCollectionMarkup(data, q) {
         return `<article class="delivery-project"${open ? ' data-delivery-selected' : ''}>
           <header class="delivery-project-head">
             <div class="delivery-project-copy">
-              <div class="delivery-project-meta"><span class="delivery-category">${escape(group.category?.[1] || project.category)}</span><span>${group.current ? roundName(group.current) : '暂无轮次'}</span><span>截止 ${escape(project.deadline || '未设置')}</span></div>
+              <div class="delivery-project-meta"><span class="delivery-category">${escape(group.category)}</span><span>${group.current ? roundName(group.current) : '暂无轮次'}</span><span>截止 ${escape(project.deadline || '未设置')}</span></div>
               <h3 id="delivery-title-${projectKey}">${escape(project.name)}</h3>
               <p class="delivery-request"><span>原始需求</span> ${escape(project.description || '未记录')}</p>
             </div>

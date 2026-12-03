@@ -1,5 +1,5 @@
 import {emptyPersonalWorkspace,validatePersonalWorkspace,createPersonalProject,editPersonalProject} from './personal-workspace.js';
-import {CATEGORIES} from './workflow-model.js';
+import {projectCategoryOptions} from './business-categories.js';
 
 // This feature never reads, migrates, replaces or resets any earlier workspace.
 export const LOCAL_PROJECT_KEY='noor.business.local-projects.v1';
@@ -128,7 +128,7 @@ export function localProjectForm(project){
  const field=(label,name,value='',max=160,required=false)=>`<label>${label}<input name="${name}" value="${escape(value)}" maxlength="${max}" ${required?'required':''}></label>`;
  const area=(label,name,value='',max=2000)=>`<label>${label}<textarea name="${name}" maxlength="${max}" rows="3">${escape(value)}</textarea></label>`;
  return `<form id="local-project-form"${project?` data-project="${escape(project.id)}"`:''}>
- ${field('项目名称','name',project?.name,160,true)}<label>业务类型<select name="category">${CATEGORIES.map(category=>`<option${(project?.category||'个人项目')===category?' selected':''}>${category}</option>`).join('')}</select></label>
+ ${field('项目名称','name',project?.name,160,true)}<label>业务类型<select name="category">${projectCategoryOptions(project?.category).map(([value,label])=>`<option value="${escape(value)}"${project?.category===value?' selected':''}>${escape(label)}</option>`).join('')}</select></label>
  ${field('负责人','owner',project?.owner||'本人',80)}<label>截止日期（可留空）<input type="date" name="deadline" value="${escape(project?.deadline)}"></label>
  ${area('项目目标','description',project?.description)}${area('验收标准','acceptance',project?.acceptance)}${field('当前阶段','stage',project?.stage||'需求整理')}${area('下一步','next',project?.next,500)}
  <p class="notice">${LOCAL_PROJECT_NOTICE} 本次只记录项目，不上传资料、不启动 Agent。</p><p class="form-error" role="alert"></p><div class="button-row"><button type="button" class="outline-button" data-action="close-dialog">取消</button><button type="submit" class="primary-button">${project?'保存项目修改':'创建本地项目'}</button></div></form>`;

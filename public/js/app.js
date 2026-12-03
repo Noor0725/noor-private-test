@@ -706,8 +706,8 @@ function renderView({readerChange=false,returningProject=false,photo,chapterRetu
   root.style.removeProperty('--round-panel-opacity');
  }
  const hasRoundRelated=projectRound||streaming&&section==='workflows';
- if(!fileDetail&&!resumeList&&!hasRoundRelated&&state.scope==='personal'&&['projects','approvals','artifacts','library','workflows'].includes(section)){
-  const related=jobs(d).filter(j=>section==='projects'?j.projectId===path[1]:section==='approvals'?j.deliveries.some(x=>x.approvalId===q.get('selected')):section==='artifacts'?j.deliveries.some(x=>x.fileId===q.get('selected')):section==='library'?j.inputs.some(x=>x.materialId===q.get('selected')):j.projectId===q.get('project'));
+ if(!fileDetail&&!resumeList&&!hasRoundRelated&&state.scope==='personal'&&['approvals','artifacts','library','workflows'].includes(section)){
+  const related=jobs(d).filter(j=>section==='approvals'?j.deliveries.some(x=>x.approvalId===q.get('selected')):section==='artifacts'?j.deliveries.some(x=>x.fileId===q.get('selected')):section==='library'?j.inputs.some(x=>x.materialId===q.get('selected')):j.projectId===q.get('project'));
   const host=fullPage?detailPage.querySelector('.noor-detail-body'):streaming?$('#chapter-'+section+' .stream-chapter-body'):$('#route-view');
   if(related.length)host?.insertAdjacentHTML('beforeend',`<section class="panel page-panel"><h3>关联的智能体任务登记</h3><div class="button-row">${related.map(j=>`<a class="outline-button" href="${e(url('agents',{selected:j.id}))}">${e(j.agent)} · ${e(j.title)} · ${e(agentJobState(d,j).label)}</a>`).join('')}</div><p class="subtle">来源见任务记录：人工登记、合成测试或未经核验的 Agent 自报；不代表后台已连接。</p></section>`);
  }
@@ -848,7 +848,7 @@ document.addEventListener('click',async event=>{
    const project=state.data.projects.find(item=>item.id===projectId);
    if(!project)return;
    show('发起 Round 01',`<form id="round-start-form" data-project="${e(projectId)}"><label>需求<textarea name="brief" maxlength="2000" required>${e(project.description)}</textarea></label><p class="form-error" role="alert"></p><button type="submit" class="primary-button">发给 Grok Bot</button></form>`);
-  }else if(confirm(b.hasAttribute('data-artifact-final')?'将此轮选为交付终版并标记为已交付？':'将此轮选为交付终版？')){
+  }else if(confirm('将此轮选为交付终版？')){
    b.disabled=true;
    try{
     await cloudMutate('roundDecide',{projectId,round:Number(b.dataset.round),decision:'confirmed'});
@@ -856,7 +856,7 @@ document.addEventListener('click',async event=>{
      if(route().path[0]==='projects')go('projects/'+encodeURIComponent(projectId),{round:b.dataset.round});
      else go('workflows',{project:projectId,round:b.dataset.round});
     }
-    toast(b.hasAttribute('data-artifact-final')?'已标记为已交付':'已确认终版');
+    toast('已确认终版');
    }
    catch(error){b.disabled=false;toast(error.message);}
   }
@@ -865,7 +865,7 @@ document.addEventListener('click',async event=>{
  if(publicOwnerAction(b)){showOwnerAccess();return;}
  if(b.dataset.nav)return go(b.dataset.nav);
  if(b.dataset.mode)return go(b.dataset.mode==='REVIEW'?'approvals':'overview');
- if(b.dataset.stat){if(b.dataset.stat==='running'){const records=jobs(state.data);show('任务登记统计',`<p>共 ${records.length} 项任务登记：人工登记 ${records.filter(j=>j.provenance==='manual').length} 项，自报任务 ${records.filter(j=>j.provenance==='self_report').length} 项，合成测试 ${records.filter(j=>j.provenance==='synthetic').length} 项。</p><p>这是工作区任务登记数量，不是当前执行或在线数量。独立来源状态和公开浏览器自报另行展示，不重复计入任务登记。</p><a class="outline-button" href="#/agents">查看智能体记录</a>`);return;}return go(b.dataset.stat==='blocked'?'projects':b.dataset.stat,b.dataset.stat==='blocked'?{status:'待我处理'}:{});}
+ if(b.dataset.stat){if(b.dataset.stat==='running'){const records=jobs(state.data);show('任务登记统计',`<p>共 ${records.length} 项任务登记：人工登记 ${records.filter(j=>j.provenance==='manual').length} 项，自报任务 ${records.filter(j=>j.provenance==='self_report').length} 项，合成测试 ${records.filter(j=>j.provenance==='synthetic').length} 项。</p><p>这是工作区任务登记数量，不是当前执行或在线数量。独立来源状态和公开浏览器自报另行展示，不重复计入任务登记。</p><a class="outline-button" href="#/agents">查看智能体记录</a>`);return;}return go(b.dataset.stat==='blocked'?'projects':b.dataset.stat,b.dataset.stat==='blocked'?{status:'待我审批'}:{});}
  if(b.dataset.action==='artifact-preview'){
   const result=artifactPreview(state.data,b.dataset.file,b.dataset.version,b.dataset.scope,{links:Boolean(b.closest('#workflow-case-dialog,#detail-page .round-project-detail'))});
   if(result)show(result.title,result.html,b);

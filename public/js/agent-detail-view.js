@@ -1,5 +1,7 @@
 import {agentDetailIdentity} from './agent-detail-data.js';
-import {TARGET_AGENTS} from './manager-desk.js';
+import {ACTIVE_AGENT_ROLES} from './agent-roles.js';
+import {agentParticipation, agentParticipationLabel} from './agent-participation.js';
+import {agentName, roundName} from './project-rounds.js';
 import {projectHandoffLink,letterUrl} from './project-handoff.js';
 import {agentJobState} from './agent-work.js';
 
@@ -11,7 +13,6 @@ const websites = {GROK:'https://grok.com/',LOVABLE:'https://lovable.dev/',GEMINI
 const targets = {handoff:'文字交接', artifact:'项目产物', library:'资料库', status:'状态上报'};
 const outcomes = {saved:'已保存', duplicate:'重复提交', error:'失败', rejected:'已拒绝', unauthorized:'鉴权失败'};
 const tones = {saved:'green', duplicate:'amber', error:'red', rejected:'red', unauthorized:'red'};
-const stateLabels = {loading:'读取中', unauthorized:'需要所有者登录', error:'读取失败', local:'云端未读取'};
 const reportStates = {queued:'待处理',running:'处理中',blocked:'受阻',completed:'已完成',failed:'失败',cancelled:'已取消',interrupted:'已中断'};
 const dateFormat = new Intl.DateTimeFormat('sv-SE', {year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
 const number = value => Number.isSafeInteger(value) && value >= 0 ? String(value) : '—';
@@ -31,38 +32,23 @@ function link(href, label) {
 function empty(message) {
   return `<p class="ad-empty" role="status">${escape(message)}</p>`;
 }
-function connection(identity, result) {
-  if (!identity.upload) {
-    const localHermes = identity.id === 'HERMES' && result.reports?.some(report => report.source === 'local-hermes');
-    return {label:localHermes ? '本机已接入' : '未接入', channel:'未开通', tone:localHermes ? 'green' : 'dim'};
-  }
-  if (result.channel) {
-    const configured = result.channel.configured, saved = Boolean(result.latestSuccess || result.stats?.uploads > 0);
-    return {label:configured ? '已接入' : saved ? '已有历史提交' : '未接入',channel:configured ? '已启用' : '尚未配置',
-      tone:configured || saved ? 'green' : 'dim'};
-  }
-  if (result.state === 'unconfigured') return {label:'未接入', channel:'尚未配置', tone:'dim'};
-  return {label:stateLabels[result.state] || '状态未知', channel:stateLabels[result.state] || '待校验', tone:'dim'};
-}
-function controls(id) {
-  const seats = TARGET_AGENTS.map(name => agentDetailIdentity(name)).filter(Boolean);
+function controls(identity) {
+  const active=ACTIVE_AGENT_ROLES.some(seat=>seat.id===identity.id);
+  const seats=active?ACTIVE_AGENT_ROLES:[...ACTIVE_AGENT_ROLES,identity];
   return `<nav class="ad-nav" aria-label="智能体导航"><a class="ad-back" href="#/agents"><span aria-hidden="true">←</span> 返回智能体</a>
-    <div class="ad-seats" aria-label="切换智能体">${seats.map(s => `<a href="${route('agents',{agent:s.id})}" data-agent-switch="${escape(s.id)}"${id === s.id ? ' aria-current="page"' : ''}>${escape(s.name)}</a>`).join('')}</div></nav>`;
+    <div class="ad-seats" aria-label="切换智能体">${seats.map(seat => `<a href="${route('agents',{agent:seat.id})}" data-agent-switch="${escape(seat.id)}"${identity.id===seat.id?' aria-current="page"':''}>${escape(seat.name)}</a>`).join('')}</div></nav>`;
 }
-function identityCard(identity, result, access, local, busy) {
-  const stats = result.stats;
-  const latest = result.latestSuccess?.at;
-  const shared = result.scope === 'workspace';
-  const breakdown = shared
-    ? `<div><dt>文字交接</dt><dd>${number(stats?.handoffs)}</dd></div>`
-    : `<div><dt>成功 / 失败</dt><dd><b class="${stats?.success ? 'ad-success' : ''}">${number(stats?.success)}</b><em>/</em><b class="${stats?.failed ? 'ad-failure' : ''}">${number(stats?.failed)}</b></dd></div>`;
-  const source = local ? '本机工作区' : identity.upload ? '云端上传活动' : identity.id === 'HERMES' ? '共享工作区 · 来源状态' : '共享工作区';
+function identityCard(identity, participation, active, busy, loaded) {
+  const engaged=participation.projects>0;
+  const label=active?agentParticipationLabel(identity.id,participation):'待命储备';
+  const metric=(name,value)=>`<div><dt>${name}</dt><dd>${number(loaded?value:undefined)}</dd></div>`;
+  const website=websites[identity.id]?`<a class="ad-link" href="${websites[identity.id]}" target="_blank" rel="noopener noreferrer">打开官网 ↗</a>`:'';
+  const refresh=identity.upload||identity.id==='HERMES'?`<button type="button" data-action="agent-detail-refresh" data-agent="${escape(identity.id)}"${busy?' disabled aria-busy="true"':''}><span aria-hidden="true">↻</span> 刷新</button>`:'';
   return `<section class="ad-card ad-identity" aria-labelledby="detail-page-title">
-    <div class="ad-person"><h2 id="detail-page-title" tabindex="-1">${escape(identity.name)}</h2><p class="ad-role">${escape(identity.role)}</p>${status(access.label, access.tone)}</div>
-    <div class="ad-read"><span>${source}</span><button type="button" data-action="agent-detail-refresh" data-agent="${escape(identity.id)}"${busy ? ' disabled aria-busy="true"' : ''}><span aria-hidden="true">↻</span> 刷新</button></div>
-    <dl class="ad-metrics"><div><dt>${shared ? '共享提交' : '累计上传'}</dt><dd>${number(stats?.uploads)}</dd></div>
-    ${breakdown}
-    <div><dt>最近上传时间</dt><dd class="ad-date">${timestamp(latest)}</dd></div></dl></section>`;
+    <div class="ad-person"><h2 id="detail-page-title" tabindex="-1">${escape(identity.name)}</h2><p class="ad-role">${escape(identity.role)}</p>${status(label,active&&engaged?'green':'dim')}</div>
+    ${website||refresh?`<div class="ad-read">${website}${refresh}</div>`:''}
+    ${active||engaged?`<dl class="ad-metrics">${metric('参与项目',participation.projects)}${metric(identity.id==='GROK'?'已派单轮次':'参与轮次',participation.rounds.length)}
+    <div><dt>最近参与</dt><dd class="ad-date">${timestamp(participation.latest)}</dd></div></dl>`:''}</section>`;
 }
 function recordDestination(row) {
   const refs = row.workspace;
@@ -101,7 +87,7 @@ function deliveries(data, jobs) {
 function localTaskLink(task, label) {
   return `<button type="button" class="ad-link" data-text-task="${escape(task.id)}" data-project="${escape(task.projectId)}">${escape(label)}</button>`;
 }
-function recentRecords(identity, result, data, jobs, options, access) {
+function recentRecords(identity, result, data, jobs, options, active) {
   const rows = auditRows(result, identity);
   const known = new Set(rows.map(row => row.version).filter(Boolean));
   for (const row of deliveries(data, jobs)) if (!known.has(row.version)) {known.add(row.version);rows.push(row);}
@@ -139,12 +125,12 @@ function recentRecords(identity, result, data, jobs, options, access) {
     <div class="ad-record-title">${row.control || (row.href ? link(row.href,row.title) : escape(row.title))}</div>${timestamp(row.at)}</li>`;
   const list = items => `<ul class="ad-record-list">${items.map(rowMarkup).join('')}</ul>`;
   let message = '';
-  if ((identity.upload || identity.id === 'HERMES') && (result.state === 'unauthorized' || result.reportState === 'unauthorized')) message = '登录后查看' + (identity.upload ? '上传记录' : '来源状态');
-  else if (result.state === 'error' || result.reportState === 'error' || options.error) message = '记录读取失败';
-  else if (result.state === 'loading' || options.hasLoaded === false) message = '正在读取记录';
-  else if (!rows.length) message = options.scope === 'local' ? '本机暂无交付记录' : access.channel === '已启用' ? '已接入，暂无提交' : '上传通道尚未开通';
-  const login = result.state === 'unauthorized' || result.reportState === 'unauthorized' ? '<a class="ad-link" href="/api/noor/auth/github/start" target="_blank" rel="noopener">所有者登录 ↗</a>' : '';
-  return `<section class="ad-card ad-records"><header><h3>最近上传与交付</h3></header>
+  const needsLogin=active&&(result.state==='unauthorized'||result.reportState==='unauthorized');
+  if (needsLogin) message='登录后查看交付记录';
+  else if (active&&(result.state==='error'||result.reportState==='error'||options.error)) message='交付记录读取失败';
+  if (!message&&!rows.length) return '';
+  const login=needsLogin?'<a class="ad-link" href="/api/noor/auth/github/start" target="_blank" rel="noopener">所有者登录 ↗</a>':'';
+  return `<section class="ad-card ad-records"><header><h3>最近交付</h3></header>
   ${message ? `<div class="ad-feedback">${empty(message)}${login}</div>` : ''}${rows.length ? list(rows.slice(0,8)) : ''}
   ${rows.length > 8 ? `<details class="ad-more"><summary>更早记录 <b>${rows.length-8}</b></summary>${list(rows.slice(8))}</details>` : ''}</section>`;
 }
@@ -160,8 +146,9 @@ function taskButtons(job, data, options) {
   }
   return actions.map(([action,label]) => `<button data-job="${escape(job.id)}" type="button" data-action="${action}">${label}</button>`).join('');
 }
-function projectTasks(data, jobs, identity, query, options, result) {
+function projectTasks(data, jobs, identity, query, options, result, participation) {
   const projectMap = new Map((data.projects || []).map(project => [project.id,project]));
+  const roundsByJob=new Map(participation.rounds.flatMap(round=>round.assignments.map(({jobId})=>[jobId,round])));
   const items = jobs.map(job => {
     const project = projectMap.get(job.projectId);
     if (!project) return '';
@@ -176,10 +163,12 @@ function projectTasks(data, jobs, identity, query, options, result) {
       const version = material?.versions.find(entry => entry.id === input.versionId);
       return version ? `<li>${link(route('library',{selected:material.id,version:version.id}),material.name + ' · ' + version.label)}</li>` : '';
     }).join('');
-    const actions = taskButtons(job,data,options);
+    const actions = taskButtons(job,data,options),round=roundsByJob.get(job.id);
+    const title=round?project.name+' · '+roundName(round.number):job.title;
+    const handoff=round?{jobId:'round:'+round.number}:/^ct_(?:job|upload)_/.test(job.id)?{jobId:job.id}:{};
     return `<details class="ad-job" data-agent-job="${escape(job.id)}"${query.get('selected') === job.id ? ' open' : ''}>
-      <summary><span><strong>${escape(job.title)}</strong><small>${escape(project.name)}</small></span><i aria-hidden="true"></i></summary>
-      <div class="ad-job-links">${link('#/projects/'+encodeURIComponent(project.id),'所属项目')}${projectHandoffLink(data,project.id,/^ct_(?:job|upload)_/.test(job.id)?{jobId:job.id}:{})}${job.taskUrl && /^https:\/\//.test(job.taskUrl) ? `<a href="${escape(job.taskUrl)}" target="_blank" rel="noopener">原任务 ↗</a>` : ''}${actions}</div>
+      <summary><span><strong>${escape(title)}</strong>${round?'':`<small>${escape(project.name)}</small>`}</span><i aria-hidden="true"></i></summary>
+      <div class="ad-job-links">${link('#/projects/'+encodeURIComponent(project.id),'所属项目')}${projectHandoffLink(data,project.id,handoff)}${job.taskUrl && /^https:\/\//.test(job.taskUrl) ? `<a href="${escape(job.taskUrl)}" target="_blank" rel="noopener">原任务 ↗</a>` : ''}${actions}</div>
       ${versions || materials ? `<ul class="ad-versions">${versions}${materials}</ul>` : ''}</details>`;
   }).join('');
   const hermesTasks = identity.id === 'HERMES' && options.scope === 'local' ? (result.reports || []).map(report => {
@@ -188,33 +177,26 @@ function projectTasks(data, jobs, identity, query, options, result) {
     if (report.source !== 'local-hermes' || !project || (query.get('project') && query.get('project') !== project.id)) return '';
     return `<div class="ad-local-task" data-agent-job="${escape(task.id)}">${localTaskLink(task, task.title)}<div>${link('#/projects/'+encodeURIComponent(project.id),project.name)}<span>${escape(reportStates[report.status])}</span></div></div>`;
   }).join('') : '';
-  const register = ['CODEX','HERMES'].includes(identity.id) && options.scope === 'personal' && options.canWrite === true && !options.error && !options.loading && data.projects?.some(p=>p.lifecycle==='active')
-    ? '<button type="button" class="ad-link" data-action="agent-register">登记任务</button>' : '';
-  const handoff = identity.id === 'HERMES' ? link(letterUrl(),'文字交接 ↗') : '';
-  return `<section class="ad-card ad-projects"><header><h3>关联项目任务</h3><div class="ad-tools">${register}${handoff}</div></header>${(items + hermesTasks) || empty(options.error ? '项目记录读取失败' : options.hasLoaded === false ? '正在读取项目任务' : '暂无关联项目任务')}</section>`;
-}
-function channelCard(identity, result, access) {
-  const api = '/api/noor/agent-upload/v1/' + identity.slug + '/';
-  const latest = (result.reports || []).slice().sort((a,b) => (Date.parse(b.receivedAt)||0)-(Date.parse(a.receivedAt)||0))[0];
-  const endpoints = identity.upload ? `<div class="ad-channel-path"><dt>上传路径</dt><dd><code>POST ${escape(api)}handoff</code><details class="ad-endpoints"><summary>全部接口</summary><ul>${Object.entries(targets).map(([suffix,label]) => `<li>${label}<code>POST ${escape(api + suffix)}</code></li>`).join('')}</ul><p>独立 Bearer Token</p></details></dd></div>` : '';
-  const sourceLabels = {ok:'已读取',empty:'暂无上报',unconfigured:'未启用',unauthorized:'需要登录',error:'读取失败'};
-  const source = identity.id === 'HERMES' ? `<div><dt>${result.state === 'local' ? '本机执行来源' : '状态上报来源'}</dt><dd>${escape(sourceLabels[result.reportState] || '读取中')}</dd></div>` : '';
-  const external = websites[identity.id] ? `<a class="ad-link" href="${websites[identity.id]}" target="_blank" rel="noopener noreferrer">打开官网 ↗</a>` : '';
-  const checked = result.channel?.verifiedAt ? timestamp(result.channel.verifiedAt) : '—';
-  return `<section class="ad-card ad-channel"><header><h3>接入通道</h3>${status(identity.upload ? access.channel : '上传未开通',access.channel === '已启用' ? 'green' : 'dim')}</header><dl>${endpoints}
-    <div><dt>最近校验</dt><dd>${checked}</dd></div>${source}
-    ${latest ? `<div><dt>${latest.source === 'local-hermes' ? '本机执行' : '来源上报'}</dt><dd>${escape(reportStates[latest.status] || '已记录')} · ${timestamp(latest.receivedAt)}</dd></div>` : ''}</dl>${external}</section>`;
-
+  const dispatched=identity.id==='GROK'?participation.rounds.filter(({project})=>!query.get('project')||query.get('project')===project.id)
+    .map(({project,number,assignments})=>`<details class="ad-job">
+     <summary><span><strong>${escape(project.name+' · '+roundName(number))}</strong><small>${escape(assignments.map(entry=>agentName(entry.agent)).join(' · '))}</small></span><i aria-hidden="true"></i></summary>
+     <div class="ad-job-links">${link('#/projects/'+encodeURIComponent(project.id)+'?round='+number,'查看轮次')}${projectHandoffLink(data,project.id,{jobId:'round:'+number})}</div>
+    </details>`).join(''):'';
+  const entries=dispatched+items+hermesTasks;
+  return entries?`<section class="ad-card ad-projects"><header><h3>${identity.id==='GROK'?'派单记录':'项目任务'}</h3></header>${entries}</section>`:'';
 }
 export function agentDetailMarkup(data, query, options = {}) {
   const identity = agentDetailIdentity(query.get('agent') || data.agentWork?.jobs?.find(job => job.id === query.get('selected'))?.agent);
   if (!identity) return '';
   const result = options.activity || {state:identity.upload ? 'loading' : 'unsupported'};
-  const access = connection(identity,result);
+  const active=ACTIVE_AGENT_ROLES.some(role=>role.id===identity.id);
+  const participation=agentParticipation(data,identity.id);
   const jobs = (data.agentWork?.jobs || []).filter(job => agentDetailIdentity(job.agent)?.id === identity.id && job.provenance !== 'synthetic' && (!query.get('project') || job.projectId === query.get('project')))
     .sort((a,b) => (Date.parse(b.updatedAt)||0) - (Date.parse(a.updatedAt)||0));
   const busy = result.state === 'loading' || options.loading === true;
-  return `<article class="ad-page" data-agent-detail="${escape(identity.id)}" data-read-state="${escape(result.state)}">${controls(identity.id)}
-    ${identityCard(identity,result,access,options.scope==='local',busy)}
-    <div class="ad-columns">${recentRecords(identity,result,data,jobs,options,access)}<div class="ad-aside">${projectTasks(data,jobs,identity,query,options,result)}${channelCard(identity,result,access)}</div></div></article>`;
+  const records=recentRecords(identity,result,data,jobs,options,active);
+  const tasks=projectTasks(data,jobs,identity,query,options,result,participation);
+  return `<article class="ad-page" data-agent-detail="${escape(identity.id)}" data-read-state="${escape(result.state)}">${controls(identity)}
+    ${identityCard(identity,participation,active,busy,options.hasLoaded!==false)}
+    ${records||tasks?`<div class="ad-columns${records&&tasks?'':' ad-columns-single'}">${records}${tasks?`<div class="ad-aside">${tasks}</div>`:''}</div>`:''}</article>`;
 }

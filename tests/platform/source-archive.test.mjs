@@ -56,3 +56,19 @@ test('archive paper formats link labels and numbers while preserving literal doc
  assert.match(html, /<td class="cell-left">10<\/td>/);
  assert.doesNotMatch(renderNightMarkdown(text), /<a href=|archive-number|<h1>/);
 });
+
+test('project-bound resources use the seven business labels and leave internal projects in the all view',()=>{
+ const d=emptyPersonalWorkspace();
+ const categories=['PPT','论文','课程作业','CAD','视频制作','精品课','演讲稿'];
+ const keys=['slides','paper','coursework','cad','video','course','speech'];
+ for(const [i,category] of [...categories,'软件开发'].entries()){
+  const mid='source-'+i,pid='project-'+i,vid='version-'+i;
+  d.projects.push({id:pid,name:'PPT 内容测试',category});
+  d.workspace.materials.push({id:mid,name:'论文参考内容',type:'text',currentVersionId:vid,versions:[{id:vid,label:'v1.0'}]});
+  d.workspace.references.push({projectId:pid,materialId:mid,versionId:vid});
+ }
+ keys.forEach((key,i)=>{
+  assert.deepEqual(libraryPage(d,new URLSearchParams({category:key})).filtered.map(row=>row.id),['source-'+i]);
+ });
+ assert.equal(libraryPage(d,new URLSearchParams()).total,8);
+});

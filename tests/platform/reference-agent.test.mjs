@@ -6,19 +6,14 @@ import {renderAgentCards} from '../../public/js/agent-status.js';
 import {emptyPersonalWorkspace} from '../../public/js/personal-workspace.js';
 
 const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-test('fan preserves the actual role identities, records and deep links without the removed footer copy',()=>{
- const record={agent:'CODEX',title:'A < B',status:'人工登记'};
- const html=renderAgentEntry({}, {e:escape,url:(path,q)=>'#/'+path+'?'+new URLSearchParams(q),agentEntryRecords:()=>[record],latestEntryRecord:(records,id)=>records.find(r=>r.agent===id),renderEntrySummary:r=>r?escape(r.title):'暂无记录'});
- assert.equal((html.match(/data-agent-entry=/g)||[]).length,8);
- for(const agent of ['HERMES','CODEX','GEMINI','CLAUDE-CODE','ANTIGRAVITY','DEEPSEEK','GROK','LOVABLE'])assert.ok(html.includes(`href="#/agents?agent=${agent}"`));
- assert.ok(html.includes(`data-base-record="${escape(JSON.stringify(record))}"`));
- assert.match(html,/data-role-only="true"/);assert.doesNotMatch(html,/night-agent-source-note|GROK BOT · 历史记录|data-entry-status/);
- assert.doesNotMatch(html,/实时在线|正在执行任务/);
- assert.doesNotMatch(html,/data-noor-connect/);
- assert.doesNotMatch(html,/[→↗]/);assert.doesNotMatch(html,/href="#[^"]*agent=GENSPARK/);assert.match(html,/data-agent-entry="CODEX"/);
- assert.match(html,/data-agent-entry="CLAUDE-CODE"[^>]+data-agent-side="left"/);
- assert.match(html,/data-agent-entry="DEEPSEEK"[^>]+data-agent-side="right"/);
- assert.equal([...html.matchAll(/img src="(?:assets\/)[^"]+"/g)].length,8);
+test('three photo cards and a closed reserve list preserve all eight agent deep links',()=>{
+ const html=renderAgentEntry({}, {e:escape,url:(path,q)=>'#/'+path+'?'+new URLSearchParams(q)});
+ assert.equal((html.match(/data-agent-entry=/g)||[]).length,3);
+ assert.equal((html.match(/data-agent-reserve=/g)||[]).length,5);
+ for(const agent of ['HERMES','CODEX','GEMINI','CLAUDE-CODE','ANTIGRAVITY','DEEPSEEK','GROK','LOVABLE'])assert.ok(html.includes('agent='+agent+'"'));
+ assert.match(html,/<details class="agent-standby" data-agent-reserves>/);
+ assert.doesNotMatch(html,/night-agent-source-note|GROK BOT · 历史记录|实时在线|未接入|暂无提交记录|data-entry-status|agent=GENSPARK/);
+ assert.equal([...html.matchAll(/img src="(?:assets\/)[^"]+"/g)].length,3);
 });
 
 test('reserved agent deep links remain readable without execution or source controls',()=>{
@@ -69,7 +64,14 @@ test('four phone cards open into readable pairs with no overlapping rows',()=>{
 test('fan keeps the centre highest and portrait bounds inside narrow and desktop stages',()=>{
  for(const width of [280,342,768,1120])for(const count of [1,3,5,7]){
   const height=480,{cardWidth,positions}=agentFanLayout(count,width,height),center=positions[Math.floor(count/2)];
-  assert.equal(positions.length,count);if(width<640&&count>=4){assert.ok(positions[2].y>=height+24);continue;}assert.equal(center.y,count%2?0:positions[0].y);assert.equal(center.rotation,count%2?0:center.rotation);
+  assert.equal(positions.length,count);
+  if(width<640&&count>=3){
+   assert.ok(positions[2].y>=height+24);
+   assert.ok(positions.every(p=>Math.abs(p.x)+cardWidth/2<=width/2));
+   if(count===3)assert.equal(positions[2].x,0);
+   continue;
+  }
+  assert.equal(center.y,count%2?0:positions[0].y);assert.equal(center.rotation,count%2?0:center.rotation);
   for(const p of positions){
    assert.ok(p.z<=center.z);
    const rad=Math.abs(p.rotation)*Math.PI/180;

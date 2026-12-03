@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {artifactPreview} from '../../public/js/workflow-views.js';
 import {renderWorkflowCase} from '../../public/js/workflow-case-content.js';
 import {projectRoundMarkup} from '../../public/js/project-round-view.js';
 import {emptyPersonalWorkspace,createPersonalProject,registerTextArtifact,submitVersion} from '../../public/js/personal-workspace.js';
@@ -28,17 +29,19 @@ test('the round inspector keeps legacy handoff notes and exact input and output 
  assert.equal(JSON.stringify(data),before);
 });
 
-test('a project without rounds uses version-bound file rows and the shared Markdown reader',()=>{
+test('a project without rounds opens Markdown only from its version-bound file card',()=>{
  const data=emptyPersonalWorkspace(),projectId='case-archive',now='2026-12-02T01:00:00.000Z';
  createPersonalProject(data,{name:'归档',category:'软件开发'},now,projectId);
  const text='# 验收\n\n[NOOR Business](https://business.ethansilas.com/) 与 `code`\n\n- 第一项\n\n| 视口 | 数量 |\n|---|---:|\n| 移动 | 8 |\n\n'+'正文'.repeat(650)+'完毕';
  registerTextArtifact(data,{projectId,name:'summary.txt',content:'归档',summary:'摘要'},now,'case-txt');
  registerTextArtifact(data,{projectId,name:'report.md',content:text,summary:'验收'},now,'case-md');
  const html=renderWorkflowCase(data,projectId),panel=html.split('<h4>项目产物</h4>')[1].split('</section>')[0];
- assert.match(panel,/<h3>验收<\/h3>/);
- assert.match(panel,/<a href="https:\/\/business\.ethansilas\.com\/"/);
- assert.match(panel,/<code>code<\/code>/);assert.match(panel,/<li>第一项<\/li>/);
- assert.match(panel,/<td class="cell-right">8<\/td>/);assert.match(panel,/完毕/);
+ assert.match(panel,/data-action="artifact-preview" data-file="case-md" data-version="case-md-v1"/);
+ assert.doesNotMatch(panel,/<table>|完毕/);
+ const preview=artifactPreview(data,'case-md','case-md-v1','output',{links:true}).html;
+ assert.match(preview,/<a href="https:\/\/business\.ethansilas\.com\/"/);
+ assert.match(preview,/<code>code<\/code>/);assert.match(preview,/<li>第一项<\/li>/);
+ assert.match(preview,/<td class="cell-right">8<\/td>/);assert.match(preview,/完毕/);
  assert.equal((panel.match(/class="round-file"/g)||[]).length,2);
  assert.equal((panel.match(/data-download=/g)||[]).length,2);
  assert.doesNotMatch(panel,/<small>/);
@@ -47,8 +50,7 @@ test('a project without rounds uses version-bound file rows and the shared Markd
  assert.match(project,/data-detail-return/);
  assert.match(project,/关键时间线与活动记录/);
  assert.match(project,/class="round-disclosures"/);
- assert.match(project,/<td class="cell-right">8<\/td>/);
- assert.match(project,/<a href="https:\/\/business\.ethansilas\.com\/"/);
+ assert.doesNotMatch(project,/<table>|完毕|关联的智能体任务登记/);
  assert.match(project,/from=project/);
  assert.doesNotMatch(project,/workflow-case-title|from=workflow/);
  assert.doesNotMatch(html,/关键时间线与活动记录/);

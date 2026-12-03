@@ -6,9 +6,12 @@ export function agentFanLayout(count,width,height=420){
   return {cardWidth,positions:Array.from({length:count},(_,index)=>({x:(index%columns-(columns-1)/2)*step,y:Math.floor(index/columns)*(height+28),rotation:0,stack:index*4,z:count-index}))};
  }
  const compact=width<640;
- if(compact&&count>=4){
+ if(compact&&count>=3){
   const cardWidth=Math.min(224,(width-44)/2),step=cardWidth+24;
-  return {cardWidth,positions:Array.from({length:count},(_,index)=>({x:(index%2-.5)*step,y:Math.floor(index/2)*(height+28),rotation:0,stack:index*4,z:count-index}))};
+  return {cardWidth,positions:Array.from({length:count},(_,index)=>{
+   const row=Math.floor(index/2),columns=Math.min(2,count-row*2);
+   return {x:(index%2-(columns-1)/2)*step,y:row*(height+28),rotation:0,stack:index*4,z:count-index};
+  })};
  }
  const cardWidth=Math.min(244,(width-100)/count),center=(count-1)/2,maxDistance=Math.max(1,center);
  const rotation=Math.min(8,Math.asin(Math.min(1,35/Math.max(1,height*.85)))*180/Math.PI);

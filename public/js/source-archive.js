@@ -1,15 +1,22 @@
 import {roundName, roundResults} from './project-rounds.js';
+import {businessCategories, projectCategory} from './business-categories.js';
 
 export const shelves = [
   {id:'incoming', name:'来件原档', label:'01 / INCOMING BRIEFS', unit:'份', description:'客户需求、课程要求与原始文件'},
   {id:'templates', name:'标准母版', label:'02 / BASE TEMPLATES', unit:'套', description:'演示母版、论文模板与 CAD 图框'},
   {id:'final', name:'定稿归档', label:'03 / FINAL ARCHIVE', unit:'项', description:'确认交付的终版与固定交付规程'}
 ];
-export const archiveCategories = [
-  ['', '全部'], ['slides','PPT 与演示', /PPT|演示文稿|演示母版|路演/i],
-  ['paper','学术论文',/论文|LaTeX|\.tex\b/i], ['coursework','课程作业', /课程作业|课程报告|guideline/i],
-  ['business','商业文案 / CAD', /文案|商业|CAD|图框|工程图|\.dxf\b|\.dw[gt]\b/i],
-  ['video','视频剪辑', /剪辑|视频|成片/]
+export const archiveCategories = [['', '全部'], ...businessCategories];
+export const libraryCategory = value => value === 'business' ? 'cad' :
+  (businessCategories.some(([id]) => id === value) ? value : '');
+const materialCategories = [
+  ['course', /精品课|说课/u],
+  ['speech', /演讲稿|演说稿|发言稿/u],
+  ['coursework', /课程作业|课程报告|课程设计|\bguidelines?\b/iu],
+  ['paper', /论文|\blatex\b|\.tex\b/iu],
+  ['cad', /\bcad\b|图框|工程图|装配图|\.(?:dxf|dwg|dwt|step|stp)\b/iu],
+  ['video', /剪辑|视频|成片|\.(?:mp4|mov|webm)\b/iu],
+  ['slides', /\bpptx?\b|演示文稿|演示母版|路演/iu],
 ];
 
 export function archiveEntries(d) {
@@ -58,9 +65,12 @@ export function archiveEntries(d) {
   return [...finals.values(),...[...entries.values()].filter(entry=>!finalizedMaterials.has(entry.material.id))].map(entry=>{
     const {material,version}=entry;
     const title=version?.attachment?.name||material.name;
-    const categories=archiveCategories.filter(([, ,pattern])=>pattern && (
-      [...entry.projects].some(id=>pattern.test(projects.get(id)?.category||'') || pattern.test(projects.get(id)?.name||'')) || pattern.test(title+' '+material.name)
-    )).map(([id])=>id);
+    const labels=new Set([...entry.projects].map(id=>projectCategory(projects.get(id)?.category)));
+    const categories=businessCategories.filter(([,label])=>labels.has(label)).map(([id])=>id);
+    if(!entry.projects.size){
+      const match=materialCategories.find(([,pattern])=>pattern.test(title+' '+material.name));
+      if(match)categories.push(match[0]);
+    }
     const ext=title.match(/\.([a-z\d]{1,8})$/i)?.[1];
     const format=/规程/.test(title)?'规程':ext?.toLowerCase()==='tex'?'LaTeX':ext?.toUpperCase()||({text:'TXT',pdf:'PDF',image:'IMG',restricted:'FILE'}[material.type]);
     const meta=entry.round?roundName(entry.round)+' 定稿':entry.shelf==='final'&&entry.destination?'交付定稿':

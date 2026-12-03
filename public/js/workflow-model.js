@@ -1,8 +1,9 @@
 import {hasInputBinding,reviewContextCurrent} from './input-context.js';
 import {validateWorkspace} from './workspace-model.js';
+import {isSupportedProjectCategory} from './business-categories.js';
+export {CATEGORIES} from './business-categories.js';
 // Pure local-demo model. All counts and decisions refer to immutable file versions.
 export const STORAGE_KEY = 'noor.demo.workflow.v3';
-export const CATEGORIES = ['精品课','PPT','论文','文案','个人项目','软件开发','CAD 设计与装配工程'];
 export const AGENTS = ['HERMES','CODEX'];
 export class WorkflowError extends Error {}
 const ok = (test, field) => { if (!test) throw new WorkflowError(`${field} 缺失或无效`); };
@@ -22,7 +23,7 @@ export function validateWorkflow(d) {
   array(d,'activities',['projectId','title','actor','type','result','detail','at','source']);
   ok(d.preferences && ['standard','compact'].includes(d.preferences.density) && typeof d.preferences.reducedMotion==='boolean','preferences');
   const projects=new Set(d.projects.map(p=>p.id)); const versions=new Set();
-  d.projects.forEach(p=>{ok(CATEGORIES.includes(p.category),'project.category');ok(['active','done','archived'].includes(p.lifecycle),'project.lifecycle');ok(typeof p.deadline==='string' && (!p.deadline || /^\d{4}-\d{2}-\d{2}$/.test(p.deadline) && date(p.deadline)),'project.deadline');});
+  d.projects.forEach(p=>{ok(['active','done','archived'].includes(p.lifecycle),'project.lifecycle');ok(typeof p.deadline==='string' && (!p.deadline || /^\d{4}-\d{2}-\d{2}$/.test(p.deadline) && date(p.deadline)),'project.deadline');});
   d.tasks.forEach(t=>{ok(projects.has(t.projectId),'task.projectId');ok(['todo','done'].includes(t.status),'task.status');});
   d.files.forEach(f=>{
     ok(projects.has(f.projectId),'file.projectId');ok(['text','image','pdf','docx'].includes(f.type),'file.type');ok(Array.isArray(f.versions)&&f.versions.length>0,'file.versions');
@@ -52,18 +53,31 @@ export function validateWorkflow(d) {
 }
 export const fileVersion = (d,fileId,versionId) => {const f=d.files.find(f=>f.id===fileId);return f?.versions.find(v=>v.id===(versionId||f.currentVersionId));};
 export const currentReviews = (d,projectId) => d.approvals.filter(a=>(!projectId||a.projectId===projectId)&&d.files.some(f=>f.id===a.fileId&&f.currentVersionId===a.versionId)&&reviewContextCurrent(d,a));
-export function isBlocked(d,p){
- if(p.lifecycle!=='active')return false;
- const reviews=currentReviews(d,p.id);
- const round=d.projectRounds?.find(record=>record.projectId===p.id)?.rounds.at(-1);
- if(!round)return reviews.some(review=>review.required&&review.status!=='confirmed');
- return round.assignments.length>0&&round.assignments.every(assignment=>{
-  const job=d.agentWork.jobs.find(item=>item.id===assignment.jobId);
-  return reviews.some(review=>review.id===job?.deliveries.at(-1)?.approvalId&&review.status==='pending');
+export const phaseLabel = Object.freeze({working:'协作中',review:'待我审批',delivered:'已交付'});
+export function projectPhase(d,project){
+ const record=d.projectRounds?.find(item=>item.projectId===project.id);
+ if(record?.finalRound||['done','archived'].includes(project.lifecycle)||
+    (!record&&d.workspace?.handoffs?.some(item=>item.projectId===project.id)))return 'delivered';
+ const pending=new Set(currentReviews(d,project.id).filter(review=>review.status==='pending').map(review=>review.id));
+ const latest=record?.rounds.at(-1);
+ if(!latest)return pending.size?'review':'working';
+ const ready=latest.assignments.length>0&&latest.assignments.every(({jobId})=>{
+  const delivery=d.agentWork?.jobs.find(job=>job.id===jobId)?.deliveries.at(-1);
+  return pending.has(delivery?.approvalId);
  });
+ return ready?'review':'working';
 }
-export const projectState = (d,p) => p.lifecycle==='archived'?'已归档':p.lifecycle==='done'?'已完成':isBlocked(d,p)?'待我处理':'进行中';
-export const counts = d => ({projects:d.projects.length,running:0,pending:currentReviews(d).filter(a=>a.status==='pending').length,blocked:d.projects.filter(p=>isBlocked(d,p)).length,files:d.files.length});
+export function projectPhaseCounts(d){
+ const result={working:0,review:0,delivered:0};
+ for(const project of d.projects)result[projectPhase(d,project)]++;
+ return result;
+}
+export const projectState = (d,p) => phaseLabel[projectPhase(d,p)];
+export const isBlocked = (d,p) => projectPhase(d,p)==='review';
+export const counts = d => {
+ const {review}=projectPhaseCounts(d);
+ return {projects:d.projects.length,running:0,pending:review,blocked:review,files:d.files.length};
+};
 export function fileState(d,f,versionId=f.currentVersionId) {
   if(d.projects.find(p=>p.id===f.projectId)?.lifecycle==='archived') return '已归档';
   const a=d.approvals.filter(a=>a.fileId===f.id&&a.versionId===versionId&&(versionId!==f.currentVersionId||reviewContextCurrent(d,a)));
@@ -85,7 +99,7 @@ export function decide(d,approvalId,decision,comment,now,uid) {
   return a;
 }
 export function createProject(d,input,now,uid) {
-  ok(text(input.name),'项目名称');ok(CATEGORIES.includes(input.category),'项目分类');
+  ok(text(input.name),'项目名称');ok(isSupportedProjectCategory(input.category),'项目分类');
   ok(!d.projects.some(p=>p.id===uid),'项目标识');
   const p={id:uid,name:input.name.trim(),category:input.category,owner:input.owner.trim()||'本人',stage:input.stage?.trim()||'需求整理',next:input.next?.trim()||'填写验收标准并准备材料',deadline:input.deadline||'',description:input.description.trim()||(d.isDemo?'本地演示项目，尚未启动任何执行。':'待补充项目目标'),acceptance:input.acceptance?.trim()||'待补充验收标准',lifecycle:'active'};
   d.projects.push(p);addEvent(d,{projectId:p.id,title:d.isDemo?'创建演示项目':'创建个人项目',type:'项目',result:'已保存',detail:'记录仅保存在此浏览器，没有启动 Agent。'},now,`${uid}-event`);return p;

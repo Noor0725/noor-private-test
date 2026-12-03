@@ -1,6 +1,5 @@
 import {personalSignatureMarkup} from './personal-signature.js';
 import {chapterVideoMarkup} from './chapter-video.js';
-import {letterUrl} from './project-handoff.js';
 // Restore the reference opening without replacing the current route lifecycle.
 export function editorialOpening({pending='—',inProgress='—'}={}){
  return `<header class="narrative-opening" data-narrative-opening data-video-scroll-region>
@@ -12,8 +11,8 @@ export function editorialOpening({pending='—',inProgress='—'}={}){
    <div class="opening-scroll-readout" aria-hidden="true"><span data-opening-velocity>SCROLL // 000.0 PX/S</span><span data-opening-frame>SCROLL FRAME // 001—084</span></div>
    <div class="narrative-now"><span class="narrative-now-label">此刻 / IN FOCUS</span>
     <div class="narrative-now-stats">
-     <a href="${letterUrl({filter:'pending_review'})}"><b data-opening-count="pending">${pending}</b><span>待审批</span></a>
-     <a href="#/projects?${new URLSearchParams({status:'进行中'})}"><b data-opening-count="in-progress">${inProgress}</b><span>进行中</span></a>
+     <a href="#/projects?${new URLSearchParams({status:'待我审批'})}"><b data-opening-count="pending">${pending}</b><span>待我审批</span></a>
+     <a href="#/projects?${new URLSearchParams({status:'协作中'})}"><b data-opening-count="in-progress">${inProgress}</b><span>协作中</span></a>
     </div>
    </div>
    <div class="narrative-opening-note"><span>NOOR</span><p>BE STILL IN FAITH.<br>BE STEADFAST IN ACTION.</p></div>

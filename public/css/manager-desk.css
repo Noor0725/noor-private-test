@@ -122,7 +122,7 @@
 #control-screen .cc-segments { display: flex; height: 10px; width: 100%; margin: 3px 0 14px; overflow: hidden; border-radius: 10px; background: var(--cc-inset); }
 #control-screen .cc-segments > i { display: block; flex: 0 1 auto; height: 100%; background: var(--cc-tone, var(--cc-dim)); }
 #control-screen .cc-segments > i + i { box-shadow: inset 1px 0 var(--cc-card); }
-#control-screen .cc-legend { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 6px; }
+#control-screen .cc-legend { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px; }
 #control-screen .cc-legend > :is(a,button) { display: grid; grid-template-columns: 6px minmax(0,1fr) auto; gap: 6px; min-height: 35px; padding: 4px 7px; background: var(--cc-inset); border-radius: 6px; color: var(--cc-muted); font-size: 12px; }
 #control-screen .cc-legend .cc-dot { width: 6px; height: 6px; }
 #control-screen .cc-legend b { color: var(--cc-text); font-size: 12px; font-weight: 500; }

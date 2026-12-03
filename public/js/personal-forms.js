@@ -1,6 +1,7 @@
 import {reviewContextCurrent} from './input-context.js';
 import {e} from './workflow-views.js';
-import {CATEGORIES,fileVersion} from './workflow-model.js';
+import {fileVersion} from './workflow-model.js';
+import {projectCategoryOptions} from './business-categories.js';
 const field=(label,name,value='',max=160,required=false)=>`<label>${label}<input name="${name}" value="${e(value)}" maxlength="${max}" ${required?'required':''}></label>`;
 const area=(label,name,value='',max=2000,required=false,rows=3)=>`<label>${label}<textarea name="${name}" maxlength="${max}" rows="${rows}" ${required?'required':''}>${e(value)}</textarea></label>`;
 const actions=label=>`<p class="form-error" role="alert"></p><div class="button-row"><button type="button" class="outline-button" data-action="close-dialog">取消</button><button type="submit" class="primary-button">${label}</button></div>`;
@@ -9,7 +10,7 @@ export function personalProjectForm(project){
   <div class="project-form-fields">
    ${field('项目名称','name',project?.name,160,true)}
    <div class="project-form-meta">
-    <label>业务类型<select name="category">${CATEGORIES.map(category=>`<option ${project?.category===category?'selected':''}>${category}</option>`).join('')}</select></label>
+    <label>业务类型<select name="category">${projectCategoryOptions(project?.category).map(([value,label])=>`<option value="${e(value)}"${project?.category===value?' selected':''}>${e(label)}</option>`).join('')}</select></label>
     ${field('负责人','owner',project?.owner||'本人',80)}
     <label>截止日期<input type="date" name="deadline" value="${e(project?.deadline)}"></label>
     ${field('当前阶段','stage',project?.stage||'需求整理')}

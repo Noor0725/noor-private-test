@@ -53,9 +53,9 @@ test('artifact card groups and filters deliveries, and keeps both agent lanes al
  assert.match(html,/Codex 交付[\s\S]*论文格式整理[\s\S]*Antigravity 交付[\s\S]*分析数据\.json/);
  assert.ok(html.includes(names[0]));assert.ok(html.includes(at));
  assert.match(html,/jobId=round%3A1">拆信审阅并批注/);
- assert.match(html,/data-artifact-final[^>]+data-round="1">标记为已交付/);
+ assert.match(html,/data-artifact-final[^>]+data-round="1">确认终版/);
  assert.match(html,/data-download="delivery-1" data-version="out-1" data-scope="output" data-artifact-original-name/);
- assert.doesNotMatch(html,/查看轮次|视口测试日志|night-file-ledger/);
+ assert.doesNotMatch(html,/查看轮次|视口测试日志|night-file-ledger|登记文字产物/);
  const suffix=encodeURIComponent(project.id);
  assert.ok(html.includes(`aria-labelledby="delivery-title-${suffix}" aria-expanded="true" aria-controls="delivery-rounds-${suffix}"`));
  assert.ok(html.includes(`data-noor-route="#/artifacts?category=paper&amp;project=${suffix}&amp;collapsed=1"`));

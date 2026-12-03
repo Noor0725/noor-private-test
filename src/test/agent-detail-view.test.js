@@ -7,26 +7,27 @@ const data={projects:[],agentWork:{jobs:[]},workspace:{materials:[]},approvals:[
 function view(agent, activity, workspace=data, scope='personal') {
   return agentDetailMarkup(workspace,new URLSearchParams({agent}),{scope,hasLoaded:true,activity});
 }
-test('all eight seats share an identity card, navigation, records, projects and channel controls',()=>{
+test('all eight seats remain directly readable with active or reserve badges',()=>{
   for (const id of ['CLAUDE-CODE','CODEX','ANTIGRAVITY','DEEPSEEK','GROK','GEMINI','HERMES','LOVABLE']) {
     const html=view(id,{state:'unsupported'});
     assert.ok(html.includes('data-agent-detail="'+id+'"'));
-    assert.equal((html.match(/data-agent-switch=/g)||[]).length,8);
+    const active=['GROK','CODEX','ANTIGRAVITY'].includes(id);
+    assert.equal((html.match(/data-agent-switch=/g)||[]).length,active?3:4);
     assert.equal((html.match(/aria-current="page"/g)||[]).length,1);
-    for(const part of ['ad-identity','ad-projects','ad-records','ad-channel','agent-detail-refresh','href="#/agents"'])assert.ok(html.includes(part));
-    assert.doesNotMatch(html,/<img|预留席位|浏览器自报|▶/);
+    for(const part of ['ad-identity','href="#/agents"',active?'现役主力':'待命储备'])assert.ok(html.includes(part));
+    assert.doesNotMatch(html,/<img|未接入|暂无提交|浏览器自报|全部接口|登记任务|▶/);
   }
 });
-test('verified configuration, historical success and authorization remain distinct',()=>{
+test('submission and login controls remain readable without channel diagnostics',()=>{
   const row={id:'evt-1',agent:'grok-bot',at,title:'<交付>',outcome:'saved',target:'artifact'};
   const model={state:'ok',stats:{uploads:6,success:6,failed:2},latestSuccess:row,items:[row],channel:{configured:false,verifiedAt:at}};
   const html=view('GROK',model);
-  assert.match(html,/已有历史提交/);assert.match(html,/尚未配置/);
+  assert.doesNotMatch(html,/尚未配置|上传路径|Bearer/);
   assert.equal((html.match(/data-agent-record=/g)||[]).length,1);
   assert.match(html,/#\/activity\?selected=evt-1&amp;agentEvent=1/);
   assert.match(html,/&lt;交付&gt;/);
   const pending=view('CODEX',{state:'empty',items:[],stats:{uploads:0,success:0,failed:0},channel:{configured:true}});
-  assert.match(pending,/已接入，暂无提交/);assert.match(pending,/已启用/);
+  assert.match(pending,/现役主力/);assert.doesNotMatch(pending,/暂无提交|已启用/);
   const locked=view('CODEX',{state:'unauthorized',items:[],stats:null});
   assert.match(locked,/所有者登录/);assert.doesNotMatch(locked,/已启用|暂无提交|已接入/);
 });
@@ -45,9 +46,9 @@ test('shared records link to their own versions and upload receipts keep their i
 test('Mac Hermes execution opens the persisted text task without counting it as an HTTP upload',()=>{
   const workspace={...data,projects:[{id:'p',name:'项目'}],tasks:[{id:'t',projectId:'p',title:'原任务'}]};
   const html=view('HERMES',{state:'local',reportState:'ok',reports:[{taskId:'t',id:'r',source:'local-hermes',status:'completed',receivedAt:at}]},workspace,'local');
-  assert.match(html,/本机已接入/);assert.match(html,/本机执行/);assert.match(html,/已完成/);
+  assert.match(html,/待命储备/);assert.match(html,/已完成/);
   assert.ok(html.includes('data-text-task="t"'));assert.ok(html.includes('href="#/projects/p"'));
-  assert.match(html,/累计上传<\/dt><dd>—/);assert.match(html,/未开通/);
+  assert.doesNotMatch(html,/累计上传|未开通/);
 });
 test('Mac workspace activity stays attributable without exposing other seats or counting approvals',()=>{
   const workspace={...data,activities:[
@@ -57,5 +58,5 @@ test('Mac workspace activity stays attributable without exposing other seats or 
   ]};
   const html=view('CODEX',{state:'local'},workspace,'local');
   assert.ok(html.includes('#/activity?selected=good'));assert.doesNotMatch(html,/agentEvent=1|上传其他文件|提交审批/);
-  assert.match(html,/累计上传<\/dt><dd>—/);
+  assert.doesNotMatch(html,/累计上传/);
 });
