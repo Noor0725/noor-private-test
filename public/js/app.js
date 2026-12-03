@@ -86,17 +86,18 @@ let ownerCloud={authenticated:false,csrf:''};
 let uploadActivity={state:isMacWorkspace?'local':'loading',items:[]};
 const agentReads=Object.create(null);
 let activityRead=null,accessVersion=0;
-let textQueue=null;
+let textQueue=null,textQueueRead=0;
 async function readTextQueue(){
  if(!sharedCloud&&!showcaseOwnerAccess)return;
+ const read=++textQueueRead;
  try{
   const response=await fetch('/api/noor/connect/v1/state?view=queue',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(12000)});
   if(!response.ok)throw Error('queue unavailable');
   const {jobs}=await response.json();
-  textQueue=jobs.map(job=>({
+  if(read===textQueueRead)textQueue=jobs.map(job=>({
    ...job,href:letterUrl({jobId:job.id})
   }));
- }catch{textQueue=null;}
+ }catch{if(read===textQueueRead)textQueue=null;}
 }
 function replaceUploadActivity(result){
  uploadActivity=result;
@@ -422,9 +423,11 @@ async function load({feedReady=false}={}){
  const earlyResponse=window.noorProjectRead;delete window.noorProjectRead;
  if(!feedReady)render();
  let activityReady=false;
- const sideFeeds=()=>Promise.all([feedReady?undefined:refreshUploadActivity(),readTextQueue()]);
  const entry=route();
  const deferFeeds=sharedCloud&&stream&&!state.hasLoaded&&entry.path.length===1&&['overview','workflows','projects','artifacts','library'].includes(entry.path[0])&&!detailSource(entry)&&!openBookmarkedControl;
+ // The overview count can follow the workspace read while media is still loading.
+ const overviewQueue=deferFeeds&&entry.path[0]==='overview';
+ const sideFeeds=()=>Promise.all([feedReady?undefined:refreshUploadActivity(),overviewQueue?undefined:readTextQueue()]);
  const activity=(deferFeeds?afterFirstScreenIdle().then(sideFeeds):sideFeeds()).then(()=>{activityReady=true;});
  const workspaceSignal=detailSource(route())?AbortSignal.timeout(15000):undefined;
  try{
@@ -437,6 +440,7 @@ async function load({feedReady=false}={}){
   state.loading=false;
   const delayed=queuedProjectNavigation;queuedProjectNavigation=null;
   if(delayed)navigatePage(delayed);else render();
+  if(overviewQueue)void readTextQueue().then(()=>{if(!state.loading)void render();});
   if(!activityReady){await activity;render();}
   if(isMacWorkspace&&state.hasLoaded&&!state.error&&route().q.get('textTasks')==='1'){location.replace(letterUrl());}
  }
