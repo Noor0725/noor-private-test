@@ -46,7 +46,7 @@ export function createControlDeskMotion(section){
   }
   callback?.();
  }
- function run(open,{home,immediate=false,onFinish,startedAt=win.performance.now()}={}){
+ function run(open,{home,immediate=false,onFinish}={}){
   const phase=section.dataset.controlPhase;
   if(!immediate&&phase===(open?'opening':'closing'))return;
   const wasChanging=changing();stop();complete=onFinish;
@@ -74,7 +74,7 @@ export function createControlDeskMotion(section){
   const preference=()=>{if(quiet())finish(open);};
   doc.addEventListener('visibilitychange',preference,opts);reduced.addEventListener('change',preference,opts);
   preferences=new win.MutationObserver(preference);preferences.observe(doc.documentElement,{attributes:true,attributeFilter:['data-reduced-motion']});
-  motion.run({target:section,opening:open,startedAt,from:mask,paint(value,t,nativeClip){
+  motion.run({target:section,opening:open,from:mask,paint(value,t,nativeClip){
    mask=value;
    const previous=groups;
    groups=fromGroups.map((from,i)=>open?from+(1-from)*ease((t-.10-i*.075)/.75):from*(1-ease((t-(2-i)*.055)/.58)));

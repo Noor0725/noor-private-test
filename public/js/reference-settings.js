@@ -61,7 +61,10 @@ export function mountReferenceSettings(root, {onOpen, beforeClose, onClose, mana
   section.style.clipPath = maskProgress === 1 ? 'none' : curtainClip(maskProgress);
  }
  function setGroup(group, progress) {
-  group.progress = clamp(progress);
+  const value = clamp(progress);
+  if (value === group.progress && group.painted) return;
+  group.progress = value;
+  group.painted = true;
   if (group.progress >= 1) {
    group.node.style.removeProperty('clip-path');
    group.node.style.removeProperty('translate');
@@ -136,8 +139,8 @@ export function mountReferenceSettings(root, {onOpen, beforeClose, onClose, mana
  }
  function animate(open,resolve,options) {
   const from=maskProgress,starts=groups.map(group=>group.progress);
-  motion.run({opening:open,from,startedAt:options.startedAt,immediate:options.immediate||quiet(),paint(progress,t){
-   setMask(progress);
+  motion.run({target:section,opening:open,from,immediate:options.immediate||quiet(),paint(progress,t,nativeClip){
+   if(nativeClip)maskProgress=progress;else setMask(progress);
    groups.forEach((group,i)=>{
     const order=open?i:groups.length-1-i;
     const p=easeOut(clamp((t-order*.045)/.85));
@@ -145,7 +148,7 @@ export function mountReferenceSettings(root, {onOpen, beforeClose, onClose, mana
    });
   },finish:()=>open?finishOpen(resolve,options.takeFocus):finishClose(resolve,options)});
  }
- function open({trigger, immediate = false, focus:takeFocus = true, startedAt=win.performance.now()} = {}) {
+ function open({trigger, immediate = false, focus:takeFocus = true} = {}) {
   if (disposed) return Promise.resolve(false);
   if (desiredOpen && (phase === 'opening' || phase === 'open')) return job?.promise || Promise.resolve(true);
   stopJob(); refresh(); desiredOpen = true;
@@ -160,10 +163,10 @@ export function mountReferenceSettings(root, {onOpen, beforeClose, onClose, mana
   const promise = new Promise(resolve => { job = {resolve}; });
   job.promise = promise;
   job.takeFocus = takeFocus;
-  animate(true, job.resolve, {immediate,takeFocus,startedAt});
+  animate(true, job.resolve, {immediate,takeFocus});
   return promise;
  }
- function close({restoreFocus = true, notify = true, immediate = false, startedAt=win.performance.now()} = {}) {
+ function close({restoreFocus = true, notify = true, immediate = false} = {}) {
   if (disposed) return Promise.resolve(false);
   if (!desiredOpen && phase === 'closed') return Promise.resolve(true);
   if (!desiredOpen && phase === 'closing') return job?.promise || Promise.resolve(true);
@@ -173,7 +176,7 @@ export function mountReferenceSettings(root, {onOpen, beforeClose, onClose, mana
   job.promise = promise;
   job.closeOptions = {restoreFocus, notify, immediate};
   if(notify)beforeClose?.();
-  animate(false, job.resolve, {restoreFocus, notify, immediate,startedAt});
+  animate(false, job.resolve, {restoreFocus, notify, immediate});
   return promise;
  }
  function keydown(event) {

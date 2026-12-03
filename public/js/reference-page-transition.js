@@ -25,7 +25,7 @@ export function mountReferencePageTransition(host){
  observer.observe(html,{attributes:true,attributeFilter:['data-reduced-motion']});
  async function run({direction,commit,background,onError}){
   cancel();
-  const startedAt=win.performance.now(),token={};job=token;
+  const token={};job=token;
   const opening=direction!=='return';
   const update=async()=>{
    if(job!==token||token.committed)return false;
@@ -44,19 +44,20 @@ export function mountReferencePageTransition(host){
    };
    paint(opening?0:1);
    const play=()=>new Promise(resolve=>{
-    token.settle=()=>{motion.cancel();paint(opening?1:0);resolve();};
-    motion.run({opening,startedAt,paint,immediate:quiet(),finish:resolve});
+    const finish=()=>{paint(opening?1:0);resolve();};
+    token.settle=()=>{motion.cancel();finish();};
+    motion.run({target:snapshot?undefined:sheet,opening,paint(progress,t,nativeClip){if(!nativeClip)paint(progress);},immediate:quiet(),finish});
    });
    if(snapshot){
     const transition=doc.startViewTransition(update);
     token.transition=transition;
     try{await transition.ready;}catch{await transition.finished;return;}
     if(job!==token)return;
-    // Keep the complete outgoing/incoming snapshots above their respective
-    // live pages. This changes only how the browser samples the moving edge.
+    // Start with the first visible edge after both snapshots are ready.
+    // Counting setup time would make the easing skip part of its travel.
     if(!quiet()){
      const pseudoElement=opening?'::view-transition-new(root)':'::view-transition-old(root)';
-     token.animation=animateCurtainClip(html,{opening,startedAt,pseudoElement});
+     token.animation=animateCurtainClip(html,{opening,pseudoElement});
     }
     if(token.animation)await token.animation.finished.catch(()=>{});
     else if(job===token&&!quiet())await play();

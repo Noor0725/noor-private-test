@@ -53,10 +53,11 @@ export function mountWorkflowCaseStage({chapter,cards,quiet,pin,syncLock,casePho
   scroll.replaceChildren(content);scroll.scrollTop=previousScroll;rendered=html;
   panelGlass=scene?mountWorkflowPanelGlass(scene,scroll,casePhoto(index)):null;
  }
- function move(opening,done,startedAt){
+ function move(opening,done){
   finishMotion=done;
-  motion.run({opening,from:coverage,startedAt,immediate:quiet()||doc.hidden,
-   paint(value){coverage=value;dialog.style.clipPath=curtainClip(value);},finish(){finishMotion=null;done();}});
+  motion.run({target:dialog,opening,from:coverage,immediate:quiet()||doc.hidden,
+   paint(value,t,nativeClip){coverage=value;if(!nativeClip)dialog.style.clipPath=curtainClip(value);},
+   finish(){finishMotion=null;done();}});
  }
  function syncMotion(){
   if(finishMotion&&(quiet()||doc.hidden))move(phase==='opening',finishMotion);
@@ -78,18 +79,17 @@ export function mountWorkflowCaseStage({chapter,cards,quiet,pin,syncLock,casePho
   if(phase==='idle'){if(!restore)until=0;return;}
   if(immediate){until=restore?win.performance.now()+cooldownMs:0;release(restore);return;}
   if(phase==='closing')return;
-  const startedAt=win.performance.now();
-  until=startedAt+cooldownMs;
+  until=win.performance.now()+cooldownMs;
   setPhase('closing');pin(index);
-  move(false,()=>release(restore),startedAt);
+  move(false,()=>release(restore));
  }
  function railReady(){
   if(!pending||phase!=='opening'||!cards[index].hasAttribute('data-workflow-photo-ready'))return;
   if(!['webgl','static'].includes(chapter.dataset.workflowMotion))return;
-  const {content,html,startedAt}=pending;pending=null;
+  const {content,html}=pending;pending=null;
   if(!origin){pin(index,true);origin=position();}
   measure();install(content,html);
-  move(true,opened,startedAt);
+  move(true,opened);
  }
  function request(i,content,html,opener,fromList){
   const picked=openingInput?.card===cards[i]?openingInput:null;
@@ -111,8 +111,7 @@ export function mountWorkflowCaseStage({chapter,cards,quiet,pin,syncLock,casePho
   setPhase('opening');pin(index,true);
   dialog.style.clipPath=curtainClip(0);
   dialog.hidden=false;dialog.showModal();syncLock();dial.focus({preventScroll:true});
-  const readyAtPick=picked&&cards[i].hasAttribute('data-workflow-photo-ready');
-  pending={content,html,startedAt:readyAtPick?picked.at:undefined};
+  pending={content,html};
   if(cards[i].hasAttribute('data-workflow-photo-ready'))railReady();
   else prepareScene(i).then(railReady);
  }
@@ -148,7 +147,7 @@ export function mountWorkflowCaseStage({chapter,cards,quiet,pin,syncLock,casePho
  return {
   get heldIndex(){return held()?index:null;},get releaseTime(){return until;},get isOpen(){return phase!=='idle';},
   originFor(cardIndex){return cardIndex===index?origin:null;},
-  recordPick(card){openingInput={card,position:position(),at:win.performance.now()};},
+  recordPick(card){openingInput={card,position:position()};},
   resumeCooldown(i,time,position){index=i;until=time;origin=position;syncInputGuard();},railReady,syncMotion,measure,close,
   dispose(){
    doc.removeEventListener('visibilitychange',syncMotion);

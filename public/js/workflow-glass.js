@@ -223,13 +223,18 @@ export function mountWorkflowPanelGlass(scene,scroll,decoded){
    }
   }
   const offset=scroll.scrollTop;
-  for(const item of windows){
+  // Read every panel before updating the SVG clip. Interleaving them forces
+  // layout again for each border during the dialog's first paint.
+  const geometry=windows.map(item=>{
    const box=item.panel.getBoundingClientRect(),radius=parseFloat(getComputedStyle(item.panel).borderRadius);
-   item.top=box.top-origin.top+offset;
-   for(const [key,value] of Object.entries({x:box.left-origin.left,width:box.width,height:box.height,rx:radius}))
+   return {top:box.top-origin.top+offset,attrs:{x:box.left-origin.left,width:box.width,height:box.height,rx:radius}};
+  });
+  windows.forEach((item,i)=>{
+   const {top,attrs}=geometry[i];
+   item.top=top;
+   for(const [key,value] of Object.entries({...attrs,y:top-offset}))
     item.rect.setAttribute(key,String(value));
-  }
-  onScroll();
+  });
  }
  function syncPhoto(){if(photo.src!==source.src)photo.src=source.src;}
  function showLight(){if(preview||photo.naturalWidth)scroll.setAttribute('data-workflow-panel-light','');}

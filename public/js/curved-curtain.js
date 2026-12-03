@@ -3,7 +3,7 @@
 const clamp=value=>Math.max(0,Math.min(1,value));
 
 export function curtainClip(progress){
- const p=clamp(progress),edge=(1.06*p-.03)*100,bow=7.5*Math.sin(Math.PI*p);
+ const p=clamp(progress),edge=p*100,bow=7.5*Math.sin(Math.PI*p);
  const points=['0 0','100% 0'];
  for(let i=16;i>=0;i--){
   const x=i/16;
@@ -13,7 +13,7 @@ export function curtainClip(progress){
 }
 
 // Enter and return share one duration and retain their original easing.
-export function curtainDuration(){return 340;}
+export function curtainDuration(){return 360;}
 
 export function curtainProgress(elapsed,opening,from=opening?0:1){
  const t=clamp(elapsed);
@@ -36,7 +36,7 @@ function curtainKeyframes(opening,from,duration){
  return frames;
 }
 
-export function animateCurtainClip(target,{opening,from=opening?0:1,startedAt,pseudoElement}){
+export function animateCurtainClip(target,{opening,from=opening?0:1,pseudoElement}){
  const doc=target.ownerDocument,win=doc.defaultView;
  const duration=curtainDuration()*Math.abs((opening?1:0)-from);
  if(!win.Animation||!win.KeyframeEffect||!duration)return null;
@@ -49,7 +49,7 @@ export function animateCurtainClip(target,{opening,from=opening?0:1,startedAt,ps
   animation.play();
   // The default document timeline shares performance.now()'s time origin.
   // Its exposed currentTime may still be from before snapshot rendering.
-  animation.startTime=startedAt;
+  animation.startTime=win.performance.now();
   return animation;
  }catch{
   animation?.cancel();
@@ -60,11 +60,12 @@ export function animateCurtainClip(target,{opening,from=opening?0:1,startedAt,ps
 export function createCurtainMotion(win){
  let frame=0,sequence=0,animation=null;
  function cancel(){sequence++;win.cancelAnimationFrame(frame);frame=0;animation?.cancel();animation=null;}
- function run({opening,from=opening?0:1,paint,finish,immediate=false,startedAt=win.performance.now(),target}){
+ function run({opening,from=opening?0:1,paint,finish,immediate=false,target}){
   cancel();
   const token=sequence;
   const duration=immediate?0:curtainDuration()*Math.abs((opening?1:0)-from);
-  if(target&&duration)animation=animateCurtainClip(target,{opening,from,startedAt});
+  if(target&&duration)animation=animateCurtainClip(target,{opening,from});
+  const startedAt=animation?.startTime??win.performance.now();
   function tick(){
    if(sequence!==token)return;
    const t=duration?clamp((win.performance.now()-startedAt)/duration):1;

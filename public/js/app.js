@@ -502,7 +502,6 @@ function updateControlScreen(){
  }
 }
 function openControlScreen(trigger){
- const startedAt=performance.now();
  const opening=$('#chapter-overview .narrative-opening');
  if(!opening)return;
  if(!controlScreen.hidden&&controlScreen.dataset.controlPhase!=='closing'){closeControlScreen();return;}
@@ -514,20 +513,19 @@ function openControlScreen(trigger){
  }
  trigger.setAttribute('aria-expanded','true');
  controlScreen.inert=false;
- controlMotion.run(true,{home:controlReturn,startedAt,onFinish:()=>{
+ controlMotion.run(true,{home:controlReturn,onFinish:()=>{
   if(controlDataChanged)requestAnimationFrame(()=>{if(!controlScreen.hidden&&controlScreen.dataset.controlPhase==='open')updateControlScreen();});
  }});
  controlScreen.focus({preventScroll:true});
 }
 function closeControlScreen(restore=true){
- const startedAt=performance.now();
  if(controlScreen.hidden||restore&&controlScreen.dataset.controlPhase==='closing')return;
  const position=controlReturn;
  const trigger=$('[data-action="open-control"]');
  trigger?.setAttribute('aria-expanded','false');
  controlScreen.inert=true;
  if(restore)(position?.trigger?.isConnected?position.trigger:trigger)?.focus({preventScroll:true});
- controlMotion.run(false,{home:restore?position:null,startedAt,immediate:!restore,onFinish:()=>{
+ controlMotion.run(false,{home:restore?position:null,immediate:!restore,onFinish:()=>{
   controlScreen.hidden=true;
   controlScreen.inert=false;
   controlScreen.replaceChildren();

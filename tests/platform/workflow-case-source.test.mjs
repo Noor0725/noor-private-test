@@ -36,7 +36,7 @@ test('the native reader clips its own photograph while the same rail mesh remain
  assert.doesNotMatch(stage,/dialog\.append\(canvas/);
  assert.doesNotMatch(css+stage,/--workflow-rail-opacity/);
  assert.match(stage,/dialog\.style\.clipPath=curtainClip\(value\)/);
- assert.match(stage,/motion\.run\(\{opening,from:coverage/);
+ assert.match(stage,/motion\.run\(\{target:dialog,opening,from:coverage/);
  assert.match(read('public/js/workflow-canvas.js'),/skipEntry:true/);
  assert.doesNotMatch(stage,/dialog\.style\.opacity/);
  assert.match(css,/#workflow-case-dialog::backdrop\{background:transparent;/);

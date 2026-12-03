@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createControlDeskMotion} from '../../public/js/control-desk-motion.js';
-import {createCurtainMotion,curtainDuration,curtainProgress} from '../../public/js/curved-curtain.js';
+import {createCurtainMotion,curtainClip,curtainDuration,curtainProgress} from '../../public/js/curved-curtain.js';
 
 function fixture() {
   const win = new EventTarget(), doc = new EventTarget(), media = new EventTarget();
@@ -80,7 +80,7 @@ test('resize and incidental input preserve the full curtain; preferences and exp
   win.dispatchEvent(new Event('touchmove', {cancelable:true}));
   section.dispatchEvent(new Event('pointerdown'));
   assert.equal(wheel.defaultPrevented, true);
-  advance(219);
+  advance(curtainDuration()-121);
   assert.equal(section.dataset.controlPhase, 'opening');
   advance(1);
   assert.equal(section.dataset.controlPhase, 'open');
@@ -101,8 +101,10 @@ test('resize and incidental input preserve the full curtain; preferences and exp
   assert.equal(styles.size, 0);
 });
 
-test('the viewport curtain uses one 340ms clock with directional easing, including snapshot preparation', () => {
-  assert.equal(curtainDuration(), 340);
+test('the viewport curtain starts at the visible edge and uses 360ms in each direction', () => {
+  assert.equal(curtainDuration(), 360);
+  assert.equal(curtainClip(0), 'polygon(0 0,100% 0,'+Array.from({length:17},(_,i)=>`${100-i*6.25}% 0.000%`).join(',')+')');
+  assert.match(curtainClip(1), /^polygon\(0 0,100% 0,100% 100\.000%,/);
   for (const t of [0, .05, .25, .5, .75, .99, 1]) {
     assert.equal(curtainProgress(t, true), 1 - (1-t)**3);
     assert.equal(curtainProgress(t, false), 1 - t*t);
@@ -110,22 +112,24 @@ test('the viewport curtain uses one 340ms clock with directional easing, includi
   const {win, advance, frames} = fixture();
   const motion = createCurtainMotion(win), progress = [];
   let finished = 0;
-  advance(85);
-  motion.run({opening:true, startedAt:0, paint:p=>progress.push(p), finish:()=>finished++});
-  assert.equal(progress[0], 1 - .75**3);
+  advance(85); // Photo and layout preparation happen before the reveal starts.
+  motion.run({opening:true, paint:p=>progress.push(p), finish:()=>finished++});
+  assert.equal(progress[0], 0);
   const oldFrame=[...frames.values()][0];
   frames.clear();
-  oldFrame(0); // rAF can report an earlier frame-start timestamp than the click.
+  oldFrame(0); // rAF can report an earlier frame-start timestamp.
   assert.equal(progress.at(-1), progress[0]);
-  advance(255);
+  advance(359);
+  assert.equal(finished, 0);
+  advance(1);
   assert.equal(finished, 1);
   assert.equal(progress.at(-1), 1);
   assert.equal(frames.size, 0);
   motion.run({opening:false, paint:p=>progress.push(p), finish:()=>finished++});
   advance(240);
   assert.equal(finished, 1);
-  assert.equal(progress.at(-1), 1 - (240/340)**2);
-  advance(99);
+  assert.equal(progress.at(-1), 1 - (240/360)**2);
+  advance(119);
   assert.ok(progress.at(-1)>0);
   advance(1);
   assert.equal(progress.at(-1), 0);
