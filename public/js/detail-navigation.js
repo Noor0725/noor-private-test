@@ -48,6 +48,17 @@ export function plainRouteClick(event,anchor){
  return event.button===0&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey&&!anchor?.hasAttribute?.('download')&&(!anchor?.target||anchor.target==='_self');
 }
 
+const projectListKey=id=>'noor.project-list-origin.v1:'+id;
+function projectListOrigin(win,id){
+ if(!id)return null;
+ try{
+  const origin=JSON.parse(win.sessionStorage.getItem(projectListKey(id)));
+  const route=readRoute(origin?.href);
+  if(route?.path.join('/')==='projects'&&origin.projectList?.id===id&&Number.isFinite(origin.projectList.top))return origin;
+ }catch{}
+ return null;
+}
+
 // History owns scroll and parent context, including across reloads. It stores no
 // workspace data. Stream DOM and its field drafts stay with the existing view.
 export function mountDetailNavigation({doc=document,onNavigate}){
@@ -78,6 +89,9 @@ export function mountDetailNavigation({doc=document,onNavigate}){
    if(home){
     const rect=section.getBoundingClientRect();
     entry.projectList={id:projectId,top:rect.top,touch:home.dataset.touchProject===projectId};
+    try{win.sessionStorage.setItem(projectListKey(projectId),JSON.stringify({
+     href:entry.href,projectList:entry.projectList,viewportWidth:entry.viewportWidth
+    }));}catch{}
    }
   }
   const route=readRoute(href()),chapter=route?.path[0];
@@ -102,22 +116,33 @@ export function mountDetailNavigation({doc=document,onNavigate}){
   const agentTabs=[origin,route].every(r=>r?.path[0]==='agents'&&r.q.has('agent')&&!r.q.has('selected'));
   const same=agentTabs||detailIdentity(route)&&detailIdentity(route)===detailIdentity(origin);
   const parent=detailIdentity(route)?(same?previous.parent:{href:previous.href,index:previous.index}):null;
+  const projectOrigin=direction==='return'&&origin?.path[0]==='projects'?projectListOrigin(win,origin.path[1]):null;
   const entry={href:next,index:previous.index+(replace?0:1),parent,...(keepPosition?{scroll:previous.scroll,viewportWidth:previous.viewportWidth,focus:previous.focus}:{})};
+  if(projectOrigin?.href===next)Object.assign(entry,projectOrigin);
   positions.delete(positionKey(entry));
   const state={...history.state,noorPage:entry};delete state.noorInspector;
   history[replace?'replaceState':'pushState'](state,'',address(next));lastHash=win.location.hash;
   lastIndex=entry.index;scheduleRestore(next,keepPosition);onNavigate({from:previous.href,to:next,direction});return true;
  }
- function returnHref(){return current()?.parent?.href||parentRoute(readRoute(href()));}
+ function returnHref(){
+  const route=readRoute(href()),parent=current()?.parent?.href;
+  if(route?.path[0]==='projects'&&route.path[1]){
+   if(readRoute(parent)?.path.join('/')==='projects')return parent;
+   return projectListOrigin(win,route.path[1])?.href||parentRoute(route);
+  }
+  return parent||parentRoute(route);
+ }
  function back(){
   const entry=current(),parent=entry?.parent;
-  if(parent&&entry.index>parent.index){history.go(parent.index-entry.index);return;}
-  navigate(returnHref(),{direction:'return'});
+  const to=returnHref();
+  if(parent?.href===to&&entry.index>parent.index){history.go(parent.index-entry.index);return;}
+  navigate(to,{direction:'return'});
  }
  const click=event=>{
   const anchor=event.target.closest?.('[data-noor-route],a[href]');
   if(!anchor||event.defaultPrevented||!plainRouteClick(event,anchor))return;
-  const next=anchor.dataset.noorRoute||anchor.getAttribute('href'),route=readRoute(next);
+  const link=anchor.dataset.noorRoute||anchor.getAttribute('href');
+  const next=link?.startsWith('/#/projects/')?link.slice(1):link,route=readRoute(next);
   if(!route)return;
   if(anchor.hasAttribute('data-detail-return')){event.preventDefault();event.stopImmediatePropagation();back();return;}
   if(detailPresentation(route)==='page'||(detailPresentation(readRoute(href()))==='page'&&detailPresentation(route)!=='inspector')){

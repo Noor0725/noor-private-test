@@ -61,13 +61,45 @@ export function projectStripLight(sample,image,strip){
  return total/((x1-x0+1)*(y1-y0+1));
 }
 
+// These shipped photos use the same canvas sampler as the list. Seeding the
+// full-size photo's palette avoids a different intermediate thumbnail palette.
+const projectPalettes={
+ 'clean-01.png':['100 63 48','0.780'],
+ 'clean-02.jpg':['133 60 31','0.771'],
+ 'clean-03.jpg':['165 93 47','0.809'],
+ 'clean-04.png':['25 30 34','0.771'],
+ 'clean-05.png':['78 107 140','0.815'],
+ 'clean-06.png':['104 59 23','0.785'],
+ 'clean-07.jpg':['105 106 107','0.812'],
+ 'clean-08.png':['79 113 125','0.813'],
+ 'clean-09.png':['132 119 97','0.830'],
+ '10.jpg':['162 120 95','0.843'],
+ 'clean-11.png':['137 91 63','0.796'],
+ 'clean-12.png':['49 70 162','0.793'],
+ 'clean-13.jpg':['105 109 112','0.827'],
+ 'scene-02.jpg':['107 93 83','0.794'],
+ '14.jpg':['82 63 43','0.778'],
+ 'scene-03.jpg':['151 97 74','0.801']
+};
+
+export function projectScenePalette(src){
+ const name=/\/projects\/revelation\/([^/]+)$/.exec(src)?.[1];
+ if(!Object.hasOwn(projectPalettes,name))return null;
+ const [rgb,opacity]=projectPalettes[name];
+ return {rgb,opacity};
+}
+
+export function applyRoundPalette(surface,{rgb,opacity}){
+ surface.style.setProperty('--round-scene-rgb',rgb);
+ surface.style.setProperty('--round-panel-opacity',opacity);
+}
+
 export function mountRoundScene(surface,image){
  if(!image)return()=>{};
  const apply=()=>{
   const sample=projectSceneSample(image);
   if(!sample)return;
-  surface.style.setProperty('--round-scene-rgb',sample.tone);
-  surface.style.setProperty('--round-panel-opacity',(0.76+sample.mean*.16).toFixed(3));
+  applyRoundPalette(surface,{rgb:sample.tone,opacity:(0.76+sample.mean*.16).toFixed(3)});
  };
  const fallback=()=>{
   const src=image.dataset.sceneFallback;

@@ -37,6 +37,7 @@ const letterIndex=path.join(output,'connect','index.html');
 fs.writeFileSync(letterIndex,fs.readFileSync(letterIndex,'utf8').replace('  <link rel="stylesheet" href="/css/letter-navigation.css">\n','').replace('<script type="module"',letterPreloads+'\n  <script type="module"').replace('/connect/connect.js',letterEntry));
 // Keep previously published immutable module URLs available to open tabs.
 const previousReleases={
+ 'a0f63789877df5fa99dd875c':'1c6a560c9edbc8b9cbaf343bb057ac12c97791dac5039fda9cba325bf36c0bd7',
  '0cf46da39468470023161985':'00a11e6ecd64503791599d39e30669ba8b3e153e15a728ab90fd3f095ea4d5da',
  '4333598c38c06d3f7bf3bbf9':'c1cf29e493465a9bb6f8e08a60638647f3e336e477bd3db70b49b385adae0228',
  'b35b5ca79f73cfe5bd11a07b':'77be1e1721b19a3401f0779863999aac3dbc6245f878ee7a30180221c425f136',
@@ -92,7 +93,10 @@ for(const [release,digest] of Object.entries(previousReleases)){
  if(createHash('sha256').update(fs.readFileSync(previousArchive)).digest('hex')!==digest)throw Error('Visual release archive differs: '+release);
  if(!fs.existsSync(path.join(output,'noor-visual',release)))execFileSync('tar',['-xzf',previousArchive,'-C',path.join(output,'noor-visual')]);
 }
-const {html,scriptHashes:shellScriptHashes}=await bundleChapters(output,showcaseHtml(dynamicHtml));
+const {html,scriptHashes:shellScriptHashes,release}=await bundleChapters(output,showcaseHtml(dynamicHtml));
+const workspace='/noor-visual/'+release+'/workspace';
+fs.writeFileSync(letterIndex,fs.readFileSync(letterIndex,'utf8').replace('</head>',
+ '<meta name="noor-workspace-entry" content="'+workspace+'.js '+workspace+'.css">\n</head>'));
 const letterHints='<meta name="noor-letter-modules" content="'+[letterEntry,...letterModules].join(' ')+'">';
 fs.writeFileSync(path.join(output,'index.html'),html.replace('</head>',letterHints+'</head>'),{flag:'wx'});
 await build({stdin:{contents:"export {default} from './worker/showcase.mjs'",resolveDir:process.cwd(),sourcefile:'pages-entry.mjs'},outfile:path.join(output,'_worker.js'),bundle:true,format:'esm',platform:'browser',target:'es2022',conditions:['worker','browser'],logLevel:'warning'});

@@ -1,6 +1,6 @@
 import {renderNightMarkdown} from './night-markdown.js';
 import {projectRounds,projectPhase,workflowPhase,workflowPhaseLabel,roundResults,roundName,agentName,resultFormat} from './project-rounds.js';
-import {projectHref,workflowProjectHref} from './project-route.js';
+import {projectHref,projectUrl,workflowProjectHref} from './project-route.js';
 import {projectBackground} from './project-background-transform.js';
 import {auditContext,auditRecord} from './audit-record.js';
 import {workflowBackground,focalStyle} from './workflow-backgrounds.js';
@@ -61,7 +61,8 @@ function leadPreview(row,authorInRow){
 export function projectRoundMarkup(data,project,{selected,workflow=false}={}){
  const from=workflow?'workflow':'project';
  const roundHref=workflow?workflowProjectHref:projectHref;
- const letterHref=(id,number)=>letterUrl({from,projectId:id,jobId:'round:'+number});
+ const fromQuery=workflow&&selected?new URLSearchParams({project:project.id,round:selected}).toString():'';
+ const letterHref=(id,number)=>letterUrl({from,projectId:id,jobId:'round:'+number,fromQuery});
  const record=projectRounds(data,project.id),rounds=record?.rounds||[];
  const number=rounds[Number(selected)-1]?Number(selected):record?.finalRound||rounds.length;
  const round=rounds[number-1];
@@ -89,7 +90,7 @@ export function projectRoundMarkup(data,project,{selected,workflow=false}={}){
  const otherResults=(round?results:legacy).filter(row=>row!==lead);
  return `<section class="round-project${workflow?' round-project-workflow':' round-project-detail'}">
   <div class="round-scene" aria-hidden="true"><img src="${e(scene.src)}"${scene.fallback&&scene.fallback!==scene.src?` data-scene-fallback="${e(scene.fallback)}"`:''} style="${focalStyle(scene.focalPoint)}" alt="" decoding="async"></div>
-  <header class="round-toolbar">${workflow?'':'<a class="round-back" href="#/projects" data-detail-return aria-label="返回项目列表" title="返回项目列表"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7"/></svg></a>'}<div class="round-heading"><small>${e(project.category)}</small><h3${workflow?' id="workflow-case-title"':''}>${e(project.name)}</h3><span class="round-id">${e(project.id)}</span></div><div class="round-toolbar-actions"><span class="round-phase" data-phase="${phase}">${workflowPhaseLabel[phase]}${number?' · '+roundName(number):''}</span><button type="button" data-action="retry">刷新流水线</button>${workflow?`<a href="${e(letterUrl({from:'workflow',projectId:project.id,...(selected&&number?{jobId:'round:'+number,cover:'1'}:{})}))}">查看交接信 ↗</a><a href="${e(projectHref(project.id,number))}">项目详情 ↗</a>`:''}</div></header>
+  <header class="round-toolbar">${workflow?'':'<a class="round-back" href="#/projects" data-detail-return aria-label="返回项目列表" title="返回项目列表"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7"/></svg></a>'}<div class="round-heading"><small>${e(project.category)}</small><h3${workflow?' id="workflow-case-title"':''}>${e(project.name)}</h3><span class="round-id">${e(project.id)}</span></div><div class="round-toolbar-actions"><span class="round-phase" data-phase="${phase}">${workflowPhaseLabel[phase]}${number?' · '+roundName(number):''}</span><button type="button" data-action="retry">刷新流水线</button>${workflow?`<a href="${e(letterUrl({from,projectId:project.id,jobId:selected&&number?'round:'+number:'',fromQuery}))}">查看交接信 ↗</a><a href="${e(projectUrl(project.id,selected&&number))}" data-noor-route="${e(projectHref(project.id,selected&&number))}">项目详情 ↗</a>`:''}</div></header>
   <section class="round-overview"><dl>
     <div><dt>业务分类</dt><dd>${e(project.category)}</dd></div><div><dt>交付截止时间</dt><dd>${e(project.deadline||'未设置')}</dd></div>
     <div><dt>负责人</dt><dd>${e(project.owner)}</dd></div><div><dt>协同智能体</dt><dd class="round-team">${team||'—'}</dd></div>

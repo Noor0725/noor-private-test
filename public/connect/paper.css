@@ -30,7 +30,8 @@ button:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible 
 .letter-ink {width:100%;min-width:0}
 .letter-masthead {margin:0 0 clamp(24px,4.3vh,48px);text-align:center}
 .letter-masthead h1,#create-title {font-size:clamp(38px,4vw,59px);line-height:1.13}
-.letter-ink:has(.job[data-expanded=true],#composer:not([hidden])) .letter-masthead {position:absolute;clip-path:inset(50%);overflow:hidden;width:1px;height:1px;margin:0}
+.letter-ink:has(.job[data-expanded=true],#composer:not([hidden])) .letter-masthead,
+[data-project-letter] .letter-masthead {position:absolute;clip-path:inset(50%);overflow:hidden;width:1px;height:1px;margin:0}
 .letter-footer {display:flex;align-items:baseline;justify-content:flex-end;gap:7px 15px;flex-wrap:wrap;margin-top:18px}
 .connect-status,.hint,.record-meta,#compose-status,#refresh,#retry-read,#logout {color:var(--muted);font-size:16px}
 .connect-status {margin-right:auto}
@@ -64,7 +65,9 @@ button:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible 
 .status:is([data-status=returned],[data-status=superseded]) {background:#974f4026;color:#712e26}
 .job[data-expanded=true] .job-heading {flex-direction:column;gap:11px;text-align:center}
 .job[data-expanded=true] .job-heading h3 {width:min(78%,760px);font-size:clamp(32px,3.2vw,52px);font-weight:300}
-.job[data-expanded=true] .job-heading button {text-align:center;text-wrap:balance;font:inherit;line-height:1.75;letter-spacing:.02em}
+.job[data-expanded=true] .job-heading button,
+[data-project-letter] .job-heading h3 {text-align:center;text-wrap:balance;line-height:1.75;letter-spacing:.02em}
+.job[data-expanded=true] .job-heading button {font:inherit;line-height:1.75}
 .job[data-expanded=true] .status {padding:5px 21px}
 .job-back {font-size:17px;color:var(--muted);position:absolute;inset:0 auto auto 0}
 .letter-intro {display:grid;gap:4px;margin:clamp(19px,3.1vh,35px) 0}

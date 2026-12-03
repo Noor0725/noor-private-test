@@ -1,7 +1,7 @@
 import {roundOverview,roundChoices} from './letter-overview.js';
 import {installLetterBack} from '../js/letter-navigation.js';
 import {cloudLetters,selectLetters} from './letter-inbox.js';
-import {takeLetterPreview,targetLetter} from '../js/letter-transfer.js';
+import {takeLetterPreview,targetLetter,selectProjectLetter} from '../js/letter-transfer.js';
 import {letterReturnTarget,letterStartsOpen} from '../js/project-route.js';
 import {mountLetter} from './letter-scene.js';
 export const TEXT_BYTE_LIMIT=30000;
@@ -176,19 +176,26 @@ export function mountConnect(doc=document){
  const rowKey=row=>JSON.stringify([row.projectId||'',row.id]);
  const queueRows=()=>selectLetters(state.jobs,'pending_review',query);
  const retry=get('retry-read'),composer=get('composer'),scopePicker=get('project-select');
- const openers=[...doc.querySelectorAll('[data-compose]')];
- let composeSource=null;
+ const openers=projectId?[]:[...doc.querySelectorAll('[data-compose]')];
+ let composeSource=null,composeOpener=null;
+ if(projectId){
+  doc.body.dataset.projectLetter='';
+  get('close-letter').remove();
+  get('close-composer').textContent='返回信纸';
+  workspace.querySelector('.workspace-meta').remove();
+ }
  function openComposer(source=null){
   if(!ready||writing||reading||source?.canSubmit===false||(!source&&state?.canCompose===false))return;
-  composeSource=source;
+  composeSource=source;composeOpener=doc.activeElement;
   composer.hidden=false;get('inbox').hidden=true;
   get('task-title').focus();
  }
  for(const opener of openers)opener.addEventListener('click',()=>openComposer());
  function closeComposer(){composeSource=null;composer.hidden=true;get('inbox').hidden=false;get('compose-status').textContent='';}
- get('close-composer').addEventListener('click',()=>{closeComposer();openers[0].focus();});
+ function returnFromComposer(){closeComposer();(composeOpener||openers[0])?.focus();}
+ get('close-composer').addEventListener('click',returnFromComposer);
  doc.addEventListener('keydown',event=>{
-  if(event.key==='Escape'&&!composer.hidden){event.preventDefault();closeComposer();openers[0].focus();}
+  if(event.key==='Escape'&&!composer.hidden){event.preventDefault();returnFromComposer();}
  });
  scopePicker.addEventListener('change',()=>{
   const next=new URL(currentUrl.pathname,doc.location.origin);
@@ -205,24 +212,25 @@ export function mountConnect(doc=document){
   doc.location.assign(next.href);
  });
  function renderScope(next){
+  if(projectId){
+   if(originPage!=='activity'&&next.project?.name&&!params.has('fromProject'))back.setAttribute('aria-label',label+' '+next.project.name);
+   return;
+  }
   const projects=Array.isArray(next.projects)?next.projects:[];
-  const current=next.project;
   const choices=new Map(projects.filter(p=>p?.id&&p.name).map(p=>[p.id,p.name]));
-  if(projectId&&current?.name)choices.set(projectId,current.name);
   const global=element('option',null,'全部项目');global.value='';
   scopePicker.replaceChildren(global);
   for(const [id,name] of choices){const option=element('option',null,name);option.value=id;scopePicker.append(option);}
-  scopePicker.value=projectId||'';get('project-picker').hidden=!choices.size;
-  if(originPage!=='activity'&&projectId&&current?.name&&!params.has('fromProject'))get('back-link').setAttribute('aria-label',label+' '+current.name);
+  scopePicker.value='';get('project-picker').hidden=!choices.size;
  }
  function applyFilter(){
   for(const button of jobsRoot.querySelectorAll('.job-filter'))button.setAttribute('aria-pressed',String(button.dataset.filter===activeFilter));
   const cards=jobsRoot.querySelectorAll('article.job');
   const visible=new Set(selectLetters(state.jobs,activeFilter,query).map(rowKey));
   for(const article of cards){
-   article.hidden=focusedJob?article.dataset.rowKey!==focusedJob:!visible.has(article.dataset.rowKey);
+   article.hidden=projectId||focusedJob?article.dataset.rowKey!==focusedJob:!visible.has(article.dataset.rowKey);
    article.dataset.expanded=String(article.dataset.rowKey===focusedJob);
-   article.querySelector('h3 button').setAttribute('aria-expanded',article.dataset.expanded);
+   article.querySelector('h3 button')?.setAttribute('aria-expanded',article.dataset.expanded);
    const nav=article.querySelector('.round-links');
    if(nav&&article.dataset.expanded==='true'){
     const job=state.jobs.find(row=>rowKey(row)===focusedJob);
@@ -232,13 +240,15 @@ export function mountConnect(doc=document){
      to.searchParams.set('projectId',job.projectId);to.searchParams.set('jobId',id);
      if(projectId!==job.projectId){doc.location.assign(to.href);return;}
      const other=state.jobs.find(row=>row.projectId===job.projectId&&row.id===id);
-     doc.defaultView.history.replaceState(null,'',to);
+     doc.defaultView.history.replaceState(doc.defaultView.history.state,'',to);
+     wanted.id=id;wanted.approval=null;
      if(other)focusLetter(other);
-     else{wanted.id=id;wanted.approval=null;refresh();}
+     else refresh();
     });
    }
   }
-  jobsRoot.querySelector('.job-summary').hidden=!!focusedJob;
+  const summary=jobsRoot.querySelector('.job-summary');
+  if(summary)summary.hidden=!!focusedJob;
   const empty=get('empty');empty.hidden=[...cards].some(article=>!article.hidden);
   empty.textContent=cards.length?'此状态下暂无交接记录。':'还没有交接记录。';
  }
@@ -275,7 +285,7 @@ export function mountConnect(doc=document){
  };
  const syncControls=()=>{
   for(const opener of openers)opener.disabled=!ready||reading||writing||state?.canCompose===false;
-  scopePicker.disabled=writing;
+  if(!projectId)scopePicker.disabled=writing;
   for(const control of workspace.querySelectorAll('button[type="submit"]'))control.disabled=!ready||reading||writing;
   get('refresh').disabled=reading||writing;retry.disabled=reading||writing;if(ownerLogin)logout.disabled=reading||writing;
  };
@@ -296,18 +306,24 @@ export function mountConnect(doc=document){
   state=next;lastRead=new Date(preview?next.at:Date.now()).toLocaleString('zh-CN',{hour12:false});
   renderScope(next);
   jobsRoot.replaceChildren();const jobs=Array.isArray(next.jobs)?next.jobs:[];get('empty').hidden=jobs.length>0;
-  jobsRoot.append(summaryBar(jobs));
+  if(!projectId)jobsRoot.append(summaryBar(jobs));
   jobs.forEach((job,index)=>{
    const key=rowKey(job);
-   const article=element('article','panel connect-card job'),heading=element('div','job-heading'),status=element('span','status',statusLabel(job.status)),title=element('h3'),openJob=element('button',null,job.title);status.dataset.status=job.status;article.dataset.jobId=job.id;article.dataset.rowKey=key;title.tabIndex=-1;
+   const article=element('article','panel connect-card job'),heading=element('div','job-heading'),status=element('span','status',statusLabel(job.status)),title=element('h3');
+   status.dataset.status=job.status;article.dataset.jobId=job.id;article.dataset.rowKey=key;title.tabIndex=-1;
    if(job.review)article.dataset.approvalId=job.review.id;
-   const back=element('button','job-back','← 交接记录');back.type='button';
-   back.addEventListener('click',()=>{focusedJob='';applyFilter();openJob.focus();});
-   openJob.type='button';openJob.addEventListener('click',()=>focusLetter(job));
+   const subject=projectId?title:element('button');
    if(job.round){
-    openJob.replaceChildren(element('span','letter-latin','Round '+String(job.round).padStart(2,'0')),doc.createTextNode(' · '),element('span','letter-subject',job.projectName||job.title.replace(/^Round \d+\s*·\s*/,'')));
+    subject.append(element('span','letter-latin','Round '+String(job.round).padStart(2,'0')),doc.createTextNode(' · '),element('span','letter-subject',job.projectName||job.title.replace(/^Round \d+\s*·\s*/,'')));
+   }else subject.textContent=job.title;
+   heading.append(title,status);article.append(heading);
+   if(!projectId){
+    subject.type='button';subject.addEventListener('click',()=>focusLetter(job));
+    title.append(subject);
+    const back=element('button','job-back','← 交接记录');back.type='button';
+    back.addEventListener('click',()=>{focusedJob='';applyFilter();subject.focus();});
+    article.append(back);
    }
-   title.append(openJob);heading.append(title,status);article.append(heading,back);
    article.dataset.status=job.status;
    const intro=element('div','letter-intro');
    intro.append(element('p','letter-greeting','Hi Ethan,'));
@@ -410,14 +426,15 @@ export function mountConnect(doc=document){
    }
    jobsRoot.append(article);
   });
-  const target=targetLetter(next.jobs,wanted);
+  const target=projectId?selectProjectLetter(next.jobs,wanted):targetLetter(next.jobs,wanted);
   const requestMissing=(wanted.id||wanted.approval)&&!target;
   if(target)focusedJob=rowKey(target);
+  else if(projectId)focusedJob='';
   else if(!requestMissing&&(startQueue||openFirst)){
    const first=queueRows()[0]||(openFirst&&next.jobs[0]);focusedJob=first?rowKey(first):'';
   }
   else if(!next.jobs.some(job=>rowKey(job)===focusedJob))focusedJob='';
-  if(!preview||jobs.length){wanted.id=null;wanted.approval=null;startQueue=false;openFirst=false;}
+  if(!projectId&&(!preview||jobs.length)){wanted.id=null;wanted.approval=null;startQueue=false;openFirst=false;}
   applyFilter();workspace.hidden=false;
   if(target&&doc.body.dataset.letter==='open'&&!preview&&!doc.activeElement?.closest('#workspace'))focusLetter(target);
   if(updatingPreview){
@@ -461,7 +478,7 @@ export function mountConnect(doc=document){
    catch(error){readFailed(error,'已保存，重新读取失败。');return;}
    ready=!state.readOnly;retry.hidden=true;
    const current=state.jobs.find(row=>job&&rowKey(row)===rowKey(job));
-   if(path.startsWith('/reviews/')){
+   if(!projectId&&path.startsWith('/reviews/')){
     const pending=queueRows();focusLetter(pending[0]||current);
     inform(pending.length?'已保存批复，已打开下一封。还剩 '+pending.length+' 封待审批。':'当前待审批已全部处理。','success');
    }else{
@@ -503,12 +520,12 @@ export function mountConnect(doc=document){
   link.href='https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300..400&display=swap';
   link.referrerPolicy='no-referrer';doc.head.append(link);
  }
- mountLetter(doc,{startFocused:deepLink,onOpen:paperFonts,onFocus:()=>{
+ mountLetter(doc,{startFocused:deepLink,waitForPaper:()=>projectId&&!state?initialRead:null,onOpen:paperFonts,onFocus:()=>{
   if(!focusedJob)return;
   const row=[...jobsRoot.querySelectorAll('article')].find(node=>node.dataset.rowKey===focusedJob);
   row?.querySelector('h3')?.focus({preventScroll:true});
  }});
- refresh();
+ const initialRead=refresh();
  return {refresh,clear:lock};
 }
 

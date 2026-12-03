@@ -41,8 +41,8 @@ a {color:inherit}
   background:var(--paper,#e7aa91);scrollbar-width:thin;scrollbar-color:#94644c transparent;
 }
 #back-label {display:none}
-body[data-letter="open"] #back-link {display:flex;width:auto;gap:4px;padding-inline:8px}
-body[data-letter="open"] #back-label {display:inline;font-size:16px;white-space:nowrap}
+body:is([data-project-letter],[data-letter="open"]) #back-link {display:flex;width:auto;gap:4px;padding-inline:8px}
+body:is([data-project-letter],[data-letter="open"]) #back-label {display:inline;font-size:16px;white-space:nowrap}
 body[data-letter="open"] .stage-nav :is(a,button) {color:var(--ink);filter:none}
 noscript p {position:absolute;z-index:5;bottom:1rem;left:1rem;background:#e9a88d;padding:.3rem .7rem}
 

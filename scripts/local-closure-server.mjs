@@ -20,6 +20,7 @@ const server=http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://127.0.0.1:4195'),owner=(req.headers.cookie||'').split(';').some(c=>c.trim()==='noor_closure_synthetic_user=1')?fixedOwner:null;
   let data;if(!['GET','HEAD'].includes(req.method)){const chunks=[];let size=0;for await(const b of req){size+=b.length;if(size>4096){res.writeHead(413).end();return;}chunks.push(b);}data=Buffer.concat(chunks);}
   const request=new Request(url,{method:req.method,headers:req.headers,...(data?{body:data}:{})});let response,drop=false;
+  const projectRoute=projectPathHash(url.pathname);
   if(url.pathname==='/api/status-report'){
    if(req.headers['oai-sites-authorization']!=='Bearer '+PASSAGE){res.writeHead(401,{'Content-Type':'application/json'}).end('{"error":"synthetic_passage_required"}');return;}
    const fault=path.join(directory,'fault.json');if(fs.existsSync(fault)){const f=JSON.parse(fs.readFileSync(fault,'utf8'));drop=f.next==='drop-reply';fs.writeFileSync(fault,'{}');}
@@ -27,7 +28,8 @@ const server=http.createServer(async(req,res)=>{
   }else if(url.pathname==='/api/status-report/view')response=await handleStatusView(request,runtime,owner,{readOnly:READ_ONLY_MAINTENANCE});
   else if(url.pathname==='/api/status-report/backup')response=await handleStatusBackup(request,runtime,owner);
   else if(url.pathname.startsWith('/api/noor/'))response=await handleNoor(request,{DB:customer.db,BUCKET:bucket},owner);
-  else if((url.pathname==='/'||projectPathHash(url.pathname))&&['GET','HEAD'].includes(req.method)){
+  else if(projectRoute&&['GET','HEAD'].includes(req.method))response=new Response(null,{status:308,headers:{Location:'/'+projectRoute+url.search}});
+  else if(url.pathname==='/'&&['GET','HEAD'].includes(req.method)){
    const banner='<aside class="notice" role="status">本机合成来源验收 · 未真实连接 · 不会启动 Agent'+(READ_ONLY_MAINTENANCE?' · 只读维护中':'')+'</aside>';
    const selected=url.searchParams.get('display')==='static'?staticShell:url.searchParams.get('display')==='dynamic'?dynamicShell:shell;
    response=new Response(selected.replace('<section class="stats"',banner+'<section class="stats"'),{headers:{'Content-Type':'text/html; charset=utf-8','Set-Cookie':'noor_closure_synthetic_user=1; Path=/; HttpOnly; SameSite=Strict','Cache-Control':'no-store'}});

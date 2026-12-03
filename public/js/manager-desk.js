@@ -5,6 +5,7 @@ import {localLetterResultId,textFileForTask} from './local-text-tasks.js';
 import {letterUrl} from './project-handoff.js';
 import {uploadAgentRole} from './agent-roles.js';
 import {currentReviews,projectState} from './workflow-model.js';
+import {projectUrl} from './project-route.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const link=(path,params={})=>'#/'+path+(Object.keys(params).length?'?'+new URLSearchParams(params):'');
 export const readTime=at=>{const d=new Date(at);return Number.isNaN(d.getTime())?'—':new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(d);};
@@ -232,7 +233,7 @@ export function managerDeskMarkup(d,status){
  const active=[];
  for(const p of projects){
   const label=projectState(d,p),group=distributions.find(item=>item.label===label);group.count++;
-  if(label==='进行中'||label==='待我处理')active.push({title:p.name,project:p.stage,at:lastEvent.get(p.id),meta:label,tone:group.tone,href:link('projects/'+encodeURIComponent(p.id))});
+  if(label==='进行中'||label==='待我处理')active.push({title:p.name,project:p.stage,at:lastEvent.get(p.id),meta:label,tone:group.tone,href:projectUrl(p.id)});
  }
  active.sort(byTime);
  const inProgress=distributions[1].count,ratio=projects.length?Math.round(100*inProgress/projects.length):0;

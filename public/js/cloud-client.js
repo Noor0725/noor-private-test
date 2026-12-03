@@ -9,7 +9,23 @@ export class CloudError extends Error{constructor(status,message){super(message)
 export function setCloudWriteCsrf(token){writeCsrf=/^[a-f0-9]{64}$/.test(token||'')?token:'';}
 function attachCsrf(init){if((init.method||'GET')!=='POST'||!writeCsrf)return init;const headers=new Headers(init.headers||{});headers.set('X-Noor-Csrf',writeCsrf);return {...init,headers};}
 function cloudFetch(url,options={}){return fetch(url,attachCsrf({credentials:'same-origin',cache:'no-store',...options}));}
-export async function request(path,body,options={}){if(publicReadOnly&&!['GET','HEAD'].includes(options.method||(body===undefined?'GET':'POST')))throw new CloudError(403,'公开工作区只读；请由所有者登录后操作');let response;try{response=await fetch('/api/noor/'+path,attachCsrf({method:body===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',headers:body===undefined?{}:{'Content-Type':'application/json','X-Noor-Request':'1'},...(body===undefined?{}:{body:JSON.stringify(body)}),...options}));}catch{throw new CloudError(0,body===undefined?'网络中断；已保存记录保持不变，请恢复连接后刷新。':'网络中断；表单仍保留。请重试同一操作，避免重复创建。');}let result;try{result=await response.json();}catch{throw new CloudError(response.status,'服务暂未返回有效数据，请保留表单后重试。');}if(!response.ok)throw new CloudError(response.status,typeof result?.error==='string'?result.error:result?.error?.message||'云端请求未完成');if(path==='state')publicReadOnly=result.publicReadOnly===true;return result;}
+export async function request(path,body,{earlyResponse,...options}={}){
+ const method=options.method||(body===undefined?'GET':'POST');
+ if(publicReadOnly&&!['GET','HEAD'].includes(method))throw new CloudError(403,'公开工作区只读；请由所有者登录后操作');
+ let response;
+ try{
+  response=earlyResponse?await earlyResponse:await fetch('/api/noor/'+path,attachCsrf({
+   method,credentials:'same-origin',cache:'no-store',headers:body===undefined?{}:{'Content-Type':'application/json','X-Noor-Request':'1'},
+   ...(body===undefined?{}:{body:JSON.stringify(body)}),...options
+  }));
+  if(!response)throw Error('no response');
+ }catch{throw new CloudError(0,body===undefined?'网络中断；已保存记录保持不变，请恢复连接后刷新。':'网络中断；表单仍保留。请重试同一操作，避免重复创建。');}
+ let result;
+ try{result=await response.json();}catch{throw new CloudError(response.status,'服务暂未返回有效数据，请保留表单后重试。');}
+ if(!response.ok)throw new CloudError(response.status,typeof result?.error==='string'?result.error:result?.error?.message||'云端请求未完成');
+ if(path==='state')publicReadOnly=result.publicReadOnly===true;
+ return result;
+}
 export async function cloudCommand(action,args,revision){const signature=JSON.stringify({action,args});if(!pending.has(signature))pending.set(signature,{operationId:crypto.randomUUID(),expectedRevision:revision,action,args});try{const result=await request('command',pending.get(signature));pending.delete(signature);return result;}catch(error){if(error.status===409||error.status===401||error.status===400)pending.delete(signature);throw error;}}
 export function discardPending(){pending.clear();}
 export async function uploadFile(file,uploadId,options={}){if(/\.pdf$/i.test(file?.name||'')||restrictedOffice(file?.name))return multipartUpload(file,uploadId,{...options,fetcher:options.fetcher||cloudFetch});const restricted=roundDownloadName(file?.name),limit=restricted?MAX_ROUND_DOWNLOAD_BYTES:MAX_FILE_BYTES;if(!file||file.size>limit)throw Error('文件超过上传容量');const bytes=new Uint8Array(await file.arrayBuffer()),validated=restricted?validateRoundDownload(file.name,bytes):validateFileBytes(file.name,file.type,bytes);await decodeImageBytes(bytes,validated.mime);return request('files',undefined,{method:'POST',headers:{'Content-Type':validated.mime,'X-Noor-Request':'1','X-Upload-Id':uploadId,'X-File-Name':encodeURIComponent(file.name)},body:bytes});}

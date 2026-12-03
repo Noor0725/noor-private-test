@@ -1,5 +1,5 @@
 import {coverGestures} from './letter-gesture.js';
-export function mountLetter(doc, {startFocused = false, onFocus = () => {}, onOpen = () => {}} = {}) {
+export function mountLetter(doc, {startFocused = false, waitForPaper = () => null, onFocus = () => {}, onOpen = () => {}} = {}) {
   const room = doc.querySelector('.letter-room');
   const paper = doc.getElementById('letter-paper');
   const photo = room.querySelector('.envelope-photo');
@@ -7,7 +7,7 @@ export function mountLetter(doc, {startFocused = false, onFocus = () => {}, onOp
   const close = doc.getElementById('close-letter');
   const reducedMotion = doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)');
   const duration = 440;
-  let opened = false;
+  let opened = false, waiting = false;
   let tracks = [];
   paper.inert = true;
 
@@ -31,7 +31,7 @@ export function mountLetter(doc, {startFocused = false, onFocus = () => {}, onOp
     paper.hidden = !opened;
     paper.inert = !opened;
     trigger.hidden = opened;
-    close.hidden = !opened;
+    if(close)close.hidden = !opened;
     doc.body.dataset.letter = opened ? 'open' : 'closed';
     clearTracks();
     if (opened) {
@@ -56,7 +56,7 @@ export function mountLetter(doc, {startFocused = false, onFocus = () => {}, onOp
     paper.hidden = false;
     paper.inert = true;
     trigger.hidden = open;
-    close.hidden = !open;
+    if(close)close.hidden = !open;
     doc.body.dataset.letter = open ? 'opening' : 'closing';
     if (!tracks.length) {
       const timing = {duration, easing:'cubic-bezier(0.22, 1, 0.36, 1)', fill:'both'};
@@ -84,10 +84,19 @@ export function mountLetter(doc, {startFocused = false, onFocus = () => {}, onOp
     if (reducedMotion.matches && tracks.length) settle();
   });
   coverGestures(trigger);
-  trigger.addEventListener('click', () => move(true));
-  close.addEventListener('click', () => move(false));
+  trigger.addEventListener('click', async () => {
+    if(waiting)return;
+    const pending=waitForPaper();
+    if(pending){
+      waiting=true;trigger.setAttribute('aria-busy','true');
+      await pending;
+      waiting=false;trigger.removeAttribute('aria-busy');
+    }
+    move(true);
+  });
+  close?.addEventListener('click', () => move(false));
   doc.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !event.defaultPrevented && opened && !doc.querySelector('dialog[open]')) {
+    if (close && event.key === 'Escape' && !event.defaultPrevented && opened && !doc.querySelector('dialog[open]')) {
       event.preventDefault();
       move(false);
     }
@@ -97,8 +106,8 @@ export function mountLetter(doc, {startFocused = false, onFocus = () => {}, onOp
     trigger.setAttribute('aria-expanded', 'true');
     settle();
     if (photo?.dataset.coverSrc) {
-      close.addEventListener('pointerenter', prepareCover, {once:true});
-      close.addEventListener('focus', prepareCover, {once:true});
+      close?.addEventListener('pointerenter', prepareCover, {once:true});
+      close?.addEventListener('focus', prepareCover, {once:true});
       doc.defaultView.requestAnimationFrame(() => doc.defaultView.requestAnimationFrame(prepareCover));
     }
   }

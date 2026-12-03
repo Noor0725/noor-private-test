@@ -1,5 +1,6 @@
-import {workspaceLetters,roundLetter} from './letter-state.js';
-import {navigateLetter} from './letter-navigation.js';
+import {workspaceLetters} from './letter-state.js';
+import {letterReturnTarget} from './project-route.js';
+import {navigateLetter,rememberLetterOrigin} from './letter-navigation.js';
 
 export const ENVELOPE_URL='/connect/letter/envelope-v1.webp';
 const key='noor.letter-preview.v1';
@@ -14,20 +15,19 @@ export function targetLetter(jobs,{id,approval}){
  return (approval&&jobs.find(job=>job.review?.id===approval))||(id&&jobs.find(job=>job.id===id));
 }
 
+export function selectProjectLetter(jobs,wanted){
+ if(wanted.id)return jobs.find(job=>job.id===wanted.id);
+ if(wanted.approval)return targetLetter(jobs,wanted);
+ return jobs.reduce((latest,job)=>job.round>(latest?.round||0)?job:latest,null)||
+  jobs.reduce((latest,job)=>!latest||String(job.at||job.createdAt||'')>String(latest.at||latest.createdAt||'')?job:latest,null);
+}
+
 export function saveLetterPreview(storage,target,data,revision,now=Date.now()){
  const {searchParams:q}=target,projectId=q.get('projectId');
  const project=data?.projects?.find(item=>item.id===projectId);
  if(!project||data.isDemo||!Number.isSafeInteger(revision))return;
- const wanted={id:q.get('jobId'),approval:q.get('approvalId')};
- const record=data.projectRounds?.find(row=>row.projectId===projectId);
- const number=wanted.id?Number(/^round:(\d+)$/.exec(wanted.id)?.[1]):!wanted.approval&&(record?.finalRound||record?.rounds.length);
- let job;
- if(record?.rounds[number-1])job=roundLetter(data,project,record,number-1);
- else{
-  const jobs=workspaceLetters(data,projectId);
-  job=targetLetter(jobs,wanted)||(!wanted.id&&!wanted.approval&&jobs.sort((a,b)=>
-   String(b.at||b.createdAt||'').localeCompare(String(a.at||a.createdAt||'')))[0]);
- }
+ const wanted={id:q.get('jobId')||(target.hash?decodeURIComponent(target.hash.slice(1)):null),approval:q.get('approvalId')};
+ const job=selectProjectLetter(workspaceLetters(data,projectId),wanted);
  if(!job&&(wanted.id||wanted.approval))return;
  const preview=job?{id:job.id,title:job.title,status:job.status,projectId,projectName:project.name,
   source:job.source,round:job.round,roundNote:short(job.roundNote),agent:job.agent,at:job.at,createdAt:job.createdAt,
@@ -55,6 +55,15 @@ export function mountLetterLinks(doc,getSnapshot){
   const a=event.target.closest?.('a[href^="/connect/"]');
   return a&&a.origin===win.location.origin?a:null;
  }
+ function letterDestination(anchor){
+  const target=new URL(anchor.href);
+  const [path,query]=win.location.hash.split('?'),from=target.searchParams.get('from');
+  if(from==='activity'&&path==='#/activity'||from==='workflow'&&path==='#/workflows'){
+   if(query)target.searchParams.set('fromQuery',query);
+   else target.searchParams.delete('fromQuery');
+  }
+  return target;
+ }
  function prefetch(href,kind){
   if(prefetched.has(href))return;
   const hint=doc.createElement('link');hint.rel='prefetch';hint.as=kind;hint.href=href;
@@ -62,7 +71,7 @@ export function mountLetterLinks(doc,getSnapshot){
  }
  function warm(event){
   const a=link(event);if(!a)return;
-  prefetch(a.href,'document');
+  prefetch(letterDestination(a).href,'document');
   prefetch(ENVELOPE_URL,'image');
  }
  doc.addEventListener('pointerover',warm,{passive:true});
@@ -74,8 +83,9 @@ export function mountLetterLinks(doc,getSnapshot){
      a.hasAttribute('download')||a.target&&a.target!=='_self')return;
   event.preventDefault();if(pending)return;
   pending=a;a.setAttribute('aria-busy','true');
-  const target=new URL(a.href);
+  const target=letterDestination(a);
   try{const snapshot=getSnapshot();if(snapshot)saveLetterPreview(win.sessionStorage,target,snapshot.data,snapshot.revision);}catch{}
+  rememberLetterOrigin(doc,target,letterReturnTarget(target.searchParams).href);
   let sent=false;
   const follow=()=>{if(sent)return;sent=true;win.clearTimeout(fallback);navigateLetter(doc,target.href);};
   const fallback=win.setTimeout(follow,80);

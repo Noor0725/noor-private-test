@@ -1,6 +1,7 @@
 @media(prefers-reduced-motion:no-preference){
  ::view-transition-old(root),::view-transition-new(root){animation-duration:180ms;animation-timing-function:ease-out;mix-blend-mode:normal}
  ::view-transition{background:#4b352d}
+ :root:is([data-project-return],[data-project-entry],[data-detail-page="projects"])::view-transition{background:transparent}
  html[data-letter-arrival]::after,html[data-letter-leave]::after{content:"";position:fixed;inset:0;z-index:2147483647;pointer-events:none;background:#4b352d;animation:letter-arrive 220ms ease-out both}
  html[data-letter-leave]::after {animation-direction:reverse}
  @keyframes letter-arrive{from{opacity:.48}to{opacity:0;visibility:hidden}}

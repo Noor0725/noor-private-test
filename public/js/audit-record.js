@@ -1,6 +1,7 @@
 import {fileVersion, currentReviews} from './workflow-model.js';
 import {projectRounds, roundName, roundResults} from './project-rounds.js';
 import {letterUrl} from './project-handoff.js';
+import {projectUrl} from './project-route.js';
 
 export const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
@@ -61,7 +62,9 @@ export function auditDossier(d,row,index){
  const e=escape,{item,project,job,round,record,file,version,material,mv,attachment}=row;
  const related=round&&record?.rounds[round-1];
  const source={personal:'工作区操作',demo:'本地演示',sample:'示例记录','agent-upload':'智能体上传流水'}[item.source]||item.source;
- const review=project?letterUrl({projectId:project.id,from:'activity',jobId:round?'round:'+round:job?.id,approvalId:item.workspace?.approvalId||item.approvalId}):'';
+ const approvalId=item.workspace?.approvalId||item.approvalId;
+ const fromQuery=new URLSearchParams({selected:item.id,...(item.source==='agent-upload'?{agentEvent:'1'}:{})}).toString();
+ const review=project?letterUrl({projectId:project.id,from:'activity',fromQuery,jobId:round?'round:'+round:approvalId?'':job?.id,approvalId}):'';
  const artifact=file?href('artifacts',{selected:file.id,version:version?.id}):material?href('library',{selected:material.id,version:mv?.id}):
   project&&d.files?.some(f=>f.projectId===project.id)?href('artifacts',{project:project.id}):'';
  const action=(url,label,cls='')=>url?`<a class="${cls}" href="${e(url)}">${label}</a>`:'';
@@ -71,7 +74,7 @@ export function auditDossier(d,row,index){
  const lines=roundRows.length?roundRows.map(r=>detail(r.agent.toUpperCase(),r.sourceVersion?.attachment?.name||r.file?.name||r.instruction,r.sourceVersion?.attachment?.size,r.delivery?'已提交':'已派单')).join(''):
   detail(job?.agent||row.actor,attachment?.name||file?.name||material?.name||item.detail||item.title,attachment?.size,row.status);
  return `<header><div><small>选中节点案卷 / EVENT DOSSIER</small><h3>${String(index+1).padStart(2,'0')} / ${e(row.title)}</h3></div><div class="audit-dossier-state">${round?`<b>${roundName(round)}</b>`:''}<time datetime="${e(item.at)}">${e(row.stamp)}</time><span class="audit-status" data-tone="${row.tone}">${e(row.status)}</span></div></header>
- <div class="audit-dossier-grid"><dl>${field('项目',project?.name)}${field('品类',project?.category)}${field('来源',source)}${field('项目单号',item.projectId)}</dl>
+ <div class="audit-dossier-grid"><dl>${project?`<div><dt>项目</dt><dd>${action(projectUrl(project.id),e(project.name))}</dd></div>`:''}${field('品类',project?.category)}${field('来源',source)}${field('项目单号',item.projectId)}</dl>
  <ul aria-label="动作明细">${lines}</ul><div class="audit-actions">${action(review,'拆开信纸审阅与批注 ↗','audit-review')}<div>${action(artifact,'查看关联产物')}${refresh}</div></div></div>`;
 }
 export function auditControls(d,q,ctx){

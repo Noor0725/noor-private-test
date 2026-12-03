@@ -68,7 +68,8 @@ const staticUi={e,url,a,empty,badge,select,search,head,title,time,rows,projectOp
 function projects(d,q,selectedId) {
  const category=q.get('category')||'',status=q.get('status')||'',keyword=(q.get('q')||'').toLowerCase();
  const list=d.projects.filter(p=>(!category||p.category===category)&&(!status||projectState(d,p)===status)&&`${p.name} ${p.description} ${p.owner}`.toLowerCase().includes(keyword));
- const selected=list.find(p=>p.id===selectedId)||(readDisplayMode()==='dynamic'?undefined:list[0]);const params=Object.fromEntries(q);delete params.tab;
+ const dynamic=readDisplayMode()==='dynamic';
+ const selected=dynamic?d.projects.find(p=>p.id===selectedId):list.find(p=>p.id===selectedId)||list[0];const params=Object.fromEntries(q);delete params.tab;
  if(readDisplayMode()==='dynamic')return renderNightBusiness({page:'projects',d,q,list,selected,selectedId,parts:{filters:`<form class="filters" data-filter="projects">${select('category','业务类型',[['','全部类型'],...CATEGORIES.map(x=>[x,x])],category)}${select('status','项目状态',[['','全部状态'],...['进行中','待我处理','已完成','已归档'].map(x=>[x,x+' · '+d.projects.filter(p=>projectState(d,p)===x).length])],status)}${search(q.get('q'))}</form>`,detail:selected?projectDetail(d,selected.id,q,true):''}});
  return staticViews.projects({d,q,category,status,list,selected,params},staticUi);
 }

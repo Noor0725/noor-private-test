@@ -13,7 +13,8 @@ import {mountReferencePageTransition} from './reference-page-transition.js';
 import {projectPhotoURL} from './project-photo.js';
 import {mountLibraryLoop} from './library-loop.js';
 import {detailPageMarkup} from './detail-page.js';
-import {mountRoundScene} from './round-scene.js';
+import {applyRoundPalette,mountRoundScene,projectScenePalette} from './round-scene.js';
+import {cacheProjectEntry,projectEntryId,projectEntryKey,readProjectEntry,validProjectPalette} from './project-entry.js';
 import {quickActionsMarkup,mountQuickActions} from './quick-actions.js';
 import {presentationReady} from './boot.js';
 import {readDisplayMode,navigateDisplayMode,publicDynamicOnly} from './display-mode.js';
@@ -141,6 +142,14 @@ async function readControlAgent(slug){
 }
 const initialScope=isMacWorkspace?'local':'personal';
 let state={scope:initialScope,data:blank(initialScope),mode:'normal',error:'',loading:false,hasLoaded:false,lastReadAt:null,opener:null,openerSelector:null,toastTimer:null};
+const initialProject=sharedCloud?projectEntryId(location.hash):null;
+let projectSeed=null,queuedProjectNavigation=null;
+if(initialProject){
+ try{
+  projectSeed=readProjectEntry(sessionStorage,initialProject);
+  if(projectSeed)state.data=projectSeed.data;
+ }catch{}
+}
 
 const themePreviewBar=document.createElement('aside');themePreviewBar.className='theme-preview-bar';themePreviewBar.setAttribute('aria-label','页面风格预览');themePreviewBar.hidden=true;document.body.append(themePreviewBar);
 let pendingRestore=null,cloudRevision=0,cloudSaving=false,cloudUploading=false;
@@ -396,6 +405,7 @@ async function waitForAuditScroll(){
 
 async function load({feedReady=false}={}){
  if(state.loading)return;state.loading=true;state.error='';
+ const earlyResponse=window.noorProjectRead;delete window.noorProjectRead;
  if(!feedReady)render();
  let activityReady=false;
  const sideFeeds=()=>Promise.all([feedReady?undefined:refreshUploadActivity(),readTextQueue()]);
@@ -405,12 +415,14 @@ async function load({feedReady=false}={}){
  const workspaceSignal=detailSource(route())?AbortSignal.timeout(15000):undefined;
  try{
   if(state.scope==='local'){localSnapshot=await localProjects.read(workspaceSignal);state.data=localSnapshot.data;state.publicReadOnly=false;}
-  else{if(!sharedCloud&&!showcaseOwnerAccess)throw Error('此地址未连接云端工作区。');if(showcaseOwnerAccess&&!ownerCloud.authenticated)throw Error('请登录后读取云端工作区。');const loaded=await cloudRequest('state',undefined,{signal:workspaceSignal});state.data=loaded.data;state.publicReadOnly=loaded.publicReadOnly===true;cloudRevision=loaded.revision;}
+  else{if(!sharedCloud&&!showcaseOwnerAccess)throw Error('此地址未连接云端工作区。');if(showcaseOwnerAccess&&!ownerCloud.authenticated)throw Error('请登录后读取云端工作区。');const loaded=await cloudRequest('state',undefined,{signal:workspaceSignal,earlyResponse});state.data=loaded.data;state.publicReadOnly=loaded.publicReadOnly===true;cloudRevision=loaded.revision;}
   state.mode='normal';state.hasLoaded=true;state.lastReadAt=new Date().toISOString();
- }catch(error){if(error.status===401){drafts.clear();discardPending();state.hasLoaded=false;}if(!state.hasLoaded)state.data=blank(state.scope);state.error=(state.scope==='personal'&&!sharedCloud&&!showcaseOwnerAccess&&error.status!==401)?'这个地址没有连接 NOOR 云端后台，请在 business.ethansilas.com 使用。':(error.message||'云端读取未完成；已保存记录保持不变。');}
+ }catch(error){if(error.status===401){drafts.clear();discardPending();state.hasLoaded=false;projectSeed=null;try{if(initialProject)sessionStorage.removeItem(projectEntryKey(initialProject));}catch{}}if(!state.hasLoaded)state.data=projectSeed?.data||blank(state.scope);state.error=(state.scope==='personal'&&!sharedCloud&&!showcaseOwnerAccess&&error.status!==401)?'这个地址没有连接 NOOR 云端后台，请在 business.ethansilas.com 使用。':(error.message||'云端读取未完成；已保存记录保持不变。');}
  finally{
   if(feedReady&&state.hasLoaded&&!state.error){await activity;await waitForAuditScroll();}
-  state.loading=false;render();
+  state.loading=false;
+  const delayed=queuedProjectNavigation;queuedProjectNavigation=null;
+  if(delayed)navigatePage(delayed);else render();
   if(!activityReady){await activity;render();}
   if(isMacWorkspace&&state.hasLoaded&&!state.error&&route().q.get('textTasks')==='1'){location.replace(letterUrl());}
  }
@@ -424,6 +436,7 @@ function navigatePage(change={}){
  // A successful save must show its result even if a hidden WebKit tab pauses
  // animation frames. Ordinary browsing keeps the existing animated curtain.
  if(change.direction==='local-save'){pageTransition?.cancel();queuedRender=false;void renderView();return;}
+ if(projectSeed&&state.loading&&!state.hasLoaded&&change.to!==displayedHref){queuedProjectNavigation=change;return;}
  const from=readRoute(pageTransition?.busy||document.documentElement.dataset.detailPage?displayedHref:change.from||displayedHref),to=route();
  // A Flow drawer does not rebuild or unpin the background reading track.
  if(viewRendered&&state.hasLoaded&&readDisplayMode()==='dynamic'&&from?.path[0]==='workflows'&&to.path[0]==='workflows'&&([from,to].some(r=>['case','inspector'].includes(detailPresentation(r))))&&document.querySelector('[data-workflow-journey]')){
@@ -552,6 +565,9 @@ document.addEventListener('keydown',event=>{
 function renderView({readerChange=false,returningProject=false,photo,chapterReturn,parkFrom}={}){
  const letter=legacyApprovalLetter(location.hash);
  if(letter){location.replace(letter);return Promise.resolve(true);}
+ const initialPending=readDisplayMode()==='dynamic'&&document.documentElement.hasAttribute('data-project-entry');
+ if(initialPending&&!state.hasLoaded&&!state.error&&!projectSeed)return Promise.resolve(false);
+ if(queuedProjectNavigation&&state.loading&&!state.hasLoaded)return Promise.resolve(false);
  if(!controlScreen.hidden&&route().path[0]==='overview'){
   controlDataChanged=true;
   updateControlScreen();
@@ -622,7 +638,8 @@ function renderView({readerChange=false,returningProject=false,photo,chapterRetu
    drawAgentDetail(detailPage,q);
   }else{
    const unavailable=section==='agents'&&q.get('selected')&&(d.isDemo||!jobs(d).some(j=>j.id===q.get('selected')&&(!q.get('agent')||j.agent===(uploadAgentRole(q.get('agent'))?.identity||q.get('agent')))&&(!q.get('project')||j.projectId===q.get('project'))&&(!q.get('status')||agentJobState(d,j).key===q.get('status'))));
-   detailPage.innerHTML=detailPageMarkup({data:d,scope:state.scope,route:{path,q},html:renderPage(d,path,q,state.mode),returnHref:navigation.returnHref(),loading:state.loading&&!state.hasLoaded,unavailable,hostedShowcase});
+   const cachedProject=section==='projects'&&projectSeed?.id===path[1];
+   detailPage.innerHTML=detailPageMarkup({data:d,scope:state.scope,route:{path,q},html:renderPage(d,path,q,state.mode),returnHref:navigation.returnHref(),loading:state.loading&&!state.hasLoaded&&!cachedProject,unavailable,hostedShowcase});
    if(section==='projects')for(const link of detailPage.querySelectorAll('a[href^="/connect/"]')){
     link.setAttribute('href',projectLetterHref(link.getAttribute('href'),path[1],q));
    }
@@ -633,10 +650,20 @@ function renderView({readerChange=false,returningProject=false,photo,chapterRetu
  if(sceneImage){
   const backdrop=photo||'url('+JSON.stringify(projectPhotoURL(sceneImage))+')';
   sceneImage.parentElement.style.backgroundImage=backdrop;
-  // Wait for the photograph's pixels before the historical sampler reads its canvas.
-  const mount=()=>{if(detailPage.contains(sceneImage))cleanupRoundScene=mountRoundScene(projectRound,sceneImage);};
-  if(sceneImage.decode)sceneImage.decode().then(mount,mount);
-  else mount();
+  const scene=sceneImage.getAttribute('src').replace(/^\/assets\/v-[a-f\d]{16}\//,'/assets/');
+  const seed=projectSeed?.id===path[1]&&projectSeed.scene===scene&&validProjectPalette(projectSeed.palette)?projectSeed.palette:null;
+  const palette=seed||projectScenePalette(scene);
+  if(palette)applyRoundPalette(projectRound,palette);
+  else cleanupRoundScene=mountRoundScene(projectRound,sceneImage);
+  if(palette&&sharedCloud&&state.hasLoaded&&!state.error){
+   try{cacheProjectEntry(sessionStorage,path[1],d,scene,palette);}catch{}
+  }
+ }
+ if(initialPending){
+  const root=document.documentElement;
+  delete root.dataset.projectEntry;
+  root.style.removeProperty('--round-scene-rgb');
+  root.style.removeProperty('--round-panel-opacity');
  }
  const hasRoundRelated=projectRound||streaming&&section==='workflows';
  if(!resumeList&&!hasRoundRelated&&state.scope==='personal'&&['projects','approvals','artifacts','library','workflows'].includes(section)){
@@ -652,7 +679,7 @@ function renderView({readerChange=false,returningProject=false,photo,chapterRetu
  else if(!fullPage)mountStream(render,state.hasLoaded,{fromControl,data:d,chapterReturn});
  else if(section==='agents'&&!source?.identity)cleanupDetailVideos=stream.mountAgentDetailVideo(detailPage);
  if(fullPage&&section==='library'&&!q.get('selected'))cleanupLibraryLoop=mountLibraryLoop(detailPage,d,q);
- const restored=navigation.afterRender({ready:state.hasLoaded||!!state.error,fullPage,preserveViewport:returningProject||detailPresentation({path,q})==='case',immediate:readerChange});
+ const restored=navigation.afterRender({ready:state.hasLoaded||!!state.error||Boolean(projectSeed&&fullPage&&projectSeed.id===path[1]),fullPage,preserveViewport:returningProject||detailPresentation({path,q})==='case',immediate:readerChange||initialPending});
  if(streaming&&!fullPage){
   const opening=$('#chapter-overview .narrative-opening');
   if(opening&&opening.nextElementSibling!==controlScreen)opening.after(controlScreen);

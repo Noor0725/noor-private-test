@@ -76,6 +76,8 @@ export default {
    // An empty fragment on Location would replace a previous hash route.
    return new Response(null,{status:308,headers:{Location:'/'+url.search,'Cache-Control':'no-store'}});
   }
+  const projectRoute=projectPathHash(path);
+  if(projectRoute)return new Response(null,{status:308,headers:{Location:'/'+projectRoute+url.search,'Cache-Control':'no-store'}});
   if(path==='/connect')return new Response(null,{status:308,headers:{Location:'/connect/'+url.search,'Cache-Control':'no-store'}});
   if(path==='/connect/'||path==='/connect/index.html'){
    const response=await env.ASSETS.fetch(request),headers=new Headers(response.headers);
@@ -88,6 +90,7 @@ export default {
    const html=new HTMLRewriter()
     .on('#back-link',{element(link){link.setAttribute('href',href);link.setAttribute('aria-label',label);}})
     .on('#back-label',{element(span){span.setInnerContent(label);}});
+   if(url.searchParams.get('projectId'))html.on('body',{element(body){body.setAttribute('data-project-letter','');}});
    if(letterStartsOpen(url.searchParams)){
     // A direct review opens on paper. Reserve the full-resolution photo for folding the letter.
     html.on('link[rel="preload"][as="image"]',{element(link){link.remove();}})
@@ -98,7 +101,7 @@ export default {
       photo.setAttribute('data-cover-src',photo.getAttribute('src'));
       photo.removeAttribute('src');photo.setAttribute('fetchpriority','low');
      }});
-   }else{
+   }else if(url.searchParams.get('screen')!=='1'){
     html.on('link[href="/connect/paper.css"]',{element(link){link.setAttribute('data-paper-css','/connect/paper.css');link.removeAttribute('href');}})
      .on('link[rel="modulepreload"]',{element(link){link.remove();}})
      .on('script[type="module"][src]',{element(script){
@@ -110,7 +113,6 @@ export default {
   }
   const versioned=/^\/assets\/v-[a-f\d]{16}\//.test(path);
   let assetRequest=request;
-  if(projectPathHash(path))assetRequest=new Request(new URL('/',url),request);
   if(versioned){const physical=new URL(request.url);physical.pathname=path.replace(/^\/assets\/v-[a-f\d]{16}\//,'/assets/');assetRequest=new Request(physical,request);}
   const response=await env.ASSETS.fetch(assetRequest);
   const headers=new Headers(response.headers);

@@ -10,8 +10,10 @@ export function projectHref(id,round){
  return '#/projects/'+encodeURIComponent(id)+(q.size?'?'+q:'');
 }
 
-// Physical bookmarks serve the same document as their hash counterparts.
+export const projectUrl=(id,round)=>'/'+projectHref(id,round);
+
 export function projectPathHash(pathname){
+ if(pathname==='/projects/index.html')return '#/projects';
  const match=/^\/projects(?:\/([^/?#]+))?\/?$/.exec(pathname);
  if(!match)return null;
  try{if(match[1])decodeURIComponent(match[1]);}catch{return null;}
@@ -24,19 +26,24 @@ export function isWorkflowProject(route){
 
 export function letterReturnTarget(params){
  const from=params.get('from'),project=params.get('projectId');
- if(from==='activity')return {href:'/#/activity',label:'返回活动记录'};
+ const suffix=query=>query.size?'?'+query:'';
+ if(from==='activity')return {href:'/#/activity'+suffix(new URLSearchParams(params.get('fromQuery')||'')),label:'返回活动记录'};
  const origin=params.get('fromProject')||project;
  if(from==='project'&&origin){
   const q=new URLSearchParams(params.get('projectQuery')||'');
-  return {href:'/'+projectHref(origin)+(q.size?'?'+q:''),label:'返回项目'};
+  return {href:projectUrl(origin)+suffix(q),label:'返回项目'};
  }
- if(from==='workflow'&&origin)return {href:'/'+workflowProjectHref(origin),label:'返回工作流'};
- if(project)return {href:'/'+workflowProjectHref(project),label:'返回项目'};
+ if(from==='workflow'&&origin){
+  const q=new URLSearchParams(params.get('fromQuery')||'');
+  q.set('project',origin);
+  return {href:'/#/workflows'+suffix(q),label:'返回工作流'};
+ }
  if(from==='control')return {href:'/#/control',label:'返回中控台'};
+ if(project)return {href:projectUrl(project),label:'返回项目'};
  return {href:'/#/overview',label:'返回工作台'};
 }
 
 export function letterStartsOpen(params,hash=''){
- return params.get('cover')!=='1'&&Boolean(params.get('jobId')||params.get('approvalId')||
+ return !params.get('projectId')&&params.get('cover')!=='1'&&Boolean(params.get('jobId')||params.get('approvalId')||
   hash||params.get('queue')==='1'||params.get('screen')==='1');
 }
