@@ -39,7 +39,7 @@
  box-shadow:0 26px 70px #0009,0 0 95px rgb(var(--xdr-rgb) / calc(.06 + var(--opening-progress,0)*.17));
 }
 :root[data-display-mode=dynamic] #route-view #chapter-overview .opening-film-plane::after{
- content:'';position:absolute;inset:0;z-index:3;pointer-events:none;border-radius:20px;
+ content:'';position:absolute;inset:0;z-index:3;pointer-events:none;
  background:linear-gradient(112deg,transparent 32%,#ffffff0d 49%,transparent 64%);opacity:var(--opening-progress,0);
 }
 :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-backtype :is(span,strong){

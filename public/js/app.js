@@ -40,7 +40,7 @@ import {AGENTS,counts,fileVersion,decide} from './workflow-model.js';
 import {e,url,overview,artifactPreview,renderPage as renderBusinessPage} from './workflow-views.js';
 import {renderWorkflowCase} from './workflow-case-content.js';
 import {createControlDeskMotion} from './control-desk-motion.js';
-import {managerDeskMarkup,mountManagerDesk,nextPendingApproval,readTime} from './manager-desk.js';
+import {managerDeskMarkup,managerDeskSummary,mountManagerDesk,nextPendingApproval,readTime} from './manager-desk.js';
 import {fetchAgentActivity,withUploadActivity} from './agent-activity-client.js';
 import {afterFirstScreenIdle} from './chapter-assets.js';
 const stream=readDisplayMode()==='dynamic'?await import('./dynamic-stream.js'):null;
@@ -638,7 +638,8 @@ function renderView({readerChange=false,returningProject=false,photo,chapterRetu
  if(streaming&&!fullPage){
   const root=$('#route-view');
   $('.stats').hidden=true;$('.workspace-grid').hidden=true;root.hidden=false;
-  const markup=streamMarkup(d,path,q,renderPage,overview,{loading:!state.hasLoaded,readFailed:!!state.error,hasIndependentEvent:Boolean(source?.eventId)});
+  const deskStatus={hasLoaded:state.hasLoaded,local:isMacWorkspace,textQueue};
+  const markup=streamMarkup(d,path,q,renderPage,data=>managerDeskSummary(data,deskStatus),{loading:!state.hasLoaded,readFailed:!!state.error,hasIndependentEvent:Boolean(source?.eventId)});
   resumeList=Boolean(parkedList&&parkedList===location.hash&&markup===lastStreamMarkup&&stream.canResumeList());
   if(!resumeList){
    if(parkedList)captureStream();

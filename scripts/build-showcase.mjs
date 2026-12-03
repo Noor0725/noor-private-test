@@ -41,6 +41,7 @@ fs.writeFileSync(letterIndex,fs.readFileSync(letterIndex,'utf8').replace('  <lin
  .replace('<script type="module"',letterPreloads+'\n  <script type="module" data-cover-entry="'+coverEntry+'"').replace('/connect/connect.js',letterEntry));
 // Keep previously published immutable module URLs available to open tabs.
 const previousReleases={
+ 'd453e68112bb6ea1330ad613':'3ce18e4682a7206c00a8eaa1d9ae3e10f61601e12874cba2e4f37f4586a90e88',
  'a69f9f714b487f358f5de27f':'20ce67321e0c20ddc25a37eccfb15a1a2a98c72643677f7baee1404d80e32c81',
  '41c4b703982c62b6d1d9279a':'b1c4f660459709efe095e76ab2cc17bddd3539d578c6ffaba4a7df0a980208e9',
  'c9bdd416c7f57815571c9c32':'b68018f1a847ec9150b96473628a6033c3a08270aaca8e91974ebd8463e7093b',

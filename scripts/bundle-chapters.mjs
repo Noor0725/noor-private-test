@@ -64,7 +64,7 @@ export async function bundleChapters(output, sourceHtml) {
  const serviceWorker=oldWorker.replace(/from '[^']+'/, "from '"+prefix+"cache-runtime.js'").replace(/manifest:\{[^\n]+\},origin:self/, 'manifest:'+JSON.stringify(manifest)+',origin:self');
  if(!serviceWorker.includes(prefix+'workspace.js')||!serviceWorker.includes(assetRoot))throw Error('Invalid bundled worker manifest');
  await fs.writeFile(path.join(output,'noor-visual-sw.js'),serviceWorker);
- const opening = '<section id="chapter-overview" class="dynamic-chapter stream-layout-overview" data-chapter="overview" data-stream-palette="pearl" data-chapter-theme="paradise">'+editorialOpening({c:{projects:'—'}})+'</section>';
+ const opening = '<section id="chapter-overview" class="dynamic-chapter stream-layout-overview" data-chapter="overview" data-stream-palette="pearl" data-chapter-theme="paradise">'+editorialOpening()+'</section>';
  const poster = assetRoot+'motion/overview-source-hq-20261028-first-v1.webp';
  const preload = "if(document.documentElement.dataset.route==='overview'){const link=document.createElement('link');link.rel='preload';link.as='image';link.fetchPriority='high';link.href="+JSON.stringify(poster)+";document.head.append(link);}";
  const showOpening = "if(document.documentElement.dataset.route==='overview'){const view=document.getElementById('route-view');view.hidden=false;view.replaceChildren(document.getElementById('first-overview').content);}";

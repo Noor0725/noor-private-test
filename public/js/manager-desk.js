@@ -203,8 +203,14 @@ function mountConnections(root){
  show(root.dataset.ccSelectedAgent,false);
 }
 
-export function managerDeskMarkup(d,status){
- const loaded=Boolean(status.hasLoaded),writable=loaded&&!status.error&&!status.loading&&status.canWrite!==false;
+function deskCount(value,loaded,complete=true){
+ if(!loaded)return dash;
+ if(complete)return value;
+ return value?'≥'+value:dash;
+}
+
+export function managerDeskSummary(d,status){
+ const loaded=Boolean(status.hasLoaded);
  const projects=loaded?d.projects:[],projectMap=new Map(projects.map(p=>[p.id,p]));
  const knownText=status.local||Array.isArray(status.textQueue);
  const texts=loaded?textRecords(d,status,projectMap):[];
@@ -223,26 +229,38 @@ export function managerDeskMarkup(d,status){
  })):[];
  const letters=[...texts,...reviews,...roundLetters].sort(byTime);
  const pending=letters.filter(row=>row.status==='pending_review');
+ const distributions=projectStates.map(([label,tone])=>({label,tone,count:0}));
+ const projectRows=projects.map(project=>{
+  const label=projectState(d,project),group=distributions.find(item=>item.label===label);
+  group.count++;
+  return {project,group};
+ });
+ return {projectRows,distributions,texts,letters,pending,knownText,
+  c:{pending:deskCount(pending.length,loaded,knownText),inProgress:deskCount(distributions[1].count,loaded)}};
+}
+
+export function managerDeskMarkup(d,status){
+ const loaded=Boolean(status.hasLoaded),writable=loaded&&!status.error&&!status.loading&&status.canWrite!==false;
+ const {projectRows,distributions,texts,letters,pending,knownText,c}=managerDeskSummary(d,status);
  const queue=[...pending,...letters.filter(row=>row.status!=='pending_review')];
- const count=n=>loaded?n:dash;
- const fullCount=n=>!loaded?dash:knownText?n:n?'≥'+n:dash;
+ const count=n=>deskCount(n,loaded);
+ const fullCount=n=>deskCount(n,loaded,knownText);
  const events=loaded?[...(d.activities||[])].sort(byTime):[];
  const lastEvent=new Map();
  for(const event of events)if(event.projectId&&!lastEvent.has(event.projectId))lastEvent.set(event.projectId,event.at);
- const distributions=projectStates.map(([label,tone])=>({label,tone,count:0}));
  const active=[];
- for(const p of projects){
-  const label=projectState(d,p),group=distributions.find(item=>item.label===label);group.count++;
-  if(label==='进行中'||label==='待我处理')active.push({title:p.name,project:p.stage,at:lastEvent.get(p.id),meta:label,tone:group.tone,href:projectUrl(p.id)});
+ for(const {project,group:{label,tone}} of projectRows){
+  if(label==='进行中'||label==='待我处理')active.push({title:project.name,project:project.stage,at:lastEvent.get(project.id),meta:label,tone,href:projectUrl(project.id)});
  }
  active.sort(byTime);
- const inProgress=distributions[1].count,ratio=projects.length?Math.round(100*inProgress/projects.length):0;
+ const totalProjects=projectRows.length,inProgress=distributions[1].count;
+ const ratio=totalProjects?Math.round(100*inProgress/totalProjects):0;
  const week=activityWeek(events,status),weekCount=week.reduce((total,day)=>total+day.count,0),maxDay=Math.max(1,...week.map(day=>day.count));
  const spark=`<div class="cc-spark" aria-label="近七日活动">${week.map(day=>{
   const tip=day.key+' · '+(loaded?(day.partial?'至少 ':'')+day.count+' 条':'未读取');
   return `<i role="img" tabindex="0" aria-label="${esc(tip)}" data-zero="${day.count===0}" title="${esc(tip)}" data-tooltip="${esc(tip)}" style="--level:${Math.round(100*day.count/maxDay)}%"></i>`;
  }).join('')}</div>`;
- const start=action(`开始审批 <b class="cc-badge">${fullCount(pending.length)}</b>`,writable&&pending.length?deskLetter({filter:'pending_review',queue:1}):null,
+ const start=action(`开始审批 <b class="cc-badge">${c.pending}</b>`,writable&&pending.length?deskLetter({filter:'pending_review',queue:1}):null,
   `class="cc-start" data-cc-start ${!writable||!pending.length?'disabled':''}`);
  const sourceUnknown=!loaded?'未读取':!knownText?'文字队列未读取':'';
  const weekValue=loaded?(week.some(day=>day.partial)?'≥':'')+weekCount:dash;
@@ -251,11 +269,11 @@ export function managerDeskMarkup(d,status){
  return `<header class="cc-top">${freshnessMarkup(status)}
  <nav class="cc-actions" aria-label="工作区操作"><button type="button" class="cc-primary" data-action="new-project" ${writable?'':'disabled'}><span aria-hidden="true">＋</span> 新建项目</button>${start}<button type="button" class="cc-close" data-action="close-control" aria-label="收起中控台" title="收起中控台"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></nav></header>
  <div class="cc-kpis">
- ${kpi('reviews','待我审批',fullCount(pending.length),deskLetter({filter:'pending_review'}),'',`${action('文字交接 '+jump,deskLetter())}<span class="cc-text-stat">${sourceUnknown||'待结果 <b>'+fullCount(texts.filter(t=>t.status==='registered').length)+'</b>'}</span>`,pending.length>0)}
- ${kpi('projects','进行中项目',count(inProgress),link('projects',{status:'进行中'}),'',`<span class="cc-meter" aria-hidden="true"><i style="width:${ratio}%"></i></span><span>${count(inProgress)} / ${count(projects.length)}</span>`)}
+ ${kpi('reviews','待我审批',c.pending,deskLetter({filter:'pending_review'}),'',`${action('文字交接 '+jump,deskLetter())}<span class="cc-text-stat">${sourceUnknown||'待结果 <b>'+fullCount(texts.filter(t=>t.status==='registered').length)+'</b>'}</span>`,pending.length>0)}
+ ${kpi('projects','进行中项目',c.inProgress,link('projects',{status:'进行中'}),'',`<span class="cc-meter" aria-hidden="true"><i style="width:${ratio}%"></i></span><span>${c.inProgress} / ${count(totalProjects)}</span>`)}
  ${kpi('activity','近期活动（7 日）',weekValue,link('activity'),'',spark)}
  </div><div class="cc-main"><div class="cc-left">
- <section class="cc-panel cc-distribution">${caption('01','PROJECTS','项目状态分布',`<span class="cc-meta">总项目 <b>${count(projects.length)}</b></span>`)}
+ <section class="cc-panel cc-distribution">${caption('01','PROJECTS','项目状态分布',`<span class="cc-meta">总项目 <b>${count(totalProjects)}</b></span>`)}
  <div class="cc-segments" aria-hidden="true">${distributions.filter(g=>g.count).map(g=>`<i data-tone="${g.tone}" style="flex:${g.count}"></i>`).join('')}</div>
  <div class="cc-legend">${distributions.map(g=>action(`${dot(g.tone)}<span>${g.label}</span><b>${count(g.count)}</b>`,link('projects',{status:g.label}))).join('')}</div></section>
  <section class="cc-panel cc-queue">${caption('02','QUEUE','待处理与交接队列')}<div class="cc-tabs" role="tablist" aria-label="队列分类">${tabs}</div>

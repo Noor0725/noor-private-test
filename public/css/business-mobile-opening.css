@@ -55,7 +55,6 @@
  }
  :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-opening-note>span {font-size:30px;line-height:1.1}
  :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-opening-note p {margin:8px 0 2px}
- :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-opening-note :is(a,button[data-noor-route]) {display:inline-flex;align-items:center;justify-content:flex-end;min-height:44px;padding:4px 0;color:inherit;font-size:11px}
  :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-scroll-note {display:none}
 }
 /* A landscape or short browser window scrolls the composition normally;

@@ -1,7 +1,7 @@
 import {renderAgentEntry} from '../../public/js/dynamic-agent-entry.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {activityWeek,agentAccess,managerDeskMarkup,nextPendingApproval} from '../../public/js/manager-desk.js';
+import {activityWeek,agentAccess,managerDeskMarkup,managerDeskSummary,nextPendingApproval} from '../../public/js/manager-desk.js';
 import {editorialOpening} from '../../public/js/editorial-opening.js';
 import {withUploadActivity,fetchAgentActivity} from '../../public/js/agent-activity-client.js';
 
@@ -121,6 +121,13 @@ test('control desk exposes eight inline agent connections and three KPI totals w
   now:new Date('2026-11-28T12:00:00Z'),uploadActivity:{state:'ok',items:[],latestSubmissions:[{id:'saved',agent:'antigravity',outcome:'saved',at:'2026-11-28T02:00:00Z'}]}};
  const markup=managerDeskMarkup(data,status);
  assert.deepEqual([...markup.matchAll(/class="cc-number">([^<]+)/g)].map(m=>m[1]),['3','1','1']);
+ const opening=editorialOpening(managerDeskSummary(data,status).c);
+ assert.match(opening,/href="\/connect\/\?filter=pending_review"><b data-opening-count="pending">3<\/b><span>待审批<\/span>/);
+ assert.match(opening,/href="#\/projects\?status=%E8%BF%9B%E8%A1%8C%E4%B8%AD"><b data-opening-count="in-progress">1<\/b><span>进行中<\/span>/);
+ assert.doesNotMatch(opening,/个项目|查看项目/);
+ assert.deepEqual(managerDeskSummary(data,{hasLoaded:true}).c,{pending:'≥2',inProgress:1});
+ assert.deepEqual(managerDeskSummary(data,{hasLoaded:false}).c,{pending:'—',inProgress:'—'});
+ assert.deepEqual(managerDeskSummary({...data,projects:[],approvals:[]},{hasLoaded:true,textQueue:[]}).c,{pending:0,inProgress:0});
  assert.equal((markup.match(/class="cc-agent"/g)||[]).length,8);
  assert.equal((markup.match(/data-signal="linked"/g)||[]).length,1);
  assert.match(markup,/data-cc-tab="projects"/);
@@ -146,7 +153,7 @@ test('a failed refresh retains the read time and disables mutating control desk 
 });
 
 test('the opening arrow and collapse button toggle the desk without navigation or persistent instructions',()=>{
- const opening=editorialOpening({c:{pending:0,projects:0}});
+ const opening=editorialOpening();
  const trigger=opening.match(/<button[^>]*data-action="open-control"[^>]*>[\s\S]*?<\/button>/)?.[0];
  assert.ok(trigger);
  assert.match(trigger,/aria-controls="control-screen"/);assert.match(trigger,/aria-expanded="false"/);

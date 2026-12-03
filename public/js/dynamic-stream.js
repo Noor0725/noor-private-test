@@ -115,7 +115,6 @@ function artwork(id){
  const media=scene.crop?`<svg viewBox="${scene.crop[1]}" preserveAspectRatio="xMidYMid slice" focusable="false"><image href="./assets/styles/${scene.crop[0]}" width="1800" height="1180" /></svg>`:`<img src="./assets/${scene.image}" alt="" loading="lazy" decoding="async">`;
  return `<div class="stream-art-frame">${media}</div><span class="stream-art-caption">${scene.caption}</span>`;
 }
-function openingMarkup(v){return editorialOpening(v);}
 function chapterHeading(id,label,i){
  const night=demoHeading(id,i);if(night)return night;
  const [en,headline,description]=chapterCopy[id];
@@ -125,14 +124,13 @@ function pendingChapter(failed){
  if(failed)return '<p class="subtle stream-read-failed" role="status" data-stream-loading>这一部分的记录暂时读不到。<button type="button" class="outline-button" data-action="retry">重新加载</button></p>';
  return '<div class="chapter-pending" aria-busy="true" data-stream-loading><div aria-hidden="true"><i></i><i></i><i></i></div></div>';
 }
-export function streamMarkup(d,path,q,renderPage,overview,{loading=false,readFailed=false,hasIndependentEvent=false}={}){
+export function streamMarkup(d,path,q,renderPage,getOverview,{loading=false,readFailed=false,hasIndependentEvent=false}={}){
  const active=path[0];contexts.set(active,{path,q:new URLSearchParams(q)});
- const v=overview(d);
- if(loading)v.c={...v.c,pending:'—',projects:'—',blocked:'—',files:'—'};
+ const counts=loading?undefined:getOverview(d).c;
  return internalActionMarkup(`<nav class="stream-nav" aria-label="动态章节导航" data-nav-chapter="overview"><button type="button" class="stream-nav-toggle" data-stream-menu aria-expanded="false" aria-controls="stream-menu" aria-label="打开章节目录，当前总览"><span class="stream-nav-current-wrap"><span data-stream-current>总览</span></span><span class="stream-nav-glyph" aria-hidden="true"><i></i><i></i></span></button><div id="stream-menu" data-menu-open="false" aria-hidden="true" inert hidden><div class="stream-menu-clip"><div class="stream-menu-scroll">${chapters.map(([id,label],i)=>`<button type="button" data-stream-jump="${id}" style="--menu-order:${i};--menu-reverse:${chapters.length-i}"><strong>${label}</strong></button>`).join('')}<p class="stream-nav-error" role="status" hidden></p></div></div></div></nav>`+chapters.filter(([id])=>id!=='settings').map(([id,label],i)=>{
  const c=contexts.get(id)||{path:[id],q:new URLSearchParams()},scene=scenes[id];
   return `<section class="dynamic-chapter ${['projects','artifacts','activity'].includes(id)?'study-target':''} stream-layout-${id} ${id!=='overview'?'demo-chapter':''}" id="chapter-${id}" data-chapter="${id}" ${id==='projects'&&loading?'data-projects-loading="true"':''} data-study-variant="${studyVariantFor(id)}" data-context="${encodeURIComponent(c.path.join('/')+'?'+c.q.toString())}" ${nightSceneHeading(id,i)?'data-night-layout="true"':''} data-chapter-theme="${scene.theme}" data-stream-palette="${scene.palette}" aria-labelledby="stream-title-${id}">
-  ${id==='workflows'?workflowIntroMarkup(d.projects)+'<div class="workflow-cases-space" data-workflow-cases><div class="workflow-cases-stage">':''}${id==='overview'?openingMarkup(v):chapterHeading(id,label,i)}
+  ${id==='workflows'?workflowIntroMarkup(d.projects)+'<div class="workflow-cases-space" data-workflow-cases><div class="workflow-cases-stage">':''}${id==='overview'?editorialOpening(counts):chapterHeading(id,label,i)}
   <div class="stream-chapter-body"${id==='settings'?' id="settings-content"':''}>${id==='overview'?'':loading&&!(id==='activity'&&hasIndependentEvent)?pendingChapter(readFailed):renderPage(d,c.path,c.q).replaceAll('id="page-title"',`id="chapter-title-${id}"`)}</div>${id==='workflows'?'</div></div>':''}</section>`;
  }).join('')+settingsOverlayMarkup(renderPage(d,['settings'],contexts.get('settings')?.q||new URLSearchParams()).replaceAll('id="page-title"','id="chapter-title-settings"'),chapterHeading('settings','设置',chapters.length-1)));
 }
@@ -177,8 +175,10 @@ export function updateStreamMarkup(root,markup){
   if(old.id==='chapter-activity')placeAuditControls(old);
   if(old.id==='chapter-artifacts')placeArtifactHud(old);
   if(old.id==='chapter-agents'){old.querySelector('.reference-agent-workspace')?.remove();const workspace=next.querySelector('.reference-agent-workspace');if(workspace)body.before(workspace);}
-  const counts=old.querySelector('.narrative-now'),newCounts=next.querySelector('.narrative-now');
-  if(counts&&newCounts)counts.replaceChildren(...newCounts.childNodes);
+  if(old.id==='chapter-overview')for(const count of next.querySelectorAll('[data-opening-count]')){
+   const current=old.querySelector(`[data-opening-count="${count.dataset.openingCount}"]`);
+   if(current&&current.textContent!==count.textContent)current.textContent=count.textContent;
+  }
  }
  refreshChapterAssets(root);
 }

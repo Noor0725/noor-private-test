@@ -227,32 +227,36 @@ button[data-noor-route]{font:inherit;color:inherit;text-align:inherit;cursor:poi
 }
 :root[data-display-mode=dynamic] #route-view #chapter-overview .opening-type-loop > i + i {display:none}
 :root[data-display-mode=dynamic] #route-view #chapter-overview :is(.narrative-now,.narrative-opening-note) {
+ --opening-footer-inset:clamp(24px,4vw,64px);--opening-footer-width:190px;--opening-footer-gap:6px;
  position:absolute;top:auto;bottom:max(48px,env(safe-area-inset-bottom,0px));z-index:3;
  margin:0;color:#f7ecdc;text-shadow:0 1px 8px #25180f66;
- font-size:12px;line-height:1.6;
+ font-size:12px;line-height:1.6em;
 }
 :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-now {
- left:clamp(24px,4vw,64px);right:auto;width:190px;max-width:none;
- padding:12px 0 0;border-top:1px solid #f5e3bd55;
+ left:var(--opening-footer-inset);right:auto;width:var(--opening-footer-width);max-width:none;
+ padding:0;border:0;
 }
 :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-now-label {
- font-size:10px;line-height:1.5;letter-spacing:.08em;
+ display:block;margin:0 0 var(--opening-footer-gap);font-size:10px;line-height:inherit;letter-spacing:.08em;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-now-stats {
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;
 }
 :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-now :is(a,button[data-noor-route]) {
- min-height:44px;padding:5px 0;gap:12px;align-items:baseline;border-color:#f5e3bd33;
+ display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;
+ min-height:44px;padding:0;gap:0;border:0;font-size:inherit;line-height:inherit;
 }
-:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-now :is(strong,b),
+:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-now b,
 :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-opening-note > span {
- font-size:36px;line-height:1.1;font-weight:400;letter-spacing:-.03em;
+ display:block;font-size:36px;line-height:1.1;font-weight:400;letter-spacing:-.03em;
 }
-:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-now :is(a,button[data-noor-route]) > span {font-size:12px;line-height:1.6}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-now :is(a,button[data-noor-route]) > span {
+ font-size:max(11px,1em);line-height:inherit;
+}
 :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-opening-note {
- right:clamp(24px,4vw,64px);left:auto;width:190px;max-width:none;text-align:right;
+ right:var(--opening-footer-inset);left:auto;width:var(--opening-footer-width);max-width:none;text-align:right;
 }
-:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-opening-note p {margin:10px 0 2px}
-:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-opening-note :is(a,button[data-noor-route]) {
- min-height:44px;display:inline-flex;align-items:center;font-size:12px;color:inherit;
-}
+:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-opening-note p {margin:var(--opening-footer-gap) 0 0;line-height:inherit}
 :root[data-display-mode=dynamic] #route-view #chapter-overview .opening-gesture {
  top:67%;width:clamp(100px,11vw,160px);max-width:160px;z-index:2;
 }
@@ -261,13 +265,12 @@ button[data-noor-route]{font:inherit;color:inherit;text-align:inherit;cursor:poi
 @media(max-width:599px) {
  :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-backtype {left:16px;right:16px;top:40%}
  :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-backtype > .chapter-hero-title {font-size:clamp(28px,8.4vw,48px);line-height:1;letter-spacing:-.035em}
- :root[data-display-mode=dynamic] #route-view #chapter-overview :is(.narrative-now,.narrative-opening-note) {bottom:max(28px,env(safe-area-inset-bottom,0px));width:150px;font-size:11px}
- :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-now {left:20px}
- :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-opening-note {right:20px;width:calc(50% - 24px)}
- :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-now :is(strong,b),
+ :root[data-display-mode=dynamic] #route-view #chapter-overview :is(.narrative-now,.narrative-opening-note) {
+  --opening-footer-inset:20px;--opening-footer-width:min(150px,calc(50% - 30px));
+  bottom:max(28px,env(safe-area-inset-bottom,0px));font-size:clamp(9px,2.65vw,11px);
+ }
+ :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-now b,
  :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-opening-note > span {font-size:28px}
- :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-now :is(a,button[data-noor-route]) > span,
- :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-opening-note :is(a,button[data-noor-route]) {font-size:11px}
  :root[data-display-mode=dynamic] #route-view #chapter-overview .opening-gesture {top:61%;width:100px}
 }
 @media(max-height:620px) and (pointer:coarse) {
