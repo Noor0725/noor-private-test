@@ -28,7 +28,7 @@ export function agentFanOutwardPose(position,width,cardWidth,height){
  return pose(lo);
 }
 
-export function mountReferenceAgentMotion(root){
+export function mountReferenceAgentMotion(root,{initiallyOpen=false}={}){
  const fans=[...root.querySelectorAll('[data-reference-agent-fan]')];
  if(!fans.length)return ()=>{};
  const view=root.ownerDocument?.defaultView||window,document=root.ownerDocument||view.document;
@@ -48,8 +48,8 @@ export function mountReferenceAgentMotion(root){
    if(primary){hit=primary.cloneNode(true);hit.className='reference-agent-hit';hit.removeAttribute('id');hit.textContent='';hit.setAttribute('aria-label',primary.getAttribute('aria-label')||primary.textContent.trim());card.append(hit);primary.tabIndex=-1;primary.setAttribute('aria-hidden','true');}
    return{visual,hit,primary,original};
   });
-  let frame=0,entryFrame=0,observer=null;
-  const open=()=>{if(disposed)return;view.cancelAnimationFrame(entryFrame);fan.dataset.fanOpen='true';observer?.disconnect();};
+  let frame=0,entryFrame=0,observer=null,hovered=null;
+  const open=()=>{if(disposed||fan.dataset.fanOpen==='true')return;view.cancelAnimationFrame(entryFrame);fan.dataset.fanOpen='true';observer?.disconnect();};
   const measure=()=>{
    if(disposed)return;
    const width=fan.clientWidth;
@@ -75,23 +75,27 @@ export function mountReferenceAgentMotion(root){
    fan.style.setProperty('--fan-height',`${Math.ceil(height+54)}px`);
   };
   const scheduleMeasure=()=>{view.cancelAnimationFrame(frame);frame=view.requestAnimationFrame(measure);};
-  // Keep selection until the pointer leaves the whole deck. Clearing it on
-  // card-leave would make a lifted card oscillate under a stationary pointer.
-  const activate=target=>{
+  const cardAt=target=>{
    const card=target?.closest?.('[data-agent-entry]');
-   if(!cards.includes(card))return;
-   cards.forEach(item=>{if(item===card)item.dataset.fanActive='true';else delete item.dataset.fanActive;});
+   return cards.includes(card)?card:null;
   };
-  const pointer=event=>{if(event.pointerType!=='touch')activate(event.target);};
-  const leave=()=>{
-   cards.forEach(card=>{delete card.dataset.fanActive;});
-   activate(document.activeElement);
+  const hover=card=>{
+   if(hovered===card)return;
+   if(hovered)delete hovered.dataset.fanActive;
+   hovered=card;
+   if(card)card.dataset.fanActive='true';
   };
-  const focus=event=>{open();activate(event.target);};
-  const blur=event=>{if(!fan.contains?.(event.relatedTarget))leave();};
+  // Restoring focus or revealing a card under the cursor does not lift it.
+  const pointer=event=>{if(event.pointerType!=='touch')hover(cardAt(event.target));};
+  const leave=()=>hover(null);
+  const pointerOut=event=>{if(event.pointerType!=='touch'&&hovered!==cardAt(event.relatedTarget))leave();};
+  const availability=()=>{
+   if(root.hidden||root.inert)leave();
+   else if(view.location?.hash.split('?')[0]==='#/agents')open();
+  };
   const onPreference=()=>{if(reduced())open();};
   fan.dataset.fanReady='true';measure();
-  if(fan.clientWidth<640||reduced()||!view.IntersectionObserver)open();
+  if(initiallyOpen||fan.clientWidth<640||reduced()||!view.IntersectionObserver)open();
   else{
    observer=new view.IntersectionObserver(entries=>{
     if(entries.some(entry=>entry.isIntersecting))open();
@@ -104,16 +108,19 @@ export function mountReferenceAgentMotion(root){
   resize?.observe(fan);cards.forEach(card=>resize?.observe(card));
   const preferenceObserver=view.MutationObserver?new view.MutationObserver(onPreference):null;
   preferenceObserver?.observe(document.documentElement,{attributes:true,attributeFilter:['data-reduced-motion']});
+  const availabilityObserver=view.MutationObserver?new view.MutationObserver(availability):null;
+  availabilityObserver?.observe(root,{attributes:true,attributeFilter:['hidden','inert']});
   preference.addEventListener?.('change',onPreference);
   view.addEventListener('resize',scheduleMeasure,{passive:true});
-  fan.addEventListener('focusin',focus);
-  fan.addEventListener('focusout',blur);
-  fan.addEventListener('pointerover',pointer);
+  fan.addEventListener('focusin',open);
+  fan.addEventListener('pointermove',pointer);
+  fan.addEventListener('pointerout',pointerOut);
   fan.addEventListener('pointerleave',leave);
   return ()=>{
-   view.cancelAnimationFrame(frame);view.cancelAnimationFrame(entryFrame);observer?.disconnect();resize?.disconnect();preferenceObserver?.disconnect();
-   preference.removeEventListener?.('change',onPreference);view.removeEventListener('resize',scheduleMeasure);fan.removeEventListener('focusin',focus);
-   fan.removeEventListener('focusout',blur);fan.removeEventListener('pointerover',pointer);fan.removeEventListener('pointerleave',leave);
+   view.cancelAnimationFrame(frame);view.cancelAnimationFrame(entryFrame);observer?.disconnect();resize?.disconnect();
+   preferenceObserver?.disconnect();availabilityObserver?.disconnect();
+   preference.removeEventListener?.('change',onPreference);view.removeEventListener('resize',scheduleMeasure);fan.removeEventListener('focusin',open);
+   fan.removeEventListener('pointermove',pointer);fan.removeEventListener('pointerout',pointerOut);fan.removeEventListener('pointerleave',leave);
    delete fan.dataset.fanReady;delete fan.dataset.fanOpen;
    fan.style.removeProperty('--fan-card-width');fan.style.removeProperty('--fan-height');
    surfaces.forEach(({visual,hit,primary,original})=>{hit?.remove();visual.replaceWith(...visual.childNodes);if(primary){for(const [name,value]of [['tabindex',original.tabindex],['aria-hidden',original.hidden]])if(value===null)primary.removeAttribute(name);else primary.setAttribute(name,value);}});

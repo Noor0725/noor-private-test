@@ -24,7 +24,6 @@
 :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-fan[data-fan-ready=true]{display:block;height:var(--fan-height,600px)}
 :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-fan[data-fan-ready=true] .reference-agent-card{position:absolute;left:50%;top:0;width:var(--fan-card-width,300px);margin-left:calc(var(--fan-card-width,300px)*-.5)!important;z-index:var(--fan-z,1);transform:translate3d(0,var(--fan-stack,0px),0) rotate(0deg)}
 :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-fan[data-fan-open=true] .reference-agent-card{transform:translate3d(var(--fan-x,0px),var(--fan-y,0px),0) rotate(var(--fan-rotation,0deg))}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-fan .reference-agent-card:focus-within{z-index:20;outline:2px solid #f59a9f;outline-offset:5px}
 :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-shortcuts{grid-column:1/-1;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px 28px;margin:8px 0 0}
 :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-shortcuts :is(a,button){display:inline-flex;align-items:center;gap:12px;min-height:44px;color:var(--text);font-size:13px;letter-spacing:.04em;text-decoration:none;border-bottom:1px solid var(--line);background:none}
 :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-shortcuts :is(a,button):focus-visible{outline:2px solid #f59a9f;outline-offset:5px}

@@ -134,18 +134,36 @@ test('selection opens toward the outside of each fan seat and respects narrow-st
  }
 });
 
-test('deck selection survives the lift, switches cards, ignores touch hover and cleans up',()=>{
+test('a returned fan starts open without waiting for the first row to intersect',()=>{
+ const h=harness();h.fan.clientWidth=1120;
+ const dispose=mountReferenceAgentMotion(h.root,{initiallyOpen:true});
+ assert.equal(h.fan.dataset.fanOpen,'true');
+ assert.equal(h.intersections.length,0);
+ dispose();
+});
+
+test('only pointer movement lifts a card, and focus or returning from a reader leaves it settled',()=>{
  const h=harness();h.fan.clientWidth=1120;
  h.cards.forEach(card=>{card.closest=()=>card;});
  const dispose=mountReferenceAgentMotion(h.root);
- const send=(type,target,pointerType='mouse')=>{
-  const event=new Event(type);Object.defineProperties(event,{target:{value:target},pointerType:{value:pointerType}});h.fan.dispatchEvent(event);
+ const send=(type,target,pointerType='mouse',relatedTarget=null)=>{
+  const event=new Event(type);
+  Object.defineProperties(event,{target:{value:target},pointerType:{value:pointerType},relatedTarget:{value:relatedTarget}});
+  h.fan.dispatchEvent(event);
  };
- send('pointerover',h.cards[1]);assert.equal(h.cards[1].dataset.fanActive,'true');
- send('pointerout',h.cards[1]);assert.equal(h.cards[1].dataset.fanActive,'true');
- send('pointerover',h.cards[2]);assert.equal(h.cards[1].dataset.fanActive,undefined);assert.equal(h.cards[2].dataset.fanActive,'true');
- send('pointerover',h.cards[0],'touch');assert.equal(h.cards[2].dataset.fanActive,'true');
+ send('pointermove',h.cards[1]);assert.equal(h.cards[1].dataset.fanActive,'true');
+ send('pointerout',h.cards[1],'mouse',h.cards[1]);assert.equal(h.cards[1].dataset.fanActive,'true');
+ send('pointerout',h.cards[1],'mouse',h.fan);assert.ok(h.cards.every(card=>!card.dataset.fanActive));
+ send('pointermove',h.cards[2]);assert.equal(h.cards[2].dataset.fanActive,'true');
+ send('pointermove',h.cards[0],'touch');assert.equal(h.cards[2].dataset.fanActive,'true');
+ h.document.activeElement=h.cards[2];
  send('pointerleave',h.fan);assert.ok(h.cards.every(card=>!card.dataset.fanActive));
- send('focusin',h.cards[0]);assert.equal(h.cards[0].dataset.fanActive,'true');assert.equal(h.fan.dataset.fanOpen,'true');
- dispose();send('pointerover',h.cards[1]);assert.ok(h.cards.every(card=>!card.dataset.fanActive));
+ send('focusin',h.cards[2]);assert.equal(h.fan.dataset.fanOpen,'true');
+ assert.ok(h.cards.every(card=>!card.dataset.fanActive));
+ send('pointermove',h.cards[2]);h.root.inert=true;h.mutations[1].callback();
+ assert.ok(h.cards.every(card=>!card.dataset.fanActive));
+ h.root.inert=false;h.view.location={hash:'#/agents'};
+ send('pointerover',h.cards[0]);h.mutations[1].callback();
+ assert.ok(h.cards.every(card=>!card.dataset.fanActive));
+ dispose();send('pointermove',h.cards[1]);assert.ok(h.cards.every(card=>!card.dataset.fanActive));
 });

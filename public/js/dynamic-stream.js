@@ -71,8 +71,11 @@ export function captureStream(){
  }
  const readingChapter=lastRoute.split('?')[0].slice(2);
  if(location.hash===lastRoute&&['library','agents'].includes(readingChapter)&&!document.documentElement.dataset.detailPage){
-  const id='chapter-'+readingChapter,rect=document.getElementById(id)?.getBoundingClientRect();
-  if(rect&&rect.top<window.innerHeight&&rect.bottom>0)viewportAnchor={id,route:lastRoute,top:rect.top};
+  const id='chapter-'+readingChapter,section=document.getElementById(id),rect=section?.getBoundingClientRect();
+  if(rect&&rect.top<window.innerHeight&&rect.bottom>0){
+   const agentFanOpen=readingChapter==='agents'&&Boolean(section.querySelector('[data-fan-open=true]'));
+   viewportAnchor={id,route:lastRoute,top:rect.top,agentFanOpen};
+  }
  }
  const atProjects=location.hash===lastRoute&&lastRoute.split('?')[0]==='#/projects';
  if(atProjects&&document.documentElement.dataset.chapterJump==='true'){
@@ -203,6 +206,7 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
  const projectRow=projectReading&&root.querySelector('#chapter-projects .bt-project[data-project-id="'+CSS.escape(projectReading.projectId)+'"]');
  const projectEntry=location.hash.split('?')[0]==='#/projects';
  const returning=projectEntry&&projectReturn;
+ const agentFanAlreadyOpen=chapterReturn?.chapter==='agents'||viewportAnchor?.agentFanOpen&&viewportAnchor.route===location.hash;
  if(!projectEntry||ready)projectReturn=null;
  const selection=returning||(projectReading?.active?{id:projectReading.active,touch:Boolean(projectReading.touched)}:null);
  const stopSettingsMotion=mountSettingsMotion(root),stopFlowSurfaces=mountFlowSurfaces(document),stopActivityTimeline=mountActivityTimeline(root,data,{restoreReading:Boolean(auditReading)});
@@ -284,7 +288,7 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
   if(root.hidden||settings.isOpen||readingControl()||entryAnchor?.active()||interactionChapter||document.documentElement.dataset.chapterJump==='true'||document.documentElement.dataset.disclosureAnimating==='true'||document.querySelector('dialog[open]'))return;
   if(id!==current){current=id;const index=chapters.findIndex(x=>x[0]===id);if(index>=0)navigation.setCurrent(id,chapters[index][1]);}
   syncContext(id);
- },scrollClock);const stopDemo=mountStory(root,scrollClock);const stopText=mountReferenceTextMotion(root),stopAgents=mountReferenceAgentMotion(root),stopProjectBackground=mountProjectBackgroundTransform(root,selection);motionCleanup=()=>{stopProjectBackground();stopChapterCover();stopAgents();stopText();stopNarrative();stopDemo();workflowClock=null;};};
+ },scrollClock);const stopDemo=mountStory(root,scrollClock);const stopText=mountReferenceTextMotion(root),stopAgents=mountReferenceAgentMotion(root,{initiallyOpen:agentFanAlreadyOpen}),stopProjectBackground=mountProjectBackgroundTransform(root,selection);motionCleanup=()=>{stopProjectBackground();stopChapterCover();stopAgents();stopText();stopNarrative();stopDemo();workflowClock=null;};};
  const route=location.hash;let restoreFrame=0;
  // The motion observer reports synchronously on mount: restore the requested
  // route/viewport first, so that report cannot replace an initial deep link.
