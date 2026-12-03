@@ -274,6 +274,10 @@ button[data-noor-route]{font:inherit;color:inherit;text-align:inherit;cursor:poi
  }
  :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-now b,
  :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-opening-note > span {font-size:28px}
+ :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-scroll-note.hud-toggle {
+  left:0;right:0;bottom:max(4px,env(safe-area-inset-bottom,0px));
+  width:44px;min-width:44px;margin-inline:auto;transform:none;
+ }
  :root[data-display-mode=dynamic] #route-view #chapter-overview .opening-gesture {top:61%;width:100px}
 }
 @media(max-height:620px) and (pointer:coarse) {
