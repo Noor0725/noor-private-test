@@ -107,7 +107,7 @@ export function mountDetailNavigation({doc=document,onNavigate}){
  }
  function cancelRestoration(){win.cancelAnimationFrame(frame);frame=0;if(settlement){settlement.resolve(false);settlement=null;}}
  function scheduleRestore(next,restore){generation++;cancelRestoration();pending={href:next,restore,generation};}
- function navigate(next,{replace=false,keepPosition=false,direction='forward'}={}){
+ function navigate(next,{replace=false,keepPosition=false,direction='forward',chapterReturn}={}){
   if(next==='#workflows')next='#/workflows';
   if(!readRoute(next))return false;
   if(next===href()){onNavigate({from:href(),to:next,direction:'refresh'});return true;}
@@ -122,7 +122,7 @@ export function mountDetailNavigation({doc=document,onNavigate}){
   positions.delete(positionKey(entry));
   const state={...history.state,noorPage:entry};delete state.noorInspector;
   history[replace?'replaceState':'pushState'](state,'',address(next));lastHash=win.location.hash;
-  lastIndex=entry.index;scheduleRestore(next,keepPosition);onNavigate({from:previous.href,to:next,direction});return true;
+  lastIndex=entry.index;scheduleRestore(next,keepPosition);onNavigate({from:previous.href,to:next,direction,...(chapterReturn?{chapterReturn}:{})});return true;
  }
  function returnHref(){
   const route=readRoute(href()),parent=current()?.parent?.href;

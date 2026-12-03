@@ -86,10 +86,11 @@ function projectDeliveries(data, project) {
   return {project, rounds, current, category:categoryFor(project), phase, status, finalized:Boolean(record?.finalRound), legacy:[...older.values()]};
 }
 
-function collectionHref(category, project) {
+function collectionHref(category, project, collapsed) {
   const q = new URLSearchParams();
   if (category) q.set('category', category);
   if (project) q.set('project', project);
+  if (collapsed) q.set('collapsed', '1');
   return '#/artifacts' + (q.size ? '?' + q : '');
 }
 
@@ -149,19 +150,26 @@ export function artifactCollectionMarkup(data, q) {
     </aside>
     <div class="delivery-projects" aria-label="项目交付产物">
       ${list.map(group => {
-        const {project} = group, active = group === selected;
-        return `<article class="delivery-project"${active ? ' data-delivery-selected' : ''}>
+        const {project} = group, open = group === selected && q.get('collapsed') !== '1';
+        const projectKey = escape(encodeURIComponent(project.id));
+        const rounds = open ? [
+          ...group.rounds.map(item => roundMarkup(group, item)),
+          group.legacy.length ? roundMarkup(group, {assets:group.legacy}) : '',
+          !group.rounds.length && !group.legacy.length ? '<p class="delivery-empty">暂无客户交付文件。</p>' : '',
+        ].join('') : '';
+        return `<article class="delivery-project"${open ? ' data-delivery-selected' : ''}>
           <header class="delivery-project-head">
             <div class="delivery-project-copy">
               <div class="delivery-project-meta"><span class="delivery-category">${escape(group.category?.[1] || project.category)}</span><span>${group.current ? roundName(group.current) : '暂无轮次'}</span><span>截止 ${escape(project.deadline || '未设置')}</span></div>
-              <h3>${escape(project.name)}</h3>
+              <h3 id="delivery-title-${projectKey}">${escape(project.name)}</h3>
               <p class="delivery-request"><span>原始需求</span> ${escape(project.description || '未记录')}</p>
             </div>
-            <div class="delivery-project-actions"><span class="delivery-status" data-phase="${group.phase}">${group.status}</span>
-              ${active ? '' : `<a href="${escape(collectionHref(filter, project.id))}" aria-label="查看 ${escape(project.name)} 的轮次">查看轮次</a>`}
-            </div>
+            <span class="delivery-status" data-phase="${group.phase}">${group.status}</span>
+            <button type="button" class="delivery-project-toggle" id="delivery-toggle-${projectKey}"
+              aria-labelledby="delivery-title-${projectKey}" aria-expanded="${open}" aria-controls="delivery-rounds-${projectKey}"
+              data-noor-route="${escape(collectionHref(filter, project.id, open))}"></button>
           </header>
-          ${active ? `<div class="delivery-rounds">${group.rounds.map(item => roundMarkup(group, item)).join('')}${group.legacy.length ? roundMarkup(group, {assets:group.legacy}) : ''}${!group.rounds.length && !group.legacy.length ? '<p class="delivery-empty">暂无客户交付文件。</p>' : ''}</div>` : ''}
+          <div class="delivery-rounds" id="delivery-rounds-${projectKey}"${open ? '' : ' hidden'}>${rounds}</div>
         </article>`;
       }).join('') || '<p class="delivery-empty" role="status">当前品类暂无项目。</p>'}
     </div>

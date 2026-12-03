@@ -55,7 +55,16 @@ test('artifact card groups and filters deliveries, and keeps both agent lanes al
  assert.match(html,/jobId=round%3A1">拆信审阅并批注/);
  assert.match(html,/data-artifact-final[^>]+data-round="1">标记为已交付/);
  assert.match(html,/data-download="delivery-1" data-version="out-1" data-scope="output" data-artifact-original-name/);
- assert.doesNotMatch(html,/视口测试日志|night-file-ledger/);
+ assert.doesNotMatch(html,/查看轮次|视口测试日志|night-file-ledger/);
+ const suffix=encodeURIComponent(project.id);
+ assert.ok(html.includes(`aria-labelledby="delivery-title-${suffix}" aria-expanded="true" aria-controls="delivery-rounds-${suffix}"`));
+ assert.ok(html.includes(`data-noor-route="#/artifacts?category=paper&amp;project=${suffix}&amp;collapsed=1"`));
+ const collapsed=renderNightBusiness({page:'artifacts',d,q:new URLSearchParams({category:'paper',project:project.id,collapsed:'1'})});
+ assert.ok(collapsed.includes(`aria-labelledby="delivery-title-${suffix}" aria-expanded="false" aria-controls="delivery-rounds-${suffix}"`));
+ assert.ok(collapsed.includes(`id="delivery-rounds-${suffix}" hidden></div>`));
+ assert.ok(collapsed.includes(`data-noor-route="#/artifacts?category=paper&amp;project=${suffix}"`));
+ assert.ok(collapsed.includes(`data-artifact-final data-project="${project.id}"`));
+ assert.doesNotMatch(collapsed,/查看轮次|data-download="delivery-1"/);
  assert.equal(JSON.stringify(d),before);
 });
 

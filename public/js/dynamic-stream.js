@@ -308,9 +308,11 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
   !(readingChapter==='library'&&libraryEntryPending)&&viewportAnchor?.id==='chapter-'+readingChapter&&viewportAnchor.route===route;
  if(chapterReturn||savedChapter){
   const id=chapterReturn?.chapter||readingChapter,top=chapterReturn?.top??viewportAnchor.top;
+  const control=chapterReturn?.control&&document.getElementById(chapterReturn.control);
   if(id==='library')libraryEntryPending=false;
   lastRoute=route;interactionChapter=id;navigation.setCurrent(id,chapters.find(([key])=>key===id)[1]);
-  startMotion();entryAnchor=anchorChapterEntry(root,root.querySelector('#chapter-'+id),top);
+  startMotion();entryAnchor=anchorChapterEntry(root,control||root.querySelector('#chapter-'+id),top);
+  control?.focus({preventScroll:true});
  }else if(returning||projectEntry&&!projectReading&&(!lastRoute||route!==lastRoute||viewportAnchor?.id==='chapter-projects'&&Math.abs(viewportAnchor.top)<=1)){
   lastRoute=route;interactionChapter='projects';navigation.setCurrent('projects','项目');
   const section=root.querySelector('#chapter-projects');

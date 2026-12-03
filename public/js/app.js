@@ -313,7 +313,19 @@ const inspector=mountDetailInspector({dialog,render:route=>state.scope!=='local'
  ?renderWorkflowCase(state.data,route.q.get('project'),route.q.get('round')):renderPage(state.data,route.path,route.q,state.mode),
  show,close,navigate:href=>navigation.navigate(href),returnToParent:()=>navigation.back()});
 const navigation=mountDetailNavigation({onNavigate:change=>{close();navigatePage(change);}});
-if(stream){convertInternalAnchors(document);document.addEventListener('click',event=>{const b=event.target.closest('[data-noor-route]');if(!b||event.defaultPrevented||!plainRouteClick(event,b))return;event.preventDefault();const href=b.dataset.noorRoute;if(inspector.open(href,b))return;navigation.navigate(href);});}
+if(stream){
+ convertInternalAnchors(document);
+ document.addEventListener('click',event=>{
+  const b=event.target.closest('[data-noor-route]');
+  if(!b||event.defaultPrevented||!plainRouteClick(event,b))return;
+  event.preventDefault();
+  const href=b.dataset.noorRoute;
+  if(inspector.open(href,b))return;
+  const chapterReturn=b.classList.contains('delivery-project-toggle')
+   ?{chapter:'artifacts',top:b.getBoundingClientRect().top,control:b.id}:undefined;
+  navigation.navigate(href,{chapterReturn});
+ });
+}
 async function mutate(change){
  if(state.scope!=='local'||state.loading||state.error||!localSnapshot||localSaving)throw Error('请先读取有效的本地工作区。');
  const data=structuredClone(state.data);change(data);localSaving=true;
@@ -452,7 +464,7 @@ function navigatePage(change={}){
  if(pageTransition?.busy&&!direction&&!editingLibrary&&!enteringCase)direction=readingTransition(null,to)?'enter':'return';
  if(!pageTransition||!viewRendered||!state.hasLoaded||!direction){
   if(leavingCase)document.dispatchEvent(new Event('noor:workflow-case-leave'));
-  pageTransition?.cancel();queuedRender=false;void renderView();return;
+  pageTransition?.cancel();queuedRender=false;void renderView({chapterReturn:change.chapterReturn});return;
  }
  const sameChapter=from?.path[0]===to.path[0];
  const projects=sameChapter&&to.path[0]==='projects'&&Boolean(from.path[1])!==Boolean(to.path[1]);
