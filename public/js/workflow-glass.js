@@ -38,18 +38,27 @@ export function workflowSceneMix(progress,count){
  return {lo,hi:Math.min(lo+1,count-1),amount:f*f*(3-2*f)};
 }
 
-function screenPhoto(canvas,photo,img,sceneWidth,sceneHeight,width,height,style){
+function paintCoveredPhoto(ctx,photo,sceneWidth,sceneHeight,position,offset){
+ const [fx,fy]=position.split(' ').map(percent=>parseFloat(percent)/100);
+ const coverWidth=Math.max(sceneWidth,sceneHeight*photo.aspect),coverHeight=coverWidth/photo.aspect;
+ const left=(sceneWidth-coverWidth)*fx,top=(sceneHeight-coverHeight)*fy+offset,bottom=top+coverHeight;
+ // Where the original crop runs out of image, extend its edge into the newly
+ // exposed strip. The shared part of the photo keeps its exact registration.
+ if(top>0)ctx.drawImage(photo.image,photo.x,photo.y,photo.w,1,left,0,coverWidth,top);
+ if(bottom<sceneHeight)ctx.drawImage(photo.image,photo.x,photo.y+photo.h-1,photo.w,1,left,bottom,coverWidth,sceneHeight-bottom);
+ ctx.drawImage(photo.image,photo.x,photo.y,photo.w,photo.h,left,top,coverWidth,coverHeight);
+}
+
+function screenPhoto(canvas,photo,position,sceneWidth,sceneHeight,width,height,style,offset){
  const ctx=canvas.getContext('2d');
  ctx.setTransform(canvas.width/width,0,0,canvas.height/height,0,0);
  ctx.imageSmoothingQuality='high';
- const [fx,fy]=getComputedStyle(img).objectPosition.split(' ').map(n=>parseFloat(n)/100);
- const coverWidth=Math.max(sceneWidth,sceneHeight*photo.aspect),coverHeight=coverWidth/photo.aspect;
- ctx.drawImage(photo.image,photo.x,photo.y,photo.w,photo.h,(sceneWidth-coverWidth)*fx,(sceneHeight-coverHeight)*fy,coverWidth,coverHeight);
+ paintCoveredPhoto(ctx,photo,sceneWidth,sceneHeight,position,offset);
  // CSS gradients project the viewport corners onto the gradient axis.
  const angle=parseFloat(style.getPropertyValue('--workflow-veil-angle'))*Math.PI/180;
  const dx=Math.sin(angle),dy=-Math.cos(angle);
  const half=(Math.abs(dx)*sceneWidth+Math.abs(dy)*sceneHeight)/2;
- const cx=sceneWidth/2,cy=sceneHeight/2;
+ const cx=sceneWidth/2,cy=sceneHeight/2+offset;
  const veil=ctx.createLinearGradient(cx-half*dx,cy-half*dy,cx+half*dx,cy+half*dy);
  veil.addColorStop(0,style.getPropertyValue('--workflow-veil-start'));
  veil.addColorStop(parseFloat(style.getPropertyValue('--workflow-veil-stop'))/100,style.getPropertyValue('--workflow-veil-mid'));
@@ -90,20 +99,21 @@ export function filterWorkflowLight(pixels,sigmaX,sigmaY,saturation){
  }
 }
 
-function glassPlate(photo,img,scene,width,height){
+function glassPlate(photo,img,scene,width,height,offset=0){
  const style=getComputedStyle(scene),blur=parseFloat(style.getPropertyValue('--round-panel-blur'));
  const saturation=parseFloat(style.getPropertyValue('--workflow-glass-saturation'));
  const sceneWidth=scene.clientWidth||width,sceneHeight=scene.clientHeight||height;
- const key=[width,height,sceneWidth,sceneHeight,blur,saturation,getComputedStyle(img).objectPosition].join('/');
+ const position=getComputedStyle(img).objectPosition;
+ const key=[width,height,sceneWidth,sceneHeight,blur,saturation,position,offset].join('/');
  const cached=plates.get(photo);
  if(cached?.key===key)return cached.tile;
  const tile=scene.ownerDocument.createElement('canvas');
  tile.width=Math.max(1,Math.round(width*2/blur));tile.height=Math.max(1,Math.round(height*2/blur));
- screenPhoto(tile,photo,img,sceneWidth,sceneHeight,width,height,style);
+ screenPhoto(tile,photo,position,sceneWidth,sceneHeight,width,height,style,offset);
  const ctx=tile.getContext('2d'),pixels=ctx.getImageData(0,0,tile.width,tile.height);
  filterWorkflowLight(pixels,blur*tile.width/width,blur*tile.height/height,saturation);
  ctx.putImageData(pixels,0,0);
- plates.set(photo,{key,tile,width,height});
+ plates.set(photo,{key,tile});
  return tile;
 }
 
@@ -178,21 +188,14 @@ export function mountWorkflowPanelGlass(scene,scroll,decoded){
  const windows=panels.map(panel=>{
   const rect=svgNode('rect');clip.append(rect);return {panel,rect,top:0};
  });
- // Reuse the list's decoded pixels on the first dialog paint. A fresh <img>
- // can still be awaiting decode even when its URL is already in the cache.
+ // The new <img> can await decode after the dialog starts to open. Seed the
+ // same crop with the decoded rail photo before the first frame.
  let preview=null,photo;
  if(decoded){
   preview=doc.createElement('canvas');
-  preview.width=Math.min(1536,doc.defaultView.innerWidth*2,decoded.w);
-  preview.height=Math.max(1,Math.round(preview.width/decoded.aspect));
   preview.style.cssText=source.style.cssText;
-  preview.getContext('2d').drawImage(decoded.image,decoded.x,decoded.y,decoded.w,decoded.h,0,0,preview.width,preview.height);
   photo=doc.createElement('canvas');
-  if(!decoded.glass){
-   photo.width=Math.min(512,preview.width);photo.height=Math.max(1,Math.round(photo.width/decoded.aspect));
-   photo.style.cssText=source.style.cssText;
-   photo.getContext('2d').drawImage(preview,0,0,photo.width,photo.height);
-  }
+  if(!decoded.glass)photo.style.cssText=source.style.cssText;
   preview.className='workflow-scene-preview';scene.prepend(preview);
  }else photo=source.cloneNode(false);
  const viewport=doc.createElement('div'),light=doc.createElement('div');
@@ -201,7 +204,23 @@ export function mountWorkflowPanelGlass(scene,scroll,decoded){
  const filtered=doc.createElement('div');filtered.className='workflow-panel-photo';
  filtered.toggleAttribute('data-filtered',Boolean(decoded?.glass));
  filtered.append(photo);light.append(filtered);viewport.append(light);scene.append(svg,viewport);
- let visiblePlate=null;
+ let visiblePlate=null,framing='';
+
+ function paintPreview(canvas,origin,position,offset,maxWidth){
+  canvas.width=Math.min(maxWidth,decoded.w);
+  const ctx=canvas.getContext('2d');
+  if(!offset){
+   canvas.height=Math.max(1,Math.round(canvas.width/decoded.aspect));
+   canvas.style.removeProperty('object-fit');
+   ctx.drawImage(decoded.image,decoded.x,decoded.y,decoded.w,decoded.h,0,0,canvas.width,canvas.height);
+   return;
+  }
+  canvas.height=Math.max(1,Math.round(canvas.width*origin.height/origin.width));
+  canvas.style.objectFit='fill';
+  ctx.scale(canvas.width/origin.width,canvas.height/origin.height);
+  ctx.imageSmoothingQuality='high';
+  paintCoveredPhoto(ctx,decoded,origin.width,origin.height,position,offset);
+ }
 
  function onScroll(){
   const offset=scroll.scrollTop;
@@ -210,12 +229,31 @@ export function mountWorkflowPanelGlass(scene,scroll,decoded){
  function measure(){
   const origin=scene.getBoundingClientRect();
   if(!origin.width||!origin.height)return;
+  // At the ends of the sticky track the rail can still be partly scrolled
+  // out of view. Use its photo coordinates while the curtain crosses it.
+  const railImage=decoded?.railImage;
+  const photoOffset=railImage?.isConnected?railImage.getBoundingClientRect().top-origin.top:0;
+  const position=getComputedStyle(railImage||preview||source).objectPosition;
+  if(preview){
+   const key=[origin.width,origin.height,position,photoOffset].join('/');
+   if(framing!==key){
+    framing=key;
+    source.style.removeProperty('object-position');
+    if(photoOffset){
+     const [x,y]=position.split(' ');
+     source.style.objectPosition=x+' calc('+y+' + '+photoOffset+'px)';
+    }
+    scene.style.setProperty('--workflow-case-scene-y',photoOffset+'px');
+    paintPreview(preview,origin,position,photoOffset,Math.min(1536,doc.defaultView.innerWidth*2));
+    if(!decoded.glass)paintPreview(photo,origin,position,photoOffset,512);
+   }
+  }
   if(decoded?.glass){
    // Both scenes overscan mobile browser chrome. Only transmit the pixels in
    // the visible viewport, exactly as the rail's drawing buffer does.
-   const cached=plates.get(decoded.glass),width=scene.parentElement.clientWidth,height=scene.parentElement.clientHeight;
+   const width=scene.parentElement.clientWidth,height=scene.parentElement.clientHeight;
    if(!width||!height)return;
-   const plate=cached?.width===width&&cached.height===height?cached.tile:glassPlate(decoded.glass,source,scene,width,height);
+   const plate=photoOffset?glassPlate(decoded.glass,railImage,scene,width,height,photoOffset):glassPlate(decoded.glass,source,scene,width,height);
    if(visiblePlate!==plate){
     photo.width=plate.width;photo.height=plate.height;
     photo.style.width=width+'px';photo.style.height=height+'px';

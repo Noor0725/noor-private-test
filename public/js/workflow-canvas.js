@@ -62,9 +62,10 @@ export function mountWorkflowCanvas(root,syncLock){
  function casePhoto(index){
   const img=scenes[index].querySelector('img');
   const glass=decodedPhotos?.[index];
-  if(img.complete&&img.naturalWidth&&!img.currentSrc.startsWith('data:'))
-   return {image:img,x:0,y:0,w:img.naturalWidth,h:img.naturalHeight,aspect:img.naturalWidth/img.naturalHeight,glass};
-  return glass?{...glass,glass}:null;
+  const photo=img.complete&&img.naturalWidth&&!img.currentSrc.startsWith('data:')
+   ?{image:img,x:0,y:0,w:img.naturalWidth,h:img.naturalHeight,aspect:img.naturalWidth/img.naturalHeight}
+   :glass;
+  return photo?{...photo,glass,get railImage(){return chapter.dataset.workflowMotion==='webgl'?img:null;}}:null;
  }
  function paintScene(progress){
   sceneMix=workflowSceneMix(progress,cards.length);
@@ -142,7 +143,7 @@ export function mountWorkflowCanvas(root,syncLock){
   for(const scene of backgrounds.children)scene.style.removeProperty('opacity');
   refreshStaticGlass();
   if(caseStage?.heldIndex!=null)pin(caseStage.heldIndex);
-  caseStage?.railReady();
+  caseStage?.measure();caseStage?.railReady();
  }
  function measure(){
   measureFrame=0;if(dead||navHeld)return;
@@ -326,7 +327,7 @@ export function mountWorkflowCanvas(root,syncLock){
  const restored=()=>configure();
  function resize(){
   if(navHeld||dead)return;
-  caseStage?.measure();measure();if(caseStage?.heldIndex!=null&&width&&height)pin(caseStage.heldIndex,true);scroll();
+  measure();if(caseStage?.heldIndex!=null&&width&&height)pin(caseStage.heldIndex,true);caseStage?.measure();scroll();
   const needsTexture=nearStage&&textureSize!==sizeKey();
   if(builtQuiet!==quiet()||(!builtQuiet&&needsTexture)){
    win.clearTimeout(resizeTimer);resizeTimer=win.setTimeout(configure,150);

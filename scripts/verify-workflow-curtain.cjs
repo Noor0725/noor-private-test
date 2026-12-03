@@ -9,7 +9,14 @@ function sampleWorkflow() {
     const phase = dialog.dataset.phase;
     if (phase === 'opening' || phase === 'closing') {
       const style = getComputedStyle(dialog);
-      frames.push({phase, mask:style.clipPath, opacity:Number(style.opacity), t:performance.now()});
+      const rail = document.querySelector('#chapter-workflows .workflow-scene-background .is-active img');
+      const scene = dialog.querySelector('.round-scene');
+      const framing = scene && rail ? {
+        railTop:rail.getBoundingClientRect().top,
+        sceneTop:scene.getBoundingClientRect().top,
+        offset:parseFloat(getComputedStyle(scene).getPropertyValue('--workflow-case-scene-y')),
+      } : null;
+      frames.push({phase, mask:style.clipPath, opacity:Number(style.opacity), framing, t:performance.now()});
     }
     pending = requestAnimationFrame(sample);
   }
@@ -100,6 +107,12 @@ async function checkWorkflow(page, url, {touch, reduced = false}) {
     else {
       assert.ok(masks.size>=2,phase+' must show a moving mask over the actual workflow modal');
       assert.ok(part.every(f => f.opacity===1),phase+' must preserve opaque glyphs throughout the wipe');
+      const scenery = part.flatMap(f => f.framing ? [f.framing] : []);
+      assert.ok(scenery.some(({railTop,sceneTop}) => Math.abs(railTop-sceneTop) >= 20),
+        phase+' must exercise a partially scrolled rail');
+      for (const {railTop,sceneTop,offset} of scenery) {
+        assert.ok(Math.abs(sceneTop+offset-railTop)<.1,phase+' must keep the same photographic frame as the rail');
+      }
     }
     counts[phase]=masks.size;
   }
