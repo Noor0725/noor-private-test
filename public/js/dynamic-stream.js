@@ -209,7 +209,7 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
  const agentFanAlreadyOpen=chapterReturn?.chapter==='agents'||viewportAnchor?.agentFanOpen&&viewportAnchor.route===location.hash;
  if(!projectEntry||ready)projectReturn=null;
  const selection=returning||(projectReading?.active?{id:projectReading.active,touch:Boolean(projectReading.touched)}:null);
- const stopSettingsMotion=mountSettingsMotion(root),stopFlowSurfaces=mountFlowSurfaces(document),stopActivityTimeline=mountActivityTimeline(root,data,{restoreReading:Boolean(auditReading)});
+ const stopSettingsMotion=mountSettingsMotion(root),stopFlowSurfaces=mountFlowSurfaces(document),stopActivityTimeline=mountActivityTimeline(root,data,{restoreReading:Boolean(auditReading),auditReturn:chapterReturn?.audit});
  for(const s of drafts){const chapter=root.querySelector(`[data-chapter="${s.chapter}"]`);for(const n of chapter?.querySelectorAll('input:not([type=file]),textarea,select')||[])if(matchesStreamField(s,chapter,n)){n.value=s.value;if(n.type==='checkbox')n.checked=s.checked;}}
  let settings,navigation,scrollClock,entryAnchor=null,interactionChapter=null,stopRefinements=()=>{},stopProjects=()=>{};
  const restoreSettingsPosition=()=>{if(settingsReturnPosition)window.scrollTo({...settingsReturnPosition,behavior:'instant'});};
@@ -315,7 +315,9 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
   const control=chapterReturn?.control&&document.getElementById(chapterReturn.control);
   if(id==='library')libraryEntryPending=false;
   lastRoute=route;interactionChapter=id;navigation.setCurrent(id,chapters.find(([key])=>key===id)[1]);
-  startMotion();entryAnchor=anchorChapterEntry(root,control||root.querySelector('#chapter-'+id),top);
+  const section=root.querySelector('#chapter-'+id);
+  const target=chapterReturn?.target&&section?.querySelector(chapterReturn.target);
+  startMotion();entryAnchor=anchorChapterEntry(root,control||target||section,top);
   control?.focus({preventScroll:true});
  }else if(returning||projectEntry&&!projectReading&&(!lastRoute||route!==lastRoute||viewportAnchor?.id==='chapter-projects'&&Math.abs(viewportAnchor.top)<=1)){
   lastRoute=route;interactionChapter='projects';navigation.setCurrent('projects','项目');

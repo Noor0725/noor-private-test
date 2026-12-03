@@ -68,6 +68,30 @@ test('version navigation returns to the exact filtered list, scroll and opener; 
  f.history.go(2);f.paint();assert.equal(f.win.location.hash,'#/artifacts?selected=f&version=2&type=text&q=moon');assert.equal(f.win.scrollY,420);
  assert.equal(f.renderCount(),4,'popstate and hashchange render each traversal once');f.nav.dispose();
 });
+
+test('opening an audit file records the visible dossier even with a stale chapter URL',()=>{
+ const f=fixture('#/workflows'),selected='saved_upl_4a0f7fb1-50e4-4323-bbdf-d664bec410f0';
+ const dossier={dataset:{eventId:selected},getBoundingClientRect:()=>({top:323})};
+ const chapter={dataset:{chapter:'activity',context:encodeURIComponent('activity?event=upload')},querySelector:()=>dossier};
+ const link=f.node('#/artifacts?selected=linked-file');
+ link.closest=selector=>selector==='.dynamic-chapter'?chapter:selector==='[data-noor-route],a[href]'?link:null;
+ f.click(link);f.paint();
+ const origin='#/activity?event=upload&selected='+selected+'&agentEvent=1';
+ assert.equal(f.nav.returnHref(),origin);
+ const back=f.node(f.nav.returnHref());back.back=true;f.click(back);f.paint();
+ assert.equal(f.win.location.hash,origin);assert.equal(f.win.scrollY,940);
+ assert.deepEqual(f.changes.at(-1).fileReturn,{href:origin,chapter:'activity',anchor:'.audit-dossier',top:323});
+ f.nav.dispose();
+});
+
+test('a direct file link uses its resolved project for the return destination',()=>{
+ const f=fixture('#/artifacts?selected=linked-file&project=unrelated');
+ const trueOwner='#/workflows?project=real-owner';
+ assert.equal(f.nav.returnHref(null),null);
+ assert.equal(f.nav.returnHref(trueOwner),trueOwner);
+ const back=f.node(trueOwner);back.back=true;f.click(back);f.paint();
+ assert.equal(f.win.location.hash,trueOwner);f.nav.dispose();
+});
 test('modified clicks, new-tab targets and downloads are left entirely to the browser',()=>{
  const f=fixture(),link=f.node('#/artifacts?selected=f&version=v2');
  for(const extra of [{metaKey:true},{ctrlKey:true},{shiftKey:true},{altKey:true},{button:1}])assert.equal(f.click(link,extra).prevented,undefined);

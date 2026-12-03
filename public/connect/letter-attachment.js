@@ -1,4 +1,6 @@
 import {renderNightMarkdown} from '../js/night-markdown.js';
+import {attachmentKind,attachmentUrl,officeAttachmentFrame,officePreviewOrigin} from '../js/attachment-preview.js';
+export {attachmentKind} from '../js/attachment-preview.js';
 
 function node(tag,text,className){
  const el=document.createElement(tag);
@@ -14,15 +16,6 @@ export function downloadLocal(file){
  a.href=url;a.download=file.name;document.body.append(a);a.click();a.remove();
  setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
-export function attachmentKind(file){
- if(/\.(docx|pptx|xlsx)$/i.test(file.name))return 'office';
- if(file.mime==='application/pdf')return 'pdf';
- if(['image/jpeg','image/webp','image/png'].includes(file.mime))return 'image';
- if(file.mime==='video/mp4')return 'video';
- if(file.mime==='text/plain')return /\.md$/i.test(file.name)?'markdown':'text';
- return 'other';
-}
-const externalOrigin=origin=>origin==='https://business.ethansilas.com'||origin==='https://ethansilas.com';
 
 export async function openAttachment(doc,file,opener,client){
  const old=doc.getElementById('letter-file-view');if(old?.open)old.close();
@@ -33,7 +26,7 @@ export async function openAttachment(doc,file,opener,client){
  info.append(title,node('small',format+' · '+new Intl.NumberFormat('zh-CN').format(file.size)+' 字节','attachment-size'));
  const close=node('button','关闭');close.type='button';close.autofocus=true;
  const tools=node('div',null,'file-view-actions'),download=node('a','下载原件');
- const cloud=file.fileId&&'/api/noor/files/'+encodeURIComponent(file.fileId);
+ const cloud=attachmentUrl(file);
  if(cloud||file.base64){
   download.download=file.name;download.href=cloud||'#download';
   if(!cloud)download.addEventListener('click',e=>{e.preventDefault();downloadLocal(file);});
@@ -56,16 +49,11 @@ export async function openAttachment(doc,file,opener,client){
  modal.showModal();
  try{
   if(kind==='office'){
-   if(!cloud||!externalOrigin(doc.location.origin)){message('本地文件无法由在线预览器读取。可下载原件后打开。');return;}
+   if(!cloud||!officePreviewOrigin(doc.location.origin)){message('本地文件无法由在线预览器读取。可下载原件后打开。');return;}
    message('正在打开文档…');
-   const grant=await client.request(cloud+'/office-preview',{method:'POST',body:'{}'});
+   const frame=await officeAttachmentFrame(doc,file,client.request);
    if(!modal.open)return;
-   const source=new URL(grant.url);
-   if(source.origin!==doc.location.origin||!source.pathname.startsWith('/api/noor/letter-preview/office/'))throw Error('invalid link');
-   const viewer=new URL('https://view.officeapps.live.com/op/embed.aspx');viewer.searchParams.set('src',source.href);
-   const frame=node('iframe');frame.title=file.name;frame.referrerPolicy='no-referrer';
-   frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-presentation');
-   frame.addEventListener('error',unavailable,{once:true});frame.src=viewer.href;
+   frame.addEventListener('error',unavailable,{once:true});
    const fallback=node('p','若在线预览器未能显示内容，可下载原件后打开。','file-view-message');
    content.replaceChildren(frame);
    // A cross-origin viewer may return an error document without an iframe error.
@@ -89,7 +77,7 @@ export async function openAttachment(doc,file,opener,client){
   const src=cloud?url+'?view=letter':url;
   if(cloud){
    const head=await fetch(src,{method:'HEAD',credentials:'same-origin',cache:'no-store',signal:controller.signal});
-   if(!head.ok||head.headers.get('content-type')?.split(';')[0]!==file.mime)throw Error('unavailable');
+   if(!head.ok||head.headers.get('content-type')?.split(';')[0]!==(kind==='pdf'?'application/pdf':file.mime))throw Error('unavailable');
   }
   if(!modal.open)return;
   let media;
