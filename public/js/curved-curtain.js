@@ -46,10 +46,9 @@ export function animateCurtainClip(target,{opening,from=opening?0:1,pseudoElemen
   if(pseudoElement&&effect.pseudoElement!==pseudoElement)return null;
   animation=new win.Animation(effect,doc.timeline);
   if('frameRate' in animation)animation.frameRate=highRefreshRate;
+  // Let the browser start after pending style and layer creation. Assigning
+  // startTime here would spend the first frames while the surface is unpainted.
   animation.play();
-  // The default document timeline shares performance.now()'s time origin.
-  // Its exposed currentTime may still be from before snapshot rendering.
-  animation.startTime=win.performance.now();
   return animation;
  }catch{
   animation?.cancel();
@@ -65,10 +64,11 @@ export function createCurtainMotion(win){
   const token=sequence;
   const duration=immediate?0:curtainDuration()*Math.abs((opening?1:0)-from);
   if(target&&duration)animation=animateCurtainClip(target,{opening,from});
-  const startedAt=animation?.startTime??win.performance.now();
+  const startedAt=win.performance.now();
   function tick(){
    if(sequence!==token)return;
-   const t=duration?clamp((win.performance.now()-startedAt)/duration):1;
+   const elapsed=animation?animation.currentTime??0:win.performance.now()-startedAt;
+   const t=duration?clamp(elapsed/duration):1;
    paint(curtainProgress(t,opening,from),t,Boolean(animation));
    if(sequence!==token)return;
    if(t===1){frame=0;animation?.cancel();animation=null;finish?.();}

@@ -136,3 +136,25 @@ test('the viewport curtain starts at the visible edge and uses 360ms in each dir
   assert.equal(finished, 2);
   assert.equal(frames.size, 0);
 });
+
+test('a native mask and its content stay at the first frame until the browser starts playback', () => {
+  const {win, section, advance} = fixture();
+  let active;
+  win.KeyframeEffect = class {};
+  win.Animation = class {
+    constructor() { active = this; this.currentTime = 0; }
+    play() {}
+    cancel() {}
+  };
+  const motion = createCurtainMotion(win), samples = [];
+  let completed = false;
+  motion.run({target:section,opening:true,paint:p=>samples.push(p),finish:()=>{completed=true;}});
+  advance(55);
+  assert.deepEqual(samples,[0,0]);
+  active.currentTime=8.33;
+  advance(8.33);
+  assert.equal(samples.at(-1),curtainProgress(8.33/360,true));
+  active.currentTime=360;
+  advance(360);
+  assert.equal(completed,true);
+});
