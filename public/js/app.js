@@ -13,6 +13,9 @@ import {mountReferencePageTransition} from './reference-page-transition.js';
 import {projectPhotoURL} from './project-photo.js';
 import {mountLibraryLoop} from './library-loop.js';
 import {detailPageMarkup} from './detail-page.js';
+import {artifactDetailRecord,artifactDetailMarkup,mountArtifactPreview} from './artifact-detail.js';
+import {isFileDetailRoute,restoreFileDisclosures} from './file-detail-origin.js';
+import {workflowProjectHref} from './project-route.js';
 import {applyRoundPalette,mountRoundScene,projectScenePalette} from './round-scene.js';
 import {cacheProjectEntry,projectEntryId,projectEntryKey,readProjectEntry,validProjectPalette} from './project-entry.js';
 import {quickActionsMarkup,mountQuickActions} from './quick-actions.js';
@@ -161,6 +164,7 @@ let cleanupRoundScene=()=>{};
 let detailRead=null;
 let cleanupQuickActions=()=>{};
 let cleanupLibraryLoop=()=>{};
+let cleanupArtifactPreview=()=>{},fileDetailMarkup='';
 let renderGeneration=0,lastPath='',decisionBusyUntil=0,lastDecisionId=null;
 
 const uuid=prefix=>`${prefix}-${crypto.randomUUID()}`;
@@ -326,7 +330,7 @@ if(stream){
   event.preventDefault();
   const href=b.dataset.noorRoute;
   if(inspector.open(href,b))return;
-  navigation.navigate(href,{chapterReturn:artifactCardPosition(b)});
+  navigation.navigate(href,{chapterReturn:artifactCardPosition(b),trigger:b});
  });
 }
 async function mutate(change){
@@ -465,12 +469,14 @@ function navigatePage(change={}){
 
  const leavingCase=detailPresentation(from)==='case';
  const enteringCase=detailPresentation(to)==='case';
+ const fileReturn=change.fileReturn;
+ const fileChapter=Number.isFinite(fileReturn?.top)?{chapter:fileReturn.chapter,target:fileReturn.anchor,top:fileReturn.top,audit:fileReturn.audit}:null;
  let direction=enteringCase?null:readingTransition(from,to,change)||(leavingCase?'return':null);
  const editingLibrary=from?.path[0]==='library'&&to.path[0]==='library'&&from.q.get('view')==='files'&&to.q.get('view')==='files'&&!from.q.get('selected')&&!to.q.get('selected');
  if(pageTransition?.busy&&!direction&&!editingLibrary&&!enteringCase)direction=readingTransition(null,to)?'enter':'return';
  if(!pageTransition||!viewRendered||!state.hasLoaded||!direction){
   if(leavingCase)document.dispatchEvent(new Event('noor:workflow-case-leave'));
-  pageTransition?.cancel();queuedRender=false;void renderView({chapterReturn:change.chapterReturn});return;
+  pageTransition?.cancel();queuedRender=false;void renderView({chapterReturn:fileChapter||change.chapterReturn,fileReturn});return;
  }
  const sameChapter=from?.path[0]===to.path[0];
  const projects=sameChapter&&to.path[0]==='projects'&&Boolean(from.path[1])!==Boolean(to.path[1]);
@@ -494,10 +500,10 @@ function navigatePage(change={}){
    if(projects&&returning)stream.restoreProjectList({...entry?.projectList,id:from.path[1],top:sameWidth?entry.projectList?.top:0,photo});
    const chapter=to.path[0];
    const mark=chapter==='agents'?entry?.agentList:entry?.libraryList;
-   const chapterReturn=returning&&sameChapter&&['agents','library'].includes(chapter)?{chapter,top:sameWidth?mark?.top||0:0}:null;
+   const chapterReturn=fileChapter||(returning&&sameChapter&&['agents','library'].includes(chapter)?{chapter,top:sameWidth?mark?.top||0:0}:null);
    queuedRender=false;
    const parkFrom=sameChapter&&!returning&&detailPresentation(from)==='chapter'&&['projects','library','agents'].includes(chapter)?from.hash:null;
-   return renderView({readerChange:true,returningProject:projects&&returning,photo,chapterReturn,parkFrom});
+   return renderView({readerChange:true,returningProject:projects&&returning,photo,chapterReturn,parkFrom,fileReturn});
   },
   onError:error=>console.error('Reading page transition failed',error)
  }).then(()=>{if(generation===navigationGeneration&&queuedRender&&!pageTransition.busy){queuedRender=false;void renderView();}});
@@ -580,7 +586,7 @@ document.addEventListener('keydown',event=>{
   event.preventDefault();closeControlScreen();
  }
 });
-function renderView({readerChange=false,returningProject=false,photo,chapterReturn,parkFrom}={}){
+function renderView({readerChange=false,returningProject=false,photo,chapterReturn,parkFrom,fileReturn}={}){
  const letter=legacyApprovalLetter(location.hash);
  if(letter){location.replace(letter);return Promise.resolve(true);}
  const initialPending=readDisplayMode()==='dynamic'&&document.documentElement.hasAttribute('data-project-entry');
@@ -605,10 +611,12 @@ function renderView({readerChange=false,returningProject=false,photo,chapterRetu
  cleanupRoundScene();cleanupRoundScene=()=>{};
  const quickActionsFocused=$('#workspace-scope-bar').contains(document.activeElement);cleanupQuickActions();
  const {path,q}=route(),section=path[0],isOverview=section==='overview',streaming=readDisplayMode()==='dynamic';
+ const fileDetail=isFileDetailRoute({path,q});
+ if(!fileDetail&&fileDetailMarkup){cleanupArtifactPreview();cleanupArtifactPreview=()=>{};fileDetailMarkup='';}
  if(section==='activity'||section==='projects'&&path[1]||detailPresentation({path,q})==='case')prepareEnvelope();
  const source=detailSource({path,q});
  syncDetailRead(source);
- const fullPage=Boolean(source?.identity)||(streaming&&detailPresentation({path,q})==='page');
+ const fullPage=fileDetail||Boolean(source?.identity)||(streaming&&detailPresentation({path,q})==='page');
  const pageTheme=applyPageTheme(section);
  document.documentElement.dataset.projectSource=state.scope;
  document.title=document.title.replace(/ — (?:个人工作区|我的本地项目)$/,'')+(state.scope==='local'?' — 我的本地项目':'');
@@ -649,18 +657,29 @@ function renderView({readerChange=false,returningProject=false,photo,chapterRetu
    if(parkedList)captureStream();
    stream.updateStreamMarkup(root,markup);
   }
+  if(fileReturn?.chapter==='artifacts')restoreFileDisclosures(root.querySelector('[data-delivery-selected]'),fileReturn);
   parkedList=null;lastStreamMarkup=markup;
  }
  detailPage.hidden=!fullPage;$('#route-view').inert=fullPage;
  if(fullPage){
   if(!wasDetail&&!parkedList)stream?.suspendStream();
   document.documentElement.dataset.detailPage=section;$('.stats').hidden=true;$('.workspace-grid').hidden=true;$('#route-view').hidden=true;
-  if(source?.identity){
+  if(fileDetail){
+   const file=artifactDetailRecord(d,q);
+   const loading=!state.hasLoaded&&!state.error;
+   const fallback=file?.project?workflowProjectHref(file.project.id):loading?null:q.get('scope')==='library'?'#/library?view=files':'#/artifacts';
+   const markup=artifactDetailMarkup(file,q,{returnHref:navigation.returnHref(fallback),loading,error:!!state.error});
+   if(markup!==fileDetailMarkup){
+    cleanupArtifactPreview();detailPage.innerHTML=markup;fileDetailMarkup=markup;
+    cleanupArtifactPreview=file?mountArtifactPreview(detailPage,file):()=>{};
+   }
+  }else if(source?.identity){
    drawAgentDetail(detailPage,q);
   }else{
    const unavailable=section==='agents'&&q.get('selected')&&(d.isDemo||!jobs(d).some(j=>j.id===q.get('selected')&&(!q.get('agent')||j.agent===(uploadAgentRole(q.get('agent'))?.identity||q.get('agent')))&&(!q.get('project')||j.projectId===q.get('project'))&&(!q.get('status')||agentJobState(d,j).key===q.get('status'))));
    const cachedProject=section==='projects'&&projectSeed?.id===path[1];
    detailPage.innerHTML=detailPageMarkup({data:d,scope:state.scope,route:{path,q},html:renderPage(d,path,q,state.mode),returnHref:navigation.returnHref(),loading:state.loading&&!state.hasLoaded&&!cachedProject,unavailable,hostedShowcase});
+   if(fileReturn?.reader)restoreFileDisclosures(detailPage,fileReturn);
    if(section==='projects')for(const link of detailPage.querySelectorAll('a[href^="/connect/"]')){
     link.setAttribute('href',projectLetterHref(link.getAttribute('href'),path[1],q));
    }
@@ -687,7 +706,7 @@ function renderView({readerChange=false,returningProject=false,photo,chapterRetu
   root.style.removeProperty('--round-panel-opacity');
  }
  const hasRoundRelated=projectRound||streaming&&section==='workflows';
- if(!resumeList&&!hasRoundRelated&&state.scope==='personal'&&['projects','approvals','artifacts','library','workflows'].includes(section)){
+ if(!fileDetail&&!resumeList&&!hasRoundRelated&&state.scope==='personal'&&['projects','approvals','artifacts','library','workflows'].includes(section)){
   const related=jobs(d).filter(j=>section==='projects'?j.projectId===path[1]:section==='approvals'?j.deliveries.some(x=>x.approvalId===q.get('selected')):section==='artifacts'?j.deliveries.some(x=>x.fileId===q.get('selected')):section==='library'?j.inputs.some(x=>x.materialId===q.get('selected')):j.projectId===q.get('project'));
   const host=fullPage?detailPage.querySelector('.noor-detail-body'):streaming?$('#chapter-'+section+' .stream-chapter-body'):$('#route-view');
   if(related.length)host?.insertAdjacentHTML('beforeend',`<section class="panel page-panel"><h3>关联的智能体任务登记</h3><div class="button-row">${related.map(j=>`<a class="outline-button" href="${e(url('agents',{selected:j.id}))}">${e(j.agent)} · ${e(j.title)} · ${e(agentJobState(d,j).label)}</a>`).join('')}</div><p class="subtle">来源见任务记录：人工登记、合成测试或未经核验的 Agent 自报；不代表后台已连接。</p></section>`);
@@ -700,7 +719,7 @@ function renderView({readerChange=false,returningProject=false,photo,chapterRetu
  else if(!fullPage)mountStream(render,state.hasLoaded,{fromControl,data:d,chapterReturn});
  else if(section==='agents'&&!source?.identity)cleanupDetailVideos=stream.mountAgentDetailVideo(detailPage);
  if(fullPage&&section==='library'&&!q.get('selected'))cleanupLibraryLoop=mountLibraryLoop(detailPage,d,q);
- const restored=navigation.afterRender({ready:state.hasLoaded||!!state.error||Boolean(projectSeed&&fullPage&&projectSeed.id===path[1]),fullPage,preserveViewport:returningProject||detailPresentation({path,q})==='case',immediate:readerChange||initialPending});
+ const restored=navigation.afterRender({ready:state.hasLoaded||!!state.error||Boolean(projectSeed&&fullPage&&projectSeed.id===path[1]),fullPage,preserveViewport:returningProject||detailPresentation({path,q})==='case',chapterAnchored:Boolean(fileReturn&&chapterReturn),immediate:readerChange||initialPending});
  if(streaming&&!fullPage){
   const opening=$('#chapter-overview .narrative-opening');
   if(opening&&opening.nextElementSibling!==controlScreen)opening.after(controlScreen);

@@ -3,6 +3,8 @@ import {reviewContextCurrent} from './input-context.js';
 import {projectPhase, projectRounds, roundName, roundResults, phaseLabel} from './project-rounds.js';
 import {letterUrl} from './project-handoff.js';
 import {fileVersion} from './workflow-model.js';
+import {attachmentKind} from './attachment-preview.js';
+import {fileDetailHref} from './file-detail-origin.js';
 
 const categories = [
   ['slides', 'PPT 与演示', /^(?:ppt|ppt\s*与演示|演示文稿)$/i, /\b(?:pptx?|pitch deck)\b|演示文稿|路演稿/iu],
@@ -35,7 +37,7 @@ function clientAsset({file, version, source, sourceVersion, agent}) {
   if (!attachment && !version.url && !storedText) return null;
   if (!attachment && storedText && engineeringName.test(content.split('\n', 3).join(' '))) return null;
   const format = /\.([a-z\d]{1,9})$/i.exec(name)?.[1]?.toUpperCase() || (storedText ? 'TXT' : file.type.toUpperCase());
-  const canPreview = attachment ? (type === 'text/plain' || type?.startsWith('image/'))
+  const canPreview = attachment ? attachmentKind({name,mime:type})!=='other'
     : file.type === 'image' || Boolean(storedText || version.previewImage);
   return {
     agent, name, format, canPreview, at:version.at,
@@ -102,7 +104,7 @@ function assetMarkup(asset) {
     <div class="delivery-file-meta"><span>.${escape(asset.format.toLowerCase())} · 交付产物</span>${date}</div>
     <strong>${escape(asset.name)}</strong>
     <div class="delivery-file-actions">
-      <button type="button" data-action="artifact-preview" data-file="${escape(asset.id)}" ${attrs}${asset.canPreview ? '' : ' disabled title="此格式仅提供原文件下载"'}>直接预览</button>
+      <button type="button" data-noor-route="${escape(fileDetailHref(asset.id,asset.versionId,asset.scope))}"${asset.canPreview ? '' : ' disabled title="此格式仅提供原文件下载"'}>直接预览</button>
       <button type="button" data-download="${escape(asset.id)}" ${attrs}${asset.originalTextName ? ' data-artifact-original-name' : ''}>一键下载</button>
     </div>
   </div>`;

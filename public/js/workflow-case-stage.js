@@ -2,6 +2,7 @@ import {curtainClip,createCurtainMotion} from './curved-curtain.js';
 import {mountReferenceTextMotion} from './reference-text-motion.js';
 import {mountRoundScene} from './round-scene.js';
 import {mountWorkflowPanelGlass} from './workflow-glass.js';
+import {restoreFileDisclosures} from './file-detail-origin.js';
 
 const cooldownMs=320,wheelQuietMs=140;
 
@@ -49,8 +50,10 @@ export function mountWorkflowCaseStage({chapter,cards,quiet,pin,syncLock,casePho
  function install(content,html){
   panelGlass?.dispose();stopScene();scene?.remove();scene=content.querySelector('.round-scene');
   if(scene){dialog.prepend(scene);stopScene=mountRoundScene(dialog,scene.querySelector('img'));}
-  const previousScroll=rendered?scroll.scrollTop:0;
-  scroll.replaceChildren(content);scroll.scrollTop=previousScroll;rendered=html;
+  const entry=win.history?.state?.noorPage;
+  const fileReturn=!rendered&&entry&&entry.href===win.location?.hash&&entry.fileReturn;
+  const previousScroll=rendered?scroll.scrollTop:fileReturn?.caseScroll||0;
+  scroll.replaceChildren(content);restoreFileDisclosures(scroll,fileReturn);scroll.scrollTop=previousScroll;rendered=html;
   panelGlass=scene?mountWorkflowPanelGlass(scene,scroll,casePhoto(index)):null;
  }
  function move(opening,done){

@@ -1,4 +1,5 @@
 import {isWorkflowProject} from './project-route.js';
+import {captureFileOrigin,isFileDetailRoute} from './file-detail-origin.js';
 // A URL describes the workspace being read. Reviews and workflow nodes use a drawer.
 export function readRoute(href){
  if(typeof href!=='string'||!href.startsWith('#/'))return null;
@@ -20,7 +21,7 @@ export function detailIdentity(route){
  if(workflowInspectorRoute(route))return 'workflows';
  if(detailPresentation(route)!=='page')return null;
  const {path,q}=route;
- return path[0]+'/'+(path[1]||q.get('selected')||q.get('agent')||'files');
+ return path[0]+'/'+(isFileDetailRoute(route)&&q.get('scope')==='library'?'library/':'')+(path[1]||q.get('selected')||q.get('agent')||'files');
 }
 // Only the long-reading destinations requested for the shared page curtain.
 // Versions, tabs and filters within one reading surface remain local updates.
@@ -79,11 +80,12 @@ export function mountDetailNavigation({doc=document,onNavigate}){
   if(route)return {route,index:[...doc.querySelectorAll('[data-noor-route],a[href]')].filter(n=>(n.dataset.noorRoute||n.getAttribute('href'))===route).indexOf(node)};
   return null;
  }
- function remember(projectId){
+ function remember(projectId,fileOrigin,trigger){
   // During a deferred route commit the visible DOM still belongs to the source.
   // Never record that source's scroll/focus against the newly pushed destination.
-  if(settledHref!==href()&&(pending||settlement))return current()||{href:href(),index:lastIndex};
-  const prior=current(),entry={...prior,href:href(),index:prior?.index??0,scroll:{top:win.scrollY,left:win.scrollX},viewportWidth:win.innerWidth,focus:focusToken(doc.activeElement)};
+  if(!fileOrigin&&settledHref!==href()&&(pending||settlement))return current()||{href:href(),index:lastIndex};
+  const prior=current(),entry={...prior,href:fileOrigin?.href||href(),index:prior?.index??(fileOrigin?lastIndex:0),scroll:{top:win.scrollY,left:win.scrollX},viewportWidth:win.innerWidth,focus:focusToken(trigger||doc.activeElement)};
+  if(fileOrigin)entry.fileReturn=fileOrigin;
   if(typeof projectId==='string'&&readRoute(href())?.path.join('/')==='projects'){
    const section=doc.getElementById('chapter-projects'),home=section?.querySelector('.bt-home');
    if(home){
@@ -103,16 +105,17 @@ export function mountDetailNavigation({doc=document,onNavigate}){
    entry.workflowCase={top:win.scrollY,width:win.innerWidth,height:win.innerHeight};
   }
   positions.set(positionKey(entry),entry);
-  history.replaceState({...history.state,noorPage:entry},'',address(href()));return entry;
+  history.replaceState({...history.state,noorPage:entry},'',address(entry.href));return entry;
  }
  function cancelRestoration(){win.cancelAnimationFrame(frame);frame=0;if(settlement){settlement.resolve(false);settlement=null;}}
  function scheduleRestore(next,restore){generation++;cancelRestoration();pending={href:next,restore,generation};}
- function navigate(next,{replace=false,keepPosition=false,direction='forward',chapterReturn}={}){
+ function navigate(next,{replace=false,keepPosition=false,direction='forward',chapterReturn,trigger}={}){
   if(next==='#workflows')next='#/workflows';
   if(!readRoute(next))return false;
   if(next===href()){onNavigate({from:href(),to:next,direction:'refresh'});return true;}
-  const route=readRoute(next);
-  const previous=remember(route.path[0]==='projects'&&route.path[1]),origin=readRoute(previous.href);
+  const route=readRoute(next),source=readRoute(href())||readRoute('#/overview');
+  const fileOrigin=isFileDetailRoute(route)&&!isFileDetailRoute(source)?captureFileOrigin(doc,source,trigger||doc.activeElement):null;
+  const previous=remember(route.path[0]==='projects'&&route.path[1],fileOrigin,trigger),origin=readRoute(previous.href);
   const agentTabs=[origin,route].every(r=>r?.path[0]==='agents'&&r.q.has('agent')&&!r.q.has('selected'));
   const same=agentTabs||detailIdentity(route)&&detailIdentity(route)===detailIdentity(origin);
   const parent=detailIdentity(route)?(same?previous.parent:{href:previous.href,index:previous.index}):null;
@@ -124,17 +127,18 @@ export function mountDetailNavigation({doc=document,onNavigate}){
   history[replace?'replaceState':'pushState'](state,'',address(next));lastHash=win.location.hash;
   lastIndex=entry.index;scheduleRestore(next,keepPosition);onNavigate({from:previous.href,to:next,direction,...(chapterReturn?{chapterReturn}:{})});return true;
  }
- function returnHref(){
+ function returnHref(fileFallback){
   const route=readRoute(href()),parent=current()?.parent?.href;
+  if(isFileDetailRoute(route))return parent||(fileFallback===undefined?parentRoute(route):fileFallback);
   if(route?.path[0]==='projects'&&route.path[1]){
    if(readRoute(parent)?.path.join('/')==='projects')return parent;
    return projectListOrigin(win,route.path[1])?.href||parentRoute(route);
   }
   return parent||parentRoute(route);
  }
- function back(){
+ function back(fileFallback){
   const entry=current(),parent=entry?.parent;
-  const to=returnHref();
+  const to=returnHref(fileFallback);
   if(parent?.href===to&&entry.index>parent.index){history.go(parent.index-entry.index);return;}
   navigate(to,{direction:'return'});
  }
@@ -144,9 +148,9 @@ export function mountDetailNavigation({doc=document,onNavigate}){
   const link=anchor.dataset.noorRoute||anchor.getAttribute('href');
   const next=link?.startsWith('/#/projects/')?link.slice(1):link,route=readRoute(next);
   if(!route)return;
-  if(anchor.hasAttribute('data-detail-return')){event.preventDefault();event.stopImmediatePropagation();back();return;}
+  if(anchor.hasAttribute('data-detail-return')){event.preventDefault();event.stopImmediatePropagation();back(next);return;}
   if(detailPresentation(route)==='page'||(detailPresentation(readRoute(href()))==='page'&&detailPresentation(route)!=='inspector')){
-   event.preventDefault();event.stopImmediatePropagation();navigate(next);
+   event.preventDefault();event.stopImmediatePropagation();navigate(next,{trigger:anchor});
   }
  };
  const traversal=()=>{
@@ -154,7 +158,8 @@ export function mountDetailNavigation({doc=document,onNavigate}){
   // Inspector pushes at the same URL; its own popstate listener owns those.
   if(win.location.hash===lastHash)return;
   const from=lastHash,index=current()?.index??lastIndex,direction=index<lastIndex?'back':'forward';
-  lastHash=win.location.hash;lastIndex=index;scheduleRestore(href(),true);onNavigate({from,to:href(),direction});
+  const fileReturn=isFileDetailRoute(readRoute(from))&&current()?.fileReturn;
+  lastHash=win.location.hash;lastIndex=index;scheduleRestore(href(),true);onNavigate({from,to:href(),direction,...(fileReturn?{fileReturn}:{})});
  };
  const syncContext=()=>{lastHash=win.location.hash;};
  const savePosition=()=>{
@@ -166,7 +171,7 @@ export function mountDetailNavigation({doc=document,onNavigate}){
    if(entry&&href()===at&&!pending&&!settlement&&!history.state?.noorInspector)positions.set(positionKey(entry),{...entry,scroll:{top:win.scrollY,left:win.scrollX},viewportWidth:win.innerWidth,focus:focusToken(doc.activeElement)});
   });
  };
- function afterRender({ready=true,fullPage=false,preserveViewport=false,immediate=false}={}){
+ function afterRender({ready=true,fullPage=false,preserveViewport=false,chapterAnchored=false,immediate=false}={}){
   if(!ready)return Promise.resolve(false);
   if(!pending)return settlement?.promise||Promise.resolve(true);
   const change=pending;pending=null;cancelRestoration();
@@ -182,13 +187,15 @@ export function mountDetailNavigation({doc=document,onNavigate}){
    let target=token?.id?doc.getElementById(token.id):token?.route?[...doc.querySelectorAll('[data-noor-route],a[href]')].filter(n=>(n.dataset.noorRoute||n.getAttribute('href'))===token.route)[token.index||0]:null;
    if(!target&&fullPage)target=doc.querySelector('#detail-page-title');
    if(!target&&change.restore)target=doc.getElementById('stream-title-'+readRoute(href()).path[0]);
-   if(resized&&!fullPage){
-    const section=readRoute(href()).path[0];
-    doc.getElementById('chapter-'+section)?.scrollIntoView({behavior:'instant',block:'start'});
-    target=doc.getElementById('stream-title-'+section)||target;
-   }else if(resized&&target)target.scrollIntoView({behavior:'instant',block:'center'});
-   else if(saved?.scroll)win.scrollTo({...saved.scroll,behavior:'instant'});
-   else if(fullPage)win.scrollTo({top:0,left:0,behavior:'instant'});
+   if(!chapterAnchored){
+    if(resized&&!fullPage){
+     const section=readRoute(href()).path[0];
+     doc.getElementById('chapter-'+section)?.scrollIntoView({behavior:'instant',block:'start'});
+     target=doc.getElementById('stream-title-'+section)||target;
+    }else if(resized&&target)target.scrollIntoView({behavior:'instant',block:'center'});
+    else if(saved?.scroll)win.scrollTo({...saved.scroll,behavior:'instant'});
+    else if(fullPage)win.scrollTo({top:0,left:0,behavior:'instant'});
+   }
    if(!doc.querySelector('dialog[open]'))target?.focus({preventScroll:true});
    settledHref=href();if(settlement?.promise===promise)settlement=null;resolve(true);
   };

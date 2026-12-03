@@ -65,7 +65,7 @@ function mountFilters(root){
  };
 }
 
-export function mountActivityTimeline(root,data,{restoreReading=false}={}){
+export function mountActivityTimeline(root,data,{restoreReading=false,auditReturn}={}){
  const disposeFilters=mountFilters(root),host=root.querySelector('[data-activity-timeline]');
  if(!host||!data)return disposeFilters;
  const slides=[...host.querySelectorAll('.timeline-slide')],panel=host.parentElement.querySelector('.audit-dossier');
@@ -75,7 +75,9 @@ export function mountActivityTimeline(root,data,{restoreReading=false}={}){
  const identity=host.dataset.identity,saved=positions.get(identity);
  const remembered=slides.findIndex(n=>n.dataset.eventId===saved?.id);
  const useSaved=remembered>=0&&(restoreReading||Number(host.dataset.requested)<0);
- const initialIndex=useSaved?remembered+saved.offset:Number(host.dataset.initial);
+ const requested=Number(host.dataset.requested);
+ const returned=Boolean(auditReturn&&slides[requested]?.dataset.eventId===auditReturn.eventId);
+ const initialIndex=returned?requested+auditReturn.offset:useSaved?remembered+saved.offset:Number(host.dataset.initial);
  let current=-1;
  function mark(index,on){
   if(index<0)return;

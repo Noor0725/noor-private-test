@@ -51,11 +51,37 @@ test('native inline media handles byte ranges and HEAD without transferring the 
  for(const range of ['bytes=9-3','bytes=10-','bytes=-0','bytes=1-2,5-6'])assert.equal((await fetchRange(range)).status,416);
 });
 
+test('signed preview streams map legacy binary MIME to the exact file extension',async()=>{
+ const {env,sql}=setup(),owner='test-owner',bytes=new Uint8Array([1,2,3,4]);
+ sql.exec(migration);
+ const formats={PPTX:'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  DOCX:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  XLSX:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',PDF:'application/pdf'};
+ for(const [ext,mime] of Object.entries(formats)){
+  const id='f_'+crypto.randomUUID();
+  sql.prepare("INSERT INTO noor_files VALUES (?,?,?,?,?,?,?,NULL,'ready',?)").run(owner,id,id,'delivery.'+ext,'application/octet-stream',bytes.length,sha(bytes),new Date().toISOString());
+  await env.BUCKET.put(id,bytes);
+  const path=origin+'/api/noor/files/'+id;
+  const grant=await handleNoor(new Request(path+'/office-preview',{method:'POST',headers:{Origin:origin,'X-Noor-Request':'1'}}),env,owner);
+  assert.equal(grant.status,200);
+  const {url}=await grant.json();
+  const head=await serveOfficeLink(new Request(url,{method:'HEAD'}),env,owner);
+  assert.equal(head.headers.get('content-type'),mime);
+  const range=await serveOfficeLink(new Request(url,{headers:{Range:'bytes=1-2'}}),env,owner);
+  assert.equal(range.status,206);assert.equal(range.headers.get('content-type'),mime);
+  assert.equal(range.headers.get('content-range'),'bytes 1-2/4');
+  const raw=await handleNoor(new Request(path,{method:'HEAD'}),env,owner);
+  assert.equal(raw.headers.get('content-type'),'application/octet-stream');
+  assert.match(raw.headers.get('content-disposition'),/^attachment/);
+ }
+});
+
 test('text code remains plain text and all review formats select their drawer renderer',()=>{
  const bytes=new TextEncoder().encode('const option = "--config";\n');
  const code=validateFileBytes('review.js','application/javascript',bytes);assert.equal(code.mime,'text/plain');
  assert.equal(attachmentKind(code),'text');assert.equal(attachmentKind({...code,name:'README.md'}),'markdown');
  for(const name of ['review.docx','review.pptx','review.xlsx'])assert.equal(attachmentKind({name,mime:'application/octet-stream'}),'office');
+ for(const [ext,kind] of [['PDF','pdf'],['MD','markdown'],['TXT','text']])assert.equal(attachmentKind({name:'delivery.'+ext,mime:'application/octet-stream'}),kind);
  for(const [mime,kind] of [['application/pdf','pdf'],['video/mp4','video'],['image/png','image'],['application/octet-stream','other']])assert.equal(attachmentKind({name:'file',mime}),kind);
  assert.throws(()=>validateFileBytes('fake.mp4','video/mp4',bytes));
 });

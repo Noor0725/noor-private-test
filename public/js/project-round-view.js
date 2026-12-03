@@ -7,6 +7,7 @@ import {workflowBackground,focalStyle} from './workflow-backgrounds.js';
 import {roundDownloadName} from './local-files.js';
 import {letterUrl} from './project-handoff.js';
 import {jobs,agentJobState} from './agent-work.js';
+import {fileDetailHref} from './file-detail-origin.js';
 
 const e=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const chevron='<svg class="round-chevron" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m6 3.5 4.5 4.5L6 12.5"/></svg>';
@@ -29,8 +30,8 @@ function fileCard(row,showVersionNote=false,showAuthor=false){
  const name=attachment?.name||file.name;
  const by=agent?agentName(agent)+' 提交':'';
  const summary=showVersionNote?[...new Set([by,version.summary].filter(Boolean))].join(' · '):showAuthor?by:'';
- const preview=`data-action="artifact-preview" data-file="${e(target.id)}"`;
- const controls=(roundDownloadName(name)?'':`<button type="button" ${preview} ${attrs}>预览</button>`)+`<button type="button" data-download="${e(target.id)}" ${attrs}>下载</button>`;
+ const preview=fileDetailHref(target.id,target.version,target.scope);
+ const controls=(roundDownloadName(name)?'':`<button type="button" data-noor-route="${e(preview)}">预览</button>`)+`<button type="button" data-download="${e(target.id)}" ${attrs}>下载</button>`;
  return `<article class="round-file"><b>${e(resultFormat(row)||'文件')}</b><div class="round-file-copy"><strong title="${e(name)}">${e(name)}</strong>${summary?`<small>${e(summary)}</small>`:''}</div><span class="round-file-actions">${controls}</span></article>`;
 }
 

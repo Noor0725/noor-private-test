@@ -38,7 +38,7 @@ export function localProjectRoute(data,route,{reset=false}={}){
   const exists=(records,id)=>records?.some(record=>record.id===id);
   if(path[0]==='projects'&&path[1]&&!exists(data.projects,path[1])){path.splice(1);q.delete('tab');}
   if(q.has('project')&&!exists(data.projects,q.get('project'))){q.delete('project');q.delete('step');q.delete('view');}
-  const collections={projects:data.projects,approvals:data.approvals,artifacts:data.files,library:data.workspace?.materials,activity:data.activities,agents:data.agentWork?.jobs};
+  const collections={projects:data.projects,approvals:data.approvals,artifacts:q.get('scope')==='library'?data.workspace?.materials:data.files,library:data.workspace?.materials,activity:data.activities,agents:data.agentWork?.jobs};
   if(q.has('selected')&&!exists(collections[path[0]],q.get('selected')))for(const key of ['selected','version','tab'])q.delete(key);
   for(const [key,records] of Object.entries({projectId:data.projects,task:data.tasks,taskId:data.tasks,file:data.files,fileId:data.files,material:data.workspace?.materials,materialId:data.workspace?.materials,approval:data.approvals,approvalId:data.approvals,job:data.agentWork?.jobs,jobId:data.agentWork?.jobs}))if(q.has(key)&&!exists(records,q.get(key)))q.delete(key);
   if(q.has('version')&&![...(data.files||[]),...(data.workspace?.materials||[])].some(file=>exists(file.versions,q.get('version'))))q.delete('version');
