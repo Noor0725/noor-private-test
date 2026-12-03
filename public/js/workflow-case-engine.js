@@ -594,8 +594,6 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
   let entryFrom = 0;
   let focused = 0;
   let raf = 0;
-  let timer = 0;
-  let lastTickAt = 0;
   let disposed = false;
   let ready = false;
   let inView = true;
@@ -1320,28 +1318,26 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
     caseVirtualY = clamp(caseVirtualY - deltaY, 0, maxY);
   };
   let sleeping = false;
+  const stopFrame = () => {
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+  };
   const schedule = () => {
     sleeping = false;
-    cancelAnimationFrame(raf);
-    window.clearTimeout(timer);
-    raf = requestAnimationFrame(tick);
-    timer = window.setTimeout(() => tick(performance.now()), 24);
+    if (!raf) raf = requestAnimationFrame((now) => {
+      raf = 0;
+      tick(now);
+    });
   };
   const tick = (now) => {
     if (disposed) return;
-    if (now - lastTickAt < 8) {
-      schedule();
-      return;
-    }
-    lastTickAt = now;
     const dt = Math.max(0, Math.min(now - last, 48));
     last = Math.max(last, now);
     if (navigationHeld) {
       glass?.bind();
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       items.flatMap((item) => item.sides.map((mesh) => ({ mesh, texture: item.textures[0] }))).sort((a, b) => b.mesh.model[14] - a.mesh.model[14]).forEach(({ mesh, texture }) => drawMesh(mesh, texture, now / 1e3));
-      cancelAnimationFrame(raf);
-      window.clearTimeout(timer);
+      stopFrame();
       sleeping = true;
       return;
     }
@@ -1463,8 +1459,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
     const moving = entry > 0 && entry < 1 || progressSnapAt || outputY !== virtualY || openPhase !== "idle";
     if (inView && !document.hidden && (!nativeTrack || moving)) schedule();
     else {
-      cancelAnimationFrame(raf);
-      window.clearTimeout(timer);
+      stopFrame();
       sleeping = true;
     }
   };
@@ -1522,10 +1517,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
     layout();
     if (entryQueued) startEntry();
     onReady();
-    if (nativeTrack && !disposed) {
-      lastTickAt = -Infinity;
-      tick(performance.now());
-    }
+    if (nativeTrack && !disposed) tick(performance.now());
   }).catch((err) => {
     onError?.(err);
   });
@@ -1640,8 +1632,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
     },
     destroy: () => {
       disposed = true;
-      cancelAnimationFrame(raf);
-      window.clearTimeout(timer);
+      stopFrame();
       glass?.dispose();
       io.disconnect();
       document.removeEventListener("visibilitychange", wake);

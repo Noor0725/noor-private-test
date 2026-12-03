@@ -85,7 +85,7 @@ inject('    const dt = Math.min(now - last, 48);\n    last = now;\n    const hz 
       items.flatMap(item=>item.sides.map(mesh=>({mesh,texture:item.textures[0]})))
         .sort((a,b)=>b.mesh.model[14]-a.mesh.model[14])
         .forEach(({mesh,texture})=>drawMesh(mesh,texture,now/1000));
-      cancelAnimationFrame(raf); window.clearTimeout(timer); sleeping = true;
+      stopFrame(); sleeping = true;
       return;
     }
     const previousOutput = outputY;
@@ -109,14 +109,38 @@ inject('    const frames = layout();', `    if (nativeTrack && progressSnapAt &&
     onMotion?.({openPhase, openIndex, targetProgress, outputProgress: outputY / (planePx + vh * SLIDER.spacingRatio), velocity, entry, locked, width: planeWide, height: planePx, frames: frames.map((f,i)=>({...f, grayscale:items[i].sides[0].grayscale, depth:items[i].sides[0].model[14], meshCount:items[i].sides.length}))});`);
 inject('    if (snapAt && now >= snapAt', '    if (!nativeTrack && snapAt && now >= snapAt');
 inject('    gl.uniform2f(u.mousePos, mouseClip.x, mouseClip.y);', '    gl.uniform2f(u.mousePos, nativeTrack && Math.abs(mesh.progress) > 0.01 ? -10000 : mouseClip.x, mouseClip.y);');
-// The compositor retains the last full-resolution frame while the rail rests.
-inject('  const schedule = () => {', `  let sleeping = false;
+// Follow display refreshes. A timer and an 8ms threshold compete with a 120Hz
+// display (8.33ms), dropping valid frames when their timestamps jitter.
+inject('  let timer = 0;\n  let lastTickAt = 0;\n','');
+inject(`  const schedule = () => {
+    cancelAnimationFrame(raf);
+    window.clearTimeout(timer);
+    raf = requestAnimationFrame(tick);
+    timer = window.setTimeout(() => tick(performance.now()), 24);
+  };`, `  let sleeping = false;
+  const stopFrame = () => {
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+  };
   const schedule = () => {
-    sleeping = false;`);
+    sleeping = false;
+    if (!raf) raf = requestAnimationFrame(now => {
+      raf = 0;
+      tick(now);
+    });
+  };`);
+inject(`    if (now - lastTickAt < 8) {
+      schedule();
+      return;
+    }
+    lastTickAt = now;
+`,'');
+inject('      cancelAnimationFrame(raf);\n      window.clearTimeout(timer);','      stopFrame();');
+// The compositor retains the last full-resolution frame while the rail rests.
 inject('    schedule();\n  };\n\n  const startEntry',`    const moving = (entry > 0 && entry < 1) || progressSnapAt || outputY !== virtualY || openPhase !== "idle";
     if (inView && !document.hidden && (!nativeTrack || moving)) schedule();
     else {
-      cancelAnimationFrame(raf); window.clearTimeout(timer);
+      stopFrame();
       sleeping = true;
     }
   };
@@ -127,7 +151,7 @@ inject('      applySize(width, height);', '      applySize(width, height);\n    
 inject('      ready = true;\n      layout();', `      ready = true;\n      if (skipEntry) {\n        entry = 1; locked = false; renderingLocked = false;\n        outputY = virtualY = targetProgress * (planePx + vh * SLIDER.spacingRatio);\n        items.forEach(item => item.sides.forEach(mesh => { mesh.hide = 0; }));\n      }\n      layout();`);
 // Present the first complete layout in the same paint that reveals the canvas.
 inject('      onReady();', `      onReady();
-      if (nativeTrack && !disposed) { lastTickAt = -Infinity; tick(performance.now()); }`);
+      if (nativeTrack && !disposed) tick(performance.now());`);
 inject('\n      console.warn(err);','\n      onError?.(err);');
 inject('    inView = entry?.isIntersecting ?? true;',`    if (!navigationHeld) inView = entry?.isIntersecting ?? true;
     if (inView || navigationHeld) { last = performance.now(); schedule(); }`);

@@ -22,7 +22,7 @@ function fixture() {
   Object.assign(doc, {defaultView: win, documentElement: {dataset: {}},createComment:()=>marker,
     body:{append:element=>{assert.equal(element,section);parent=doc.body;}}});
   Object.assign(section, {
-    ownerDocument: doc, dataset: {},before: node=>assert.equal(node,marker),
+    ownerDocument: doc, dataset: {},before: node=>assert.equal(node,marker),querySelector:()=>null,
     style: {
       setProperty: (key, value) => styles.set(key, value),
       removeProperty: key => styles.delete(key),
@@ -45,14 +45,15 @@ test('desk reversals keep the visible edge and commit only the last intent', () 
   run(true, 'first opening');
   assert.equal(isViewportLayer(),true);
   advance(160);
-  const openingEdge = Number(styles.get('--cc-reveal'));
-  assert.ok(openingEdge > 0 && openingEdge < 1);
+  const openingEdge = styles.get('clip-path');
+  assert.match(openingEdge, /^polygon\(/);
   run(false, 'first closing');
-  assert.equal(Number(styles.get('--cc-reveal')), openingEdge);
+  assert.equal(styles.get('clip-path'), openingEdge);
   advance(110);
-  const closingEdge = Number(styles.get('--cc-reveal'));
+  const closingEdge = styles.get('clip-path');
+  assert.notEqual(closingEdge, openingEdge);
   run(true, 'opened');
-  assert.equal(Number(styles.get('--cc-reveal')), closingEdge);
+  assert.equal(styles.get('clip-path'), closingEdge);
   assert.equal(win.scrollY, home.top);
   advance(1000);
   assert.equal(section.dataset.controlPhase, 'open');

@@ -1,4 +1,4 @@
-import {createCurtainMotion,curtainClip} from './curved-curtain.js';
+import {animateCurtainClip,createCurtainMotion,curtainClip} from './curved-curtain.js';
 
 export function mountReferencePageTransition(host){
  const doc=host.ownerDocument,win=doc.defaultView,html=doc.documentElement;
@@ -13,12 +13,12 @@ export function mountReferencePageTransition(host){
  function cancel(){
   if(!job)return;
   const old=job;job=null;
-  motion.cancel();old.settle?.();old.transition?.skipTransition();
+  motion.cancel();old.settle?.();old.animation?.cancel();old.transition?.skipTransition();
   layer.hidden=true;layer.dataset.pageTransition='idle';sheet.style.removeProperty('background');
   delete html.dataset.pageTransition;delete html.dataset.curtainDirection;
   html.style.removeProperty('--curtain-clip');
  }
- const reduce=()=>{if(job&&quiet()){job.transition?.skipTransition();job.settle?.();}};
+ const reduce=()=>{if(job&&quiet()){job.transition?.skipTransition();job.animation?.cancel();job.settle?.();}};
  media.addEventListener?.('change',reduce);
  doc.addEventListener('visibilitychange',reduce);
  const observer=new win.MutationObserver(reduce);
@@ -52,7 +52,14 @@ export function mountReferencePageTransition(host){
     token.transition=transition;
     try{await transition.ready;}catch{await transition.finished;return;}
     if(job!==token)return;
-    await play();
+    // Keep the complete outgoing/incoming snapshots above their respective
+    // live pages. This changes only how the browser samples the moving edge.
+    if(!quiet()){
+     const pseudoElement=opening?'::view-transition-new(root)':'::view-transition-old(root)';
+     token.animation=animateCurtainClip(html,{opening,startedAt,pseudoElement});
+    }
+    if(token.animation)await token.animation.finished.catch(()=>{});
+    else if(job===token&&!quiet())await play();
     transition.skipTransition();
     await transition.finished;
    }else{

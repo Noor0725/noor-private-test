@@ -4,6 +4,7 @@ import {withMotionStyleFrame} from './motion-style-batch.js';
 export function mountDynamicScroll(root,{ticker=null}={}){
  const win=root.ownerDocument.defaultView,doc=root.ownerDocument,html=doc.documentElement;
  const reduced=win.matchMedia('(prefers-reduced-motion: reduce)'),touch=win.matchMedia('(pointer: coarse)');
+ const desk=doc.querySelector('#control-screen');
  const subscribers=new Set(),cleanups=[];
  let frame=0,disposed=false,locked=false,menuLocked=false,previousOverflow='',journey=null;
  const quiet=()=>reduced.matches||html.dataset.reducedMotion==='true';
@@ -13,7 +14,12 @@ export function mountDynamicScroll(root,{ticker=null}={}){
   frame=0;if(disposed||doc.hidden||root.hidden)return;
   const now=ticker?time*1000:time;
   if(journey){if(journey.start===null)journey.start=now;const p=Math.min(1,(now-journey.start)/(journey.duration*1000));win.scrollTo({top:journey.from+(journey.top-journey.from)*chapterEase(p),behavior:'instant'});if(p===1)finishJourney();}
-  withMotionStyleFrame(()=>{for(const fn of subscribers)fn(time);});
+  // The desk holds the exposed hero at a fixed scroll position. Sampling the
+  // buried scroll effects would force a style flush on every curtain frame.
+  const phase=desk?.dataset.controlPhase;
+  if(phase!=='opening'&&phase!=='closing'){
+   withMotionStyleFrame(()=>{for(const fn of subscribers)fn(time);});
+  }
   if(journey)request();
  }
  function request(){if(!disposed&&!frame&&!doc.hidden)frame=ticker?1:win.requestAnimationFrame(tick);}
@@ -56,6 +62,8 @@ export function mountDynamicScroll(root,{ticker=null}={}){
 
  listen(doc,'keydown',blockMenuScroll);
  const prefs=new MutationObserver(configure);prefs.observe(html,{attributes:true,attributeFilter:['data-reduced-motion']});
+ const deskPhase=new MutationObserver(request);
+ if(desk)deskPhase.observe(desk,{attributes:true,attributeFilter:['data-control-phase']});
  const locks=new MutationObserver(syncLock);locks.observe(root,{attributes:true,subtree:true,attributeFilter:['aria-expanded','data-settings-open']});
  for(const dialog of doc.querySelectorAll('dialog'))locks.observe(dialog,{attributes:true,attributeFilter:['open']});
  const size=new ResizeObserver(request);size.observe(root);
@@ -69,7 +77,7 @@ export function mountDynamicScroll(root,{ticker=null}={}){
  configure();syncLock();
  return {
   subscribe(fn){subscribers.add(fn);request();return()=>subscribers.delete(fn);},request,cancelMomentum,scrollTo,syncLock,
-  dispose(){if(disposed)return;disposed=true;if(ticker)ticker.remove(tick);else win.cancelAnimationFrame(frame);prefs.disconnect();locks.disconnect();size.disconnect();cleanups.forEach(fn=>fn());doc.removeEventListener('wheel',blockMenuScroll);subscribers.clear();if(locked)html.style.overflow=previousOverflow;delete html.dataset.scrollLocked;delete html.dataset.scrollEngine;delete html.dataset.chapterJump;journey=null;}
+  dispose(){if(disposed)return;disposed=true;if(ticker)ticker.remove(tick);else win.cancelAnimationFrame(frame);prefs.disconnect();deskPhase.disconnect();locks.disconnect();size.disconnect();cleanups.forEach(fn=>fn());doc.removeEventListener('wheel',blockMenuScroll);subscribers.clear();if(locked)html.style.overflow=previousOverflow;delete html.dataset.scrollLocked;delete html.dataset.scrollEngine;delete html.dataset.chapterJump;journey=null;}
  };
 }
 

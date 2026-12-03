@@ -89,7 +89,7 @@ test('card and expanded reader use the same panel tint, blur radius and photogra
  }
 });
 
-test('timer wakeups and older RAF timestamps cannot reverse or stall a native fold',async t=>{
+test('native folds use every display frame and an earlier RAF timestamp cannot reverse them',async t=>{
  const {createSlider}=await import('../../public/js/workflow-case-engine.js');
  let now=100,raf=null,motion,ready;
  t.mock.method(performance,'now',()=>now);
@@ -117,10 +117,13 @@ test('timer wakeups and older RAF timestamps cannot reverse or stall a native fo
  try{
   await loaded;
   now=250;slider.playEntry();
-  // Resume at 250ms from a timer, then receive a frame stamped 240ms.
+  // The first frame timestamp can precede resuming the animation.
   raf(240);assert.equal(motion.entry,.001);
   now=260;raf(260);assert.ok(Math.abs(motion.entry-(.001+10/SLIDER.entryMs))<1e-9);
-  now=1000;raf(1000);assert.ok(Math.abs(motion.entry-(.001+58/SLIDER.entryMs))<1e-9,'a long pause advances a maximum of 48ms');
+  // Display timestamps can jitter around the 8.33ms interval of a 120Hz screen.
+  now=267.8;raf(now);assert.ok(Math.abs(motion.entry-(.001+17.8/SLIDER.entryMs))<1e-9);
+  now=276.7;raf(now);assert.ok(Math.abs(motion.entry-(.001+26.7/SLIDER.entryMs))<1e-9);
+  now=1000;raf(1000);assert.ok(Math.abs(motion.entry-(.001+74.7/SLIDER.entryMs))<1e-9,'a long pause advances a maximum of 48ms');
   while(motion.entry<1){now+=48;raf(now);}
   assert.equal(motion.locked,false);
  }finally{slider.destroy();}
