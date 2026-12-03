@@ -1,4 +1,5 @@
-import {WorkflowError,addEvent,decide,fileVersion,currentReviews} from './workflow-model.js';
+import {WorkflowError,addEvent,decide,fileVersion} from './workflow-model.js';
+export {projectPhase,phaseLabel} from './workflow-model.js';
 
 export const ROUND_AGENTS={codex:'CODEX',antigravity:'ANTIGRAVITY'};
 const check=(condition,message)=>{if(!condition)throw new WorkflowError(message);};
@@ -16,27 +17,7 @@ export const roundResults=(data,round)=>round.assignments.map(assignment=>{
  const sourceVersion=source?.versions.find(version=>version.id===delivery.materialVersionId);
  return {...assignment,delivery,file,version,review,source,sourceVersion};
 });
-export function projectPhase(data,project){
- const record=projectRounds(data,project.id);
- if(record) {
-  if(record.finalRound)return 'delivered';
-  const latest=record.rounds.at(-1);
-  const pending=new Set(currentReviews(data,project.id).filter(review=>review.status==='pending').map(review=>review.id));
-  return latest.assignments.length&&roundResults(data,latest).every(result=>pending.has(result.review?.id))?'review':'working';
- }
- if(project.lifecycle==='done'||data.workspace.handoffs.some(item=>item.projectId===project.id))return 'delivered';
- return currentReviews(data,project.id).some(review=>review.status==='pending')?'review':'working';
-}
-export const phaseLabel={working:'智能体协作中',review:'待我审批',delivered:'已交付'};
-
-// The workflow rail reports round activity. A recorded legacy delivery still
-// has an archive, even if the project predates numbered rounds.
-export function workflowPhase(data,project){
- const phase=projectPhase(data,project);
- return phase==='delivered'||projectRounds(data,project.id)?phase:'unstarted';
-}
-export const workflowPhaseLabel={...phaseLabel,unstarted:'暂无轮次'};
-export const agentName=id=>({codex:'Codex',antigravity:'Antigravity'})[id?.toLowerCase()]||id;
+export const agentName=id=>({codex:'Codex',antigravity:'Antigravity',grok:'Grok Bot','grok bot':'Grok Bot','grok-bot':'Grok Bot'})[id?.toLowerCase()]||id;
 export function resultFormat({file,version,sourceVersion}){
  const name=(sourceVersion?.attachment||version?.attachment)?.name||file.name;
  return /\.([a-z0-9]{1,9})$/i.exec(name)?.[1].toUpperCase()||(file.type==='text'?'TXT':'');

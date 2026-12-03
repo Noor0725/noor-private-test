@@ -6,7 +6,7 @@ import {renderPage} from '../../public/js/workflow-views.js';
 import {migrateWorkspace} from '../../public/js/workspace-model.js';
 import {validateWorkflow} from '../../public/js/workflow-model.js';
 import {workflowBackground} from '../../public/js/workflow-backgrounds.js';
-import {startProjectRounds,workflowPhase} from '../../public/js/project-rounds.js';
+import {startProjectRounds} from '../../public/js/project-rounds.js';
 import {sceneTone} from '../../public/js/round-scene.js';
 
 const seed=name=>JSON.parse(fs.readFileSync(new URL(`../../public/data/${name}.json`,import.meta.url),'utf8'));
@@ -17,17 +17,16 @@ test('workflow cards keep one round entry per project and mark the current progr
  const data=fixture();
  startProjectRounds(data,'ppt','准备本轮交付','2026-11-29T01:00:00.000Z');
  const before=JSON.stringify(data),html=render(data,'project=ppt&step=draft-review');
- const started=data.projects.filter(project=>workflowPhase(data,project)!=='unstarted');
- assert.match(html,/暂无轮次/);
+ assert.match(html,/data-workflow-card="noor" data-phase="review"/);
  assert.match(html,/查看进度/);
- assert.match(html,/查看项目/);
+ assert.doesNotMatch(html,/待启动/);
  assert.equal((html.match(/class="workflow-card-phase"/g)||[]).length,data.projects.length);
  assert.equal((html.match(/class="workflow-step-track"/g)||[]).length,3*data.projects.length);
  assert.equal((html.match(/data-workflow-step="rounds"/g)||[]).length,data.projects.length);
- assert.match(html,/智能体协作中/);
+ assert.match(html,/协作中/);
  assert.match(html,/待我审批/);
  assert.match(html,/已交付/);
- assert.equal((html.match(/aria-current="step"/g)||[]).length,started.length);
+ assert.equal((html.match(/aria-current="step"/g)||[]).length,data.projects.length);
  assert.doesNotMatch(html,/查看轮次|workflow-order-status|六阶段时间线|night-workflow-settings/);
  assert.match(html,/<template data-workflow-case><article[^>]+data-project="ppt"/);
  assert.equal(JSON.stringify(data),before);
@@ -44,7 +43,7 @@ test('the workflow project keeps version-bound inputs and outputs and one handof
  assert.match(html,/往轮版本与文字交接/);
 });
 
-test('workflow details use the selected card artwork and contain that project’s related tasks',()=>{
+test('workflow details use the selected artwork and omit manual agent registration',()=>{
  const data=fixture();
  data.isDemo=false;
  const index=data.projects.findIndex(p=>p.id==='ppt');
@@ -57,7 +56,7 @@ test('workflow details use the selected card artwork and contain that project’
  assert.ok(html.includes(`data-workflow-bg-src="${background}"`));
  const detail=html.split('<template data-workflow-case>')[1];
  assert.ok(detail.includes(`class="round-scene" aria-hidden="true"><img src="${background}"`));
- assert.match(detail,/class="round-panel round-related".*本项目验收/);
+ assert.doesNotMatch(detail,/round-related|关联的智能体任务登记|本项目验收/);
  assert.doesNotMatch(html,/另一项目验收/);
 });
 

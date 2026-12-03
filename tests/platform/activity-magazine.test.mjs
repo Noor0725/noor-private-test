@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {auditEvents} from '../../public/js/audit-record.js';
 import {renderReferenceActivity} from '../../public/js/reference-activity.js';
 const d=JSON.parse(fs.readFileSync(new URL('../../public/data/workflow-v3.json',import.meta.url),'utf8'));
 const render=(list,q='')=>renderReferenceActivity({d,q:new URLSearchParams(q),list,parts:{time:v=>v,rows:()=>'',filters:''}});
@@ -41,4 +42,37 @@ test('cards and ruler share the scroll track and opt out of site-wide decorative
  const html=render(d.activities);
  assert.match(html,/data-reference-activity data-reference-text-motion="off" data-native-cursor/);
  assert.match(html,/<div class="timeline-track"><div class="timeline-slides">[\s\S]*?<\/article><\/div>\s*<div class="timeline-sticks is-on" role="slider"/);
+});
+
+test('delivery versions group their submission, save, and upload rows while preserving review decisions and old links',()=>{
+ const project={id:'p',lifecycle:'active',name:'演示验收',category:'PPT'};
+ const at='2026-11-29T02:15:00Z';
+ const versions=['v1','v2'].map(id=>({id,at,content:'文件',summary:'验收'}));
+ const file={id:'file',projectId:'p',name:'slides.pptx',currentVersionId:'v2',versions};
+ const job={id:'job',projectId:'p',agent:'CODEX',provenance:'upload',deliveries:versions.map(({id})=>({fileId:'file',versionId:id,approvalId:'review-'+id}))};
+ const approvals=versions.map(({id})=>({id:'review-'+id,projectId:'p',fileId:'file',versionId:id,status:id==='v2'?'pending':'returned'}));
+ const events=versions.flatMap(({id})=>{
+  const base={projectId:'p',actor:'Codex',at,fileId:'file',versionId:id,source:'personal'};
+  const approvalId='review-'+id;
+  return [
+   {...base,id:'handoff-'+id,title:'交接结果到待审核',type:'任务',result:'待我审批',approvalId},
+   {...base,id:'review-event-'+id,title:'主动送审 · 内容审核',type:'审批',result:'待处理',approvalId},
+   {...base,id:'file-'+id,title:id==='v1'?'登记首次文字产物':'保存文字新版本',type:'文件',result:'未送审'},
+   {id:'upload-'+id,projectId:'p',actor:'Codex',at,source:'agent-upload',title:'slides.pptx',type:'项目产物',result:'已保存',outcome:'saved',workspace:{fileId:'file',versionId:id,approvalId}},
+  ];
+ });
+ const decision={...events[1],id:'owner-return',type:'审批',actor:'本人',title:'退回 · 内容审核',result:'已退回'};
+ const workspace={projects:[project],files:[file],approvals,activities:[...events,decision],workspace:{materials:[],references:[]},
+  agentWork:{jobs:[job]},projectRounds:[{projectId:'p',finalRound:null,rounds:[{assignments:[{agent:'codex',jobId:'job'}]}]}]};
+ const rendered=auditEvents(workspace);
+ assert.equal(rendered.length,3);
+ assert.deepEqual(rendered.filter(row=>row.deliveryEvent).map(row=>row.eventIds.length),[4,4]);
+ assert.ok(rendered.some(row=>row.id===decision.id));
+ assert.equal(workspace.activities.length,9);
+ const html=renderReferenceActivity({d:workspace,q:new URLSearchParams({selected:'upload-v2'})});
+ assert.match(html,/共 3 条记录/);
+ assert.match(html,/待我审批 1 个项目/);
+ assert.match(html,/Codex 交付 slides\.pptx · Round 01/);
+ assert.match(html,/class="activity-record-detail audit-dossier" data-event-id="handoff-v2"/);
+ assert.doesNotMatch(html,/主动送审 · 内容审核|登记首次文字产物/);
 });

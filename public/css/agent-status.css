@@ -552,6 +552,7 @@
 #detail-page .ad-page .ad-success {color:var(--cc-green);}
 #detail-page .ad-page .ad-failure {color:var(--cc-red);}
 #detail-page .ad-page .ad-columns {display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);align-items:start;gap:16px;margin-top:16px;}
+#detail-page .ad-page .ad-columns-single {grid-template-columns:minmax(0,1fr);}
 #detail-page .ad-page .ad-aside {display:grid;min-width:0;gap:16px;}
 #detail-page .ad-page .ad-card > header {display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;min-height:23px;margin:0 0 12px;padding:0;border:0;background:none;}
 #detail-page .ad-page h3 {font-size:15px;line-height:1.5;font-weight:550;color:var(--cc-text);}
@@ -619,3 +620,19 @@
 #detail-page .ad-page .ad-local-task {padding:7px 0;border-top:1px solid var(--cc-line);}
 #detail-page .ad-page .ad-local-task > button {display:inline-flex;font-size:13px;color:var(--cc-text);}
 #detail-page .ad-page .ad-local-task > div {display:flex;align-items:center;gap:8px 14px;font-size:11px;color:var(--cc-muted);}
+
+.agent-active-title {margin:0 0 20px;color:var(--text);font-size:clamp(18px,2vw,24px);font-weight:600;}
+.agent-standby {margin:12px 0 0;border-block:1px solid var(--line);color:var(--text);}
+.agent-standby summary {display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;padding:0 12px;cursor:pointer;list-style:none;}
+.agent-standby summary::-webkit-details-marker {display:none;}
+.agent-standby summary::after {content:'+';font-size:18px;color:var(--muted);}
+.agent-standby[open] summary::after {content:'−';}
+.agent-standby ul {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;margin:0;padding:0 12px 12px;list-style:none;}
+.agent-standby [data-agent-reserve] {display:flex;align-items:baseline;width:100%;min-height:42px;gap:10px;padding:10px 0;border:0;border-top:1px solid var(--line);border-radius:0;background:none;box-shadow:none;color:inherit;text-align:left;text-decoration:none;}
+.agent-standby [data-agent-reserve]:is(:hover,:focus-visible) strong {text-decoration:underline;text-underline-offset:3px;}
+.agent-standby [data-agent-reserve] :is(span,small) {color:var(--muted);font-size:12px;}
+.agent-standby [data-agent-reserve] small {margin-left:auto;white-space:nowrap;}
+
+@media(max-width:639px){
+ .agent-standby ul {grid-template-columns:minmax(0,1fr);}
+}

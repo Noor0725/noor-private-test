@@ -1,4 +1,4 @@
-import {archiveEntries} from './source-archive.js';
+import {archiveEntries,libraryCategory} from './source-archive.js';
 // Build once per immutable workspace value. Does not alter persisted business records.
 const cache=new WeakMap();
 export function libraryIndex(d){
@@ -11,7 +11,7 @@ export function libraryIndex(d){
 }
 export function libraryPage(d,q){
  const index=libraryIndex(d),type=q.get('type')||'',project=q.get('project')||'',keyword=(q.get('q')||'').trim().toLowerCase();
- const shelf=q.get('shelf'),category=q.get('category');
+ const shelf=q.get('shelf'),category=libraryCategory(q.get('category'));
  const entries=index.entries.filter(entry=>{
   const {material:m}=entry;
   return (!shelf||entry.shelf===shelf) && (!category||entry.categories.includes(category)) &&

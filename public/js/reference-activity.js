@@ -1,17 +1,18 @@
 import {createScrollGeometry} from './scroll-geometry.js';
-import {auditContext,auditRecord,auditCard,auditDossier,auditControls,escape as e} from './audit-record.js';
+import {auditContext,auditEvents,auditRecord,auditCard,auditDossier,auditControls,escape as e} from './audit-record.js';
 import {createTimelineCarousel} from './activity-timeline-engine.js';
 
 function timeLabel(row){return row.stamp.replaceAll('-','.');}
 
-export function renderReferenceActivity({d,q,list}){
+export function renderReferenceActivity({d,q,list=auditEvents(d),total=list.length}){
  const ctx=auditContext(d),filter=q.get('event');
  const records=[...list].sort((a,b)=>Date.parse(a.at)-Date.parse(b.at))
   .map(item=>auditRecord(d,item,ctx))
   .filter(row=>!['pending','upload','returned'].includes(filter)||row[filter]);
- const controls=auditControls(d,q,ctx);
+ const controls=auditControls(d,q,total);
  if(!records.length)return controls+'<div class="night-business night-activity reference-activity activity-timeline-empty"><p class="night-empty" role="status">暂无符合条件的活动记录。</p></div>';
- const requested=records.findIndex(row=>row.item.id===q.get('selected'));
+ const selected=q.get('selected');
+ const requested=records.findIndex(row=>row.item.id===selected||row.item.eventIds?.includes(selected));
  const index=requested>=0?requested:records.length-1;
  const row=records[index],scope=new URLSearchParams(q);
  scope.delete('selected');
@@ -70,7 +71,7 @@ export function mountActivityTimeline(root,data,{restoreReading=false,auditRetur
  if(!host||!data)return disposeFilters;
  const slides=[...host.querySelectorAll('.timeline-slide')],panel=host.parentElement.querySelector('.audit-dossier');
  const ruler=host.querySelector('.timeline-sticks'),readout=ruler.querySelector('time');
- const events=new Map(data.activities.map(item=>[item.id,item])),context=auditContext(data);
+ const context=auditContext(data),events=new Map(auditEvents(data,context).map(item=>[item.id,item]));
  const rows=slides.map(slide=>auditRecord(data,events.get(slide.dataset.eventId),context));
  const identity=host.dataset.identity,saved=positions.get(identity);
  const remembered=slides.findIndex(n=>n.dataset.eventId===saved?.id);

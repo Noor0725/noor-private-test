@@ -171,6 +171,10 @@ export function updateStreamMarkup(root,markup){
   const index=old.querySelector('.workflow-project-index'),freshIndex=next.querySelector('.workflow-project-index');
   if(index&&freshIndex)index.replaceChildren(...freshIndex.childNodes);
   const body=old.querySelector('.stream-chapter-body'),fresh=next.querySelector('.stream-chapter-body');
+  if(old.id==='chapter-agents'&&body.querySelector('[data-agent-reserves]')?.open){
+   const reserves=fresh.querySelector('[data-agent-reserves]');
+   if(reserves)reserves.open=true;
+  }
   if(old.id!=='chapter-workflows')body.replaceChildren(...fresh.childNodes);
   else if(workflowRoot!==root||nextWorkflow!==workflowMarkup){
    releaseWorkflow();workflowMarkup=nextWorkflow;body.replaceChildren(...fresh.childNodes);

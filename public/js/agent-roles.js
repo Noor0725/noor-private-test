@@ -3,7 +3,7 @@
 export const UPLOAD_AGENT_ROLES=Object.freeze([
  {id:'CODEX',identity:'CODEX',name:'Codex',role:'制作与交付',scene:'agent-codex-source-hq-20261028'},
  {id:'ANTIGRAVITY',identity:'ANTIGRAVITY',name:'Antigravity',role:'开发与交付',scene:'agent-grok-source-hq-20261028'},
- {id:'GROK',identity:'GROK BOT',name:'Grok Bot',role:'研究与对话',scene:'agents-source-hq-20261028'}
+ {id:'GROK',identity:'GROK BOT',name:'Grok Bot',role:'派单与协调',scene:'agents-source-hq-20261028'}
 ]);
 export function uploadAgentRole(value){
  const key=String(value||'').toUpperCase().replaceAll('-',' ');
@@ -25,4 +25,14 @@ export const RESERVED_AGENT_ROLES=Object.freeze([
  {id:'LOVABLE',name:'Lovable',role:'应用原型',scene:'portal',roleOnly:true,reserved:true,externalUrl:'https://lovable.dev/'}
 ]);
 export const AGENT_DIRECTORY_ROLES=Object.freeze([...CURRENT_AGENT_ROLES,...UPLOAD_AGENT_ROLES.slice(1),...RESERVED_AGENT_ROLES]);
+const activeSeats=['GROK','CODEX','ANTIGRAVITY'];
+export const ACTIVE_AGENT_ROLES=Object.freeze(activeSeats.map(id=>AGENT_DIRECTORY_ROLES.find(role=>role.id===id)));
+export const STANDBY_AGENT_ROLES=Object.freeze(AGENT_DIRECTORY_ROLES.filter(role=>!activeSeats.includes(role.id)&&!['KIMI','GENSPARK'].includes(role.id)));
 export const reservedAgentSummary=()=>'<span class="agent-entry-status">预留席位</span><span class="agent-entry-task">尚未接入</span><span class="agent-entry-provenance">不提供实时状态与自动执行</span>';
+
+export function standbyAgentMarkup(e,url){
+ return `<details class="agent-standby" data-agent-reserves>
+  <summary>储备席位 · 待点亮</summary>
+  <ul>${STANDBY_AGENT_ROLES.map(({id,name,role})=>`<li><a href="${e(url('agents',{agent:id}))}" data-agent-reserve="${id}"><strong>${e(name)}</strong><span>${e(role)}</span><small>待命储备</small></a></li>`).join('')}</ul>
+ </details>`;
+}

@@ -1,7 +1,7 @@
 import {renderAgentEntry} from '../../public/js/dynamic-agent-entry.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {activityWeek,agentAccess,managerDeskMarkup,managerDeskSummary,nextPendingApproval} from '../../public/js/manager-desk.js';
+import {activityWeek,managerDeskMarkup,managerDeskSummary,nextPendingApproval} from '../../public/js/manager-desk.js';
 import {editorialOpening} from '../../public/js/editorial-opening.js';
 import {withUploadActivity,fetchAgentActivity} from '../../public/js/agent-activity-client.js';
 
@@ -23,24 +23,18 @@ test('continuous approval advances within the current filter',()=>{
  assert.equal(nextPendingApproval(workspace,'a1',{q:'初稿'}).next,null);
 });
 
-test('eight agent cards use the most recent actual submissions',()=>{
- const result={
-  latestSubmissions:[
-   {agent:'codex',outcome:'saved',title:'已保存文件',at:'2026-11-28T02:00:00Z'},
-   {agent:'antigravity',outcome:'saved',title:'资料',at:'2026-11-27T03:00:00Z'}
-  ],
-  items:[{agent:'grok-bot',outcome:'unauthorized',at:'2026-11-28T04:00:00Z'}]
- };
- const table=agentAccess(workspace,result);
- const cards=renderAgentEntry({...workspace,uploadActivity:{...result,state:'ok'}},{
-  e:String,url:()=> '#/agents',agentEntryRecords:()=>[],latestEntryRecord:()=>null
- });
- assert.equal(cards.match(/class="agent-glow-card /g).length,8);
- assert.equal(cards.match(/data-linked="true"/g).length,2);
- assert.equal(table.length,8);
- assert.equal(table.find(row=>row.name==='Codex').last.title,'已保存文件');
- assert.equal(table.find(row=>row.name==='Antigravity').last.title,'资料');
- assert.equal(table.find(row=>row.name==='Grok Bot').last,null);
+test('the agent cards count real numbered rounds and give reserves their own closed disclosure',()=>{
+ const data={...workspace,projectRounds:[{projectId:'p1',rounds:[
+  {assignments:[{agent:'codex',jobId:'assigned'}],requestedAt:'2026-11-28T01:00:00Z'},
+  {assignments:[],requestedAt:'2026-11-28T02:00:00Z'}
+ ]}]};
+ const cards=renderAgentEntry(data,{e:String,url:()=> '#/agents'});
+ assert.equal((cards.match(/class="agent-glow-card /g)||[]).length,3);
+ assert.equal((cards.match(/data-linked="true"/g)||[]).length,2);
+ assert.match(cards,/已派单 1 轮/);
+ assert.match(cards,/参与 1 轮/);
+ assert.match(cards,/<details class="agent-standby" data-agent-reserves>/);
+ assert.match(cards,/Hermes[\s\S]+待命储备/);
 });
 
 test('activity always reads the actual endpoint including on a legacy mock URL',async()=>{
@@ -74,13 +68,13 @@ test('activity labels distinguish explicit agent reports from storage errors and
  }
 });
 
-test('the control desk counts each pending project review and global handoff once',()=>{
+test('pending project counts stay separate from standalone handoffs',()=>{
  const status={hasLoaded:true,textQueue:[{id:'text-1',title:'交接结果',href:'/connect/?jobId=text-1'}]};
  const markup=managerDeskMarkup(workspace,status);
- assert.match(markup,/待我审批[\s\S]*?cc-number">3</);
+ assert.match(markup,/待我审批[\s\S]*?cc-number">2</);
  assert.match(markup,/初稿/);
  assert.match(markup,/projectId=p1&amp;approvalId=a1/);
- assert.match(markup,/from=control&amp;filter=pending_review&amp;queue=1/);
+ assert.match(markup,/data-cc-start/);
  const globalOnly=managerDeskMarkup({...workspace,approvals:[]},status);
  assert.match(globalOnly,/href="\/connect\/\?from=control&amp;jobId=text-1"/);
  assert.match(globalOnly,/交接结果/);
@@ -93,7 +87,7 @@ test('a local submitted result joins its task once and a separate version review
  const data={...workspace,tasks:[{id:'task-1',projectId:'p1',title:'本机来信'}],files:[...workspace.files,input,result],
   approvals:[...workspace.approvals,{id:'result-review',status:'pending',projectId:'p1',fileId:result.id,versionId:result.currentVersionId}]};
  const html=managerDeskMarkup(data,{hasLoaded:true,local:true});
- assert.match(html,/cc-number">3</);
+ assert.match(html,/cc-number">2</);
  assert.match(html,/jobId=task-1/);
  assert.match(html,/approvalId=a1/);
  assert.doesNotMatch(html,/approvalId=result-review/);
@@ -111,7 +105,7 @@ test('seven local calendar days keep gaps, reject future timestamps and label li
  assert.deepEqual(limited.map(day=>day.partial),[true,true,true,true,false,false,false]);
 });
 
-test('control desk exposes eight inline agent connections and three KPI totals with one merged letter inbox',()=>{
+test('control desk shows three active seats and the same project counts as the overview',()=>{
  const project={id:'p1',name:'排版',lifecycle:'active',stage:'复核'};
  const data={...workspace,projects:[project],agentWork:{jobs:[{
   id:'ct_job_1',projectId:'p1',title:'请核对',deliveries:[],createdAt:'2026-11-25T14:00:00Z'
@@ -120,22 +114,22 @@ test('control desk exposes eight inline agent connections and three KPI totals w
   textQueue:[{id:'g1',title:'复核',status:'pending_review',href:'/connect/?jobId=g1'}],
   now:new Date('2026-11-28T12:00:00Z'),uploadActivity:{state:'ok',items:[],latestSubmissions:[{id:'saved',agent:'antigravity',outcome:'saved',at:'2026-11-28T02:00:00Z'}]}};
  const markup=managerDeskMarkup(data,status);
- assert.deepEqual([...markup.matchAll(/class="cc-number">([^<]+)/g)].map(m=>m[1]),['3','1','1']);
+ assert.deepEqual([...markup.matchAll(/class="cc-number">([^<]+)/g)].map(m=>m[1]),['1','0','1']);
  const opening=editorialOpening(managerDeskSummary(data,status).c);
- assert.match(opening,/href="\/connect\/\?filter=pending_review"><b data-opening-count="pending">3<\/b><span>待审批<\/span>/);
- assert.match(opening,/href="#\/projects\?status=%E8%BF%9B%E8%A1%8C%E4%B8%AD"><b data-opening-count="in-progress">1<\/b><span>进行中<\/span>/);
+ assert.match(opening,/<b data-opening-count="pending">1<\/b><span>待我审批<\/span>/);
+ assert.match(opening,/<b data-opening-count="in-progress">0<\/b><span>协作中<\/span>/);
  assert.doesNotMatch(opening,/个项目|查看项目/);
- assert.deepEqual(managerDeskSummary(data,{hasLoaded:true}).c,{pending:'≥2',inProgress:1});
+ assert.deepEqual(managerDeskSummary(data,{hasLoaded:true}).c,{pending:1,inProgress:0});
  assert.deepEqual(managerDeskSummary(data,{hasLoaded:false}).c,{pending:'—',inProgress:'—'});
  assert.deepEqual(managerDeskSummary({...data,projects:[],approvals:[]},{hasLoaded:true,textQueue:[]}).c,{pending:0,inProgress:0});
- assert.equal((markup.match(/class="cc-agent"/g)||[]).length,8);
+ assert.equal((markup.match(/class="cc-agent"/g)||[]).length,3);
  assert.equal((markup.match(/data-signal="linked"/g)||[]).length,1);
  assert.match(markup,/data-cc-tab="projects"/);
  assert.match(markup,/待结果 <b>1<\/b>/);
  assert.doesNotMatch(markup,/data-cc-tab="text"/);
  assert.match(markup,/href="\/connect\/\?from=control"/);
  assert.equal((markup.match(/data-zero="/g)||[]).length,7);
- assert.match(markup,/<button[^>]+data-cc-agent="claude-code"/);
+ assert.doesNotMatch(markup,/<button[^>]+data-cc-agent="claude-code"/);
  assert.match(markup,/<button[^>]+data-cc-agent="grok-bot"/);
  assert.doesNotMatch(markup,/href="#\/agents\?agent=/);
  assert.ok(Object.is(data.projects[0],project));
@@ -181,7 +175,7 @@ test('artifact deliveries stay out of handoff totals while their approvals remai
 });
 
 
-test('a connection shows only its own verified submissions and failures, and only upload agents get endpoints',()=>{
+test('the active seat preserves its own submission history and refresh without showing endpoints',()=>{
  const events=[{agent:'grok-bot',outcome:'error',detail:'transfer_failed',title:'更新传输',at:'2026-11-28T14:00:00Z'},
   {agent:'codex',outcome:'saved',title:'属于 Codex',at:'2026-11-28T17:00:00Z'}];
  const result={state:'ok',items:[],latestSubmissions:[{agent:'grok-bot',outcome:'saved',title:'旧成功',target:'artifact',at:'2026-09-18T04:00:00Z'}]};
@@ -189,15 +183,12 @@ test('a connection shows only its own verified submissions and failures, and onl
   {actor:'Hermes',type:'提交',title:'独立交接记录',at:'2026-11-28T05:00:00Z'}]};
  const status={hasLoaded:true,sourceLabel:'云端工作区',uploadActivity:result,agentReads:{'grok-bot':{state:'ok',items:events}}};
  const detail=(markup,slug)=>markup.split('<template data-cc-template="'+slug+'">')[1].split('</template>')[0];
- const html=managerDeskMarkup(data,status),grok=detail(html,'grok-bot'),hermes=detail(html,'hermes');
+ const html=managerDeskMarkup(data,status),grok=detail(html,'grok-bot');
  assert.match(grok,/旧成功/);assert.match(grok,/更新传输/);assert.match(grok,/失败上报/);assert.doesNotMatch(grok,/属于 Codex/);
- assert.match(grok,/POST https:\/\/business.ethansilas.com\/api\/noor\/agent-upload\/v1\/grok-bot\/handoff/);
- assert.equal((html.match(/class="cc-endpoints"/g)||[]).length,3);
- assert.match(hermes,/独立交接记录/);assert.doesNotMatch(hermes,/提交的是任务|Bearer|agent-upload/);
- for(const [state,label] of [['unauthorized','需要所有者登录'],['error','读取失败'],['unconfigured','上传接口未启用'],['loading','读取中']]){
-  const denied=detail(managerDeskMarkup(data,{...status,agentReads:{'grok-bot':{state,items:[]}}}),'grok-bot');
-  assert.match(denied,new RegExp(label));assert.doesNotMatch(denied,/旧成功|更新传输/);
- }
+ assert.doesNotMatch(html,/data-cc-template="hermes"|Bearer|POST https:|cc-endpoints/);
+ const locked=detail(managerDeskMarkup(data,{...status,agentReads:{'grok-bot':{state:'unauthorized',items:[]}}}),'grok-bot');
+ assert.match(locked,/所有者登录/);
+ assert.doesNotMatch(locked,/旧成功|更新传输/);
 });
 
 
@@ -214,11 +205,10 @@ test('local ingress reads real workspace submissions; remote readers can sign in
  const data={...workspace,activities:[{actor:'GROK BOT',type:'提交',title:'本机投递',at:'2026-11-28T06:00:00Z'}]};
  const detail=(status,slug)=>managerDeskMarkup(data,status).split('<template data-cc-template="'+slug+'">')[1].split('</template>')[0];
  const status={hasLoaded:true,local:true,sourceLabel:'本机工作区',uploadActivity:{state:'local',items:[]}};
- const grok=detail(status,'grok-bot');assert.match(grok,/本机投递/);assert.match(grok,/本机工作区/);assert.doesNotMatch(grok,/云端上传活动/);
- assert.match(detail(status,'hermes'),/上传接口<\/dt><dd>未开通/);
+ const grok=detail(status,'grok-bot');assert.match(grok,/本机投递/);
  const anonymous={...status,local:false,uploadActivity:{state:'unauthorized',items:[]}};
  assert.match(detail(anonymous,'grok-bot'),/href="\/api\/noor\/auth\/github\/start" target="_blank"/);
- const allowed=detail({...anonymous,agentReads:{'grok-bot':{state:'empty',items:[]}}},'grok-bot');assert.match(allowed,/暂无提交记录/);assert.doesNotMatch(allowed,/需要所有者登录/);
+ const allowed=detail({...anonymous,agentReads:{'grok-bot':{state:'empty',items:[]}}},'grok-bot');assert.match(allowed,/现役主力/);assert.doesNotMatch(allowed,/所有者登录|暂无提交记录/);
 });
 
 

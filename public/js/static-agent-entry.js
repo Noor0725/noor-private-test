@@ -1,3 +1,12 @@
-import {CURRENT_AGENT_ROLES,roleOnlySummary} from './agent-roles.js';
-export function renderAgentEntry(d,{e,url,agentEntryRecords,latestEntryRecord,renderEntrySummary}){const records=agentEntryRecords(d);return `<div class="agent-entry-grid" aria-label="选择智能体">${CURRENT_AGENT_ROLES.map(({id,name,role,roleOnly})=>{const record=latestEntryRecord(records,id);return `<${roleOnly?'article':'a'} class="panel agent-entry-card" data-agent-entry="${e(id)}" ${roleOnly?'data-role-only="true"':''} data-base-record="${e(JSON.stringify(record||null))}" ${roleOnly?'':`href="${e(url('agents',{agent:id}))}"`}><span class="agent-entry-mark" aria-hidden="true">${name[0]}</span><h3>${name}</h3><span class="agent-desc">${role}</span><span class="agent-entry-summary">${roleOnly?roleOnlySummary():renderEntrySummary(record)}</span><span class="agent-entry-action">${roleOnly?'查看角色':'查看任务与产物'}</span></${roleOnly?'article':'a'}>`;}).join('')}</div><p class="subtle"><a href="${e(url('agents',{agent:'GROK BOT'}))}">GROK BOT · 历史记录</a></p><p class="subtle" data-entry-status role="status">正在读取 HERMES / CODEX 来源状态；卡片先显示已读取的记录。</p><p class="subtle">HERMES / CODEX 的最近记录不代表实时在线；点开查看任务、进展与产物。</p>`;
+import {ACTIVE_AGENT_ROLES, standbyAgentMarkup} from './agent-roles.js';
+import {agentParticipation, agentParticipationLabel} from './agent-participation.js';
+
+export function renderAgentEntry(data,{e,url}){
+ return `<section aria-labelledby="agent-active-title">
+  <h3 class="agent-active-title" id="agent-active-title">现役主力</h3>
+  <div class="agent-entry-grid">${ACTIVE_AGENT_ROLES.map(({id,name,role})=>`<a class="panel agent-entry-card" data-agent-entry="${id}" href="${e(url('agents',{agent:id}))}">
+   <span class="agent-entry-mark" aria-hidden="true">${e(name[0])}</span><h3>${e(name)}</h3><span class="agent-desc">${e(role)}</span><small>${e(agentParticipationLabel(id,agentParticipation(data,id)))}</small>
+  </a>`).join('')}</div>
+  ${standbyAgentMarkup(e,url)}
+ </section>`;
 }
