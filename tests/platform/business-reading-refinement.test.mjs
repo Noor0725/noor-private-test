@@ -12,7 +12,7 @@ const block=selector=>{
  return css.slice(start,css.indexOf('}',start)+1);
 };
 
-test('reading palettes use the corresponding existing Business chapter tokens',()=>{
+test('the file reader has a neutral palette and the Business chapters retain their own colors',()=>{
  const palettes={
   projects:['#171714','224 177 104','#f1d0a2','34 32 25','26 25 20'],
   artifacts:['#211829','185 147 232','#e5ccff','45 32 54','36 25 43'],
@@ -20,12 +20,14 @@ test('reading palettes use the corresponding existing Business chapter tokens',(
   approvals:['#0d1b28','103 181 236','#c5e9ff','23 40 55','16 31 44'],
   workflows:['#24180f','239 170 101','#ffd1a6','48 33 21','39 26 17']
  };
- for(const [page,[ground,rgb,accent,panel,inner]] of Object.entries(palettes)){
+ const fileReader=['#0e1013','205 211 217','#d5dbe1','22 24 28','35 38 43'];
+ for(const [page,chapterColors] of Object.entries(palettes)){
+  const [ground,rgb,accent,panel,inner]=page==='artifacts'?fileReader:chapterColors;
   const selector=['approvals','workflows'].includes(page)?`#detail-dialog.noor-inspector[data-inspector-page=${page}] {`:`[data-detail-page=${page}] #detail-page {`;
   const palette=block(selector);
   for(const [token,value] of [['ground',ground],['rgb',rgb],['accent',accent],['panel-rgb',panel],['inner-rgb',inner]])assert.ok(palette.includes(`--business-${token}:${value}`));
-  for(const value of [ground,rgb,accent])assert.ok(chapter.includes(value),`${page}: ${value}`);
-  for(const value of [panel,inner])assert.ok(surfaces.includes(value),`${page}: ${value}`);
+  for(const value of chapterColors.slice(0,3))assert.ok(chapter.includes(value),`${page}: ${value}`);
+  for(const value of chapterColors.slice(3))assert.ok(surfaces.includes(value),`${page}: ${value}`);
  }
 });
 

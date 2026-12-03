@@ -23,7 +23,7 @@ export function mountReferencePageTransition(host){
  doc.addEventListener('visibilitychange',reduce);
  const observer=new win.MutationObserver(reduce);
  observer.observe(html,{attributes:true,attributeFilter:['data-reduced-motion']});
- async function run({direction,commit,background,onError}){
+ async function run({direction,commit,background,fileFade=false,onError}){
   cancel();
   const token={};job=token;
   const opening=direction!=='return';
@@ -33,6 +33,26 @@ export function mountReferencePageTransition(host){
   };
   try{
    if(quiet()){await update();return;}
+   if(fileFade){
+    html.dataset.pageTransition='file-fade';
+    if(doc.startViewTransition){
+     token.transition=doc.startViewTransition(update);
+     await token.transition.ready.catch(()=>{});
+     await token.transition.finished;
+    }else{
+     // Without snapshots, fade through the reader's charcoal between the two live views.
+     layer.hidden=false;
+     const fade=async(opacity)=>{
+      token.animation?.cancel();
+      token.animation=layer.animate({opacity},{duration:120,easing:'ease-in-out',fill:'both'});
+      await token.animation.finished.catch(()=>{});
+     };
+     await fade([0,1]);
+     await update();
+     if(job===token&&!quiet())await fade([1,0]);
+    }
+    return;
+   }
    const name=opening?'enter':'return';
    html.dataset.pageTransition='true';html.dataset.curtainDirection=name;
    layer.dataset.pageTransition=opening?'cover':'uncover';

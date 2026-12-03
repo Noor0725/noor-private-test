@@ -496,12 +496,23 @@
 :root[data-reduced-motion=true] .dynamic-chapter .stream-body-card{--card-open:1!important}
 @media(prefers-reduced-motion:reduce){.dynamic-chapter .stream-body-card{--card-open:1!important}.dynamic-chapter :is(.stream-art-frame,.stream-art-frame>img,.stream-art-frame>svg,.stream-surface-layer){transform:none!important}}
 
-/* The individual agent desk shares its palette with the opening control screen. */
+/* The detail keeps the stage still behind the reading surface. */
 :root[data-detail-page=agents] #detail-page:has(.ad-page) {
+  --cc-canvas:#140809; --cc-surface:rgba(28,15,17,.72); --cc-inset:rgb(181 106 106 / .085);
+  --cc-line:rgba(181,106,106,.22); --cc-line-hover:rgb(201 139 140 / .48);
+  --cc-text:#f0e7e3; --cc-muted:#cbb9b6; --cc-dim:#aa9696;
+  --cc-amber:#dfb3ad; --cc-green:#a7bba7; --cc-red:#e0a3a1;
   box-sizing:border-box; min-height:100vh; min-height:100dvh; margin:0; max-width:none;
   border:0; border-radius:0; padding:clamp(54px,7vh,80px) clamp(22px,4vw,64px) 60px;
-  color:var(--cc-text); background-color:var(--cc-canvas);
-  background-image:radial-gradient(ellipse at 8% 0%,rgb(143 111 84 / .50),transparent 62%),linear-gradient(120deg,#493326,#32241d 60%,#241812);
+  position:relative; isolation:isolate; color:var(--cc-text);
+  background:radial-gradient(ellipse at 78% 12%,rgb(75 16 29 / .32),transparent 65%),var(--cc-canvas);
+}
+:root[data-detail-page=agents] #detail-page:has(.ad-page)::before {
+  content:""; position:absolute; z-index:-1; pointer-events:none; inset:0 0 auto; height:min(88dvh,760px);
+  background:url('../assets/motion/agents-source-hq-20261028-first-v1.webp') 65% 46% / cover no-repeat;
+  filter:blur(8px); opacity:.46; clip-path:inset(0);
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000b 46%,transparent);
+  mask-image:linear-gradient(to bottom,#000 0%,#000b 46%,transparent);
 }
 :root[data-detail-page=agents] #detail-page:has(.ad-page) .noor-detail-body {width:100%; max-width:1280px; margin:auto;}
 #detail-page .ad-page {

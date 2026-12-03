@@ -13,3 +13,14 @@
 :root[data-curtain-direction=return]::view-transition-old(root){
  z-index:1;clip-path:var(--curtain-clip);animation:noor-curtain-snapshot 1s linear infinite;
 }
+
+:root[data-page-transition=file-fade]{overflow-anchor:none;scroll-behavior:auto!important}
+:root[data-page-transition=file-fade]::view-transition{background:#0e1013}
+:root[data-page-transition=file-fade]::view-transition-group(root){animation:none;inset:0;width:100%;height:100%}
+:root[data-page-transition=file-fade]::view-transition-old(root){animation:none;mix-blend-mode:normal}
+:root[data-page-transition=file-fade]::view-transition-new(root){
+ z-index:1;mix-blend-mode:normal;animation:noor-file-dissolve 240ms ease-in-out both;
+}
+@keyframes noor-file-dissolve{from{opacity:0}to{opacity:1}}
+:root[data-page-transition=file-fade] .reference-page-transition{background:#0e1013}
+:root[data-page-transition=file-fade] .reference-page-transition-sheet{display:none}

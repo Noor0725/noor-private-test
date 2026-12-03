@@ -471,7 +471,8 @@ function navigatePage(change={}){
  const enteringCase=detailPresentation(to)==='case';
  const fileReturn=change.fileReturn;
  const fileChapter=Number.isFinite(fileReturn?.top)?{chapter:fileReturn.chapter,target:fileReturn.anchor,top:fileReturn.top,audit:fileReturn.audit}:null;
- let direction=enteringCase?null:readingTransition(from,to,change)||(leavingCase?'return':null);
+ const fileFade=isFileDetailRoute(from)||isFileDetailRoute(to);
+ let direction=enteringCase&&!fileFade?null:readingTransition(from,to,change)||(leavingCase?'return':null);
  const editingLibrary=from?.path[0]==='library'&&to.path[0]==='library'&&from.q.get('view')==='files'&&to.q.get('view')==='files'&&!from.q.get('selected')&&!to.q.get('selected');
  if(pageTransition?.busy&&!direction&&!editingLibrary&&!enteringCase)direction=readingTransition(null,to)?'enter':'return';
  if(!pageTransition||!viewRendered||!state.hasLoaded||!direction){
@@ -491,7 +492,7 @@ function navigatePage(change={}){
  const artwork=chapter?.querySelector('.editorial-film img,[data-chapter-video-media],.study-gallery img')||chapter?.querySelector('img[data-chapter-src]');
  const chapterPhoto=artwork?.poster||artwork?.currentSrc||artwork?.dataset.chapterSrc;
  const background=photo?photo+' center top / cover no-repeat':chapterPhoto?'url('+JSON.stringify(chapterPhoto)+') center / cover no-repeat':null;
- void pageTransition.run({direction,background,
+ void pageTransition.run({direction,background,fileFade,
   commit:()=>{
    if(generation!==navigationGeneration)return false;
    if(leavingCase)document.dispatchEvent(new Event('noor:workflow-case-leave'));
