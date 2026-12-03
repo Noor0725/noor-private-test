@@ -82,7 +82,7 @@ export default {
   if(path==='/connect/'||path==='/connect/index.html'){
    const response=await env.ASSETS.fetch(request),headers=new Headers(response.headers);
    headers.set('Cache-Control',shared?'private, max-age=60':'private, no-store');headers.set('Referrer-Policy','no-referrer');
-   headers.set('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'sha256-SREix9zPMZHrSuo8zRSjb672r1gsHIh96MJuaZq6iJo=' https://fonts.googleapis.com; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com; media-src 'self' blob:; frame-src 'self' blob: https://*.officeapps.live.com; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'");
+   headers.set('Content-Security-Policy',"default-src 'self'; script-src 'self' 'sha256-+wmDaOcAMsG9fW8XEr+J8ntTe1EruTmHtGEbIiYkJuM='; style-src 'self' 'sha256-SREix9zPMZHrSuo8zRSjb672r1gsHIh96MJuaZq6iJo=' https://fonts.googleapis.com; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com; media-src 'self' blob:; frame-src 'self' blob: https://*.officeapps.live.com; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'");
    headers.set('X-Frame-Options','DENY');
    const page=new Response(response.body,{status:response.status,headers});
    if(request.method==='HEAD'||!response.ok||!headers.get('Content-Type')?.includes('text/html'))return page;
@@ -106,7 +106,8 @@ export default {
      .on('link[rel="modulepreload"]',{element(link){link.remove();}})
      .on('script[type="module"][src]',{element(script){
       script.setAttribute('data-letter-app',script.getAttribute('src'));
-      script.setAttribute('src','/connect/letter-cover.js');
+      script.setAttribute('src',script.getAttribute('data-cover-entry')||'/connect/letter-cover.js');
+      script.removeAttribute('data-cover-entry');
      }});
    }
    return html.transform(page);

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {createHash} from 'node:crypto';
 import worker,{BUSINESS_OWNER_ID} from '../../worker/showcase.mjs';
 import {openSqlite} from '../../lib/status/sqlite-db.mjs';
 import {CONNECT_AUTH_SCHEMA,CONNECT_ORIGIN,CONNECT_OWNER_ID} from '../../lib/noor/connect-auth.mjs';
@@ -45,6 +46,16 @@ test('physical project paths permanently redirect to the corresponding SPA route
   assert.equal(await response.text(),'');
   assert.equal(response.headers.get('Cache-Control'),'no-store');
  }
+});
+test('the letter cover can queue a click while its versioned controller is downloading',async()=>{
+ const html=fs.readFileSync('dist-showcase/connect/index.html','utf8');
+ const press=html.match(/<script>([^<]*data-open-requested[^<]*)<\/script>/)?.[1];
+ assert(press);
+ const cover=html.match(/data-cover-entry="(\/connect\/bundles\/cover-[A-Z0-9]+\.js)"/)?.[1];
+ assert(cover&&fs.existsSync('dist-showcase'+cover));
+ const response=await worker.fetch(new Request('https://business.ethansilas.com/connect/?projectId=p',{method:'HEAD'}),
+  {ASSETS:{fetch:async()=>new Response(null,{headers:{'Content-Type':'text/html'}})}});
+ assert(response.headers.get('Content-Security-Policy').includes("'sha256-"+createHash('sha256').update(press).digest('base64')+"'"));
 });
 test('retired entry redirects without replacing the client-side route and retired code is unavailable',async()=>{
  for(const old of ['/static','/static/','/static.html','/?display=static','/index.html?display=static']){

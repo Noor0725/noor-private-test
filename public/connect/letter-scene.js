@@ -111,5 +111,12 @@ export function mountLetter(doc, {startFocused = false, waitForPaper = () => nul
       doc.defaultView.requestAnimationFrame(() => doc.defaultView.requestAnimationFrame(prepareCover));
     }
   }
+  const earlyPress=trigger.hasAttribute('data-open-requested');
+  trigger.dataset.openHandler='';
+  trigger.removeAttribute('data-open-requested');
+  if(earlyPress&&!startFocused)queueMicrotask(()=>{
+    trigger.removeAttribute('aria-busy');
+    trigger.click();
+  });
   return {open:() => move(true), close:() => move(false)};
 }

@@ -7,7 +7,9 @@ const photo=document.querySelector('.envelope-photo');
 const trigger=document.getElementById('open-letter');
 installLetterBack(document);
 const stopGestures=coverGestures(trigger);
-let loading=false,requested=false,failed=false;
+let loading=false,requested=trigger.hasAttribute('data-open-requested'),failed=false;
+trigger.dataset.openHandler='';
+trigger.removeAttribute('data-open-requested');
 
 function openDirectly(){
  const target=new URL(location.href);
@@ -46,7 +48,7 @@ function onOpen(event){
 }
 
 trigger.addEventListener('click',onOpen);
-if(photo.complete||location.hash)loadInbox();
+if(requested||photo.complete||location.hash)loadInbox();
 else{
  photo.addEventListener('load',loadInbox,{once:true});
  photo.addEventListener('error',loadInbox,{once:true});

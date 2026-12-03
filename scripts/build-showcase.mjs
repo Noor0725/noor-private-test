@@ -31,10 +31,14 @@ const letterModules=entryInfo.imports.filter(item=>item.kind==='import-statement
  .map(item=>'/connect/bundles/'+path.basename(item.path));
 const letterEntry='/connect/bundles/'+path.basename(entry);
 const letterPreloads=letterModules.map(url=>'<link rel="modulepreload" href="'+url+'">').join('\n  ');
-await build({entryPoints:['public/connect/letter-cover.js'],outfile:path.join(output,'connect','letter-cover.js'),bundle:true,minify:true,format:'esm',platform:'browser',target:'es2022'});
+const cover=await build({entryPoints:{cover:'public/connect/letter-cover.js'},outdir:letterOutput,entryNames:'[name]-[hash]',
+ bundle:true,minify:true,metafile:true,format:'esm',platform:'browser',target:'es2022'});
+const coverFile=Object.keys(cover.metafile.outputs)[0],coverEntry='/connect/bundles/'+path.basename(coverFile);
+fs.copyFileSync(coverFile,path.join(output,'connect','letter-cover.js'));
 fs.appendFileSync(path.join(output,'connect','connect.css'),'\n'+fs.readFileSync('public/css/letter-navigation.css','utf8'));
 const letterIndex=path.join(output,'connect','index.html');
-fs.writeFileSync(letterIndex,fs.readFileSync(letterIndex,'utf8').replace('  <link rel="stylesheet" href="/css/letter-navigation.css">\n','').replace('<script type="module"',letterPreloads+'\n  <script type="module"').replace('/connect/connect.js',letterEntry));
+fs.writeFileSync(letterIndex,fs.readFileSync(letterIndex,'utf8').replace('  <link rel="stylesheet" href="/css/letter-navigation.css">\n','')
+ .replace('<script type="module"',letterPreloads+'\n  <script type="module" data-cover-entry="'+coverEntry+'"').replace('/connect/connect.js',letterEntry));
 // Keep previously published immutable module URLs available to open tabs.
 const previousReleases={
  'a0f63789877df5fa99dd875c':'1c6a560c9edbc8b9cbaf343bb057ac12c97791dac5039fda9cba325bf36c0bd7',
@@ -97,7 +101,7 @@ const {html,scriptHashes:shellScriptHashes,release}=await bundleChapters(output,
 const workspace='/noor-visual/'+release+'/workspace';
 fs.writeFileSync(letterIndex,fs.readFileSync(letterIndex,'utf8').replace('</head>',
  '<meta name="noor-workspace-entry" content="'+workspace+'.js '+workspace+'.css">\n</head>'));
-const letterHints='<meta name="noor-letter-modules" content="'+[letterEntry,...letterModules].join(' ')+'">';
+const letterHints='<meta name="noor-letter-modules" content="'+[coverEntry,letterEntry,...letterModules].join(' ')+'">';
 fs.writeFileSync(path.join(output,'index.html'),html.replace('</head>',letterHints+'</head>'),{flag:'wx'});
 await build({stdin:{contents:"export {default} from './worker/showcase.mjs'",resolveDir:process.cwd(),sourcefile:'pages-entry.mjs'},outfile:path.join(output,'_worker.js'),bundle:true,format:'esm',platform:'browser',target:'es2022',conditions:['worker','browser'],logLevel:'warning'});
 fs.writeFileSync(path.join(output,'public-submit.html'),'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/"><title>NOOR</title><body><a href="/">返回工作台</a></body></html>',{flag:'wx'});
