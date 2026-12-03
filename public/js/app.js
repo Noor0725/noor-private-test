@@ -313,6 +313,10 @@ const inspector=mountDetailInspector({dialog,render:route=>state.scope!=='local'
  ?renderWorkflowCase(state.data,route.q.get('project'),route.q.get('round')):renderPage(state.data,route.path,route.q,state.mode),
  show,close,navigate:href=>navigation.navigate(href),returnToParent:()=>navigation.back()});
 const navigation=mountDetailNavigation({onNavigate:change=>{close();navigatePage(change);}});
+function artifactCardPosition(control){
+ if(control?.matches('.delivery-project-toggle'))
+  return {chapter:'artifacts',top:control.getBoundingClientRect().top,control:control.id};
+}
 if(stream){
  convertInternalAnchors(document);
  document.addEventListener('click',event=>{
@@ -321,9 +325,7 @@ if(stream){
   event.preventDefault();
   const href=b.dataset.noorRoute;
   if(inspector.open(href,b))return;
-  const chapterReturn=b.classList.contains('delivery-project-toggle')
-   ?{chapter:'artifacts',top:b.getBoundingClientRect().top,control:b.id}:undefined;
-  navigation.navigate(href,{chapterReturn});
+  navigation.navigate(href,{chapterReturn:artifactCardPosition(b)});
  });
 }
 async function mutate(change){
@@ -585,6 +587,8 @@ function renderView({readerChange=false,returningProject=false,photo,chapterRetu
   updateControlScreen();
   return Promise.resolve(true);
  }
+ if(!chapterReturn&&location.hash===displayedHref)
+  chapterReturn=artifactCardPosition(document.activeElement);
  cleanupLibraryLoop();cleanupLibraryLoop=()=>{};
  const wasDetail=!!document.documentElement.dataset.detailPage;
  const fromControl=arrivingFromControl;arrivingFromControl=false;
