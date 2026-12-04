@@ -198,6 +198,11 @@ function syncDetailRead(source,refresh=false){
  if(isMacWorkspace&&!state.hasLoaded&&!state.error)return;
  const read={...source,controller:new AbortController(),result:{state:'loading',items:[]}};
  detailRead=read;
+ // Reserved seats have no live feed. Keep the mounted portrait while it decodes.
+ if(source.identity&&!source.identity.upload&&!(isMacWorkspace&&source.identity.id==='HERMES')){
+  read.result={state:'unsupported',items:[]};
+  return;
+ }
  if(!isMacWorkspace&&!sharedCloud&&!showcaseOwnerAccess){
   read.result={state:'unconfigured',items:[]};
   return;

@@ -116,8 +116,9 @@ test('control desk shows three active seats and the same project counts as the o
  const markup=managerDeskMarkup(data,status);
  assert.deepEqual([...markup.matchAll(/class="cc-number">([^<]+)/g)].map(m=>m[1]),['1','0','1']);
  const opening=editorialOpening(managerDeskSummary(data,status).c);
- assert.match(opening,/<b data-opening-count="pending">1<\/b><span>待我审批<\/span>/);
- assert.match(opening,/<b data-opening-count="in-progress">0<\/b><span>协作中<\/span>/);
+ for(const [status,key,count,label] of [['待我审批','pending',1,'待审阅'],['协作中','in-progress',0,'协作中']]){
+  assert.ok(opening.includes(`href="#/projects?${new URLSearchParams({status})}"><b data-opening-count="${key}">${count}</b><span>${label}</span>`));
+ }
  assert.doesNotMatch(opening,/个项目|查看项目/);
  assert.deepEqual(managerDeskSummary(data,{hasLoaded:true}).c,{pending:1,inProgress:0});
  assert.deepEqual(managerDeskSummary(data,{hasLoaded:false}).c,{pending:'—',inProgress:'—'});
