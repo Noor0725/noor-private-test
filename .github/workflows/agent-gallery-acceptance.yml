@@ -1,0 +1,129 @@
+name: Agent gallery browser acceptance
+on:
+  push:
+    branches: [codex/agents-gallery-finale]
+    paths: ['.github/workflows/agent-gallery-acceptance.yml']
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      PREVIEW_URL: https://8fab019f.noor-private-test.pages.dev
+    steps:
+      - name: Inspect the deployed candidate at desktop and touch viewport sizes
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir -p gallery-acceptance/evidence
+          cd gallery-acceptance
+          npm install --ignore-scripts --no-audit --no-fund --no-save playwright-core@1.55.0
+          export CHROME_BIN="$(command -v google-chrome)"
+          cat > verify.cjs <<'NODE'
+          const {chromium} = require('playwright-core');
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const base = process.env.PREVIEW_URL;
+          const seats = [
+           ['GROK','Grok Bot','#181A20','#F3F4F6'], ['CODEX','Codex','#111E1A','#34D399'],
+           ['ANTIGRAVITY','Antigravity','#111A2E','#60A5FA'], ['HERMES','Hermes','#1E1B13','#E5C158','自适应技能演进'],
+           ['CLAUDE-CODE','Claude Code','#221814','#E58565','重型工程架构'], ['GEMINI','Gemini','#15182B','#7CACF8','长文脉络复盘'],
+           ['DEEPSEEK','DeepSeek','#0F1D33','#4D7CFE','本土文稿与开题'], ['LOVABLE','Lovable','#22151D','#FF6B8B','视觉原型沙箱']
+          ];
+          (async () => {
+           const browser = await chromium.launch({executablePath:process.env.CHROME_BIN,headless:true});
+           const errors=[];
+           for(const [width,height,mobile] of [[1440,900,false],[390,844,true]]) {
+            const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile});
+            const page=await context.newPage();
+            page.setDefaultTimeout(18000);
+            try {
+             await page.goto(base+'/#/overview',{waitUntil:'domcontentloaded'});
+             const cards=page.locator('#chapter-agents [data-agent-entry]');
+             await cards.first().waitFor({state:'attached'});
+             const chapters=await page.locator('#route-view section[id^=chapter-]').evaluateAll(nodes=>nodes.map(n=>n.id));
+             console.log(width,chapters);
+             assert.deepEqual(chapters.slice(-2),['chapter-library','chapter-agents']);
+             const previous=page.locator('#chapter-library');
+             await previous.scrollIntoViewIfNeeded();
+             let before=await page.evaluate(()=>scrollY);
+             for(let n=0;n<32;n++){
+              const r=await cards.first().boundingBox();
+              if(r&&r.y<height-40&&r.y+r.height>5)break;
+              const delta=r&&r.y<0?-height*.55:height*.62;
+              await page.mouse.wheel(0,Math.round(delta));
+              await page.waitForTimeout(80);
+             }
+             assert.notEqual(await page.evaluate(()=>scrollY),before,'wheel from library');
+             const grid=await cards.evaluateAll(nodes=>nodes.map(n=>{
+              const im=n.querySelector('.night-agent-image'),s=getComputedStyle(im),r=n.getBoundingClientRect();
+              return {id:n.dataset.agentEntry,x:Math.round(r.x),y:Math.round(r.y),w:r.width,opacity:s.opacity,filter:s.filter,
+               frame:[getComputedStyle(n).borderTopWidth,getComputedStyle(n).borderRadius,getComputedStyle(n).boxShadow,getComputedStyle(n).backdropFilter],
+               status:n.querySelector('.agent-entry-status').textContent};
+             }));
+             console.log(width,JSON.stringify(grid));
+             assert.deepEqual(grid.map(x=>x.id),seats.map(s=>s[0]));
+             assert.equal(new Set(grid.map(x=>x.x)).size,mobile?2:4);
+             assert.equal(new Set(grid.map(x=>x.y)).size,mobile?4:2);
+             assert.equal(await page.locator('#chapter-agents details').count(),0);
+             for(const [i,seat] of seats.entries()){
+              assert.deepEqual(grid[i].frame,['0px','0px','none','none']);
+              assert.equal(Number(grid[i].opacity),i<3?1:.42);
+              if(i<3)assert.equal(grid[i].filter,'none');
+              else {assert.match(grid[i].filter,/saturate\(0\.55\).*brightness\(0\.76\)/);assert.equal(grid[i].status,seat[4]+' · 候场');}
+             }
+             await cards.first().scrollIntoViewIfNeeded();
+             await page.screenshot({path:'evidence/gallery-'+width+'.png'});
+             for(const [index,[id,name,baseColor,accent]] of seats.entries()){
+              try{
+               const card=page.locator('#chapter-agents [data-agent-entry="'+id+'"]');
+               const hit=card.locator('.reference-agent-hit').or(card.locator('.reference-agent-primary:not([aria-hidden=true])')).first();
+               await hit.scrollIntoViewIfNeeded();
+               const shot=card.locator('.night-agent-image img');
+               await shot.evaluate(img=>img.decode());
+               if(!mobile&&index>=3){
+                await hit.hover();
+                await page.waitForFunction(id=>getComputedStyle(document.querySelector('[data-agent-entry="'+id+'"] .night-agent-image')).opacity==='0.88',id);
+                assert.equal(await card.locator('.night-agent-image').evaluate(n=>getComputedStyle(n).filter),'none');
+                assert.equal(await card.locator('.night-agent-image').evaluate(n=>getComputedStyle(n).boxShadow),'none');
+               }
+               const y=(await card.boundingBox()).y;
+               if(mobile)await hit.tap();else await hit.click();
+               const detail=page.locator('[data-agent-detail="'+id+'"]');
+               await detail.waitFor();
+               assert.equal(await detail.locator('h2').innerText(),name);
+               assert.equal(await detail.locator('.ad-person>.ad-state').innerText(),index<3?'实时在线':'通道预留 · 待接入');
+               const appearance=await detail.evaluate(el=>{
+                const host=el.closest('#detail-page'),css=getComputedStyle(host),card=getComputedStyle(el.querySelector('.ad-progress'));
+                return {base:css.getPropertyValue('--desk-base').trim().toUpperCase(),accent:css.getPropertyValue('--desk-accent').trim().toUpperCase(),
+                 head:getComputedStyle(el.querySelector('h2')).color,body:getComputedStyle(el.querySelector('.ad-role')).color,
+                 bg:css.backgroundImage,radius:card.borderRadius,stroke:card.borderTopWidth,overflow:document.documentElement.scrollWidth-innerWidth};
+               });
+               assert.equal(appearance.base,baseColor);assert.equal(appearance.accent,accent);
+               assert.equal(appearance.head,'rgb(245, 247, 250)');assert.equal(appearance.body,'rgba(245, 247, 250, 0.85)');
+               assert.equal(appearance.radius,'14px');assert.equal(appearance.stroke,'1px');assert(appearance.overflow<=1);
+               const visible=await detail.innerText();assert.doesNotMatch(visible,/POST \/api\/|登记任务/);
+               if(index>=3)assert.match(visible,/GitHub Webhook 或 CLI/);
+               await detail.locator('.ad-portrait img').evaluate(img=>img.decode());
+               await page.screenshot({path:'evidence/'+width+'-'+id+'.png'});
+               await detail.locator('.ad-back').click();
+               await hit.waitFor();
+               await page.waitForFunction(({id,y})=>Math.abs(document.querySelector('#chapter-agents [data-agent-entry="'+id+'"]').getBoundingClientRect().y-y)<=4,{id,y},{timeout:7500});
+               console.log('PASS',width,id,appearance.base,'return delta',(await card.boundingBox()).y-y);
+              }catch(e){errors.push([width,id,e.message]);console.log('FAIL',width,id,e.message);await page.goto(base+'/#/agents',{waitUntil:'domcontentloaded'});await cards.first().waitFor({state:'attached'});}
+             }
+            }catch(e){errors.push([width,'gallery',e.message]);console.log('FAIL',width,'gallery',e.message);await page.screenshot({path:'evidence/error-'+width+'.png'});}
+            await context.close();
+           }
+           await browser.close();if(errors.length){console.error(JSON.stringify(errors));process.exitCode=1;}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
+          node verify.cjs
+      - name: Save the rendered browser views
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-gallery-browser-views
+          path: ${{ runner.temp }}/gallery-acceptance/evidence
+          retention-days: 2
