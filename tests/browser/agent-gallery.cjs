@@ -11,6 +11,17 @@ const seats = [
 (async () => {
  const browser = await chromium.launch({executablePath:process.env.CHROME_BIN,headless:true});
  const errors=[];
+ const trace=async(page,step,id,expected)=>{
+  if(!process.env.GALLERY_TRACE&&step!=='mismatch')return;
+  const positions=await page.evaluate(id=>{
+   const card=document.querySelector('#chapter-agents [data-agent-entry="'+id+'"]');
+   const h=history.state?.noorPage;
+   return {route:location.hash.split('?')[0],detail:document.documentElement.dataset.detailPage,
+    seat:card?.dataset.agentEntry,top:card?.getBoundingClientRect().top,scroll:scrollY,
+    anchor:h?.agentList,entry:h?.index,parent:h?.parent?.index,width:innerWidth};
+  },id);
+  console.log('POSITION',step,id,JSON.stringify({expected,...positions}));
+ };
  for(const [width,height,mobile] of [[1440,900,false],[390,844,true]]) {
   const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile});
   const page=await context.newPage();
@@ -87,8 +98,17 @@ const seats = [
       assert.equal(await card.locator('.night-agent-image').evaluate(n=>getComputedStyle(n).filter),'none');
       assert.equal(await card.locator('.night-agent-image').evaluate(n=>getComputedStyle(n).boxShadow),'none');
      }
-     const y=(await card.boundingBox()).y;
+     const before=(await card.boundingBox()).y;
+     const pointer=page.evaluate(id=>new Promise(resolve=>{
+      document.addEventListener('pointerdown',e=>{
+       const seat=e.target.closest('[data-agent-entry]');
+       resolve(seat?.dataset.agentEntry===id?seat.getBoundingClientRect().top:null);
+      },{capture:true,once:true});
+     }),id);
      if(mobile)await hit.tap();else await hit.click();
+     const y=await pointer;assert.notEqual(y,null);
+     if(process.env.GALLERY_TRACE)console.log('POINTER',width,id,before,y);
+     await trace(page,'opened',id,y);
      const detail=page.locator('[data-agent-detail="'+id+'"]');
      await detail.waitFor();
      assert.equal(await detail.locator('h2').innerText(),name);
@@ -133,7 +153,10 @@ const seats = [
      }
      await detail.locator('.ad-back').click();
      await hit.waitFor();
-     await page.waitForFunction(({id,y})=>Math.abs(document.querySelector('#chapter-agents [data-agent-entry="'+id+'"]').getBoundingClientRect().y-y)<=4,{id,y},{timeout:7500});
+     await trace(page,'back',id,y);
+     try {
+      await page.waitForFunction(({id,y})=>Math.abs(document.querySelector('#chapter-agents [data-agent-entry="'+id+'"]').getBoundingClientRect().y-y)<=4,{id,y},{timeout:7500});
+     }catch(error){await trace(page,'mismatch',id,y);throw error;}
      console.log('PASS',width,id,appearance.base,'return delta',(await card.boundingBox()).y-y);
     }catch(e){errors.push([width,id,e.message]);console.log('FAIL',width,id,e.message);await page.goto(base+'/#/agents',{waitUntil:'domcontentloaded'});await cards.first().waitFor({state:'attached'});}
    }

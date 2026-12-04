@@ -157,3 +157,35 @@ jobs:
             ${{ runner.temp }}/gallery-acceptance/evidence/1440-*.png
             ${{ runner.temp }}/gallery-acceptance/evidence/390-*.png
           retention-days: 3
+
+  production_parity:
+    if: github.ref_name == 'codex/agents-gallery-finale'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Detect browser-test-only changes
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          only_tests="$(gh api "repos/$GITHUB_REPOSITORY/compare/cf-public-showcase...$GITHUB_SHA" --jq '[.files[].filename | select(. != "tests/browser/agent-gallery.cjs" and . != ".github/workflows/agent-gallery-acceptance.yml")] | length == 0')"
+          echo "only_tests=$only_tests" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.scope.outputs.only_tests == 'true'
+        with:
+          persist-credentials: false
+          sparse-checkout: tests/browser
+      - name: Check the same published UI with real project rows
+        if: steps.scope.outputs.only_tests == 'true'
+        env:
+          PREVIEW_URL: https://business.ethansilas.com
+          GALLERY_TRACE: '1'
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/gallery-live-parity/evidence"
+          cd "$RUNNER_TEMP/gallery-live-parity"
+          npm install --ignore-scripts --no-audit --no-fund --no-save playwright-core@1.55.0
+          cp "$GITHUB_WORKSPACE/tests/browser/agent-gallery.cjs" .
+          export CHROME_BIN="$(command -v google-chrome)"
+          node agent-gallery.cjs
