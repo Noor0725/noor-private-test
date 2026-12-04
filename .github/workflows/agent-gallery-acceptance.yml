@@ -9,12 +9,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
-      PREVIEW_URL: https://1633ea09.noor-private-test.pages.dev
+      PREVIEW_URL: https://bee3e601.noor-private-test.pages.dev
     steps:
       - name: Inspect the deployed candidate at desktop and touch viewport sizes
         shell: bash
         run: |
           set -euo pipefail
+          if ! fc-list :lang=zh | grep -q .; then
+            sudo apt-get update -qq
+            sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq fonts-noto-cjk
+          fi
           cd "$RUNNER_TEMP"
           mkdir -p gallery-acceptance/evidence
           cd gallery-acceptance
@@ -91,6 +95,8 @@ jobs:
              }
              await cards.first().scrollIntoViewIfNeeded();
              await page.screenshot({path:'evidence/gallery-'+width+'.png'});
+             assert(await cards.evaluateAll(nodes=>nodes.every(n=>{const img=n.querySelector('img');return img.src.includes('/assets/v-')&&!img.hasAttribute('data-chapter-src');})));
+             await page.waitForFunction(()=>[...document.querySelectorAll('#chapter-agents [data-agent-entry] img')].every(img=>img.complete&&img.naturalWidth>0));
              await page.locator('#chapter-agents .reference-agent-fan').screenshot({path:'evidence/grid-'+width+'.png'});
              for(const [index,[id,name,baseColor,accent]] of seats.entries()){
               try{
@@ -243,8 +249,11 @@ jobs:
         shell: bash
         run: |
           set -eu
+          curl -fsS --retry 8 --retry-all-errors 'https://bee3e601.noor-private-test.pages.dev/' -o "$RUNNER_TEMP/gallery-verified-shell.html"
+          expected="$(node -e "const t=require('fs').readFileSync(process.argv[1],'utf8'); console.log(t.match(/\\/noor-visual\\/[a-f0-9]{24}\\/workspace\\.js/)[0])" "$RUNNER_TEMP/gallery-verified-shell.html")"
+          echo "Waiting for $expected"
           for attempt in {1..100}; do
-            if curl -fsS --max-time 12 -H 'Cache-Control: no-cache' "$PREVIEW_URL/" -o "$RUNNER_TEMP/gallery-live-shell.html" && grep -q '/noor-visual/c9bcee9e466963874afca656/workspace.js' "$RUNNER_TEMP/gallery-live-shell.html"; then exit 0; fi
+            if curl -fsS --max-time 12 -H 'Cache-Control: no-cache' "$PREVIEW_URL/" -o "$RUNNER_TEMP/gallery-live-shell.html" && grep -Fq "$expected" "$RUNNER_TEMP/gallery-live-shell.html"; then exit 0; fi
             sleep 10
           done
           exit 1
@@ -252,6 +261,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          if ! fc-list :lang=zh | grep -q .; then
+            sudo apt-get update -qq
+            sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq fonts-noto-cjk
+          fi
           cd "$RUNNER_TEMP"
           mkdir -p gallery-acceptance/evidence
           cd gallery-acceptance
@@ -328,6 +341,8 @@ jobs:
              }
              await cards.first().scrollIntoViewIfNeeded();
              await page.screenshot({path:'evidence/gallery-'+width+'.png'});
+             assert(await cards.evaluateAll(nodes=>nodes.every(n=>{const img=n.querySelector('img');return img.src.includes('/assets/v-')&&!img.hasAttribute('data-chapter-src');})));
+             await page.waitForFunction(()=>[...document.querySelectorAll('#chapter-agents [data-agent-entry] img')].every(img=>img.complete&&img.naturalWidth>0));
              await page.locator('#chapter-agents .reference-agent-fan').screenshot({path:'evidence/grid-'+width+'.png'});
              for(const [index,[id,name,baseColor,accent]] of seats.entries()){
               try{
@@ -408,3 +423,72 @@ jobs:
           })().catch(e=>{console.error(e);process.exitCode=1});
           NODE
           node verify.cjs
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Rebuild the current release and preserve its public immutable files
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin 48873d4ea0971e09fb0ae3853e4496ee005931cf
+          git worktree add --detach "$RUNNER_TEMP/previous" 48873d4ea0971e09fb0ae3853e4496ee005931cf
+          npm ci --include=dev --include=optional --no-audit --no-fund
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$RUNNER_TEMP/previous/node_modules"
+          (cd "$RUNNER_TEMP/previous" && npm run build:showcase)
+          npm run build:showcase
+          export BASELINE_DIR="$RUNNER_TEMP/previous/dist-showcase"
+          python3 - <<'PY'
+          from pathlib import Path
+          import gzip,tarfile,base64,re,hashlib,io,os
+          previous=Path(os.environ['BASELINE_DIR'])
+          release=re.search(r'/noor-visual/([a-f0-9]{24})/workspace.js',(previous/'index.html').read_text())[1]
+          folder=previous/'noor-visual'/release
+          names={'cache-runtime.js','chapter-fonts.css','demo-motion.js','manifest.json','workspace.css','workspace.js'}
+          assert {p.name for p in folder.iterdir()}==names
+          buf=io.BytesIO()
+          with gzip.GzipFile(filename='',mode='wb',fileobj=buf,mtime=0,compresslevel=9) as gz,tarfile.open(mode='w',fileobj=gz,format=tarfile.USTAR_FORMAT) as tar:
+           for p in sorted(folder.iterdir()):
+            data=p.read_bytes()
+            info=tarfile.TarInfo(release+'/'+p.name)
+            info.mode=0o644
+            info.size=len(data)
+            tar.addfile(info,io.BytesIO(data))
+          bytecode=buf.getvalue()
+          print('PREVIOUS_RELEASE',release,hashlib.sha256(bytecode).hexdigest(),len(bytecode))
+          def chunks(kind,data):
+           encoded=base64.b64encode(data).decode()
+           for i in range(0,len(encoded),3600):print(kind,i,encoded[i:i+3600])
+          chunks('SHELL_PART',Path('lib/noor/shell-dynamic.mjs').read_bytes())
+          print('CURRENT_RELEASE',re.search(r'/noor-visual/([a-f0-9]{24})/workspace.js',Path('dist-showcase/index.html').read_text())[1])
+          PY
+      - name: Compare the target and release test results
+        shell: bash
+        run: |
+          set -eu
+          (cd "$RUNNER_TEMP/previous" && npm test > "$RUNNER_TEMP/baseline-tests.txt" 2>&1) || true
+          npm test > "$RUNNER_TEMP/candidate-tests.txt" 2>&1 || true
+          python3 - <<'PY'
+          from pathlib import Path
+          import re,os
+          root=Path(os.environ['RUNNER_TEMP'])
+          def results(filename):
+           text=(root/filename).read_text()
+           stats={k:int(v) for k,v in re.findall(r'^(?:#|ℹ) (tests|pass|fail) (\d+)\s*$',text,re.M)}
+           failures=set(re.findall(r'^not ok \d+ - (.*?)(?: #.*)?$',text,re.M))
+           failures.update(re.findall(r'^✖ (.*?) \([\d.]+ms\)$',text,re.M))
+           assert stats.get('tests',0)>600 and stats.get('fail')==len(failures),(stats,len(failures))
+           return stats,failures
+          old,a=results('baseline-tests.txt')
+          new,b=results('candidate-tests.txt')
+          print('BASELINE_COUNTS',old,'CANDIDATE_COUNTS',new,'NEW_FAILURES',sorted(b-a))
+          assert not b-a
+          PY
