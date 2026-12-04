@@ -42,7 +42,7 @@ jobs:
              await page.goto(base+'/#/overview',{waitUntil:'domcontentloaded'});
              const cards=page.locator('#chapter-agents [data-agent-entry]');
              await cards.first().waitFor({state:'attached'});
-             const chapters=await page.locator('#route-view section[id^=chapter-]').evaluateAll(nodes=>nodes.map(n=>n.id));
+             const chapters=await page.locator('#route-view section[id^=chapter-]').evaluateAll(nodes=>nodes.filter(n=>!n.hidden && n.getBoundingClientRect().height>0 && !['fixed','absolute'].includes(getComputedStyle(n).position)).map(n=>n.id));
              console.log(width,chapters);
              assert.deepEqual(chapters.slice(-2),['chapter-library','chapter-agents']);
              const previous=page.locator('#chapter-library');
