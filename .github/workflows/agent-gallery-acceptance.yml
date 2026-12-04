@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
-      PREVIEW_URL: https://8fab019f.noor-private-test.pages.dev
+      PREVIEW_URL: https://a83a5d65.noor-private-test.pages.dev
     steps:
       - name: Inspect the deployed candidate at desktop and touch viewport sizes
         shell: bash
@@ -19,6 +19,7 @@ jobs:
           mkdir -p gallery-acceptance/evidence
           cd gallery-acceptance
           npm install --ignore-scripts --no-audit --no-fund --no-save playwright-core@1.55.0
+          curl -fsS --retry 14 --retry-all-errors --retry-delay 4 --max-time 15 "$PREVIEW_URL/" -o /dev/null
           export CHROME_BIN="$(command -v google-chrome)"
           cat > verify.cjs <<'NODE'
           const {chromium} = require('playwright-core');
@@ -81,7 +82,7 @@ jobs:
                const hit=card.locator('.reference-agent-hit').or(card.locator('.reference-agent-primary:not([aria-hidden=true])')).first();
                await hit.scrollIntoViewIfNeeded();
                const shot=card.locator('.night-agent-image img');
-               await shot.evaluate(img=>img.decode());
+               await page.waitForFunction(id=>{const img=document.querySelector('#chapter-agents [data-agent-entry="'+id+'"] img');return img&&img.complete&&img.naturalWidth>0;},id);
                if(!mobile&&index>=3){
                 await hit.hover();
                 await page.waitForFunction(id=>getComputedStyle(document.querySelector('[data-agent-entry="'+id+'"] .night-agent-image')).opacity==='0.88',id);
@@ -105,7 +106,18 @@ jobs:
                assert.equal(appearance.radius,'14px');assert.equal(appearance.stroke,'1px');assert(appearance.overflow<=1);
                const visible=await detail.innerText();assert.doesNotMatch(visible,/POST \/api\/|登记任务/);
                if(index>=3)assert.match(visible,/GitHub Webhook 或 CLI/);
-               await detail.locator('.ad-portrait img').evaluate(img=>img.decode());
+               if(index<3&&new URL(base).hostname==='business.ethansilas.com'){
+                const rows=detail.locator('[data-progress-project]');
+                await rows.first().waitFor();
+                const listing=await rows.evaluateAll(entries=>entries.map(entry=>({
+                 id:entry.dataset.progressProject,name:entry.querySelector('strong').textContent.trim(),
+                 phase:entry.querySelector('.ad-phase').textContent.trim(),round:entry.querySelector('.ad-round').textContent.trim(),
+                 href:entry.querySelector('.ad-link').getAttribute('data-noor-route')||entry.querySelector('.ad-link').getAttribute('href')
+                })));
+                for(const row of listing){assert(row.name&&row.phase);assert.match(row.round,/Round [0-9]+|尚未分轮/);assert(row.href.startsWith('#/projects/'+encodeURIComponent(row.id)));}
+                console.log('LIVE',width,id,listing.length,'review targets');
+               }
+               await page.waitForFunction(id=>{const img=document.querySelector('[data-agent-detail="'+id+'"] .ad-portrait img');return img&&img.complete&&img.naturalWidth>0;},id);
                await page.screenshot({path:'evidence/'+width+'-'+id+'.png'});
                await detail.locator('.ad-back').click();
                await hit.waitFor();
@@ -127,3 +139,73 @@ jobs:
           name: agent-gallery-browser-views
           path: ${{ runner.temp }}/gallery-acceptance/evidence
           retention-days: 2
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Rebuild the current release and preserve its public immutable files
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin 48873d4ea0971e09fb0ae3853e4496ee005931cf
+          git worktree add --detach "$RUNNER_TEMP/previous" 48873d4ea0971e09fb0ae3853e4496ee005931cf
+          npm ci --include=dev --include=optional --no-audit --no-fund
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$RUNNER_TEMP/previous/node_modules"
+          (cd "$RUNNER_TEMP/previous" && npm run build:showcase)
+          npm run build:showcase
+          export BASELINE_DIR="$RUNNER_TEMP/previous/dist-showcase"
+          python3 - <<'PY'
+          from pathlib import Path
+          import gzip,tarfile,base64,re,hashlib,io,os
+          previous=Path(os.environ['BASELINE_DIR'])
+          release=re.search(r'/noor-visual/([a-f0-9]{24})/workspace.js',(previous/'index.html').read_text())[1]
+          folder=previous/'noor-visual'/release
+          names={'cache-runtime.js','chapter-fonts.css','demo-motion.js','manifest.json','workspace.css','workspace.js'}
+          assert {p.name for p in folder.iterdir()}==names
+          buf=io.BytesIO()
+          with gzip.GzipFile(filename='',mode='wb',fileobj=buf,mtime=0,compresslevel=9) as gz,tarfile.open(mode='w',fileobj=gz,format=tarfile.USTAR_FORMAT) as tar:
+           for p in sorted(folder.iterdir()):
+            data=p.read_bytes()
+            info=tarfile.TarInfo(release+'/'+p.name)
+            info.mode=0o644
+            info.size=len(data)
+            tar.addfile(info,io.BytesIO(data))
+          bytecode=buf.getvalue()
+          print('PREVIOUS_RELEASE',release,hashlib.sha256(bytecode).hexdigest(),len(bytecode))
+          def chunks(kind,data):
+           encoded=base64.b64encode(data).decode()
+           for i in range(0,len(encoded),3600):print(kind,i,encoded[i:i+3600])
+          chunks('ARCHIVE_PART',bytecode)
+          chunks('SHELL_PART',Path('lib/noor/shell-dynamic.mjs').read_bytes())
+          print('CURRENT_RELEASE',re.search(r'/noor-visual/([a-f0-9]{24})/workspace.js',Path('dist-showcase/index.html').read_text())[1])
+          PY
+      - name: Compare the target and release test results
+        shell: bash
+        run: |
+          set -eu
+          (cd "$RUNNER_TEMP/previous" && npm test > "$RUNNER_TEMP/baseline-tests.txt" 2>&1) || true
+          npm test > "$RUNNER_TEMP/candidate-tests.txt" 2>&1 || true
+          python3 - <<'PY'
+          from pathlib import Path
+          import re,os
+          root=Path(os.environ['RUNNER_TEMP'])
+          def results(filename):
+           text=(root/filename).read_text()
+           stats={k:int(v) for k,v in re.findall(r'^(?:#|ℹ) (tests|pass|fail) (\d+)\s*$',text,re.M)}
+           failures=set(re.findall(r'^not ok \d+ - (.*?)(?: #.*)?$',text,re.M))
+           failures.update(re.findall(r'^✖ (.*?) \([\d.]+ms\)$',text,re.M))
+           assert stats.get('tests',0)>600 and stats.get('fail')==len(failures),(stats,len(failures))
+           return stats,failures
+          old,a=results('baseline-tests.txt')
+          new,b=results('candidate-tests.txt')
+          print('BASELINE_COUNTS',old,'CANDIDATE_COUNTS',new,'NEW_FAILURES',sorted(b-a))
+          assert not b-a
+          PY
