@@ -4,6 +4,26 @@ import {createCurtainMotion,curtainClip} from './curved-curtain.js';
 const clamp=value=>Math.min(1,Math.max(0,value));
 const ease=value=>1-(1-clamp(value))**3;
 const groupClasses=['.cc-top','.cc-kpis','.cc-main'];
+
+// Freeze the visible cloud frame once. The existing poster also covers a paused
+// or still-loading opening without starting another video behind the desk.
+function openingStill(video){
+ if(!video)return null;
+ if(video.readyState>=2&&video.videoWidth&&video.videoHeight){
+  const canvas=video.ownerDocument.createElement('canvas');
+  canvas.width=Math.min(480,video.videoWidth);
+  canvas.height=Math.max(1,Math.round(canvas.width*video.videoHeight/video.videoWidth));
+  try{
+   const context=canvas.getContext('2d');
+   if(context){
+    context.drawImage(video,0,0,canvas.width,canvas.height);
+    return canvas.toDataURL('image/jpeg',.86);
+   }
+  }catch{ /* The original poster remains available if frame capture is blocked. */ }
+ }
+ return video.poster;
+}
+
 export function createControlDeskMotion(section){
  const doc=section.ownerDocument,win=doc.defaultView;
  const reduced=win.matchMedia('(prefers-reduced-motion: reduce)');
@@ -34,6 +54,7 @@ export function createControlDeskMotion(section){
   section.dataset.controlPhase=open?'open':'closed';
   mask=open?1:0;groups.fill(mask);
   section.style.removeProperty('clip-path');
+  if(!open)section.style.removeProperty('--opening-still');
   nodes.forEach(node=>{
    node?.style.removeProperty('opacity');
    node?.style.removeProperty('translate');
@@ -49,6 +70,11 @@ export function createControlDeskMotion(section){
  function run(open,{home,immediate=false,onFinish}={}){
   const phase=section.dataset.controlPhase;
   if(!immediate&&phase===(open?'opening':'closing'))return;
+  if(open&&phase==='closed'){
+   const video=section.previousElementSibling?.querySelector('.narrative-hero-film video[poster]');
+   const still=openingStill(video);
+   if(still)section.style.setProperty('--opening-still',`url(${JSON.stringify(still)})`);
+  }
   const wasChanging=changing();stop();complete=onFinish;
   if(!wasChanging)posedTop=open?0:Math.min(0,section.getBoundingClientRect().top);
 

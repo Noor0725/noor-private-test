@@ -7,7 +7,8 @@
  --night-bg:var(--xdr-ground);--study-ground:var(--xdr-ground);--page-bg:var(--xdr-ground);--flow-pill:var(--polish-inner);--flow-surface:var(--polish-surface);
  color:var(--text);color-scheme:dark;background:radial-gradient(ellipse at 72% 16%,rgb(var(--xdr-rgb) / .09),transparent 58%),var(--xdr-ground);
 }
-:root[data-display-mode=dynamic] #route-view #chapter-overview{--xdr-rgb:234 187 111;--xdr-lit:#ffe2b1;--xdr-dim:#95846f;--xdr-ground:#14120e}
+:root[data-display-mode=dynamic] #route-view #chapter-overview,
+:root[data-display-mode=dynamic] #control-screen{--xdr-rgb:234 187 111;--xdr-lit:#ffe2b1;--xdr-dim:#95846f;--xdr-ground:#14120e}
 :root[data-display-mode=dynamic] #route-view #chapter-projects{--xdr-rgb:224 177 104;--xdr-lit:#f1d0a2;--xdr-dim:#8e8170;--xdr-ground:#171714;--flow-pill:#43331d}
 :root[data-display-mode=dynamic] #route-view #chapter-approvals{--xdr-rgb:103 181 236;--xdr-lit:#c5e9ff;--xdr-dim:#718fa7;--xdr-ground:#0d1b28;--flow-pill:#18364b}
 :root[data-display-mode=dynamic] #route-view #chapter-artifacts{--xdr-rgb:185 147 232;--xdr-lit:#e5ccff;--xdr-dim:#91809e;--xdr-ground:#211829;--flow-pill:#372445}
