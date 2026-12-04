@@ -22,6 +22,13 @@ const seats = [
    const chapters=await page.locator('#route-view section[id^=chapter-]').evaluateAll(nodes=>nodes.filter(n=>!n.hidden && n.getBoundingClientRect().height>0 && !['fixed','absolute'].includes(getComputedStyle(n).position)).map(n=>n.id));
    console.log(width,chapters);
    assert.deepEqual(chapters.slice(-2),['chapter-library','chapter-agents']);
+   await page.locator('#chapter-overview [data-action="open-control"]').click();
+   const desk=page.locator('#control-screen');
+   const connections=desk.locator('.cc-matrix [data-cc-agent] strong');
+   await connections.first().waitFor();
+   assert.deepEqual((await connections.allTextContents()).sort(),['Antigravity','Codex','Grok Bot'].sort());
+   await desk.locator('[data-action="close-control"]').click();
+   await desk.waitFor({state:'hidden'});
    const previous=page.locator('#chapter-library');
    await previous.scrollIntoViewIfNeeded();
    const bounds=await page.evaluate(()=>[innerWidth,innerHeight]);assert.deepEqual(bounds,[width,height]);
@@ -51,8 +58,6 @@ const seats = [
      status:n.querySelector('.agent-entry-status').textContent};
    }));
    console.log(width,JSON.stringify(grid));
-   const control=await page.locator('#chapter-overview .cc-matrix [data-cc-agent] strong').allTextContents();
-   if(control.length||new URL(base).hostname==='business.ethansilas.com')assert.deepEqual(control.slice().sort(),['Antigravity','Codex','Grok Bot'].sort());
    const backdrop=await page.locator('#chapter-agents').evaluate(n=>getComputedStyle(n).backgroundColor);
    assert.equal(backdrop,'rgb(20, 8, 9)');
    assert.deepEqual(grid.map(x=>x.id),seats.map(s=>s[0]));
