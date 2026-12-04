@@ -9,14 +9,17 @@ export function editorialOpening({pending='—',inProgress='—'}={}){
    <div class="narrative-opening-title stream-chapter-heading"><h2 id="stream-title-overview" tabindex="-1">总览</h2><p>AGENTS / PROJECTS</p></div>
    <div class="narrative-hero-film stream-chapter-art" data-stream-scene="overview"><div class="opening-film-plane">${chapterVideoMarkup('overview')}<div class="opening-slices" aria-hidden="true"><i></i><i></i></div><div class="opening-edge-pixels" aria-hidden="true">${Array.from({length:16},(_,i)=>`<i style="--pixel:${i};--px:${i%4};--py:${Math.floor(i/4)}"></i>`).join('')}</div><div class="opening-crosshairs" aria-hidden="true"><i>+</i><i>+</i><i>+</i><i>+</i></div>${personalSignatureMarkup()}</div></div>
    <div class="opening-scroll-readout" aria-hidden="true"><span data-opening-velocity>SCROLL // 000.0 PX/S</span><span data-opening-frame>SCROLL FRAME // 001—084</span></div>
-   <div class="narrative-now"><span class="narrative-now-label">此刻 / IN FOCUS</span>
-    <div class="narrative-now-stats">
-     <a href="#/projects?${new URLSearchParams({status:'待我审批'})}"><b data-opening-count="pending">${pending}</b><span>待我审批</span></a>
-     <a href="#/projects?${new URLSearchParams({status:'协作中'})}"><b data-opening-count="in-progress">${inProgress}</b><span>协作中</span></a>
+   <div class="opening-footer">
+    <div class="opening-focus"><span class="opening-focus-label" lang="en">IN FOCUS</span>
+     <div class="opening-focus-stats">
+      <a href="#/projects?${new URLSearchParams({status:'待我审批'})}"><b data-opening-count="pending">${pending}</b><span>待审阅</span></a>
+      <span aria-hidden="true">·</span>
+      <a href="#/projects?${new URLSearchParams({status:'协作中'})}"><b data-opening-count="in-progress">${inProgress}</b><span>协作中</span></a>
+     </div>
     </div>
+    <button type="button" class="opening-footer-toggle" data-action="open-control" aria-label="展开中控台" aria-controls="control-screen" aria-expanded="false"><svg viewBox="0 0 18 8" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M.75.75 9 7.375 17.25.75"/></svg></button>
+    <div class="opening-signoff" lang="en"><span>NOOR</span><p>BE STILL IN FAITH.<br>BE STEADFAST IN ACTION.</p></div>
    </div>
-   <div class="narrative-opening-note"><span>NOOR</span><p>BE STILL IN FAITH.<br>BE STEADFAST IN ACTION.</p></div>
-   <button type="button" class="narrative-scroll-note hud-toggle" data-action="open-control" aria-label="展开中控台" aria-controls="control-screen" aria-expanded="false"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M2 2l10 8 10-8"/></svg></button>
   </div>
  </header>`;
 }
