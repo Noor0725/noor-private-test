@@ -1,0 +1,159 @@
+name: Agent gallery browser acceptance
+on:
+  push:
+    branches: [cf-public-showcase, codex/agents-gallery-finale]
+    paths:
+      - '.github/workflows/agent-gallery-acceptance.yml'
+      - 'tests/browser/agent-gallery.cjs'
+      - 'public/js/*agent*'
+      - 'public/css/*agent*'
+      - 'public/js/chapter-assets.js'
+      - 'public/js/dynamic-stream.js'
+      - 'public/js/reference-chapter-cover.js'
+      - 'public/js/scroll-geometry.js'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    outputs:
+      release: ${{ steps.release.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build the candidate and check the canonical shell
+        id: release
+        run: |
+          npm ci --include=dev --include=optional --no-audit --no-fund
+          npm run build:showcase
+          git diff --exit-code -- lib/noor/shell-dynamic.mjs
+          node -e "const fs=require('fs');const tag=fs.readFileSync('dist-showcase/index.html','utf8').match(/\\/noor-visual\\/([a-f0-9]{24})\\/workspace\\.js/)[1];fs.appendFileSync(process.env.GITHUB_OUTPUT,'tag='+tag+'\\n')"
+      - name: Compare the candidate's tests with the target branch
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -eu
+          baseline=cf-public-showcase
+          if [[ "$GITHUB_REF_NAME" == cf-public-showcase && "$BEFORE" =~ ^[0-9a-f]{40}$ && ! "$BEFORE" =~ ^0+$ ]]; then baseline="$BEFORE"; fi
+          git fetch --depth=1 --no-tags origin "$baseline"
+          git worktree add --detach "$RUNNER_TEMP/gallery-baseline" FETCH_HEAD
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$RUNNER_TEMP/gallery-baseline/node_modules"
+          (cd "$RUNNER_TEMP/gallery-baseline" && npm run build:showcase)
+          (cd "$RUNNER_TEMP/gallery-baseline" && npm test > "$RUNNER_TEMP/baseline-tests.txt" 2>&1) || true
+          npm test > "$RUNNER_TEMP/candidate-tests.txt" 2>&1 || true
+          python3 - <<'PY'
+          from pathlib import Path
+          import os,re
+          def read(label):
+           text=(Path(os.environ['RUNNER_TEMP'])/(label+'-tests.txt')).read_text()
+           counts={k:int(v) for k,v in re.findall(r'^(?:#|ℹ) (tests|pass|fail) (\d+)\s*$',text,re.M)}
+           fails=set(re.findall(r'^not ok \d+ - (.*?)(?: #.*)?$',text,re.M))
+           fails.update(re.findall(r'^✖ (.*?) \([\d.]+ms\)$',text,re.M))
+           assert counts.get('tests',0)>0 and counts.get('fail')==len(fails),(counts,len(fails))
+           print(label,counts)
+           return fails
+          before=read('baseline')
+          after=read('candidate')
+          assert not after-before,sorted(after-before)
+          PY
+  verify:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    env:
+      PREVIEW_URL: ${{ github.ref_name == 'cf-public-showcase' && 'https://business.ethansilas.com' || 'https://codex-agents-gallery-finale.noor-private-test.pages.dev' }}
+      EXPECTED_RELEASE: ${{ needs.build.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Wait for the tested assets to be deployed
+        run: |
+          set -eu
+          for attempt in {1..90}; do
+            if curl -fsS --max-time 12 -H 'Cache-Control: no-cache' "$PREVIEW_URL/" -o "$RUNNER_TEMP/gallery-shell.html" && grep -Fq "/noor-visual/$EXPECTED_RELEASE/workspace.js" "$RUNNER_TEMP/gallery-shell.html"; then exit 0; fi
+            sleep 8
+          done
+          exit 1
+      - name: Test scrolling, portraits, project links and return positions in Chromium
+        shell: bash
+        run: |
+          set -eu
+          if ! fc-list :lang=zh | grep -q .; then
+            sudo apt-get update -qq
+            sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq fonts-noto-cjk
+          fi
+          mkdir -p "$RUNNER_TEMP/gallery-acceptance/evidence"
+          cd "$RUNNER_TEMP/gallery-acceptance"
+          npm install --ignore-scripts --no-audit --no-fund --no-save playwright-core@1.55.0
+          cp "$GITHUB_WORKSPACE/tests/browser/agent-gallery.cjs" .
+          export CHROME_BIN="$(command -v google-chrome)"
+          node agent-gallery.cjs
+      - name: Review the sixteen renders and measure text contrast
+        if: github.ref_name != 'cf-public-showcase'
+        shell: bash
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP/gallery-acceptance/evidence"
+          if ! python3 -c 'from PIL import Image' >/dev/null 2>&1; then
+            python3 -m venv "$RUNNER_TEMP/gallery-python"
+            . "$RUNNER_TEMP/gallery-python/bin/activate"
+            python -m pip -q install Pillow==11.3.0
+          fi
+          python3 - <<'PY'
+          from PIL import Image,ImageDraw
+          import json,re,math
+          def luminance(rgb):
+           rgb=[x/255 for x in rgb[:3]]
+           linear=[c/12.92 if c<=.04045 else ((c+.055)/1.055)**2.4 for c in rgb]
+           return sum(c*w for c,w in zip(linear,[.2126,.7152,.0722]))
+          ratios=[]
+          for entry in map(json.loads,open('contrast.jsonl')):
+           bg=Image.open('textless-{width}-{id}.png'.format(**entry)).convert('RGB')
+           for f in entry['fields']:
+            px,py=f['point']
+            if not(0<=px<bg.width and 0<=py<bg.height):continue
+            back=bg.getpixel((px,py))
+            vals=[float(x) for x in re.findall(r'[\d.]+',f['color'])]
+            alpha=vals[3] if len(vals)==4 else 1
+            fg=[v*alpha+w*(1-alpha) for v,w in zip(vals[:3],back)]
+            lo,hi=sorted([luminance(fg),luminance(back)])
+            ratios.append(((hi+.05)/(lo+.05),entry['id'],entry['width'],f['selector']))
+          assert len(ratios)>=40,len(ratios)
+          worst=min(ratios)
+          print('MINIMUM_RENDERED_CONTRAST',worst,'tested',len(ratios))
+          assert worst[0]>=4.5,worst
+          seats=['GROK','CODEX','ANTIGRAVITY','HERMES','CLAUDE-CODE','GEMINI','DEEPSEEK','LOVABLE']
+          def frame(file,w,h):
+           im=Image.open(file).convert('RGB');im.thumbnail((w,h));return im
+          def emit(name,canvas):
+           canvas.save('contact-'+name+'.jpg','JPEG',quality=85,optimize=True)
+          for size,w,h,cols in [(1440,420,262,2),(390,165,357,4)]:
+           c=Image.new('RGB',(w*cols,(h+22)*math.ceil(8/cols)),(25,24,26));p=ImageDraw.Draw(c)
+           for i,seat in enumerate(seats):
+            x,y=i%cols*w,i//cols*(h+22);p.text((x+6,y+4),seat,fill='white')
+            c.paste(frame(str(size)+'-'+seat+'.png',w,h),(x,y+22))
+           emit(str(size),c)
+          c=Image.new('RGB',(1000,670),(20,8,9))
+          for file,rect,pos in [('grid-1440.png',(710,650),(0,5)),('grid-390.png',(277,650),(718,5))]:c.paste(frame(file,*rect),pos)
+          emit('GALLERY',c)
+          PY
+      - name: Save preview screenshots
+        if: always() && github.ref_name != 'cf-public-showcase'
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-gallery-browser-views
+          path: |
+            ${{ runner.temp }}/gallery-acceptance/evidence/contact-*.jpg
+            ${{ runner.temp }}/gallery-acceptance/evidence/gallery-*.png
+            ${{ runner.temp }}/gallery-acceptance/evidence/grid-*.png
+            ${{ runner.temp }}/gallery-acceptance/evidence/1440-*.png
+            ${{ runner.temp }}/gallery-acceptance/evidence/390-*.png
+          retention-days: 3

@@ -14,7 +14,7 @@ export function createScrollGeometry(elements,{win=window,request=()=>{},Observe
    // the inspector's workspace recession during its closing transition.
    if(Number.isFinite(node.offsetHeight)){let top=0;
     const next=node.dataset?.chapterCoverSource?node.nextElementSibling:null;
-    const anchor=next?.dataset?.chapterCoverTarget?next:node;
+    const anchor=next?.dataset?.chapterCoverTarget==='true'?next:node;
     for(let parent=anchor;parent;parent=parent.offsetParent)top+=parent.offsetTop;
     if(anchor!==node)top-=node.offsetHeight+Number(node.dataset.chapterCoverGap||0);
     return [node,{top,height:node.offsetHeight}];}

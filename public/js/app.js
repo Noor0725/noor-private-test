@@ -198,6 +198,11 @@ function syncDetailRead(source,refresh=false){
  if(isMacWorkspace&&!state.hasLoaded&&!state.error)return;
  const read={...source,controller:new AbortController(),result:{state:'loading',items:[]}};
  detailRead=read;
+ // Reserved seats have no live feed. Keep the mounted portrait while it decodes.
+ if(source.identity&&!source.identity.upload&&!(isMacWorkspace&&source.identity.id==='HERMES')){
+  read.result={state:'unsupported',items:[]};
+  return;
+ }
  if(!isMacWorkspace&&!sharedCloud&&!showcaseOwnerAccess){
   read.result={state:'unconfigured',items:[]};
   return;
@@ -467,6 +472,14 @@ function navigatePage(change={}){
   navigation.afterRender({ready:true,fullPage:false,preserveViewport:[from,to].some(r=>detailPresentation(r)==='case')});inspector.sync({fromList:detailPresentation(from)==='chapter'});return;
  }
 
+ let agentReturn=null;
+ if(from?.path[0]==='agents'&&to.path[0]==='agents'&&detailPresentation(from)==='page'&&detailPresentation(to)==='chapter'){
+  const origin=history.state?.noorPage;
+  const mark=origin?.agentList;
+  const seat=mark?.seat||agentDetailIdentity(from.q.get('agent'))?.id;
+  if(seat)agentReturn={chapter:'agents',target:'[data-agent-entry="'+CSS.escape(seat)+'"]',
+   top:mark?.seat&&origin.viewportWidth===window.innerWidth?mark.top:Math.round(window.innerHeight*.18)};
+ }
  const leavingCase=detailPresentation(from)==='case';
  const enteringCase=detailPresentation(to)==='case';
  const fileReturn=change.fileReturn;
@@ -477,7 +490,7 @@ function navigatePage(change={}){
  if(pageTransition?.busy&&!direction&&!editingLibrary&&!enteringCase)direction=readingTransition(null,to)?'enter':'return';
  if(!pageTransition||!viewRendered||!state.hasLoaded||!direction){
   if(leavingCase)document.dispatchEvent(new Event('noor:workflow-case-leave'));
-  pageTransition?.cancel();queuedRender=false;void renderView({chapterReturn:fileChapter||change.chapterReturn,fileReturn});return;
+  pageTransition?.cancel();queuedRender=false;void renderView({chapterReturn:fileChapter||agentReturn||change.chapterReturn,fileReturn});return;
  }
  const sameChapter=from?.path[0]===to.path[0];
  const projects=sameChapter&&to.path[0]==='projects'&&Boolean(from.path[1])!==Boolean(to.path[1]);
@@ -501,7 +514,7 @@ function navigatePage(change={}){
    if(projects&&returning)stream.restoreProjectList({...entry?.projectList,id:from.path[1],top:sameWidth?entry.projectList?.top:0,photo});
    const chapter=to.path[0];
    const mark=chapter==='agents'?entry?.agentList:entry?.libraryList;
-   const chapterReturn=fileChapter||(returning&&sameChapter&&['agents','library'].includes(chapter)?{chapter,top:sameWidth?mark?.top||0:0}:null);
+   const chapterReturn=fileChapter||agentReturn||(returning&&sameChapter&&['agents','library'].includes(chapter)?{chapter,top:sameWidth?mark?.top||0:0}:null);
    queuedRender=false;
    const parkFrom=sameChapter&&!returning&&detailPresentation(from)==='chapter'&&['projects','library','agents'].includes(chapter)?from.hash:null;
    return renderView({readerChange:true,returningProject:projects&&returning,photo,chapterReturn,parkFrom,fileReturn});
@@ -720,7 +733,7 @@ function renderView({readerChange=false,returningProject=false,photo,chapterRetu
  else if(!fullPage)mountStream(render,state.hasLoaded,{fromControl,data:d,chapterReturn});
  else if(section==='agents'&&!source?.identity)cleanupDetailVideos=stream.mountAgentDetailVideo(detailPage);
  if(fullPage&&section==='library'&&!q.get('selected'))cleanupLibraryLoop=mountLibraryLoop(detailPage,d,q);
- const restored=navigation.afterRender({ready:state.hasLoaded||!!state.error||Boolean(projectSeed&&fullPage&&projectSeed.id===path[1]),fullPage,preserveViewport:returningProject||detailPresentation({path,q})==='case',chapterAnchored:Boolean(fileReturn&&chapterReturn),immediate:readerChange||initialPending});
+ const restored=navigation.afterRender({ready:state.hasLoaded||!!state.error||Boolean(projectSeed&&fullPage&&projectSeed.id===path[1]),fullPage,preserveViewport:returningProject||detailPresentation({path,q})==='case',chapterAnchored:Boolean(fileReturn&&chapterReturn||chapterReturn?.chapter==='agents'&&chapterReturn.target),immediate:readerChange||initialPending});
  if(streaming&&!fullPage){
   const opening=$('#chapter-overview .narrative-opening');
   if(opening&&opening.nextElementSibling!==controlScreen)opening.after(controlScreen);

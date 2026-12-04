@@ -7,9 +7,9 @@ export function chapterCoverOffset(nextTop,height,reduced=false){
  return reduced?0:Math.max(0,Math.min(height,height-nextTop));
 }
 export function mountReferenceChapterCover(root,clock){
- const outgoing=root.querySelector('#chapter-agents');
- const incoming=root.querySelector('#chapter-activity');
- if(!incoming||outgoing?.nextElementSibling!==incoming)return ()=>{};
+ const incoming=root.querySelector('#chapter-agents');
+ const outgoing=incoming?.previousElementSibling;
+ if(!outgoing?.matches('#chapter-library'))return ()=>{};
  const view=root.ownerDocument.defaultView,html=root.ownerDocument.documentElement;
  const preference=view.matchMedia('(prefers-reduced-motion: reduce)');
  let disposed=false,frame=0,focusFrame=0,keyboardHeld=false,lastTop='';

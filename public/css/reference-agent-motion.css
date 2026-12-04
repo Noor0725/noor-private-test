@@ -1,131 +1,65 @@
-/* The original wine palette, portraits and live status remain the card content.
-   This layer only changes their composition from a stack into an opening fan. */
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-picker{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(140px,.18fr) minmax(0,1fr) minmax(140px,.18fr);gap:28px 32px;width:100%;max-width:1440px;margin:28px auto 36px;padding-top:28px}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-fan{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;width:100%;max-width:none;margin:0;perspective:1200px}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-fan{grid-column:2;grid-row:1;min-width:0}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card,
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card:is(:hover,:focus-within){position:relative;display:flex;flex-direction:column;grid-column:auto!important;grid-row:auto!important;justify-self:stretch;align-self:start;gap:0;width:100%;max-width:none;min-width:0;margin:0!important;padding:0!important;overflow:visible;border:1px solid var(--border);border-radius:16px;background:#251114;box-shadow:0 24px 55px #09030480;transform-origin:50% 85%;transition:transform 650ms cubic-bezier(.18,.74,.22,1),box-shadow 200ms ease;box-sizing:border-box}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .night-agent-image{position:relative;inset:auto;display:block;flex:none;width:100%;height:auto;aspect-ratio:1.08;margin:0;border:0;border-radius:15px 15px 0 0;box-shadow:none;mask:none}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .night-agent-image img{width:100%;height:100%;object-fit:cover}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .night-agent-image::after{border-radius:inherit;box-shadow:inset 0 1px 0 #ffffff24}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .night-agent-number{position:absolute;inset:14px auto auto 16px;z-index:1;width:auto;min-width:0;font-size:24px;color:#f0e7e3;text-shadow:0 2px 10px #140809;pointer-events:none}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .night-agent-copy{display:flex;flex-direction:column;flex:1;min-width:0;padding:22px}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card h3{display:block;margin:0 0 8px;font-size:clamp(23px,2.1vw,32px);line-height:1.05;color:#ed3943}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card h3 :is(a,button){font:inherit;letter-spacing:-.035em;text-decoration:none;color:inherit}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .reference-agent-primary{font-family:'Cosmic Solace','Times New Roman',serif!important;font-weight:400}
-/* A stretched primary link makes every exposed part of every card selectable. */
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-primary::after{content:'';position:absolute;inset:0;z-index:2;border-radius:16px}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .night-agent-role{display:block;font-size:17px;line-height:1.5;margin:0 0 14px}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .agent-entry-summary{display:flex;flex-direction:column;gap:7px;margin:0;padding:0;min-height:96px;width:100%}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .agent-entry-task{font-size:14px;line-height:1.65}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .agent-entry-action{position:relative;display:flex;align-items:center;margin:18px 0 0;min-height:44px;padding:8px 0 0;font-size:12px;pointer-events:none}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .identifier-copy{position:relative;z-index:3}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-fan .reference-agent-card:last-child .agent-entry-action{justify-content:flex-end}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-fan[data-fan-ready=true]{display:block;height:var(--fan-height,600px)}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-fan[data-fan-ready=true] .reference-agent-card{position:absolute;left:50%;top:0;width:var(--fan-card-width,300px);margin-left:calc(var(--fan-card-width,300px)*-.5)!important;z-index:var(--fan-z,1);transform:translate3d(0,var(--fan-stack,0px),0) rotate(0deg)}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-fan[data-fan-open=true] .reference-agent-card{transform:translate3d(var(--fan-x,0px),var(--fan-y,0px),0) rotate(var(--fan-rotation,0deg))}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-shortcuts{grid-column:1/-1;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px 28px;margin:8px 0 0}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-shortcuts :is(a,button){display:inline-flex;align-items:center;gap:12px;min-height:44px;color:var(--text);font-size:13px;letter-spacing:.04em;text-decoration:none;border-bottom:1px solid var(--line);background:none}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-shortcuts :is(a,button):focus-visible{outline:2px solid #f59a9f;outline-offset:5px}
-/* Reserved side seats have independent pictures and never overlap the main fan. */
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card.reference-agent-side{grid-row:1!important;align-self:center;transform:translateY(24px) rotate(-3deg);transition:transform 650ms cubic-bezier(.18,.74,.22,1),box-shadow 200ms ease}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-side[data-agent-side=left]{grid-column:1!important}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-side[data-agent-side=right]{grid-column:3!important;transform:translateY(24px) rotate(3deg)}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-side .night-agent-image{aspect-ratio:.85}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-side .night-agent-copy{padding:18px 14px}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-side h3{font-size:clamp(22px,1.8vw,28px)}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-side .night-agent-role{font-size:13px;line-height:1.7}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-side .agent-entry-summary{min-height:96px}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-side :is(.agent-entry-status,.agent-entry-provenance){font-size:11px;line-height:1.7}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-side .agent-entry-task{font-size:14px}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card[data-agent-reserved=true] .agent-entry-status::before{background:transparent;border:1px solid currentColor;width:6px;height:6px;flex-basis:6px;border-radius:50%}
-:root[data-display-mode=dynamic] .reference-agent-workspace{margin:28px 0;padding:24px 0;border-block:1px solid var(--line);color:var(--text)}
-:root[data-display-mode=dynamic] .reference-agent-workspace h3{margin:0 0 14px;font-size:22px}
-@media(hover:hover){
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-fan[data-fan-open=true] .reference-agent-card:hover{z-index:21;transform:translate3d(var(--fan-x,0px),calc(var(--fan-y,0px) - 10px),0) rotate(var(--fan-rotation,0deg));box-shadow:0 30px 65px #090304aa}
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card.reference-agent-side:hover{transform:translateY(14px);box-shadow:0 30px 65px #090304aa}
+/* Keep the eight film stills in their final grid before motion or data hydrates. */
+:root[data-display-mode=dynamic] #route-view #chapter-agents {
+ --page-bg:#140809;
+ background-color:#140809;
 }
-@media(max-width:1100px){
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-picker{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 24px;max-width:900px}
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-fan{grid-column:1/-1;grid-row:1}
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card.reference-agent-side{grid-row:2!important;justify-self:center;max-width:300px;transform:none;align-self:start}
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-side[data-agent-side=right]{grid-column:2!important}
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-side .night-agent-image{aspect-ratio:1.25}
+#route-view #chapter-agents .reference-agent-picker {max-width:1200px;margin:0 auto;padding:clamp(12px,2vw,28px) 0 clamp(38px,6vw,88px)}
+#route-view #chapter-agents .reference-agent-fan {
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(22px,3.6vw,54px) clamp(16px,2.2vw,34px);
+ width:100%;margin:0;
 }
-@media(max-width:767px){
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-picker{padding-top:16px;margin-top:20px;gap:24px 18px}
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-fan{grid-template-columns:minmax(0,1fr);gap:24px}
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .night-agent-image{aspect-ratio:.9}
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .night-agent-copy{display:flex;padding:14px 12px;gap:0}
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card h3{font-size:clamp(17px,4.5vw,25px);line-height:1.1}
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .night-agent-number{font-size:18px;left:12px;top:12px}
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .night-agent-role{font-size:13px;line-height:1.6;margin-bottom:12px}
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .agent-entry-summary{min-height:118px;gap:6px}
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card :is(.agent-entry-status,.agent-entry-time,.agent-entry-provenance,.agent-entry-description){font-size:11px;line-height:1.6}
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .agent-entry-status{padding:3px 6px}
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .agent-entry-task{font-size:12px;line-height:1.6}
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .agent-entry-action{margin-top:12px;font-size:11px}
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-fan .reference-agent-card:last-child .agent-entry-action{justify-content:flex-start}
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-shortcuts{gap:8px 16px}
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-shortcuts :is(a,button){font-size:12px;gap:6px}
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-shortcuts button{width:100%;justify-content:center;padding:14px 12px;border:1px solid var(--line);border-radius:8px}
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card.reference-agent-side .night-agent-image{aspect-ratio:1.05}
+:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-fan .reference-agent-card {
+ position:relative;display:block;grid-area:auto!important;align-self:start;justify-self:stretch;
+ width:100%;min-width:0;min-height:0;height:auto;max-width:none;padding:0;margin:0;
+ border:0;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+ transform:none;isolation:isolate;overflow:visible;
 }
-@media(prefers-reduced-motion:reduce){
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card{transition:none!important}
+#route-view #chapter-agents .reference-agent-card .agent-card-visual {position:relative;pointer-events:none}
+:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .night-agent-image {
+ position:relative;display:block;inset:auto;width:100%;height:auto;min-height:0;max-height:none;aspect-ratio:1.52;
+ margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;mask:none;overflow:hidden;
+ opacity:1;filter:none;transform:none;transition:opacity .32s ease,filter .32s ease;
 }
-:root[data-display-mode=dynamic][data-reduced-motion=true] #route-view #chapter-agents .reference-agent-card{transition:none!important}
-
-:root[data-display-mode=dynamic] .reference-agent-detail-media{margin:0 0 28px;width:100%;max-width:960px}
-:root[data-display-mode=dynamic] .reference-agent-detail-media .chapter-video-frame{width:100%;margin:0}
-:root[data-display-mode=dynamic] .reference-agent-detail-media video{width:100%;height:auto;object-fit:contain;display:block}
-
-/* The task entry keeps its own ink and transparent surface during glyph motion.
-   The generic light-fill button rule must not turn its text dark on this stage. */
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-shortcuts :is(a,button):is(:hover,:focus-visible,:active){
- color:var(--text)!important;background:none;border-color:var(--line)!important;box-shadow:none;
+:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .night-agent-image::after {content:none}
+:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .night-agent-image img {
+ display:block;width:100%;height:100%;object-fit:cover;opacity:1;filter:none;transform:none;border-radius:0;
 }
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card:hover .night-agent-image>img{filter:none}
-
-/* Portrait-led overlapping fan, matching the reference's compact photo deck. */
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-picker{display:block;max-width:1120px;padding-top:56px;margin:12px auto 36px}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-fan{width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card,
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card:is(:hover,:focus-within){height:auto;aspect-ratio:.64;border:0;border-radius:20px;background:transparent;box-shadow:0 16px 36px #09030445;overflow:visible;backdrop-filter:none;transform-origin:50% 100%;transition:transform 650ms cubic-bezier(.22,1,.36,1),box-shadow .25s ease}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .night-agent-image{position:absolute;inset:0;height:100%;width:100%;aspect-ratio:auto;border-radius:20px;border:0;box-shadow:none}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .night-agent-image img{height:100%;object-fit:cover;border:0;filter:none}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .night-agent-image::after{background:linear-gradient(0deg,#160a10ed,transparent 65%);box-shadow:none;border-radius:inherit}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .night-agent-copy{position:absolute;z-index:1;inset:auto 0 0;padding:24px 20px 22px;pointer-events:none;gap:0}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card h3{font-size:clamp(24px,2.4vw,34px);color:#ed3943;margin-bottom:6px;text-shadow:0 2px 12px #10060c}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .reference-agent-primary{pointer-events:auto;position:static}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .night-agent-role{font-size:11px;line-height:1.6;color:#f2e5e6;margin:0}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .agent-entry-summary,
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .agent-entry-action{position:absolute!important;width:1px!important;height:1px!important;min-height:0;overflow:hidden;clip-path:inset(50%);padding:0;margin:0;border:0}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-side .night-agent-copy{padding:24px 20px 22px}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-fan[data-fan-ready=true] .reference-agent-card.reference-agent-side{position:absolute;left:50%;top:0;width:var(--fan-card-width);grid-column:auto!important;grid-row:auto!important;align-self:auto;max-width:none;margin-left:calc(var(--fan-card-width)*-.5)!important;transform:translate3d(0,var(--fan-stack),0) rotate(0deg)}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-fan[data-fan-open=true] .reference-agent-card.reference-agent-side{transform:translate3d(var(--fan-x),var(--fan-y),0) rotate(var(--fan-rotation))}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-shortcuts{margin-top:20px}
-/* Remove the rectangular matte around the existing title scene, retaining its motion. */
-:root[data-display-mode=dynamic] #route-view #chapter-agents>.demo-heading{background:none;isolation:isolate}
-:root[data-display-mode=dynamic] #route-view #chapter-agents>.demo-heading .demo-shade{background:none}
-:root[data-display-mode=dynamic] #route-view #chapter-agents>.demo-heading .demo-media{mask-image:linear-gradient(90deg,transparent,#000 35%,#000 75%,transparent),linear-gradient(0deg,transparent,#000 38%,#000 68%,transparent);mask-composite:intersect;-webkit-mask-image:linear-gradient(90deg,transparent,#000 35%,#000 75%,transparent),linear-gradient(0deg,transparent,#000 38%,#000 68%,transparent);-webkit-mask-composite:source-in;mix-blend-mode:screen}
-@media(hover:hover){
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-fan[data-fan-open=true] .reference-agent-card:hover{transform:translate3d(var(--fan-x),calc(var(--fan-y) - 14px),0) rotate(var(--fan-rotation));box-shadow:0 28px 55px #09030466}
+:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card[data-spotlight=standby] .night-agent-image {opacity:.42;filter:saturate(.55) brightness(.76)}
+@media(hover:hover) {
+ :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card[data-spotlight=standby]:hover .night-agent-image {opacity:.88;filter:none}
 }
-@media(max-width:639px){
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-picker{padding-top:20px}
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .night-agent-copy{padding:18px 12px}
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card h3{font-size:24px}
+:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card[data-spotlight=standby]:has(:focus-visible) .night-agent-image {opacity:.88;filter:none}
+:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .night-agent-copy {
+ display:block;position:static;height:auto;min-height:0;margin:0;padding:14px 0 0;pointer-events:none;text-align:left;
 }
-
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .night-agent-copy{position:static;flex:1;min-height:0;height:100%;justify-content:flex-end;box-sizing:border-box}
-/* The selected photograph rises and opens outward while its neighbours retain
-   the fan. A deck-level pointer latch prevents edge flicker during the lift. */
-@media(min-width:640px){
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-fan[data-fan-open=true] .reference-agent-primary[href]::before{content:'';position:absolute;inset:-8px;z-index:2;border-radius:20px;transform-origin:50% 100%;pointer-events:none}
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-fan[data-fan-open=true] .reference-agent-card[data-fan-active=true] .reference-agent-primary[href]::before{pointer-events:auto;transform:translate3d(var(--fan-hit-x),var(--fan-hit-y),0) rotate(var(--fan-hit-rotation))}
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-fan[data-fan-open=true] .reference-agent-card[data-fan-active=true]{z-index:21;transform:translate3d(var(--fan-outward-x,var(--fan-x)),calc(var(--fan-y) - 36px),0) rotate(var(--fan-outward-rotation,var(--fan-rotation)));box-shadow:0 28px 55px #09030466;transition:transform 280ms cubic-bezier(.22,1,.36,1),box-shadow 280ms ease}
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-fan[data-fan-open=true] .reference-agent-card[data-fan-active=true]:active{transform:translate3d(var(--fan-outward-x,var(--fan-x)),calc(var(--fan-y) - 40px),0) rotate(var(--fan-outward-rotation,var(--fan-rotation))) scale(.985);transition-duration:100ms}
+:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card h3 {
+ display:flex;align-items:baseline;gap:.4em;margin:0 0 6px;font-size:clamp(25px,2.5vw,39px);line-height:1.15;color:#f3e3df;
 }
-
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-fan:not([data-fan-open=true]) .reference-agent-card:first-child{z-index:10}
+#route-view #chapter-agents .agent-seat-number {color:#e49b98;font:500 12px/1.2 var(--cc-mono,monospace);letter-spacing:.08em}
+#route-view #chapter-agents .reference-agent-primary {font:inherit;letter-spacing:-.025em;color:inherit}
+#route-view #chapter-agents .reference-agent-card .reference-agent-primary,
+#route-view #chapter-agents .reference-agent-card .reference-agent-hit {
+ min-height:0;padding:0;border:0;border-radius:0;box-shadow:none;background:transparent!important;text-decoration:none;cursor:pointer;
+}
+#route-view #chapter-agents .reference-agent-card .reference-agent-primary {pointer-events:auto}
+#route-view #chapter-agents .reference-agent-primary::after,
+#route-view #chapter-agents .reference-agent-hit {content:'';position:absolute;inset:0;display:block;width:100%;height:100%;z-index:1}
+#route-view #chapter-agents .agent-card-visual .reference-agent-primary {pointer-events:none}
+#route-view #chapter-agents .reference-agent-card:has(:focus-visible) .reference-agent-primary {text-decoration:underline;text-underline-offset:.15em}
+:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .agent-entry-status {
+ display:flex;align-items:baseline;gap:8px;max-width:100%;width:fit-content;margin:0;padding:0;
+ border:0;border-radius:0;background:transparent;box-shadow:none;color:#d9c0bc;font-size:13px;line-height:1.55;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .agent-entry-status::before {
+ content:'';align-self:center;flex:0 0 12px;width:12px;height:1px;background:currentColor;border:0;border-radius:0;box-shadow:none;
+}
+@media(max-width:767px) {
+ #route-view #chapter-agents .reference-agent-fan {grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 14px}
+ :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card h3 {font-size:clamp(20px,5.2vw,30px);gap:.25em}
+ :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .night-agent-copy {padding-top:9px}
+ :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .agent-entry-status {font-size:12px;gap:5px}
+}
+@media(prefers-reduced-motion:reduce) {
+ :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .night-agent-image {transition:none}
+}
+:root[data-display-mode=dynamic][data-reduced-motion=true] #route-view #chapter-agents .reference-agent-card .night-agent-image {transition:none}

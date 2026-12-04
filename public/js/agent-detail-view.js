@@ -1,7 +1,8 @@
 import {agentDetailIdentity} from './agent-detail-data.js';
-import {ACTIVE_AGENT_ROLES} from './agent-roles.js';
-import {agentParticipation, agentParticipationLabel} from './agent-participation.js';
-import {agentName, roundName} from './project-rounds.js';
+import {GALLERY_SEATS, agentPortrait} from './agent-roles.js';
+import {agentParticipation} from './agent-participation.js';
+import {agentName, roundName, projectPhase, phaseLabel} from './project-rounds.js';
+import {projectHref} from './project-route.js';
 import {projectHandoffLink,letterUrl} from './project-handoff.js';
 import {agentJobState} from './agent-work.js';
 
@@ -33,22 +34,43 @@ function empty(message) {
   return `<p class="ad-empty" role="status">${escape(message)}</p>`;
 }
 function controls(identity) {
-  const active=ACTIVE_AGENT_ROLES.some(seat=>seat.id===identity.id);
-  const seats=active?ACTIVE_AGENT_ROLES:[...ACTIVE_AGENT_ROLES,identity];
-  return `<nav class="ad-nav" aria-label="智能体导航"><a class="ad-back" href="#/agents"><span aria-hidden="true">←</span> 返回智能体</a>
-    <div class="ad-seats" aria-label="切换智能体">${seats.map(seat => `<a href="${route('agents',{agent:seat.id})}" data-agent-switch="${escape(seat.id)}"${identity.id===seat.id?' aria-current="page"':''}>${escape(seat.name)}</a>`).join('')}</div></nav>`;
+  return `<nav class="ad-nav" aria-label="智能体导航"><a class="ad-back" href="#/agents"><span aria-hidden="true">←</span> 返回上一页</a>
+    <div class="ad-seats" aria-label="切换智能体">${GALLERY_SEATS.map(seat => `<a href="${route('agents',{agent:seat.id})}" data-agent-switch="${seat.id}"${identity.id===seat.id?' aria-current="page"':''}>${escape(seat.name)}</a>`).join('')}</div></nav>`;
 }
-function identityCard(identity, participation, active, busy, loaded) {
-  const engaged=participation.projects>0;
-  const label=active?agentParticipationLabel(identity.id,participation):'待命储备';
+function identityCard(seat, participation, busy, loaded) {
+  const active=!seat.standby;
   const metric=(name,value)=>`<div><dt>${name}</dt><dd>${number(loaded?value:undefined)}</dd></div>`;
-  const website=websites[identity.id]?`<a class="ad-link" href="${websites[identity.id]}" target="_blank" rel="noopener noreferrer">打开官网 ↗</a>`:'';
-  const refresh=identity.upload||identity.id==='HERMES'?`<button type="button" data-action="agent-detail-refresh" data-agent="${escape(identity.id)}"${busy?' disabled aria-busy="true"':''}><span aria-hidden="true">↻</span> 刷新</button>`:'';
+  const website=websites[seat.id]?`<a class="ad-link" href="${websites[seat.id]}" target="_blank" rel="noopener noreferrer">打开官网 ↗</a>`:'';
+  const refresh=active?`<button type="button" data-action="agent-detail-refresh" data-agent="${seat.id}"${busy?' disabled aria-busy="true"':''}>刷新记录</button>`:'';
+  const metrics=active?`<dl class="ad-metrics">${metric('参与项目',participation.projects)}${metric(seat.id==='GROK'?'已派单轮次':'参与轮次',participation.rounds.length)}
+    <div><dt>最近参与</dt><dd class="ad-date">${timestamp(loaded&&participation.latest)}</dd></div></dl>`:'';
   return `<section class="ad-card ad-identity" aria-labelledby="detail-page-title">
-    <div class="ad-person"><h2 id="detail-page-title" tabindex="-1">${escape(identity.name)}</h2><p class="ad-role">${escape(identity.role)}</p>${status(label,active&&engaged?'green':'dim')}</div>
-    ${website||refresh?`<div class="ad-read">${website}${refresh}</div>`:''}
-    ${active||engaged?`<dl class="ad-metrics">${metric('参与项目',participation.projects)}${metric(identity.id==='GROK'?'已派单轮次':'参与轮次',participation.rounds.length)}
-    <div><dt>最近参与</dt><dd class="ad-date">${timestamp(participation.latest)}</dd></div></dl>`:''}</section>`;
+    <div class="ad-person">${status(active?'实时在线':'通道预留 · 待接入',active?'live':'reserved')}
+    <h2 id="detail-page-title" tabindex="-1">${escape(seat.name)}</h2><p class="ad-role">${escape(seat.role)}</p>
+    ${metrics}${website||refresh?`<div class="ad-read">${refresh}${website}</div>`:''}</div>
+    <div class="ad-portrait"><img src="${escape(agentPortrait(seat))}" alt="" width="640" height="420" decoding="async"></div></section>`;
+}
+function progressBoard(seat, participation, data, query, options) {
+  let body;
+  if(seat.standby){
+    body='<p class="ad-reserved-note">接入 GitHub Webhook 或 CLI 回写后，这里会同步项目名称、工作轮次与最新进度。</p>';
+  }else{
+    const filter=query.get('project');
+    const records=new Map((data.projectRounds||[]).map(record=>[record.projectId,record]));
+    const projects=(data.projects||[]).filter(project=>participation.projectIds.has(project.id)&&(!filter||filter===project.id));
+    const rows=projects.map(project=>{
+      const record=records.get(project.id);
+      const current=record?.finalRound||record?.rounds.length;
+      const last=participation.rounds.filter(row=>row.project.id===project.id).reduce((n,row)=>Math.max(n,row.number),0);
+      const phase=projectPhase(data,project);
+      return `<li class="ad-progress-row" data-progress-project="${escape(project.id)}"><div><strong>${escape(project.name)}</strong>
+        <span class="ad-round">${current?roundName(current):'尚未分轮'}${last&&last!==current?' · 上次参与 '+roundName(last):''}</span></div>
+        <span class="ad-phase" data-phase="${phase}">${escape(phaseLabel[phase])}</span>
+        ${link(projectHref(project.id,current),'进入项目审阅台')}</li>`;
+    });
+    body=rows.length?`<ul class="ad-progress-list">${rows.join('')}</ul>`:empty(options.error?'项目进度暂时无法读取':options.hasLoaded===false?'正在读取项目进度…':'暂无关联项目');
+  }
+  return `<section class="ad-card ad-progress" aria-labelledby="agent-progress-title"><header><h3 id="agent-progress-title">实时进度与工作流</h3></header>${body}</section>`;
 }
 function recordDestination(row) {
   const refs = row.workspace;
@@ -189,14 +211,17 @@ export function agentDetailMarkup(data, query, options = {}) {
   const identity = agentDetailIdentity(query.get('agent') || data.agentWork?.jobs?.find(job => job.id === query.get('selected'))?.agent);
   if (!identity) return '';
   const result = options.activity || {state:identity.upload ? 'loading' : 'unsupported'};
-  const active=ACTIVE_AGENT_ROLES.some(role=>role.id===identity.id);
+  const seat=GALLERY_SEATS.find(role=>role.id===identity.id);
+  const active=!seat.standby;
   const participation=agentParticipation(data,identity.id);
   const jobs = (data.agentWork?.jobs || []).filter(job => agentDetailIdentity(job.agent)?.id === identity.id && job.provenance !== 'synthetic' && (!query.get('project') || job.projectId === query.get('project')))
     .sort((a,b) => (Date.parse(b.updatedAt)||0) - (Date.parse(a.updatedAt)||0));
   const busy = result.state === 'loading' || options.loading === true;
-  const records=recentRecords(identity,result,data,jobs,options,active);
-  const tasks=projectTasks(data,jobs,identity,query,options,result,participation);
+  const showHistory=active||options.scope==='local'&&identity.id==='HERMES';
+  const records=showHistory?recentRecords(identity,result,data,jobs,options,active):'';
+  const tasks=showHistory?projectTasks(data,jobs,identity,query,options,result,participation):'';
   return `<article class="ad-page" data-agent-detail="${escape(identity.id)}" data-read-state="${escape(result.state)}">${controls(identity)}
-    ${identityCard(identity,participation,active,busy,options.hasLoaded!==false)}
+    ${identityCard(seat,participation,busy,options.hasLoaded!==false)}
+    ${progressBoard(seat,participation,data,query,options)}
     ${records||tasks?`<div class="ad-columns${records&&tasks?'':' ad-columns-single'}">${records}${tasks?`<div class="ad-aside">${tasks}</div>`:''}</div>`:''}</article>`;
 }

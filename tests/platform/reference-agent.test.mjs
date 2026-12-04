@@ -6,14 +6,15 @@ import {renderAgentCards} from '../../public/js/agent-status.js';
 import {emptyPersonalWorkspace} from '../../public/js/personal-workspace.js';
 
 const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-test('three photo cards and a closed reserve list preserve all eight agent deep links',()=>{
+test('eight numbered portraits share the stage with three active and five standby seats',()=>{
  const html=renderAgentEntry({}, {e:escape,url:(path,q)=>'#/'+path+'?'+new URLSearchParams(q)});
- assert.equal((html.match(/data-agent-entry=/g)||[]).length,3);
- assert.equal((html.match(/data-agent-reserve=/g)||[]).length,5);
+ assert.equal((html.match(/data-agent-entry=/g)||[]).length,8);
+ assert.equal((html.match(/data-spotlight="standby"/g)||[]).length,5);
  for(const agent of ['HERMES','CODEX','GEMINI','CLAUDE-CODE','ANTIGRAVITY','DEEPSEEK','GROK','LOVABLE'])assert.ok(html.includes('agent='+agent+'"'));
- assert.match(html,/<details class="agent-standby" data-agent-reserves>/);
+ assert.doesNotMatch(html,/<details|储备席位/);
+ assert.equal((html.match(/data-spotlight="active"/g)||[]).length,3);
  assert.doesNotMatch(html,/night-agent-source-note|GROK BOT · 历史记录|实时在线|未接入|暂无提交记录|data-entry-status|agent=GENSPARK/);
- assert.equal([...html.matchAll(/img src="(?:assets\/)[^"]+"/g)].length,3);
+ assert.equal([...html.matchAll(/img src="\.\/assets\/[^"]+"/g)].length,8);
 });
 
 test('reserved agent deep links remain readable without execution or source controls',()=>{

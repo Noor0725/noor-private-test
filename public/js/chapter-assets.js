@@ -62,6 +62,9 @@ export function stageChapterMarkup(fragment) {
    : chapter.id === 'chapter-workflows' ? 'workflow/bg-01.webp' : null;
   if (cover) chapter.style.setProperty('--chapter-cover-preview','url(data:image/webp;base64,' + chapterPreviews[cover][2] + ')');
   for (const el of chapter.querySelectorAll('img[src],video[poster],svg image[href]')) {
+   // These stills use native lazy loading. Removing the source would leave
+   // the three sketches without an image while the final scene scrolls in.
+   if (chapter.id === 'chapter-agents' && el.closest('[data-agent-entry]')) continue;
    const attr = el.localName === 'video' ? 'poster' : el.localName === 'image' ? 'href' : 'src';
    stageChapterImage(el, el.getAttribute(attr), attr);
   }

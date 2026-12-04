@@ -13,13 +13,13 @@ test('scroll frames reuse layout geometry and ignore transformed ancestor bounds
  geometry.dispose();assert.equal(observer.disconnected,true);assert.equal(resize,null);assert.equal(geometry.rect(node,0),null);
 });
 
-test('the agent cover only runs when activity immediately follows',()=>{
+test('the finale covers the library only when they are adjacent',()=>{
  const events=()=>new EventTarget();
  const view=events();
  Object.assign(view,{innerHeight:900,scrollY:1500,cancelAnimationFrame(){},
   matchMedia:()=>Object.assign(events(),{matches:false}),MutationObserver:class{observe(){}disconnect(){}}});
  function chapter(id,offsetTop,height){
-  return {id,offsetTop,offsetHeight:height,dataset:{},
+  return {id,offsetTop,offsetHeight:height,dataset:{},matches:s=>s==='#chapter-'+id,
    getBoundingClientRect(){return {top:this.offsetTop-view.scrollY,bottom:this.offsetTop+height-view.scrollY};},
    style:{setProperty(){},removeProperty(){}}};
  }
@@ -29,18 +29,17 @@ test('the agent cover only runs when activity immediately follows',()=>{
   querySelector:s=>[activity,agents,library,settings].find(el=>'#chapter-'+el.id===s),
   ownerDocument:{defaultView:view,documentElement:{dataset:{}}}});
  const clock={subscribe:()=>()=>{},request(){}};
- agents.nextElementSibling=library;
+ agents.previousElementSibling=activity;
  mountReferenceChapterCover(root,clock)();
- assert.equal(library.dataset.chapterCoverTarget,undefined);
- assert.equal(agents.dataset.chapterCoverSource,undefined);
- assert.equal(activity.dataset.chapterCoverTarget,undefined);
-
- activity.offsetTop=1800;
- agents.nextElementSibling=activity;
+ assert.equal(library.dataset.chapterCoverSource,undefined);
+ assert.equal(agents.dataset.chapterCoverTarget,undefined);
+ library.offsetTop=0;library.nextElementSibling=agents;agents.previousElementSibling=library;
  const stop=mountReferenceChapterCover(root,clock);
- assert.equal(agents.dataset.chapterCoverSource,'true');
- assert.equal(activity.dataset.chapterCoverTarget,'true');
- stop();
- assert.equal(agents.dataset.chapterCoverSource,undefined);
- assert.equal(activity.dataset.chapterCoverTarget,undefined);
+ assert.equal(library.dataset.chapterCoverSource,'true');
+ assert.equal(agents.dataset.chapterCoverTarget,'true');
+ const geometry=createScrollGeometry([library,agents],{win:view});geometry.measure();
+ assert.equal(geometry.rect(library,0).top,0);assert.equal(geometry.rect(agents,0).top,900);
+ geometry.dispose();stop();
+ assert.equal(library.dataset.chapterCoverSource,undefined);
+ assert.equal(agents.dataset.chapterCoverTarget,undefined);
 });

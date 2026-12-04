@@ -23,18 +23,18 @@ test('continuous approval advances within the current filter',()=>{
  assert.equal(nextPendingApproval(workspace,'a1',{q:'初稿'}).next,null);
 });
 
-test('the agent cards count real numbered rounds and give reserves their own closed disclosure',()=>{
+test('the agent cards count real numbered rounds and keep the five standby portraits visible',()=>{
  const data={...workspace,projectRounds:[{projectId:'p1',rounds:[
   {assignments:[{agent:'codex',jobId:'assigned'}],requestedAt:'2026-11-28T01:00:00Z'},
   {assignments:[],requestedAt:'2026-11-28T02:00:00Z'}
  ]}]};
  const cards=renderAgentEntry(data,{e:String,url:()=> '#/agents'});
- assert.equal((cards.match(/class="agent-glow-card /g)||[]).length,3);
- assert.equal((cards.match(/data-linked="true"/g)||[]).length,2);
+ assert.equal((cards.match(/data-spotlight="active"/g)||[]).length,3);
+ assert.equal((cards.match(/data-spotlight="standby"/g)||[]).length,5);
  assert.match(cards,/已派单 1 轮/);
  assert.match(cards,/参与 1 轮/);
- assert.match(cards,/<details class="agent-standby" data-agent-reserves>/);
- assert.match(cards,/Hermes[\s\S]+待命储备/);
+ assert.doesNotMatch(cards,/<details|待点亮/);
+ assert.match(cards,/Hermes[\s\S]+自适应技能演进 · 候场/);
 });
 
 test('activity always reads the actual endpoint including on a legacy mock URL',async()=>{

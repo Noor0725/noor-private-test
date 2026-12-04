@@ -25,6 +25,6 @@ export function applyPageTheme(route) {
   document.title=`NOOR · ${theme.label} · ${theme.name}`;
   document.getElementById('page-theme-label').textContent=theme.name;
   const chapter=document.querySelector('.hero .chapter');
-  if(chapter){chapter.querySelector('small').textContent='CHAPTER '+theme.chapter;chapter.querySelector('strong').textContent=theme.label;}
+  if(chapter){chapter.querySelector('small').textContent=theme.chapter?'CHAPTER '+theme.chapter:'PREFERENCES';chapter.querySelector('strong').textContent=theme.label;}
   return theme;
 }

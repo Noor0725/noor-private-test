@@ -1,9 +1,9 @@
 /* Native sticky compositing holds the whole outgoing scene. No JS transform
    chases asynchronous trackpad scrolling, so the cover edge cannot jitter. */
-:root[data-display-mode=dynamic] #route-view #chapter-agents[data-chapter-cover-source]{position:sticky;top:var(--chapter-cover-top,0px);overflow:clip;z-index:1}
-:root[data-display-mode=dynamic] #route-view #chapter-activity[data-chapter-cover-target]{position:relative;z-index:2}
-:root[data-display-mode=dynamic] #route-view #chapter-agents[data-chapter-cover-keyboard=true]{position:relative;top:auto}
+:root[data-display-mode=dynamic] #route-view #chapter-library[data-chapter-cover-source]{position:sticky;top:var(--chapter-cover-top,0px);overflow:clip;z-index:1}
+:root[data-display-mode=dynamic] #route-view #chapter-agents[data-chapter-cover-target]{position:relative;z-index:2}
+:root[data-display-mode=dynamic] #route-view #chapter-library[data-chapter-cover-keyboard=true]{position:relative;top:auto}
 @media(prefers-reduced-motion:reduce){
- :root[data-display-mode=dynamic] #route-view #chapter-agents[data-chapter-cover-source]{position:relative;top:auto}
+ :root[data-display-mode=dynamic] #route-view #chapter-library[data-chapter-cover-source]{position:relative;top:auto}
 }
-:root[data-display-mode=dynamic][data-reduced-motion=true] #route-view #chapter-agents[data-chapter-cover-source]{position:relative;top:auto}
+:root[data-display-mode=dynamic][data-reduced-motion=true] #route-view #chapter-library[data-chapter-cover-source]{position:relative;top:auto}

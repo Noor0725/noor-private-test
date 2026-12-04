@@ -23,7 +23,8 @@ export function agentParticipation(data, id) {
   for (const job of directJobs) projectIds.add(job.projectId);
   rounds.sort((a,b) => Date.parse(b.at) - Date.parse(a.at));
   const latest = [rounds[0]?.at, ...directJobs.map(job => job.updatedAt || job.createdAt)].filter(Boolean).sort().at(-1);
-  return {rounds, projects:projectIds.size, latest};
+  const versions=new Set(directJobs.flatMap(job=>(job.deliveries||[]).map(item=>item.versionId||item.materialVersionId).filter(Boolean))).size;
+  return {rounds, projects:projectIds.size, projectIds, versions, latest};
 }
 
 export function agentParticipationLabel(id, participation) {

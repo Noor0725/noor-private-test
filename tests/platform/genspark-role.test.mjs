@@ -12,7 +12,7 @@ import {AGENTS as SOURCE_AGENTS} from '../../lib/status/contract.mjs';
 const e=s=>String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;');
 const url=(path,q)=>'#/'+path+'?'+new URLSearchParams(q);
 const parts={e,url,agentEntryRecords,latestEntryRecord,renderEntrySummary};
-const dynamicSeats=['ANTIGRAVITY','CODEX','GROK'];
+const dynamicSeats=['ANTIGRAVITY','CLAUDE-CODE','CODEX','DEEPSEEK','GEMINI','GROK','HERMES','LOVABLE'];
 const cardIds=html=>Array.from(html.matchAll(/data-agent-entry="([^"]+)"/g),match=>match[1]).sort();
 function historical(){
  const d=emptyPersonalWorkspace();
@@ -28,8 +28,8 @@ test('both directories separate the active and reserve seats while keeping the l
  assert.match(dynamic,/assets\/motion\/agent-grok-source-hq-20261028\.jpg/);
  assert.deepEqual(cardIds(legacy),dynamicSeats);
  for(const html of [dynamic,legacy]){
-  assert.match(html,/data-agent-reserves>\s*<summary>储备席位 · 待点亮/);
-  assert.equal((html.match(/data-agent-reserve=/g)||[]).length,5);
+  assert.doesNotMatch(html,/<details|储备席位/);
+  assert.equal((html.match(/data-spotlight="standby"/g)||[]).length,5);
  }
  for(const html of [dynamic,legacy])assert.doesNotMatch(html,/original-grok-task|data-agent-entry="GROK BOT"/);
  assert.equal(agentEntryRecords(d)[0].agent,'GROK BOT');

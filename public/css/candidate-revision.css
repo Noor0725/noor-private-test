@@ -37,10 +37,6 @@ button[data-noor-route]{font:inherit;color:inherit;text-align:inherit;cursor:poi
 :root[data-display-mode=dynamic] #route-view #chapter-agents>.demo-heading .demo-media{position:absolute!important;inset:-1px 0!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:auto!important;max-width:none!important;margin:0!important;z-index:-1;mask:none!important;-webkit-mask:none!important;mix-blend-mode:normal;opacity:.42;overflow:clip;pointer-events:none}
 :root[data-display-mode=dynamic] #route-view #chapter-agents>.demo-heading .demo-media :is(img,video){width:100%;height:100%;object-fit:cover!important}
 :root[data-display-mode=dynamic] #route-view #chapter-agents>.demo-heading .demo-media::after{background:linear-gradient(180deg,#210c1a22,#210c1a66)!important;mask:none}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-picker{max-width:1380px}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card{aspect-ratio:.75}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .night-agent-copy{padding:20px 14px 18px}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card h3{font-size:clamp(20px,2vw,29px)}
 @media(max-width:767px){
  .local-page-tools{align-items:flex-start;flex-direction:column}
 }
@@ -65,21 +61,6 @@ button[data-noor-route]{font:inherit;color:inherit;text-align:inherit;cursor:poi
 /* Ethan's screenshot: round only the workflow project context and new controls. */
 
 :root[data-workflow-canvas],:root[data-workflow-canvas] body,:root[data-workflow-canvas] #workspace{background-color:var(--workflow-canvas,#24180f)!important}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-fan[data-fan-open=true] .reference-agent-card:is(:hover,:focus-within,[data-fan-active=true],:active){transform:translate3d(var(--fan-x),var(--fan-y),0) rotate(var(--fan-rotation))!important;box-shadow:none!important}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card:is(:hover,:focus-within,[data-fan-active=true],:active){aspect-ratio:.75}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .agent-card-visual{position:absolute;inset:0;pointer-events:none;border-radius:20px;box-shadow:0 16px 36px #09030445;transform-origin:50% 100%;transition:transform 280ms cubic-bezier(.22,1,.36,1),box-shadow 280ms ease}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .agent-card-visual .night-agent-copy{position:relative;z-index:1}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .agent-card-visual .reference-agent-primary,
-:root[data-display-mode=dynamic] #route-view #chapter-agents .agent-card-visual .reference-agent-primary::before,
-:root[data-display-mode=dynamic] #route-view #chapter-agents .agent-card-visual .reference-agent-primary::after{pointer-events:none!important}
-:root[data-display-mode=dynamic] #route-view #chapter-agents [data-fan-active=true] .agent-card-visual{transform:translate3d(calc(var(--fan-outward-x) - var(--fan-x)),-24px,0) rotate(calc(var(--fan-outward-rotation) - var(--fan-rotation)));box-shadow:0 28px 55px #09030466}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-hit{position:absolute;inset:0;z-index:8;display:block;width:100%;height:100%;padding:0;border:0;border-radius:20px;background:transparent!important;box-shadow:none!important;color:transparent;cursor:pointer}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card>.reference-agent-hit:focus-visible{outline:none}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card:has(>.reference-agent-hit:focus-visible) .reference-agent-primary{
-  color:var(--accent);text-decoration:underline;text-underline-offset:.18em;
-}
-@media(prefers-reduced-motion:reduce){:root[data-display-mode=dynamic] #route-view #chapter-agents .agent-card-visual{transition:none!important;transform:none!important}}
-
 :root[data-display-mode=dynamic] #detail-dialog[data-chapter-theme=workflows]{--text:#f3eadc;--muted:#b7a998;--accent:#e3c477;color-scheme:dark}
 :root[data-display-mode=dynamic] #route-view .night-text-link[data-noor-route]:is(:hover,:focus-visible,:active){background:transparent!important;background-image:none!important;color:inherit!important;box-shadow:none!important;border-color:transparent!important}
 :root[data-display-mode=dynamic] .stream-nav{right:8px!important;top:8px!important}
