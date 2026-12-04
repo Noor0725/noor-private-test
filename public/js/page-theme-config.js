@@ -5,14 +5,14 @@ const pages = {
   workflows: {id:'black', name:'废土', label:'工作流'},
   activity: {id:'still-light', name:'静光', label:'活动记录'},
   artifacts: {id:'black', name:'废土', label:'项目产物'},
-  agents: {id:'still-light', name:'静光', label:'智能体'},
   library: {id:'revelation', name:'启示路 · 黑白书页', label:'资料库'},
+  agents: {id:'still-light', name:'静光', label:'智能体'},
   settings: {id:'rose', name:'I AM GLORIA 2.0', label:'设置'}
 };
-export const CHAPTER_COUNT=String(Object.keys(pages).length).padStart(2,'0');
+export const CHAPTER_COUNT=String(Object.keys(pages).filter(id=>id!=='settings').length).padStart(2,'0');
 export const PAGE_THEMES = Object.freeze(Object.fromEntries(
   Object.entries(pages).map(([route, page], index) => [route, {
-    ...page, chapter: String(index + 1).padStart(2, '0')
+    ...page, chapter: route==='settings' ? null : String(index + 1).padStart(2, '0')
   }])
 ));
 export function themeForRoute(route='overview') {

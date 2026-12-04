@@ -1,19 +1,22 @@
-import {ACTIVE_AGENT_ROLES, standbyAgentMarkup} from './agent-roles.js';
+import {GALLERY_SEATS, agentPortrait} from './agent-roles.js';
 import {agentParticipation, agentParticipationLabel} from './agent-participation.js';
 
 export function renderAgentEntry(data,{e,url}){
- const card=({id,name,role,scene,image})=>{
-  const participation=agentParticipation(data,id);
-  const href=e(url('agents',{agent:id}));
-  return `<article class="agent-glow-card panel agent-entry-card night-agent-entry reference-agent-card" data-linked="${Boolean(participation.projects)}" data-agent-entry="${id}">
-   <span class="night-agent-image" aria-hidden="true"><img src="${e(image||`assets/motion/${scene}.jpg`)}" alt="" width="640" height="360" loading="lazy" decoding="async"></span>
-   <div class="agent-signal"><span class="agent-link-state">${e(agentParticipationLabel(id,participation))}</span></div>
-   <div class="night-agent-copy"><h3><a class="reference-agent-primary" href="${href}" aria-label="查看 ${e(name)} · ${e(role)}">${e(name)}</a></h3><span class="night-agent-role">${e(role)}</span></div>
+ const cards=GALLERY_SEATS.map((seat,index)=>{
+  const {id,name,role,standby}=seat;
+  let state=role+' · 候场';
+  if(!standby&&data.agentReadPending){
+   state=data.agentReadPending==='failed'?'协同记录暂不可用':'正在读取协同记录…';
+  }else if(!standby){
+   const participation=agentParticipation(data,id);
+   const extra=id==='GROK'?participation.projects+' 个项目':'交付 '+participation.versions+' 版';
+   state=agentParticipationLabel(id,participation)+' · '+extra;
+  }
+  return `<article class="night-agent-entry reference-agent-card" data-agent-entry="${id}" data-spotlight="${standby?'standby':'active'}">
+   <span class="night-agent-image"><img src="${e(agentPortrait(seat))}" alt="" width="640" height="420" loading="lazy" decoding="async"></span>
+   <div class="night-agent-copy"><h3><span class="agent-seat-number" aria-hidden="true">${String(index+1).padStart(2,'0')}</span><a class="reference-agent-primary" href="${e(url('agents',{agent:id}))}" aria-label="查看 ${e(name)} · ${e(role)}">${e(name)}</a></h3>
+   <span class="agent-entry-status agent-link-state">${e(state)}</span></div>
   </article>`;
- };
- return `<section class="reference-agent-picker" aria-labelledby="agent-active-title">
-  <h3 class="agent-active-title" id="agent-active-title">现役主力</h3>
-  <div class="agent-entry-grid night-agent-entries reference-agent-fan" data-reference-agent-fan data-agent-cards>${ACTIVE_AGENT_ROLES.map(card).join('')}</div>
-  ${standbyAgentMarkup(e,url)}
- </section>`;
+ });
+ return `<div class="reference-agent-picker"><div class="reference-agent-fan" data-reference-agent-fan data-agent-cards>${cards.join('')}</div></div>`;
 }

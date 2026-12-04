@@ -101,6 +101,11 @@ export function mountDetailNavigation({doc=document,onNavigate}){
    const section=doc.getElementById('chapter-'+chapter);
    if(section?.getBoundingClientRect)entry[chapter==='agents'?'agentList':'libraryList']={top:section.getBoundingClientRect().top};
   }
+  const seat=trigger?.closest?.('#chapter-agents [data-agent-entry]');
+  if(seat?.dataset.agentEntry){
+   entry.href='#/agents';
+   entry.agentList={seat:seat.dataset.agentEntry,top:seat.getBoundingClientRect().top};
+  }
   if(isWorkflowProject(route)&&doc.querySelector('#workflow-case-dialog[open]')){
    entry.workflowCase={top:win.scrollY,width:win.innerWidth,height:win.innerHeight};
   }

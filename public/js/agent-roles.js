@@ -30,9 +30,16 @@ export const ACTIVE_AGENT_ROLES=Object.freeze(activeSeats.map(id=>AGENT_DIRECTOR
 export const STANDBY_AGENT_ROLES=Object.freeze(AGENT_DIRECTORY_ROLES.filter(role=>!activeSeats.includes(role.id)&&!['KIMI','GENSPARK'].includes(role.id)));
 export const reservedAgentSummary=()=>'<span class="agent-entry-status">预留席位</span><span class="agent-entry-task">尚未接入</span><span class="agent-entry-provenance">不提供实时状态与自动执行</span>';
 
-export function standbyAgentMarkup(e,url){
- return `<details class="agent-standby" data-agent-reserves>
-  <summary>储备席位 · 待点亮</summary>
-  <ul>${STANDBY_AGENT_ROLES.map(({id,name,role})=>`<li><a href="${e(url('agents',{agent:id}))}" data-agent-reserve="${id}"><strong>${e(name)}</strong><span>${e(role)}</span><small>待命储备</small></a></li>`).join('')}</ul>
- </details>`;
+// The directory also contains historical reporting identities. Only these eight
+// seats belong on the public stage; the control desk keeps ACTIVE_AGENT_ROLES.
+const standbyRoles = {
+ HERMES:'自适应技能演进', 'CLAUDE-CODE':'重型工程架构', GEMINI:'长文脉络复盘',
+ DEEPSEEK:'本土文稿与开题', LOVABLE:'视觉原型沙箱'
+};
+export const GALLERY_SEATS = Object.freeze([
+ ...ACTIVE_AGENT_ROLES,
+ ...STANDBY_AGENT_ROLES.map(seat => ({...seat, role:standbyRoles[seat.id], standby:true}))
+]);
+export function agentPortrait(seat) {
+ return seat.image || `assets/motion/${seat.scene}.jpg`;
 }

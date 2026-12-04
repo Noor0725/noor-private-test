@@ -48,24 +48,6 @@
  font-size:clamp(38px,4.1vw,68px);line-height:1;letter-spacing:-.04em;
  color:rgb(233 121 152 / .62);text-shadow:none;overflow:visible;
 }
-:root[data-display-mode=dynamic] #route-view #chapter-agents .night-agent-image {
- box-sizing:border-box;border-radius:14px;border:1px solid rgb(255 255 255 / .16);
- box-shadow:0 24px 60px rgb(0 0 0 / .85),inset 0 1px 0 rgb(255 255 255 / .3);
- transition:border-color .22s ease,box-shadow .22s ease;
-}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .night-agent-image>img {border:0}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .night-agent-image::after {
- content:'';position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;
- box-shadow:inset 0 1px 0 rgb(255 255 255 / .3);
- transition:box-shadow .22s ease;
-}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .night-agent-entry:is(:hover,:focus-within) .night-agent-image {
- border-color:rgb(246 76 110 / .72);
- box-shadow:0 24px 60px rgb(0 0 0 / .85),0 0 28px rgb(220 35 70 / .2),inset 0 1px 0 rgb(255 255 255 / .3);
-}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .night-agent-entry:is(:hover,:focus-within) .night-agent-image::after {
- box-shadow:inset 0 1px 0 rgb(255 227 234 / .62),inset 0 0 0 1px rgb(241 61 98 / .2);
-}
 /* Keep the altar visible through the old framing veil, especially its figure. */
 :root[data-display-mode=dynamic] #route-view #chapter-agents .demo-media {
  opacity:.92;

@@ -54,7 +54,8 @@ export function mountReferenceAgentMotion(root,{initiallyOpen=false}={}){
   let frame=0,entryFrame=0,observer=null,hovered=null;
   const open=()=>{if(disposed||fan.dataset.fanOpen==='true')return;view.cancelAnimationFrame(entryFrame);fan.dataset.fanOpen='true';observer?.disconnect();};
   const measure=()=>{
-   if(disposed)return;
+   // Eight seats use the same native grid before and after hydration.
+   if(disposed||cards.length===8)return;
    const width=fan.clientWidth;
    if(!width)return;
    const {cardWidth}=agentFanLayout(cards.length,width);
@@ -98,7 +99,7 @@ export function mountReferenceAgentMotion(root,{initiallyOpen=false}={}){
   };
   const onPreference=()=>{if(reduced())open();};
   fan.dataset.fanReady='true';measure();
-  if(initiallyOpen||fan.clientWidth<640||reduced()||!view.IntersectionObserver)open();
+  if(cards.length===8||initiallyOpen||fan.clientWidth<640||reduced()||!view.IntersectionObserver)open();
   else{
    observer=new view.IntersectionObserver(entries=>{
     if(entries.some(entry=>entry.isIntersecting))open();

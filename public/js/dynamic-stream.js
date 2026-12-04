@@ -134,7 +134,7 @@ export function streamMarkup(d,path,q,renderPage,getOverview,{loading=false,read
  const c=contexts.get(id)||{path:[id],q:new URLSearchParams()},scene=scenes[id];
   return `<section class="dynamic-chapter ${['projects','artifacts','activity'].includes(id)?'study-target':''} stream-layout-${id} ${id!=='overview'?'demo-chapter':''}" id="chapter-${id}" data-chapter="${id}" ${id==='projects'&&loading?'data-projects-loading="true"':''} data-study-variant="${studyVariantFor(id)}" data-context="${encodeURIComponent(c.path.join('/')+'?'+c.q.toString())}" ${nightSceneHeading(id,i)?'data-night-layout="true"':''} data-chapter-theme="${scene.theme}" data-stream-palette="${scene.palette}" aria-labelledby="stream-title-${id}">
   ${id==='workflows'?workflowIntroMarkup(d.projects)+'<div class="workflow-cases-space" data-workflow-cases><div class="workflow-cases-stage">':''}${id==='overview'?editorialOpening(counts):chapterHeading(id,label,i)}
-  <div class="stream-chapter-body"${id==='settings'?' id="settings-content"':''}>${id==='overview'?'':loading&&!(id==='activity'&&hasIndependentEvent)?pendingChapter(readFailed):renderPage(d,c.path,c.q).replaceAll('id="page-title"',`id="chapter-title-${id}"`)}</div>${id==='workflows'?'</div></div>':''}</section>`;
+  <div class="stream-chapter-body"${id==='settings'?' id="settings-content"':''}>${id==='overview'?'':loading&&id!=='agents'&&!(id==='activity'&&hasIndependentEvent)?pendingChapter(readFailed):renderPage(id==='agents'&&loading?{...d,agentReadPending:readFailed?'failed':'loading'}:d,c.path,c.q).replaceAll('id="page-title"',`id="chapter-title-${id}"`)}</div>${id==='workflows'?'</div></div>':''}</section>`;
  }).join('')+settingsOverlayMarkup(renderPage(d,['settings'],contexts.get('settings')?.q||new URLSearchParams()).replaceAll('id="page-title"','id="chapter-title-settings"'),chapterHeading('settings','设置',chapters.length-1)));
 }
 // Only business bodies and live overview counts change on a read/filter/write.
@@ -175,10 +175,6 @@ export function updateStreamMarkup(root,markup){
   const index=old.querySelector('.workflow-project-index'),freshIndex=next.querySelector('.workflow-project-index');
   if(index&&freshIndex)index.replaceChildren(...freshIndex.childNodes);
   const body=old.querySelector('.stream-chapter-body'),fresh=next.querySelector('.stream-chapter-body');
-  if(old.id==='chapter-agents'&&body.querySelector('[data-agent-reserves]')?.open){
-   const reserves=fresh.querySelector('[data-agent-reserves]');
-   if(reserves)reserves.open=true;
-  }
   if(old.id!=='chapter-workflows')body.replaceChildren(...fresh.childNodes);
   else if(workflowRoot!==root||nextWorkflow!==workflowMarkup){
    releaseWorkflow();workflowMarkup=nextWorkflow;body.replaceChildren(...fresh.childNodes);
@@ -382,7 +378,8 @@ export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mo
  resumeChapter=(id,mark)=>{
   const section=root.querySelector('#chapter-'+id);
   lastRoute=location.hash;interactionChapter=id;navigation.setCurrent(id,chapters.find(([key])=>key===id)[1]);
-  entryAnchor?.dispose();entryAnchor=anchorChapterEntry(root,section,mark?.top||0);
+  const target=mark?.target&&section?.querySelector(mark.target);
+  entryAnchor?.dispose();entryAnchor=anchorChapterEntry(root,target||section,mark?.top||0);
   if(id==='projects')section.dispatchEvent(new CustomEvent('noor:project-list-return',{detail:mark}));
   scrollClock?.cancelMomentum();
  };

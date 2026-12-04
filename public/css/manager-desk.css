@@ -228,35 +228,9 @@
   #control-screen .cc-actions .cc-close { width: 32px; }
 
 }
-/* The status follows the moving photograph. Its activity link sits above the
-   stationary workspace hit target, while the rest of the photograph passes input through. */
-#route-view #chapter-agents .agent-glow-card .agent-card-visual { z-index: 9; }
-#chapter-agents .agent-signal {
-  position: absolute; z-index: 4; inset: 0 0 auto; display: grid; gap: 3px;
-  padding: 13px 14px 18px; pointer-events: none; color: #f4ead9; text-align: left;
-  background: linear-gradient(to bottom,rgba(22,18,17,.88),rgba(22,18,17,.6) 65%,transparent);
-  border-radius: 18px 18px 0 0;
-}
-#chapter-agents .agent-signal .agent-link-state { display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 1.4; }
-#chapter-agents .agent-link-state::before { height: 5px; width: 5px; border-radius: 50%; background: #968c83; content: ''; }
-#chapter-agents [data-linked=true] .agent-link-state::before { background: #efca8b; box-shadow: 0 0 5px #ebc89188; }
-#route-view #chapter-agents .agent-signal :is(a,button) { position: relative; display: grid; min-width: 0; min-height: 28px; max-width: 100%; justify-self: start; align-content: center; pointer-events: auto; border: 0; padding: 1px 0; border-radius: 0; background: transparent; color: #eee1cf; font: 12px/1.4 'PingFang SC',sans-serif; text-align: left; text-decoration: none; }
-#chapter-agents .agent-signal :is(a,button) span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#chapter-agents .agent-signal time { font: 10px/1.5 'JetBrains Mono',monospace; color: #d0c4b3; }
-#chapter-agents .agent-glow-card[data-linked=true] .agent-card-visual::after {
-  content: ''; position: absolute; z-index: 3; inset: 0; border: 1px solid #d2ac72a6; border-radius: inherit; pointer-events: none; animation: agent-edge-breathe 5s ease-in-out infinite;
-}
-@keyframes agent-edge-breathe { 0%,100% { box-shadow: inset 0 0 1px #e7c18026; } 50% { box-shadow: inset 0 0 19px #e7c18033; } }
 .stream-read-failed { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
 .local-sidebar .workspace-source { margin: .25rem 0 .5rem; font-size: .85rem; opacity: .75; }
 
-@media (max-width: 680px) {
-  #chapter-agents .agent-signal { padding: 8px 10px 13px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  #chapter-agents .agent-glow-card[data-linked=true] .agent-card-visual::after { animation: none; }
-}
-:root[data-reduced-motion=true] #chapter-agents .agent-glow-card[data-linked=true] .agent-card-visual::after { animation: none; }
 .agent-workspace[data-upload-workspace] .agent-task-section { margin: 32px 0; }
 .agent-workspace[data-upload-workspace] summary { cursor: pointer; }
 .agent-workspace[data-upload-workspace] summary strong { font-size: 17px; }
