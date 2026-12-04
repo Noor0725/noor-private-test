@@ -2,7 +2,6 @@
 :root[data-display-mode=dynamic] #route-view .narrative-opening-sticky{isolation:isolate}
 :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-backtype{z-index:0;pointer-events:none}
 :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-hero-film{position:relative;z-index:2}
-:root[data-display-mode=dynamic] #route-view #chapter-overview :is(.narrative-now,.narrative-opening-note){position:relative;z-index:3}
 .local-sidebar{margin-top:24px;padding-top:20px;border-top:1px solid currentColor;display:grid;gap:8px}
 .local-sidebar>span{font-size:11px;opacity:.55;margin-bottom:8px}
 .local-sidebar button{background:transparent;border:0;text-align:left;padding:10px 0;color:inherit;font:inherit;font-size:14px}
@@ -216,55 +215,76 @@ button[data-noor-route]{font:inherit;color:inherit;text-align:inherit;cursor:poi
 :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-backtype > .opening-type-archive {
  margin-top:.12em;
 }
-:root[data-display-mode=dynamic] #route-view #chapter-overview :is(.narrative-now,.narrative-opening-note) {
- --opening-footer-inset:clamp(24px,4vw,64px);--opening-footer-width:190px;--opening-footer-gap:6px;
- position:absolute;top:auto;bottom:max(48px,env(safe-area-inset-bottom,0px));z-index:3;
- margin:0;color:#f7ecdc;text-shadow:0 1px 8px #25180f66;
- font-size:12px;line-height:1.6em;
+@font-face {
+ font-family:'Analogue';
+ src:url('/connect/letter/analogue.otf') format('opentype');
+ font-style:normal;font-weight:400;font-display:swap;
 }
-:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-now {
- left:var(--opening-footer-inset);right:auto;width:var(--opening-footer-width);max-width:none;
- padding:0;border:0;
+#chapter-overview .opening-footer {
+ --ivory:239,230,213;
+ --footer-inset:clamp(32px,4vw,56px);
+ --footer-serif:'Analogue','Times New Roman',serif;
+ position:absolute;inset:auto 0 0;z-index:3;
+ display:grid;grid-template-columns:1fr auto 1fr;align-items:end;
+ padding:0 max(var(--footer-inset),env(safe-area-inset-right,0px)) max(clamp(26px,3.4svh,40px),env(safe-area-inset-bottom,0px)) max(var(--footer-inset),env(safe-area-inset-left,0px));
+ font:400 12.5px/1.2 Inter,-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;
+ font-variant-numeric:lining-nums proportional-nums;
+ color:rgba(var(--ivory),.72);text-shadow:0 2px 16px rgba(18,12,6,.24);
+ pointer-events:none;
 }
-:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-now-label {
- display:block;margin:0 0 var(--opening-footer-gap);font-size:10px;line-height:inherit;letter-spacing:.08em;
+.opening-focus {justify-self:start;min-width:0;text-align:left}
+.opening-focus-label {
+ display:block;margin-bottom:6px;font-size:10.5px;line-height:1;letter-spacing:.22em;color:rgba(var(--ivory),.54);
 }
-:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-now-stats {
- display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;
+.opening-focus-stats {
+ display:flex;align-items:baseline;gap:9px;white-space:nowrap;letter-spacing:.08em;
 }
-:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-now :is(a,button[data-noor-route]) {
- display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;
- min-height:44px;padding:0;gap:0;border:0;font-size:inherit;line-height:inherit;
+#chapter-overview .opening-footer :is(a,button) {
+ position:relative;margin:0;padding:0;border:0;border-radius:0;appearance:none;
+ background:transparent;box-shadow:none;color:inherit;font:inherit;letter-spacing:inherit;
+ font-variant-numeric:lining-nums proportional-nums;text-shadow:inherit;text-decoration:none;cursor:pointer;pointer-events:auto;
 }
-:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-now b,
-:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-opening-note > span {
- display:block;font-size:36px;line-height:1.1;font-weight:400;letter-spacing:-.03em;
+#chapter-overview .opening-focus-stats :is(a,button) {
+ display:inline-flex;align-items:baseline;gap:4px;min-width:0;min-height:0;
 }
-:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-now :is(a,button[data-noor-route]) > span {
- font-size:max(11px,1em);line-height:inherit;
+/* Give the small labels a full touch target without adding a third line. */
+.opening-focus-stats :is(a,button)::before {
+ content:'';position:absolute;inset-inline:0;top:50%;height:44px;transform:translateY(-50%);
 }
-:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-opening-note {
- right:var(--opening-footer-inset);left:auto;width:var(--opening-footer-width);max-width:none;text-align:right;
+#chapter-overview .opening-focus-stats b,
+#chapter-overview .opening-signoff > span {
+ font:400 19px/1 var(--footer-serif);color:rgba(var(--ivory),.88);
+ font-variant-numeric:lining-nums proportional-nums;letter-spacing:normal;
 }
-:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-opening-note p {margin:var(--opening-footer-gap) 0 0;line-height:inherit}
+.opening-signoff {justify-self:end;min-width:0;text-align:right;white-space:nowrap}
+#chapter-overview .opening-signoff > span {
+ display:block;margin-bottom:5px;font-size:16px;letter-spacing:.24em;
+}
+#chapter-overview .opening-signoff p {
+ margin:0;font:inherit;font-size:10px;line-height:1.45;letter-spacing:.16em;color:rgba(var(--ivory),.56);
+}
+#chapter-overview .opening-footer .opening-footer-toggle {
+ display:grid;place-items:end center;width:44px;height:44px;
+ color:rgba(var(--ivory),.62);transition:color .2s ease;
+}
+.opening-footer-toggle svg {display:block;width:18px;height:8px;overflow:visible}
+#chapter-overview .opening-footer .opening-footer-toggle:is(:hover,:focus-visible,:active) {
+ color:rgba(var(--ivory),.92)!important;
+}
+#chapter-overview .opening-footer :is(a,button):focus-visible {outline:1px solid rgba(var(--ivory),.88);outline-offset:3px}
+@media (prefers-reduced-motion:reduce) {
+ #chapter-overview .opening-footer .opening-footer-toggle {transition:none}
+}
 :root[data-display-mode=dynamic] #route-view #chapter-overview .opening-gesture {
  top:67%;width:clamp(100px,11vw,160px);max-width:160px;z-index:2;
 }
 :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-opening-title {z-index:3}
-:root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-scroll-note {bottom:18px;z-index:3}
 @media(max-width:599px) {
  :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-backtype {left:16px;right:16px;top:40%}
  :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-backtype > .chapter-hero-title {font-size:clamp(28px,8.4vw,48px);line-height:1;letter-spacing:-.035em}
- :root[data-display-mode=dynamic] #route-view #chapter-overview :is(.narrative-now,.narrative-opening-note) {
-  --opening-footer-inset:20px;--opening-footer-width:min(150px,calc(50% - 30px));
-  bottom:max(28px,env(safe-area-inset-bottom,0px));font-size:clamp(9px,2.65vw,11px);
- }
- :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-now b,
- :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-opening-note > span {font-size:28px}
- :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-scroll-note.hud-toggle {
-  left:0;right:0;bottom:max(4px,env(safe-area-inset-bottom,0px));
-  width:44px;min-width:44px;margin-inline:auto;transform:none;
- }
+ #chapter-overview .opening-footer {--footer-inset:clamp(12px,4vw,20px)}
+ .opening-focus-stats {gap:8px}
+ #chapter-overview .opening-focus-stats b {font-size:18px}
  :root[data-display-mode=dynamic] #route-view #chapter-overview .opening-gesture {top:61%;width:100px}
 }
 @media(max-height:620px) and (pointer:coarse) {
