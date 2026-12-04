@@ -41,5 +41,6 @@ export const GALLERY_SEATS = Object.freeze([
  ...STANDBY_AGENT_ROLES.map(seat => ({...seat, role:standbyRoles[seat.id], standby:true}))
 ]);
 export function agentPortrait(seat) {
- return seat.image || `assets/motion/${seat.scene}.jpg`;
+ const path=seat.image ? seat.image.slice('assets/'.length) : `motion/${seat.scene}.jpg`;
+ return `./assets/${path}`;
 }

@@ -14,7 +14,7 @@ test('eight numbered portraits share the stage with three active and five standb
  assert.doesNotMatch(html,/<details|储备席位/);
  assert.equal((html.match(/data-spotlight="active"/g)||[]).length,3);
  assert.doesNotMatch(html,/night-agent-source-note|GROK BOT · 历史记录|实时在线|未接入|暂无提交记录|data-entry-status|agent=GENSPARK/);
- assert.equal([...html.matchAll(/img src="(?:assets\/)[^"]+"/g)].length,8);
+ assert.equal([...html.matchAll(/img src="\.\/assets\/[^"]+"/g)].length,8);
 });
 
 test('reserved agent deep links remain readable without execution or source controls',()=>{
