@@ -3,12 +3,6 @@
 :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-backtype{z-index:0;pointer-events:none}
 :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-hero-film{position:relative;z-index:2}
 :root[data-display-mode=dynamic] #route-view #chapter-overview :is(.narrative-now,.narrative-opening-note){position:relative;z-index:3}
-:root[data-display-mode=dynamic] #route-view #chapter-overview .opening-type-loop{display:inline-flex;width:max-content;font:inherit;animation:opening-type-travel 32s linear infinite;animation-play-state:var(--opening-marquee-state,paused);will-change:transform}
-:root[data-display-mode=dynamic] #route-view #chapter-overview .opening-type-loop>i{flex:none;font:inherit;padding-right:.35em}
-:root[data-display-mode=dynamic] #route-view #chapter-overview .opening-type-archive .opening-type-loop{animation-direction:reverse;animation-duration:38s}
-@keyframes opening-type-travel{to{transform:translateX(-50%)}}
-@media(prefers-reduced-motion:reduce){:root[data-display-mode=dynamic] #route-view #chapter-overview .opening-type-loop{animation:none;will-change:auto}}
-:root[data-reduced-motion=true] #route-view #chapter-overview .opening-type-loop{animation:none;will-change:auto}
 .local-sidebar{margin-top:24px;padding-top:20px;border-top:1px solid currentColor;display:grid;gap:8px}
 .local-sidebar>span{font-size:11px;opacity:.55;margin-bottom:8px}
 .local-sidebar button{background:transparent;border:0;text-align:left;padding:10px 0;color:inherit;font:inherit;font-size:14px}
@@ -182,7 +176,7 @@ button[data-noor-route]{font:inherit;color:inherit;text-align:inherit;cursor:poi
 /* Overview only: the film fills the stage throughout the scroll. The complete
    two-line phrase occupies a separate foreground, above the image and summary. */
 :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-opening {
- background:#765339;
+ background:#765339;--overview-signature-duration:900ms;
 }
 :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-opening-sticky {
  height:100vh;height:100svh;min-height:0;padding:0;display:block;overflow:clip;
@@ -222,13 +216,6 @@ button[data-noor-route]{font:inherit;color:inherit;text-align:inherit;cursor:poi
 :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-backtype > .opening-type-archive {
  margin-top:.12em;
 }
-:root[data-display-mode=dynamic] #route-view #chapter-overview .opening-type-loop {
- display:block;width:auto;animation:none;transform:none;will-change:auto;
-}
-:root[data-display-mode=dynamic] #route-view #chapter-overview .opening-type-loop > i {
- display:block;padding:0;font:inherit;white-space:nowrap;
-}
-:root[data-display-mode=dynamic] #route-view #chapter-overview .opening-type-loop > i + i {display:none}
 :root[data-display-mode=dynamic] #route-view #chapter-overview :is(.narrative-now,.narrative-opening-note) {
  --opening-footer-inset:clamp(24px,4vw,64px);--opening-footer-width:190px;--opening-footer-gap:6px;
  position:absolute;top:auto;bottom:max(48px,env(safe-area-inset-bottom,0px));z-index:3;
@@ -288,20 +275,29 @@ button[data-noor-route]{font:inherit;color:inherit;text-align:inherit;cursor:poi
  :root[data-display-mode=dynamic] #route-view #chapter-overview .opening-gesture {display:none!important}
 }
 
-/* The overview signature completes once; its two equal-width text copies then
-   move on the compositor. The paused first frame matches the centered title. */
+/* The signature and both tracks share a start time, including the pre-rendered homepage. */
 :root[data-display-mode=dynamic] #route-view #chapter-overview [data-narrative-opening] .narrative-backtype {
  overflow-x:clip;overflow-y:visible;
 }
+:root[data-display-mode=dynamic] #route-view #chapter-overview [data-narrative-opening] .opening-gesture {
+ display:block!important;animation:overview-signature-appear var(--overview-signature-duration) ease-out both;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-overview [data-narrative-opening] .personal-signature-trace {
+ animation:overview-signature-write var(--overview-signature-duration) ease-out both;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-overview [data-narrative-opening] :is(.opening-gesture,.personal-signature-trace) {
+ animation-delay:calc(0ms - var(--overview-elapsed,0ms));animation-play-state:var(--overview-loop-state,running);
+}
 :root[data-display-mode=dynamic] #route-view #chapter-overview [data-narrative-opening] .opening-type-loop {
- display:flex;width:200%;animation:overview-type-loop 60s linear infinite!important;
- animation-play-state:var(--overview-loop-state,paused)!important;will-change:transform;
+ display:flex;width:200%;font:inherit;will-change:transform;
+ animation:overview-type-loop 60s linear calc(var(--overview-signature-duration) - var(--overview-elapsed,0ms)) infinite both!important;
+ animation-play-state:var(--overview-loop-state,running)!important;
 }
 :root[data-display-mode=dynamic] #route-view #chapter-overview [data-narrative-opening] .opening-type-archive .opening-type-loop {
  animation-direction:reverse!important;
 }
 :root[data-display-mode=dynamic] #route-view #chapter-overview [data-narrative-opening] .opening-type-loop > i {
- display:block;flex:0 0 50%;width:50%;box-sizing:border-box;padding:0;text-align:center;
+ display:block;flex:0 0 50%;width:50%;box-sizing:border-box;padding:0;text-align:center;font:inherit;white-space:nowrap;
 }
 :root[data-display-mode=dynamic] #route-view #chapter-overview [data-signature-complete=true] .opening-gesture {
  display:block!important;opacity:.92!important;
@@ -310,6 +306,18 @@ button[data-noor-route]{font:inherit;color:inherit;text-align:inherit;cursor:poi
  stroke-dashoffset:0!important;
 }
 @keyframes overview-type-loop {from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
+@keyframes overview-signature-write {
+ from{stroke-dashoffset:clamp(0px,calc(1px - var(--opening-progress,0)*1px/.78),1px)}
+ to{stroke-dashoffset:0px}
+}
+@keyframes overview-signature-appear {
+ from{opacity:clamp(0,calc(var(--opening-gesture-opacity,0)*1.4),.92)}
+ to{opacity:.92}
+}
+@media(prefers-reduced-motion:reduce) {
+ :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-opening {--overview-signature-duration:0ms}
+}
+:root[data-display-mode=dynamic][data-reduced-motion=true] #route-view #chapter-overview .narrative-opening {--overview-signature-duration:0ms}
 
 [data-workspace-menu] > a {
   align-items: center;

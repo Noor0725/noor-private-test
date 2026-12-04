@@ -163,6 +163,10 @@ export function updateStreamMarkup(root,markup){
  // fractional scroll progress that an unrelated data response must preserve.
  const nextWorkflow=template.content.querySelector('#chapter-workflows .stream-chapter-body')?.innerHTML;
  if(!root.querySelector('.stream-nav')||pairs.some(([old,next])=>!old||!next)){
+  // Carry the pre-rendered opening's elapsed time into the interactive markup.
+  const previousType=root.querySelector('.opening-type-loop')?.getAnimations().find(animation=>animation.animationName==='overview-type-loop');
+  const opening=template.content.querySelector('[data-narrative-opening]');
+  if(opening&&previousType?.currentTime>0)opening.style.setProperty('--overview-elapsed',previousType.currentTime+'ms');
   releaseWorkflow();workflowMarkup=nextWorkflow;stopVideos();stopVideos=()=>{};videoRoot=null;placeAuditControls(template.content.querySelector('#chapter-activity'));placeArtifactHud(template.content.querySelector('#chapter-artifacts'));root.replaceChildren(template.content);refreshChapterAssets(root);return;
  }
  for(const [old,next] of pairs){
