@@ -7,6 +7,10 @@ import {setup,req,pdf} from '../upload/harness.mjs';
 import {projectPhase,projectState} from '../../public/js/workflow-model.js';
 import {workspaceLetters} from '../../public/js/letter-state.js';
 import {archiveEntries} from '../../public/js/source-archive.js';
+import {cloudCommand} from '../../public/js/cloud-client.js';
+import {paperFinalChoices,projectRounds} from '../../public/js/project-rounds.js';
+import {createApiClient} from '../../public/connect/connect.js';
+import {cloudLetters} from '../../public/connect/letter-inbox.js';
 
 const origin='https://business.ethansilas.com';
 const root='/api/noor/agent-upload/v1/';
@@ -57,11 +61,79 @@ function harness(){
   }
   return {projectId,files};
  }
- return {env,command,read,reductions,project};
+ return {env,agent,command,read,reductions,project};
 }
 
 const status=(data,projectId)=>projectState(data,data.projects.find(project=>project.id===projectId));
 const withoutWriteFields=({projectId,fileId,attemptId})=>({projectId,fileId,attemptId});
+
+test('anonymous Round 02 selections and Bot reduction reads use the same shared D1',async t=>{
+ for(const page of ['project details','project letter'])await t.test(page,async t=>{
+  const {env,agent,reductions}=harness();
+  const browserFetch=(path,init)=>{
+   const headers=new Headers(init.headers);
+   assert.equal(headers.has('Cookie'),false);
+   if(init.method==='POST')headers.set('Origin',origin);
+   return worker.fetch(new Request(origin+path,{...init,headers}),env);
+  };
+  t.mock.method(globalThis,'fetch',browserFetch);
+  const api=createApiClient({fetchImpl:browserFetch,shared:true}),letters=cloudLetters(api);
+  const writeLetter=(job,fields)=>letters.write({path:'/round-decision',job,
+   body:JSON.stringify({operationId:uuid(),expectedRevision:job.revision,...fields})});
+  const {result:{id:projectId},revision}=await cloudCommand('projectCreate',{
+   name:'待降重论文',category:'paper',description:'撰写论文'
+  },0);
+  await cloudCommand('roundStart',{projectId,brief:'提交初稿'},revision);
+  async function publishRound(number,writers){
+   const assignments=writers.map(agent=>({agent,instruction:'提交论文'}));
+   const dispatched=await agent('grok-bot','dispatch',{operationId:uuid(),projectId,round:number,assignments});
+   assert.equal(dispatched.status,201,JSON.stringify(dispatched.payload));
+   const files=[];
+   for(const {jobId,agent:writer} of dispatched.payload.assignments){
+    const upload=await agent(writer,'artifact',{visibility:'workspace',projectId,round:number,jobId,
+     title:`Round ${number} ${writer}.txt`,content:'合成验收稿件',idempotencyKey:uuid()});
+    assert.equal(upload.status,201,JSON.stringify(upload.payload));
+    files.push(upload.payload.upload.workspace);
+   }
+   return files;
+  }
+  await publishRound(1,['codex']);
+  const [firstLetter]=(await letters.read(projectId)).jobs;
+  await writeLetter(firstLetter,{decision:'returned',comment:'请补充第二节'});
+  const dispatchQueue=(await agent('grok-bot','rounds')).payload.queue;
+  assert.ok(dispatchQueue.some(item=>item.projectId===projectId&&item.round===2&&item.brief==='请补充第二节'));
+  const multiple=page==='project letter';
+  const files=await publishRound(2,multiple?['codex','antigravity']:['codex']);
+  const selected=files.at(-1);
+
+  // Model an upload binding that points to a different database from the website.
+  env.NOOR_DB=setup().env.DB;
+  if(multiple){
+   const round=(await letters.read(projectId)).jobs.find(job=>job.round===2);
+   assert.deepEqual(round.paper.choices.map(choice=>choice.fileId),files.map(file=>file.fileId));
+   await writeLetter(round,{decision:'confirmed',fileId:selected.fileId});
+  }else{
+   const {data,revision}=await api.request('/api/noor/state');
+   const project=data.projects.find(item=>item.id===projectId);
+   const [choice]=paperFinalChoices(data,project,projectRounds(data,projectId),2);
+   assert.equal(choice.fileId,selected.fileId);
+   await cloudCommand('roundDecide',{projectId,round:2,decision:'confirmed',fileId:choice.fileId},revision);
+  }
+  const {status,payload}=await reductions('queue');
+  assert.equal(status,200,JSON.stringify(payload));
+  assert.deepEqual(payload.queue.map(({projectId,round,fileId,versionId})=>({projectId,round,fileId,versionId})),[
+   {projectId,round:2,fileId:selected.fileId,versionId:selected.versionId}
+  ]);
+  const [queued]=payload.queue;
+  const claim=await reductions('claim',{...withoutWriteFields(queued),operationId:uuid()});
+  assert.equal(claim.status,201,JSON.stringify(claim.payload));
+  assert.equal(claim.payload.shouldSubmit,true);
+  assert.deepEqual((await reductions('queue')).payload.queue,[]);
+  const running=await reductions('running');
+  assert.equal(running.status,200);
+  assert.deepEqual(running.payload.running.map(item=>item.fileId),[selected.fileId]);
+ });
+});
 
 test('paper selection and paid submission are bound to one file and each attempt can be claimed only once',async()=>{
  const {env,command,read,reductions,project}=harness();
