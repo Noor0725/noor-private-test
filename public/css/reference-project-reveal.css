@@ -99,7 +99,7 @@ html[data-display-mode="dynamic"] #chapter-overview{padding-bottom:0!important;m
 .round-disclosure {margin-top:12px}
 .round-disclosure summary {cursor:pointer;color:inherit}
 .round-disclosure summary span {margin-left:8px;color:var(--round-muted)}
-.round-disclosure>p,.round-disclosure>a {display:block;margin-top:8px}
+.round-disclosure-body>p,.round-disclosure-body>a {display:block;margin-top:8px}
 .round-history {list-style:none;padding:0;margin:10px 0 0}
 .round-history li {border-top:1px solid var(--round-border);display:flex;flex-wrap:wrap;gap:8px 16px;padding:10px 0}
 .round-history li p {flex-basis:100%;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -125,9 +125,6 @@ html[data-display-mode="dynamic"] #chapter-overview{padding-bottom:0!important;m
 :root[data-display-mode=dynamic][data-detail-page=projects] #workspace #detail-page:has(.round-project) .noor-detail-body {max-width:1160px}
 #detail-page .round-project h3:focus {outline:none}
 .round-agents {position:relative;padding-left:19px}
-.round-agents::before {content:"";position:absolute;inset:14px auto 16px 4px;width:1px;background:var(--round-border)}
-.round-agents li {position:relative}
-.round-agents li::before {content:"";position:absolute;left:-19px;top:16px;width:9px;height:9px;border-radius:50%;background:var(--round-accent)}
 
 /* Workflow glass material. The independent Projects reader uses the photo palette above. */
 .round-project-workflow{
@@ -149,21 +146,25 @@ html[data-display-mode="dynamic"] #chapter-overview{padding-bottom:0!important;m
 .round-project-workflow .round-actions :is(button,a){border-radius:5px}
 .round-project .round-overview dl{grid-template-columns:minmax(0,.85fr) minmax(0,1fr) minmax(0,.85fr) minmax(0,1.45fr)}
 .round-project .round-team{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.round-project .round-team span,.round-project .round-agents small{
+.round-project .round-team span{
  display:inline-block;box-sizing:border-box;border:1px solid var(--chip-line);border-radius:4px;background:var(--round-inset);
 }
 .round-project .round-team span{padding:2px 7px;font:400 12px/1.5 system-ui,sans-serif}
 .round-project .round-agents{display:block;margin:0;padding:0 0 0 19px}
-.round-project .round-agents::before{inset:23px auto 0 4px;background:var(--round-border)}
 .round-project .round-agents li{
- padding:14px 0;border:0;border-bottom:1px solid var(--file-line);border-radius:0;background:transparent;
+ position:relative;padding:14px 0;border:0;border-bottom:1px solid var(--file-line);border-radius:0;background:transparent;
 }
 .round-project .round-agents li:last-child{border-bottom:0}
-.round-project .round-agents li::before{left:-18px;top:22px;width:7px;height:7px;background:var(--round-accent)}
-.round-project .round-agents li>strong{font:600 14px/1.5 system-ui,sans-serif}
-.round-project .round-agents small{vertical-align:1px;margin-left:8px;padding:1px 6px;font:400 11px/1.4 ui-monospace,monospace;color:var(--round-muted)}
+.round-project .round-agents li::before{content:"";position:absolute;left:-18px;top:22px;width:7px;height:7px;border-radius:50%;background:var(--round-accent);z-index:1}
+.round-project .round-agents li:not(:last-child)::after{content:"";position:absolute;left:-15px;top:25.5px;height:calc(100% + 1px);width:1px;background:var(--round-border)}
+.round-node {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px}
+.round-node-agent,.round-node-state {display:flex;align-items:center;flex-wrap:wrap;gap:3px 8px}
+.round-node-agent strong {font:600 14px/1.5 system-ui,sans-serif}
+.round-node-state {min-height:21px;justify-content:flex-end;color:var(--round-muted);font:400 11px/1.4 ui-monospace,monospace}
+.round-node-state time {font-variant-numeric:tabular-nums}
 .round-project .round-brief p{color:var(--round-muted)}
-.round-project .round-agents p{margin-top:6px;font-size:13px;line-height:1.65}
+.round-project .round-agents p{margin:6px 0 0;font-size:13px;line-height:1.65}
+.round-project .round-agents li:first-child p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal}
 .round-project .round-panel>header{margin:0;border-color:var(--file-line)}
 .round-project .round-preview{padding:12px 0;border:0;border-bottom:1px solid var(--file-line);border-radius:0;background:transparent}
 .round-project .round-preview .night-document{
@@ -222,6 +223,16 @@ html[data-display-mode="dynamic"] #chapter-overview{padding-bottom:0!important;m
 .round-project .round-disclosure summary>span:last-child{margin-left:auto;font:400 12px/1 ui-monospace,monospace}
 .round-chevron{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round;transition:transform .16s ease}
 .round-disclosure[open]>summary>.round-chevron{transform:rotate(90deg)}
+.round-project-detail .round-disclosures {padding:0}
+.round-project-detail .round-disclosure[open] {padding:0}
+.round-project-detail .round-disclosure>summary {display:flex;align-items:center;min-height:44px;padding:0 20px;line-height:1;border-radius:12px}
+#detail-page .round-project-detail .round-disclosure>summary:focus-visible {
+ outline:1px solid color-mix(in srgb,var(--round-accent) 72%,transparent);outline-offset:-3px;box-shadow:none;
+}
+.round-project-detail .round-disclosure-body {display:grid;gap:12px;padding:14px 20px;border-top:1px solid var(--file-line)}
+.round-project-detail .round-disclosure-body>*,.round-project-detail .round-history li p {margin:0}
+.round-project-detail .round-history li {align-items:center;min-height:22px;padding:0;border:0}
+.round-project-detail .round-history li+li {margin-top:12px}
 @media(max-width:760px){.round-project .round-overview dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){
  .round-project .round-file{gap:7px;padding-inline:0}

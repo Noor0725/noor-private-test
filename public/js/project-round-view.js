@@ -6,7 +6,8 @@ import {projectHref,projectUrl,workflowProjectHref} from './project-route.js';
 import {projectBackground} from './project-background-transform.js';
 import {auditContext,auditEvents,auditRecord} from './audit-record.js';
 import {workflowBackground,focalStyle} from './workflow-backgrounds.js';
-import {roundDownloadName} from './local-files.js';
+import {formatFileSize,roundDownloadName} from './local-files.js';
+import {agentSpec,agentSpecMarkup} from './agent-spec.js';
 import {letterUrl} from './project-handoff.js';
 import {fileDetailHref} from './file-detail-origin.js';
 import {jobs} from './agent-work.js';
@@ -14,6 +15,28 @@ import {projectCategory} from './business-categories.js';
 
 const e=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const chevron='<svg class="round-chevron" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m6 3.5 4.5 4.5L6 12.5"/></svg>';
+const clock=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+
+function pipelineNode(name,spec,status,at,summary){
+ const time=Number.isFinite(Date.parse(at))?`<time datetime="${e(at)}">${clock.format(new Date(at))}</time>`:'';
+ return `<li><div class="round-node"><div class="round-node-agent"><strong>${e(name)}</strong>${agentSpecMarkup(spec)}</div>
+  <div class="round-node-state"><small>${status}</small>${time}</div></div>${summary?`<p>${e(summary)}</p>`:''}</li>`;
+}
+
+function dispatchSummary(round,project,results){
+ const brief=round.brief.replace(/\s+/g,' ').trim(),original=project.description.replace(/\s+/g,' ').trim();
+ const summary=results.length?'分派给 '+results.map(({agent})=>agentName(agent)).join('、'):'本轮需求已登记，等待分派';
+ if(brief===original)return summary;
+ return summary+' · '+(brief.length>112?brief.slice(0,112)+'…':brief);
+}
+
+function deliverySummary(row){
+ if(!row.version)return row.instruction;
+ const attachment=row.sourceVersion?.attachment||row.version.attachment;
+ const content=row.sourceVersion?.content||(!attachment?row.version.content:'');
+ const size=content?Array.from(content.replace(/\s/g,'')).length+' 字':attachment?formatFileSize(attachment.size):'';
+ return ['已上传 '+(attachment?.name||row.file?.name),size].filter(Boolean).join(' · ');
+}
 function projectActivity(data,id){
  const context=auditContext(data);
  const events=auditEvents(data,context).filter(event=>event.projectId===id);
@@ -32,13 +55,14 @@ function fileCard(row,{showVersionNote=false,showAuthor=false,legacy=false}={}){
  const attrs='data-version="'+e(target.version)+'" data-scope="'+target.scope+'"';
  const name=attachment?.name||file.name;
  const by=agent?agentName(agent)+' 提交':'';
- const summary=showVersionNote?[...new Set([by,version.summary].filter(Boolean))].join(' · '):showAuthor?by:'';
+ const spec=showAuthor?agentSpecMarkup(row,agentName(agent)):'';
+ const summary=showVersionNote?[...new Set([by,version.summary].filter(Boolean))].join(' · '):showAuthor&&!spec?by:'';
  const inline=legacy&&(attachment?attachment.mime==='text/plain':file.type==='text');
  const preview=inline?`data-action="artifact-preview" data-file="${e(target.id)}" ${attrs}`:
   `data-noor-route="${e(fileDetailHref(target.id,target.version,target.scope))}"`;
  const originalName=!attachment&&file.type==='text'&&/\.(?:txt|md|json|csv)$/i.test(name);
  const controls=(roundDownloadName(name)?'':`<button type="button" ${preview}>预览</button>`)+`<button type="button" data-download="${e(target.id)}" ${attrs}${originalName?' data-artifact-original-name':''}>下载</button>`;
- return `<article class="round-file"><b>${e(resultFormat(row)||'文件')}</b><div class="round-file-copy"><strong title="${e(name)}">${e(name)}</strong>${summary?`<small>${e(summary)}</small>`:''}</div><span class="round-file-actions">${controls}</span></article>`;
+ return `<article class="round-file"><b>${e(resultFormat(row)||'文件')}</b><div class="round-file-copy"><strong title="${e(name)}">${e(name)}</strong>${spec||(summary?`<small>${e(summary)}</small>`:'')}</div><span class="round-file-actions">${controls}</span></article>`;
 }
 
 function legacyResult(data,file,version,projectJobs){
@@ -47,7 +71,7 @@ function legacyResult(data,file,version,projectJobs){
   if(!delivery)continue;
   const source=data.workspace.materials.find(item=>item.id===delivery.materialId);
   const sourceVersion=source?.versions.find(item=>item.id===delivery.materialVersionId);
-  return {file,version,agent:job.agent,source,sourceVersion};
+  return {file,version,agent:job.agent,source,sourceVersion,...agentSpec(delivery)};
  }
  return {file,version};
 }
@@ -100,6 +124,8 @@ export function projectRoundMarkup(data,project,{selected,workflow=false}={}){
  const historic=round?legacy.map(row=>fileCard(row,{showVersionNote:true})).join(''):'';
  const otherResults=(round?results:legacy).filter(row=>row!==lead);
  const category=projectCategory(project.category);
+ const pipeline=round?`<ol class="round-agents">${pipelineNode('Grok Bot',round,results.length?'已派单':'待派单',results[0]?.assignedAt||round.requestedAt,dispatchSummary(round,project,results))}
+  ${results.map(row=>pipelineNode(agentName(row.agent),row,row.version?'已提交':'待提交',row.delivery?.at||row.assignedAt,deliverySummary(row))).join('')}</ol>`:'';
  return `<section class="round-project${workflow?' round-project-workflow':' round-project-detail'}">
   <div class="round-scene" aria-hidden="true"><img src="${e(scene.src)}"${scene.fallback&&scene.fallback!==scene.src?` data-scene-fallback="${e(scene.fallback)}"`:''} style="${focalStyle(scene.focalPoint)}" alt="" decoding="async"></div>
   <header class="round-toolbar">${workflow?'':'<a class="round-back" href="#/projects" data-detail-return aria-label="返回项目列表" title="返回项目列表"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7"/></svg></a>'}<div class="round-heading"><small>${e(category)}</small><h3${workflow?' id="workflow-case-title"':''}>${e(project.name)}</h3><span class="round-id">${e(project.id)}</span></div><div class="round-toolbar-actions"><span class="round-phase" data-phase="${phase}">${projectState(data,project)}${number?' · '+roundName(number):''}</span><button type="button" data-action="retry">刷新流水线</button>${workflow?`<a href="${e(letterUrl({from,projectId:project.id,jobId:selected&&number?'round:'+number:'',fromQuery}))}">查看交接信 ↗</a><a href="${e(projectUrl(project.id,selected&&number))}" data-noor-route="${e(projectHref(project.id,selected&&number))}">项目详情 ↗</a>`:''}</div></header>
@@ -109,7 +135,7 @@ export function projectRoundMarkup(data,project,{selected,workflow=false}={}){
    </dl><div class="round-brief"><strong>原始需求</strong><p>${e(project.description)}</p></div></section>
   <div class="round-layout">
    <section class="round-panel"><header><h4>智能体协作流水线</h4>${number?`<small>${roundName(number)}</small>`:''}</header>
-    ${round?`<ol class="round-agents"><li><strong>Grok Bot</strong><small>${results.length?'已派单':'待派单'}</small><p>${e(round.brief)}</p></li>${results.map(row=>`<li><strong>${e(agentName(row.agent))}</strong><small>${row.version?'已提交':'待提交'}</small><p>${e(row.version?.summary||row.instruction)}</p></li>`).join('')}</ol>`:`<p>${phase==='delivered'?phaseLabel[phase]:'暂无轮次'}</p>${canStart?`<button type="button" data-action="round-start" data-project="${e(project.id)}">发起 Round 01</button>`:''}`}
+    ${pipeline||`<p>${phase==='delivered'?phaseLabel[phase]:'暂无轮次'}</p>${canStart?`<button type="button" data-action="round-start" data-project="${e(project.id)}">发起 Round 01</button>`:''}`}
    </section>
    <section class="round-panel"><header><h4>${round?'本轮交付成果':'项目产物'}</h4>${finalLabel?`<small>${finalLabel}</small>`:''}</header>
     ${lead?fileCard(lead,{showAuthor:!workflow}):''}
@@ -119,16 +145,16 @@ export function projectRoundMarkup(data,project,{selected,workflow=false}={}){
    </section>
   </div>
   <div class="round-disclosures">
-  <details class="round-disclosure"${selected?' open':''}><summary>${chevron}往轮版本与文字交接 <span>${rounds.length}</span></summary>
+  <details class="round-disclosure"${selected?' open':''}><summary>${chevron}往轮版本与文字交接 <span>${rounds.length}</span></summary><div class="round-disclosure-body">
    ${rounds.length?`<ol class="round-history">${rounds.map((entry,index)=>`<li><a href="${e(roundHref(project.id,index+1))}"${index+1===number?' aria-current="true"':''}>${roundName(index+1)}</a><span>${record.finalRound===index+1?'终版':entry.decision?.status==='returned'?'已批注':index+1===rounds.length?phaseLabel[phase]:''}</span><a href="${e(letterHref(project.id,index+1))}">文字交接 ↗</a>${entry.decision?.comment?`<p>${e(entry.decision.comment)}</p>`:''}</li>`).join('')}</ol>`:'<p>暂无轮次记录</p>'}
    ${!workflow&&!record?`<a href="${e(letterUrl({from,projectId:project.id}))}">查看文字交接 ↗</a>`:''}
    ${historic?`<div class="round-results">${historic}</div>`:''}
    ${receipts.map(row=>`<section class="round-legacy-handoff"><h4>交接记录 · ${e(row.recipient)}</h4><p>${e(row.note)}</p><div class="round-results">${row.outputs.map(output=>{
     const file=data.files.find(item=>item.id===output.fileId),version=file?.versions.find(item=>item.id===output.versionId);
     return version?fileCard(legacyRow(file,version),{showVersionNote:true}):'';
-   }).join('')}</div></section>`).join('')}</details>
-  <details class="round-disclosure"><summary>${chevron}原始需求与素材 <span>${refs.length}</span></summary><p>${e(project.description)}</p>
-   ${refs.map(row=>{const source=data.workspace.materials.find(item=>item.id===row.materialId);return `<a href="#/library?selected=${encodeURIComponent(row.materialId)}&version=${encodeURIComponent(row.versionId)}">${e(source?.name)}</a>`;}).join('')}</details>
+   }).join('')}</div></section>`).join('')}</div></details>
+  <details class="round-disclosure"><summary>${chevron}原始需求与素材 <span>${refs.length}</span></summary><div class="round-disclosure-body"><p>${e(project.description)}</p>
+   ${refs.map(row=>{const source=data.workspace.materials.find(item=>item.id===row.materialId);return `<a href="#/library?selected=${encodeURIComponent(row.materialId)}&version=${encodeURIComponent(row.versionId)}">${e(source?.name)}</a>`;}).join('')}</div></details>
   </div>
  ${workflow?'':projectActivity(data,project.id)}
  </section>`;

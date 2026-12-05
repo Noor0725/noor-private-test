@@ -1,13 +1,12 @@
 import {attachmentKind,attachmentUrl,officeAttachmentFrame,signedAttachmentUrl} from './attachment-preview.js';
 import {request} from './cloud-client.js';
-import {decodeBytes} from './local-files.js';
+import {decodeBytes,formatFileSize} from './local-files.js';
 import {renderNightMarkdown} from './night-markdown.js';
 import {handoffJobId,projectHandoffLink} from './project-handoff.js';
 import {agentName,projectRounds,roundName} from './project-rounds.js';
 
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const stamp=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'short',timeStyle:'short'});
-const formatSize=bytes=>bytes<1024?`${bytes} B`:bytes<1024**2?`${(bytes/1024).toFixed(1)} KiB`:`${(bytes/1024**2).toFixed(1)} MiB`;
 const unavailable='预览暂不可用，请下载文件后打开。';
 
 export function artifactDetailRecord(data,q){
@@ -47,7 +46,7 @@ export function artifactDetailMarkup(record,q,{returnHref,loading=false,error=fa
  const download=cloud?`<a class="artifact-reader-download" href="${escape(cloud)}" download="${escape(name)}">下载文件</a>`:
   attachment||file.type==='text'||version.url?`<button type="button" class="artifact-reader-download" data-download="${escape(file.id)}" data-scope="${scope}" data-version="${escape(version.id)}" data-artifact-original-name>下载文件</button>`:'';
  const meta=[['所属项目',project?.name],['所属轮次',round?roundName(round):''],['提交智能体',submittedBy?agentName(submittedBy):''],
-  ['文件大小',Number.isFinite(size)?formatSize(size):''],['提交时间',Number.isFinite(Date.parse(at))?stamp.format(new Date(at)):'']];
+  ['文件大小',Number.isFinite(size)?formatFileSize(size):''],['提交时间',Number.isFinite(Date.parse(at))?stamp.format(new Date(at)):'']];
  const versions=file.versions.length>1?`<nav class="artifact-reader-versions" aria-label="文件版本">${[...file.versions].reverse().map(item=>{
   const params=new URLSearchParams(q);params.set('version',item.id);
   return `<a href="#/artifacts?${escape(params)}"${item.id===version.id?' aria-current="page"':''}>${escape(item.label)}</a>`;

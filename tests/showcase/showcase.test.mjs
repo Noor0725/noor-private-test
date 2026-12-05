@@ -73,8 +73,8 @@ test('the business domain shares the existing cloud workspace without a login',a
  const jsonPost=body=>({method:'POST',headers:{origin,'x-noor-request':'1','content-type':'application/json'},body:JSON.stringify(body)});
  try{
   const signIn=await send('/api/noor/auth/github/start');
-  assert.equal(signIn.status,302);
-  assert.equal(new URL(signIn.headers.get('Location')).searchParams.get('redirect_uri'),origin+'/api/noor/auth/github/callback');
+  assert.equal(signIn.status,404);
+  assert.equal((await send('/api/noor/auth/session')).status,404);
   assert.equal((await send('/api/noor/state')).status,200);
   const input={operationId:crypto.randomUUID(),expectedRevision:0,action:'projectCreate',args:{name:'共享测试项目',category:'软件开发',owner:'测试'}};
   const crossOrigin=jsonPost(input);
@@ -96,6 +96,14 @@ test('the business domain shares the existing cloud workspace without a login',a
   const restore=await send('/api/noor/restore',jsonPost({operationId:crypto.randomUUID(),expectedRevision:1,data:state.data,receiptId,confirmed:true}));
   assert.equal(restore.status,200);
   assert.equal((await restore.json()).revision,2);
+  const projectId=state.data.projects[0].id;
+  const edit=await send('/api/noor/command',jsonPost({operationId:crypto.randomUUID(),expectedRevision:2,action:'projectEdit',args:{projectId,values:{name:'更新共享测试项目',category:'软件开发',owner:'测试'}}}));
+  assert.equal(edit.status,200);
+  assert.equal((await edit.json()).data.projects[0].name,'更新共享测试项目');
+  const start=await send('/api/noor/command',jsonPost({operationId:crypto.randomUUID(),expectedRevision:3,action:'roundStart',args:{projectId,brief:'合成需求'}}));
+  assert.equal(start.status,200);
+  const botOnly=await send('/api/noor/command',jsonPost({operationId:crypto.randomUUID(),expectedRevision:4,action:'roundAssign',args:{projectId,round:1,assignments:[]}}));
+  assert.equal(botOnly.status,403);
  }finally{f.close();}
 });
 test('public submission links return to the workbench without an upload form',async()=>{

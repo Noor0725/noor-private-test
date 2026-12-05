@@ -2,6 +2,7 @@ import {addEvent,WorkflowError} from './workflow-model.js';
 import {linkMaterial} from './workspace-model.js';
 import {registerTextArtifact,savePersonalVersion,submitVersion} from './personal-workspace.js';
 import {reviewContextCurrent} from './input-context.js';
+import {validAgentSpec} from './agent-spec.js';
 export const AGENT_COMMAND_FIELDS={
  agentReport:['agent','projectId','title','externalTaskId','taskUrl','reportId','status','observedAt','summary','materialId','versionId'],
  agentRegister:['agent','projectId','title','externalTaskId','provenance','note','taskUrl'],agentLink:['jobId','taskUrl'],
@@ -72,7 +73,8 @@ export function validateAgentWork(d){
   ensure(Array.isArray(j.inputs)&&j.inputs.length<=500&&Array.isArray(j.deliveries)&&j.deliveries.length<=500,'任务资料结构无效');
   const materialIds=new Set();for(const r of j.inputs){exact(r,['materialId','versionId']);ensure(!materialIds.has(r.materialId)&&d.workspace.materials.some(m=>m.id===r.materialId&&m.versions.some(v=>v.id===r.versionId)),'任务引用不存在或重复');materialIds.add(r.materialId);}
   if(j.reports!==undefined){ensure(j.provenance==='self_report'&&Array.isArray(j.reports)&&j.reports.length>0&&j.reports.length<=500,'上报结构无效');const seen=new Set();for(const r of j.reports){exact(r,['reportId','status','observedAt','receivedAt','summary','materialId','versionId','title','taskUrl']);text(r.reportId,'事件标识',160);text(r.title,'任务标题',200);text(r.summary,'上报证据',4000);safeTaskUrl(r.taskUrl);ensure(!seen.has(r.reportId)&&Object.hasOwn(REPORT_STATES,r.status)&&date(r.observedAt)&&date(r.receivedAt)&&Date.parse(r.observedAt)<=Date.parse(r.receivedAt)+30000,'上报时间、状态或标识无效');seen.add(r.reportId);ensure((!r.materialId&&!r.versionId)||d.workspace.materials.some(m=>m.id===r.materialId&&m.versions.some(v=>v.id===r.versionId)),'上报资料引用无效');}ensure(latestReport(j).observedAt===j.observedAt,'上报最新时间不一致');}else ensure(j.provenance!=='self_report','自报任务缺少事件');
-  let lastAttempt=0,outputId=null;for(const x of j.deliveries){exact(x,['fileId','versionId','approvalId','attempt','at','materialId','materialVersionId']);
+  let lastAttempt=0,outputId=null;for(const x of j.deliveries){exact(x,['fileId','versionId','approvalId','attempt','at','materialId','materialVersionId','model','reasoningEffort']);
+   ensure(validAgentSpec(x),'交付模型规格无效');
    if(x.materialId!==undefined||x.materialVersionId!==undefined)ensure(j.provenance==='upload'&&j.inputs.some(r=>r.materialId===x.materialId&&r.versionId===x.materialVersionId)&&d.workspace.materials.find(m=>m.id===x.materialId)?.versions.find(v=>v.id===x.materialVersionId)?.attachment,'交接附件版本不存在');
    const f=d.files.find(f=>f.id===x.fileId),a=d.approvals.find(a=>a.id===x.approvalId);ensure(f&&f.projectId===j.projectId&&f.versions.some(v=>v.id===x.versionId)&&a&&a.fileId===f.id&&a.versionId===x.versionId&&!reviewIds.has(a.id),'任务交接的项目/版本/审批关系无效');reviewIds.add(a.id);ensure(Number.isSafeInteger(x.attempt)&&x.attempt>=lastAttempt&&x.attempt<=j.attempt&&date(x.at),'交接次数或时间无效');lastAttempt=x.attempt;ensure(!outputId||outputId===f.id,'同一任务的结果必须保留版本链');outputId=f.id;}
  }

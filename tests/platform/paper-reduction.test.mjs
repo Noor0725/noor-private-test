@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {createHash} from 'node:crypto';
-import {CONNECT_AUTH_SCHEMA,CONNECT_OWNER_ID} from '../../lib/noor/connect-auth.mjs';
 import worker,{BUSINESS_OWNER_ID} from '../../worker/showcase.mjs';
 import {machineWorkspace} from '../../lib/noor/service.mjs';
 import {setup,req,pdf} from '../upload/harness.mjs';
@@ -16,12 +14,6 @@ const uuid=()=>crypto.randomUUID();
 
 function harness(){
  const {env,sql}=setup();
- sql.exec(CONNECT_AUTH_SCHEMA);
- const sid=uuid().replaceAll('-','')+'s'.repeat(11),at=Date.now();
- const hash=value=>createHash('sha256').update(value).digest('hex');
- sql.prepare('INSERT INTO noor_connect_sessions(session_hash,owner_id,expires_at,created_at) VALUES(?,?,?,?)')
-  .run(hash(origin+'\n'+sid),CONNECT_OWNER_ID,at+600000,at);
- Object.assign(env,{GITHUB_CLIENT_ID:'SyntheticClientId1234',GITHUB_CLIENT_SECRET:'synthetic-client-secret'});
  sql.exec(readFileSync(new URL('../../drizzle/0101_agent_uploads.sql',import.meta.url),'utf8'));
  const batch=env.DB.batch.bind(env.DB);
  let lastBatch=Promise.resolve();
@@ -41,10 +33,9 @@ function harness(){
  }
  const read=()=>machineWorkspace(env,BUSINESS_OWNER_ID);
  const reductions=(action,body,token)=>agent('grok-bot','reductions/'+action,body,token);
- async function command(action,args,{operationId=uuid(),guest=false,revision}={}){
+ async function command(action,args,{operationId=uuid(),crossOrigin=false,revision}={}){
   const body={operationId,expectedRevision:revision??(await read()).revision,action,args};
-  const headers={'X-Noor-Request':'1','Content-Type':'application/json',Origin:origin};
-  if(!guest){headers.Cookie='__Host-noor-session='+sid;headers['X-Noor-CSRF']=hash('csrf\n'+sid);}
+  const headers={'X-Noor-Request':'1','Content-Type':'application/json',Origin:crossOrigin?'https://ethansilas.com':origin};
   const response=await worker.fetch(new Request(origin+'/api/noor/command',{
    method:'POST',headers,body:JSON.stringify(body)
   }),env);
@@ -78,7 +69,7 @@ test('paper selection and paid submission are bound to one file and each attempt
  const choose=(fileId,options)=>command('roundDecide',{projectId,round:1,decision:'confirmed',...(fileId?{fileId}:{})},options);
  assert.equal((await reductions('queue',undefined,null)).status,401);
  assert.equal((await reductions('queue',undefined,env.NOOR_UPLOAD_TOKEN_CODEX)).status,401);
- assert.equal((await choose(a.fileId,{guest:true})).status,403);
+ assert.equal((await choose(a.fileId,{crossOrigin:true})).status,403);
  assert.equal((await choose()).status,400);
  assert.equal((await choose(a.fileId)).status,200);
  let data=(await read()).data;
@@ -123,7 +114,7 @@ test('paper selection and paid submission are bound to one file and each attempt
  assert.equal(status((await read()).data,projectId),'降重失败');
  assert.deepEqual((await reductions('queue')).payload.queue,[]);
  assert.equal((await command('roundReductionRetry',{...attemptA,confirmCost:false})).status,400);
- assert.equal((await command('roundReductionRetry',{...attemptA,confirmCost:true},{guest:true})).status,403);
+ assert.equal((await command('roundReductionRetry',{...attemptA,confirmCost:true},{crossOrigin:true})).status,403);
  assert.equal((await choose(b.fileId)).status,200);
  const beforeRetry=await read();
  assert.equal((await command('roundReductionRetry',{...attemptB,confirmCost:true})).status,200);
@@ -153,7 +144,7 @@ test('paper selection and paid submission are bound to one file and each attempt
  const readyRetry=await command('roundReductionRetry',{...next,confirmCost:false});
  assert.equal(readyRetry.status,400);
  assert.ok(!archiveEntries(data).some(entry=>entry.title==='降重稿B.pdf'&&entry.shelf==='final'));
- assert.equal((await command('roundReductionDeliver',next,{guest:true})).status,403);
+ assert.equal((await command('roundReductionDeliver',next,{crossOrigin:true})).status,403);
  assert.equal((await command('roundReductionDeliver',next)).status,200);
  const deliveredState=await read();
  assert.equal(status(deliveredState.data,projectId),'已交付');

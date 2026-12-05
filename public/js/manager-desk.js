@@ -163,7 +163,7 @@ function agentConnections(data,status){
   const failureLabel=failed&&(failureReports.has(failed.detail)&&failed.outcome==='error'?'失败上报':uploadResultNames[failed.outcome]);
   const failedTarget=failed&&uploadTargets[failed.target];
   return `<template data-cc-template="${a.slug}"><section class="cc-connection" data-cc-agent-panel="${a.slug}" aria-label="${esc(a.name)}"><div class="cc-connection-top"><button type="button" data-cc-agent-back="${a.slug}">← 返回列表</button><button type="button" data-action="control-agent-retry" data-agent="${a.slug}"${a.reading?' disabled aria-busy="true"':''}>重新读取</button></div>
-   <h3>${esc(a.name)}</h3><p class="cc-connection-state" role="status">${dot(a.tone)}${esc(a.label)}</p>${a.state==='unauthorized'?'<a class="cc-owner-login" href="/api/noor/auth/github/start" target="_blank" rel="noopener">所有者登录 ↗</a>':''}<dl class="cc-connection-events">${connectionRow('最近成功提交',a.success,uploadTargets[a.success?.target])}${connectionRow('最近失败',failed,[failureLabel,failedTarget].filter(Boolean).join(' · '))}</dl></section></template>`;
+   <h3>${esc(a.name)}</h3><p class="cc-connection-state" role="status">${dot(a.tone)}${esc(a.label)}</p>${a.state==='unauthorized'&&!status.sharedCloud?'<a class="cc-owner-login" href="/api/noor/auth/github/start" target="_blank" rel="noopener">所有者登录 ↗</a>':''}<dl class="cc-connection-events">${connectionRow('最近成功提交',a.success,uploadTargets[a.success?.target])}${connectionRow('最近失败',failed,[failureLabel,failedTarget].filter(Boolean).join(' · '))}</dl></section></template>`;
  }).join('');
  return `<div class="cc-matrix">${matrix}</div><div id="cc-agent-inspector" hidden></div>${panels}`;
 }

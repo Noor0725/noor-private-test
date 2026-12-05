@@ -14,9 +14,6 @@ export function cloudLetters(client){
   },
   async write({path,projectId,body,job}){
    if(['/round-decision','/paper-retry','/paper-deliver'].includes(path)&&job?.projectId){
-    const session=await client.request('/api/noor/auth/session');
-    if(!session.authenticated)throw Object.assign(Error('请登录后审核轮次。'),{status:401});
-    client.setCsrf(session.csrf);
     const {operationId,expectedRevision,...fields}=JSON.parse(body);
     const action={'/round-decision':'roundDecide','/paper-retry':'roundReductionRetry','/paper-deliver':'roundReductionDeliver'}[path];
     const args={projectId:job.projectId,...(path==='/round-decision'?{round:job.round}:{}),...fields};

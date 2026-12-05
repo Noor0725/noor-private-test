@@ -21,6 +21,7 @@ export const FILE_LIMIT_NOTE='上传范围：PDF、受限 PPTX/DOCX/XLSX ≤50 M
 export class FileValidationError extends Error{constructor(message){super(message);this.name='FileValidationError';}}
 const ensure=(yes,msg)=>{if(!yes)throw new FileValidationError(msg);};
 export const byteLength=s=>new TextEncoder().encode(s).length;
+export const formatFileSize=bytes=>bytes<1024?`${bytes} B`:bytes<1024**2?`${(bytes/1024).toFixed(1)} KiB`:`${(bytes/1024**2).toFixed(1)} MiB`;
 export function encodeBytes(bytes){const chunks=[];for(let i=0;i<bytes.length;i+=8192)chunks.push(String.fromCharCode(...bytes.subarray(i,i+8192)));return btoa(chunks.join(''));}
 export function decodeBytes(base64){ensure(typeof base64==='string'&&base64.length<=Math.ceil(MAX_FILE_BYTES/3)*4&&base64.length%4===0&&/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(base64),'文件编码无效或超限');let raw=atob(base64);ensure(btoa(raw)===base64,'文件编码不规范');return Uint8Array.from(raw,c=>c.charCodeAt(0));}
 const ascii=(b,start=0,end=b.length)=>{let s='';for(let i=start;i<end;i+=8192)s+=String.fromCharCode(...b.subarray(i,Math.min(i+8192,end)));return s;};

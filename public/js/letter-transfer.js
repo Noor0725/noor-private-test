@@ -1,6 +1,7 @@
 import {workspaceLetters} from './letter-state.js';
 import {letterReturnTarget} from './project-route.js';
 import {navigateLetter,rememberLetterOrigin} from './letter-navigation.js';
+import {agentSpec} from './agent-spec.js';
 
 export const ENVELOPE_URL='/connect/letter/envelope-v1.webp';
 const key='noor.letter-preview.v1';
@@ -8,7 +9,7 @@ const ttl=60000;
 const short=text=>typeof text==='string'?text.slice(0,1600):'';
 const documentSummary=doc=>doc&&({name:doc.name,versionLabel:doc.versionLabel,agent:doc.agent,
  content:short(doc.content),contentTruncated:(doc.content||doc.summary||'').length>1600,summary:short(doc.summary),fileId:doc.fileId,versionId:doc.versionId,
- materialId:doc.materialId,materialVersionId:doc.materialVersionId,
+ materialId:doc.materialId,materialVersionId:doc.materialVersionId,...agentSpec(doc),
  attachment:doc.attachment&&{fileId:doc.attachment.fileId,name:doc.attachment.name,mime:doc.attachment.mime,size:doc.attachment.size}});
 
 export function targetLetter(jobs,{id,approval}){

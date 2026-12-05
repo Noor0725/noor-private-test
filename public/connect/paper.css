@@ -95,6 +95,9 @@ button:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible 
  padding:15px 19px 10px;background:#44342c;color:#fae5cb;border-radius:5px;
 }
 .document-name {font-size:22px;line-height:1.16}
+.document-spec {margin:5px 0 0}
+.document-spec .agent-spec {color:#efe6da;font:500 11px/1.45 var(--ui);letter-spacing:.08em;overflow-wrap:anywhere}
+.document-spec .agent-spec b {color:#ebc195;font-weight:600}
 .document-excerpt {font-size:16px;line-height:1.75;color:#eed6bf;margin:9px 0 12px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .document-tools {margin-top:auto;display:flex;flex-wrap:wrap;align-items:center;gap:5px 12px}
 .document-tools summary {cursor:pointer;min-height:26px;align-content:center}

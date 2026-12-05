@@ -1,8 +1,8 @@
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function shortIdentifier(value){const text=String(value??'');return text.length>20?text.slice(0,8)+'...'+text.slice(-6):text;}
-export function identifierMarkup(value){
+export function identifierMarkup(value,display=shortIdentifier(value),label='任务标识'){
  const text=String(value??'');
- return `<span class="identifier-copy"><button type="button" data-copy-identifier="${escape(text)}" aria-label="复制完整任务标识：${escape(text)}" title="复制完整标识">${escape(shortIdentifier(text))}</button><span class="identifier-copy-status" role="status" aria-live="polite"></span></span>`;
+ return `<span class="identifier-copy"><button type="button" data-copy-identifier="${escape(text)}" aria-label="复制完整${escape(label)}：${escape(text)}" title="复制完整标识">${escape(display)}</button><span class="identifier-copy-status" role="status" aria-live="polite"></span></span>`;
 }
 export function mountIdentifierCopy(root,clipboard=globalThis.navigator?.clipboard){
  let disposed=false;

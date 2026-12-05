@@ -1,6 +1,7 @@
 import {createScrollGeometry} from './scroll-geometry.js';
 import {auditContext,auditEvents,auditRecord,auditCard,auditDossier,auditControls,escape as e} from './audit-record.js';
 import {createTimelineCarousel} from './activity-timeline-engine.js';
+import {mountIdentifierCopy} from './identifier-copy.js';
 
 function timeLabel(row){return row.stamp.replaceAll('-','.');}
 
@@ -70,6 +71,7 @@ export function mountActivityTimeline(root,data,{restoreReading=false,auditRetur
  const disposeFilters=mountFilters(root),host=root.querySelector('[data-activity-timeline]');
  if(!host||!data)return disposeFilters;
  const slides=[...host.querySelectorAll('.timeline-slide')],panel=host.parentElement.querySelector('.audit-dossier');
+ const disposeCopy=panel?mountIdentifierCopy(panel):()=>{};
  const ruler=host.querySelector('.timeline-sticks'),readout=ruler.querySelector('time');
  const context=auditContext(data),events=new Map(auditEvents(data,context).map(item=>[item.id,item]));
  const rows=slides.map(slide=>auditRecord(data,events.get(slide.dataset.eventId),context));
@@ -125,7 +127,7 @@ export function mountActivityTimeline(root,data,{restoreReading=false,auditRetur
   positions.set(identity,{id:rows[nearest].item.id,offset:position-nearest});
   if(positions.size>10)positions.delete(positions.keys().next().value);
   geometry.dispose();cancelAnimationFrame(resizeFrame);window.removeEventListener('scroll',rememberReadingPosition);
-  window.removeEventListener('resize',resize);engine.destroy();disposeFilters();
+  window.removeEventListener('resize',resize);engine.destroy();disposeFilters();disposeCopy();
  };
 }
 

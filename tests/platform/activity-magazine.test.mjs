@@ -76,3 +76,20 @@ test('delivery versions group their submission, save, and upload rows while pres
  assert.match(html,/class="activity-record-detail audit-dossier" data-event-id="handoff-v2"/);
  assert.doesNotMatch(html,/主动送审 · 内容审核|登记首次文字产物/);
 });
+
+test('a numbered delivery keeps its model and copyable archive ID inside the selected dossier',()=>{
+ const at='2026-11-29T14:51:00Z',id='NOOR-2026-1463f9ab-1111-2222-3333-123456789abc';
+ const file={id:'f',projectId:id,name:'Round 01 论文正文 test-paper.txt',type:'text',currentVersionId:'v',versions:[{id:'v',at,content:'原稿'}]};
+ const event={id:'upload',projectId:id,actor:'Codex',at,source:'agent-upload',outcome:'saved',title:file.name,type:'项目产物',result:'已保存',
+  model:'GPT-5.4',reasoningEffort:'XHIGH',sizeBytes:6,workspace:{fileId:'f',versionId:'v',round:1}};
+ const workspace={projects:[{id,name:'论文',lifecycle:'active',category:'paper'}],files:[file],approvals:[],activities:[event],workspace:{materials:[]}};
+ const html=renderReferenceActivity({d:workspace,q:new URLSearchParams({selected:event.id})});
+ const [cards,dossier]=html.split('class="activity-record-detail audit-dossier"');
+ assert.match(cards,/Codex 交付 Round 01 论文正文 test-paper\.txt/);
+ assert.doesNotMatch(cards,/txt · Round 01|GPT-5\.4|XHIGH/);
+ assert.match(dossier,/<h3>01 \/ Codex 交付 Round 01 论文正文 test-paper\.txt<\/h3>/);
+ assert.match(dossier,new RegExp('data-copy-identifier="'+id+'"'));
+ assert.match(dossier,/>NOOR-2026 · #1463f9<\/button>/);
+ assert.match(dossier,/CODEX[\s\S]*GPT-5\.4 · <b>XHIGH<\/b>/);
+ assert.match(dossier,/Round 01 · TXT · 6 B/);
+});

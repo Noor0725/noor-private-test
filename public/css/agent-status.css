@@ -536,6 +536,8 @@
  text-align:left;color-scheme:dark;font:400 16px/1.55 system-ui,'PingFang SC','Microsoft YaHei',sans-serif;
 }
 .ad-page *, .ad-page ::before, .ad-page ::after {box-sizing:border-box}
+.agent-spec {color:#e9e3db;font:500 11px/1.45 ui-monospace,monospace;letter-spacing:.08em;overflow-wrap:anywhere}
+.agent-spec b {color:var(--agent-spec-effort,#ebc598);font-weight:600}
 #detail-page .ad-page :where(h2,h3,p,ul,li,dl,dt,dd) {margin:0;padding:0;list-style:none;color:inherit;font:inherit;letter-spacing:normal}
 #detail-page .ad-page :is(a,button,summary) {
  appearance:none;min-width:0;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;color:inherit;background:transparent;
@@ -569,24 +571,35 @@
 #detail-page .ad-page .ad-read {display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:11px;font-size:13px;color:var(--desk-link)}
 #detail-page .ad-page .ad-read :is(button,a) {min-height:34px}
 #detail-page .ad-page .ad-read :disabled {color:var(--desk-muted);cursor:default}
-#detail-page .ad-page .ad-metrics {display:flex;align-items:start;flex-wrap:wrap;gap:12px clamp(14px,2.5vw,40px);margin-top:24px}
+#detail-page .ad-page .ad-refresh {
+ position:absolute;z-index:2;top:12px;right:12px;display:grid;place-items:center;width:34px;height:34px;
+ border:1px solid var(--desk-line);border-radius:50%;background:var(--desk-base);color:var(--desk-link);
+}
+#detail-page .ad-page .ad-refresh svg {width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#detail-page .ad-page .ad-refresh:disabled {opacity:.55;cursor:progress}
+#detail-page .ad-page .ad-refresh:focus-visible {outline-width:1px;outline-offset:2px}
+#detail-page .ad-page .ad-metrics {display:flex;align-items:start;flex-wrap:wrap;gap:12px clamp(12px,1.5vw,24px);margin-top:24px}
 #detail-page .ad-page .ad-metrics dt {color:var(--desk-muted);font-size:13px}
 #detail-page .ad-page .ad-metrics dd {margin-top:4px;color:var(--desk-white);font-size:24px;line-height:1.2}
 #detail-page .ad-page .ad-metrics .ad-date {font-size:14px;line-height:1.7}
+#detail-page .ad-page .ad-metrics :is(.ad-spec-model,.ad-spec-effort) {font-size:12px;line-height:1.7;letter-spacing:.08em;overflow-wrap:anywhere}
+#detail-page .ad-page .ad-metrics .ad-spec-effort {color:var(--desk-link)}
 #detail-page .ad-page h3 {color:var(--desk-white);font-size:clamp(18px,1.5vw,23px);font-weight:600;letter-spacing:-.025em}
-#detail-page .ad-page .ad-progress {margin-top:18px}
+#detail-page .ad-page .ad-progress {--agent-spec-effort:var(--desk-link)}
 #detail-page .ad-page .ad-progress h3 {margin-bottom:14px}
-#detail-page .ad-page .ad-progress-row {display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px 26px;padding:16px 0;border-top:1px solid var(--desk-line)}
+#detail-page .ad-page .ad-progress-row {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 16px;padding:16px 0;border-top:1px solid var(--desk-line)}
 #detail-page .ad-page .ad-progress-row:last-child {padding-bottom:2px}
 #detail-page .ad-page .ad-progress-row strong {display:block;color:var(--desk-white);font-size:17px;overflow-wrap:anywhere}
 #detail-page .ad-page .ad-round {display:block;margin-top:4px;color:var(--desk-muted);font-size:13px}
+#detail-page .ad-page .ad-round-line {display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}
+#detail-page .ad-page .ad-progress-row > .ad-link {grid-column:1/-1;justify-self:start}
+#detail-page .ad-page .ad-project-work {grid-column:1/-1;min-width:0;padding-inline-start:12px;border-inline-start:1px solid var(--desk-line)}
 #detail-page .ad-page .ad-phase {font-size:14px;color:var(--desk-body)}
 #detail-page .ad-page .ad-link,#detail-page .ad-page .ad-job-links>:is(a,button) {display:inline-flex;align-items:center;min-height:32px;color:var(--desk-link);font-size:14px}
 #detail-page .ad-page .ad-link:hover {text-decoration:underline;text-underline-offset:.2em}
 #detail-page .ad-page .ad-reserved-note {max-width:45em;padding:12px 0 4px;border-top:1px solid var(--desk-line);color:var(--desk-body);line-height:1.8}
 #detail-page .ad-page .ad-columns {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start;gap:18px;margin-top:18px}
 #detail-page .ad-page .ad-columns-single {grid-template-columns:minmax(0,1fr)}
-#detail-page .ad-page .ad-aside {min-width:0}
 #detail-page .ad-page .ad-card>header {margin:0 0 12px;padding:0;border:0;background:transparent}
 #detail-page .ad-page .ad-empty {color:var(--desk-body)}
 #detail-page .ad-page .ad-record {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--desk-line)}

@@ -1,3 +1,5 @@
+import {agentSpec} from './agent-spec.js';
+
 export const ACTIVITY_PATH='/api/noor/agent-upload/v1/activity';
 const eventUuid='[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}';
 const eventIdPattern=new RegExp('^(?:(?:act_|saved_upl_)'+eventUuid+'|act_status_[a-f0-9]{64})$');
@@ -35,7 +37,8 @@ export function withUploadActivity(data, result) {
  const uploads = [...rows.values()].map(row => ({
   id: row.id, at: row.at, source: 'agent-upload', actor: row.agentLabel || row.agent,
   type: TARGET[row.target] || '上传', detail: '', title: row.title || outcomeLabel(row),
-  result: outcomeLabel(row), projectId: row.workspace?.projectId || '', outcome: row.outcome, workspace: row.workspace
+  result: outcomeLabel(row), projectId: row.workspace?.projectId || '', outcome: row.outcome, workspace: row.workspace,
+  ...(row.fileName?{fileName:row.fileName}:{}),...(Number.isSafeInteger(row.sizeBytes)?{sizeBytes:row.sizeBytes}:{}),...agentSpec(row)
  }));
  if (!uploads.length) return data;
  const activities = [...data.activities, ...uploads].sort((a,b) => b.at.localeCompare(a.at));

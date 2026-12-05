@@ -39,6 +39,7 @@ export default {
    }catch{return deny(503,'upload_unavailable','上传服务暂时无法读取记录');}
   }
   if(path.startsWith('/api/noor/auth/')){
+   if(shared)return deny(404,'not_found','没有此接口');
    try{return await handleConnectAuth(request,env);}catch{return deny(503,'unavailable','本人登录暂不可用，请稍后重试');}
   }
   if(path.startsWith('/api/noor/connect/v1/')){
@@ -61,14 +62,13 @@ export default {
    if(!shared&&url.origin!==CONNECT_ORIGIN)return deny(403,'origin_required','请使用正式网站入口');
    if(!['GET','HEAD','POST'].includes(request.method))return deny(405,'method_not_allowed','接口方法无效');
    try{
+    let roundAuthority=shared?'owner':'guest';
     if(!shared){
      const session=await ownerSession(request,env);
      if(!session||session.ownerId!==CONNECT_OWNER_ID)return deny(401,'not_authenticated','请先完成本人登录');
      if(request.method==='POST'&&!verifyOwnerCsrf(request,session))return deny(403,'csrf_required','写入校验未通过');
+     if(request.method==='POST'&&verifyOwnerWrite(request,session))roundAuthority='owner';
     }
-    const roundWrite=['/api/noor/command','/api/noor/restore','/api/noor/files'].includes(path)&&request.method==='POST';
-    const session=roundWrite?await ownerSession(request,env):null;
-    const roundAuthority=session?.ownerId===CONNECT_OWNER_ID&&verifyOwnerWrite(request,session)?'owner':'guest';
     return await handleNoor(request,env,BUSINESS_OWNER_ID,{roundAuthority});
    }catch{return deny(503,'unavailable','云端工作区暂不可用，已保存记录保持不变');}
   }
@@ -95,6 +95,7 @@ export default {
    const html=new HTMLRewriter()
     .on('#back-link',{element(link){link.setAttribute('href',href);link.setAttribute('aria-label',label);}})
     .on('#back-label',{element(span){span.setInnerContent(label);}});
+   if(shared)html.on('#login-panel, #logout',{element(node){node.remove();}});
    if(url.searchParams.get('projectId'))html.on('body',{element(body){body.setAttribute('data-project-letter','');}});
    if(letterStartsOpen(url.searchParams)){
     // A direct review opens on paper. Reserve the full-resolution photo for folding the letter.

@@ -1,13 +1,26 @@
 import {fileVersion, currentReviews, phaseLabel, projectPhase, projectPhaseCounts} from './workflow-model.js';
-import {projectRounds, roundName, roundResults, agentName} from './project-rounds.js';
+import {projectRounds, roundName, roundResults, agentName, resultFormat} from './project-rounds.js';
 import {letterUrl} from './project-handoff.js';
 import {projectUrl} from './project-route.js';
 import {projectCategory} from './business-categories.js';
+import {agentSpec,agentSpecMarkup} from './agent-spec.js';
+import {identifierMarkup} from './identifier-copy.js';
+import {byteLength,formatFileSize} from './local-files.js';
 
 export const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
 const href=(page,params)=>'#/'+page+'?'+new URLSearchParams(Object.entries(params).filter(([,v])=>v));
 const refresh='<button type="button" data-action="agent-activity-retry">刷新事件流</button>';
+const inTitle=title=>Number(/\bRound[ _-]+(\d+)\b/i.exec(title)?.[1])||null;
+const hasRound=(title,round)=>Array.from(String(title).matchAll(/\bRound[ _-]+(\d+)\b/gi)).some(match=>Number(match[1])===round);
+
+function projectArchiveId(id,at){
+ const existing=/^NOOR-(\d{4})-(.+)$/i.exec(id);
+ const year=existing?.[1]||String(at).slice(0,4);
+ const code=existing?.[2]||id.match(/[a-f\d]{8}(?=-[a-f\d]{4}-)/i)?.[0]||id;
+ const display=id.length>20?`NOOR-${year} · #${code.slice(0,6)}`:id;
+ return identifierMarkup(id,display,'项目单号');
+}
 
 export function auditContext(d){
  const jobs=d.agentWork?.jobs||[], byVersion=new Map(),roundByJob=new Map();
@@ -35,21 +48,23 @@ export function auditEvents(d,ctx=auditContext(d)){
   const partOfDelivery=matched?.job.provenance==='upload'&&(fileSaved||originalReview&&(submitted||handedOff));
   if(key&&(uploaded||partOfDelivery)){
    const rank=handedOff?4:fileSaved?3:item.outcome==='saved'?2:1;
-   const group=deliveries.get(key)||{item,rank,ids:[]};
+   const group=deliveries.get(key)||{item,rank,ids:[],upload:null};
    group.ids.push(item.id);
    if(rank>group.rank){group.item=item;group.rank=rank;}
+   if(uploaded&&(!group.upload||item.outcome==='saved'))group.upload=item;
    deliveries.set(key,group);
   }else if(fileSaved||submitted){
    const row=auditRecord(d,item,ctx),action=fileSaved?'保存':'送审';
    events.push({...item,title:action+' '+(row.file?.name||'文件'),detail:row.project?.name||'',result:fileSaved?'已保存':'已送审'});
   }else events.push(item);
  }
- for(const {item,ids} of deliveries.values()){
+ for(const {item,ids,upload} of deliveries.values()){
   const row=auditRecord(d,item,ctx);
   const actor=agentName(row.job?.agent||item.actor);
-  const name=row.attachment?.name||row.file?.name||item.title;
-  const title=actor+' 交付 '+name+(row.round?' · '+roundName(row.round):'');
-  events.push({...item,actor,title,detail:row.project?.name||'',type:'项目产物',result:'已交件',deliveryEvent:true,eventIds:ids});
+  const name=row.attachment?.name||upload?.fileName||row.file?.name||item.title;
+  const title=actor+' 交付 '+name+(row.round&&!hasRound(name,row.round)?' · '+roundName(row.round):'');
+  events.push({...item,actor,title,detail:row.project?.name||'',type:'项目产物',result:'已交件',deliveryEvent:true,eventIds:ids,
+   fileName:upload?.fileName||item.fileName,sizeBytes:upload?.sizeBytes??item.sizeBytes,...row.spec,...agentSpec(upload)});
  }
  return events.sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
 }
@@ -68,7 +83,7 @@ export function auditRecord(d,item,ctx){
  const project=ctx.projects.get(item.projectId);
  const phase=ctx.phases.get(item.projectId);
  const record=projectRounds(d,item.projectId);
- const round=ctx.roundByJob.get(job?.id)||Number(/^Round (\d+)\b/.exec(item.title)?.[1])||null;
+ const round=ctx.roundByJob.get(job?.id)||binding.round||inTitle(item.title);
  const sourceId=binding.materialId||delivery?.materialId;
  const material=d.workspace?.materials.find(m=>m.id===sourceId);
  const mv=material?.versions.find(v=>v.id===(binding.materialVersionId||delivery?.materialVersionId));
@@ -77,11 +92,12 @@ export function auditRecord(d,item,ctx){
  const [tone,status]=eventStatus(item);
  const upload=item.source==='agent-upload';
  const pending=phase==='review'&&ctx.pending.has(binding.approvalId)&&(!record||round===record.rounds.length);
- const title=item.deliveryEvent?item.title:upload?attachment?.name||file?.name||item.title:item.title;
+ const title=item.deliveryEvent?item.title:upload?attachment?.name||item.fileName||file?.name||item.title:item.title;
+ const spec={...agentSpec(delivery),...agentSpec(item)};
  const stage=item.deliveryEvent?'交付':upload?item.actor+' 提交':item.type==='项目'&&/同步|创建|立项/.test(item.title)?'接单立项':item.type||'记录';
  const summary=item.detail||version?.summary||mv?.summary||item.result;
  const stamp=fmt.format(new Date(item.at));
- return {item,project,phase,record,round,job,file,version,material,mv,attachment,title,stage,summary,tone,status,stamp,pending,
+ return {item,project,phase,record,round,job,file,version,material,mv,attachment,title,stage,summary,tone,status,stamp,pending,spec,
   upload:item.deliveryEvent||(upload&&item.type==='项目产物'&&['saved','duplicate'].includes(item.outcome))||(!upload&&item.type==='文件'&&Boolean(file)),returned:tone==='returned'&&!['rejected','error','unauthorized'].includes(item.outcome),
   actor:item.actor||'系统', action:upload?item.type+'上传':item.type||'记录'};
 }
@@ -94,7 +110,7 @@ export function auditCard(row,index){
  const e=escape, {item,round,project}=row;
  return `<article class="timeline-slide" data-event-id="${e(item.id)}" data-source="${e(item.source)}" data-index="${index}"><div class="timeline-slide__content">
  <button type="button" class="audit-card" data-select-node="${index}" aria-label="${e(row.title)}">
- <span class="audit-card-top"><span>${String(index+1).padStart(2,'0')} / ${e(row.stage)}</span><small>${e(!item.deliveryEvent&&round?roundName(round):project?projectCategory(project.category):'')}</small><i>当前选中</i></span>
+ <span class="audit-card-top"><span>${String(index+1).padStart(2,'0')} / ${e(row.stage)}</span><small>${e(!item.deliveryEvent&&round&&!hasRound(row.title,round)?roundName(round):project?projectCategory(project.category):'')}</small><i>当前选中</i></span>
  ${item.deliveryEvent?'':`<span class="audit-actor">${e(row.actor)} · ${e(row.action)}</span>`}
  <strong>${e(row.title)}</strong><span class="audit-summary">${e(row.summary)}</span>
  <span class="audit-card-foot">${projectStatus(row)}<time datetime="${e(item.at)}">${e(row.stamp.slice(5,16).replace('-','/'))}</time></span>
@@ -112,12 +128,22 @@ export function auditDossier(d,row,index){
  const action=(url,label,cls='')=>url?`<a class="${cls}" href="${e(url)}">${label}</a>`:'';
  const field=(k,v)=>v?`<div><dt>${k}</dt><dd>${e(v)}</dd></div>`:'';
  const roundRows=related&&!file&&!material?roundResults(d,related).filter(r=>!r.delivery||Date.parse(r.delivery.at)<=Date.parse(item.at)):[];
- const detail=(agent,name,size,status)=>`<li><span>${e(agent)}</span><strong>${e(name)}</strong><small>${e([size!=null?(size/1024).toFixed(1)+' KiB':'',status].filter(Boolean).join(' · '))}</small></li>`;
- const lines=roundRows.length?roundRows.map(r=>detail(r.agent.toUpperCase(),r.sourceVersion?.attachment?.name||r.file?.name||r.instruction,r.sourceVersion?.attachment?.size,r.delivery?'已提交':'已派单')).join(''):
-  detail(job?.agent||row.actor,attachment?.name||file?.name||material?.name||item.detail||item.title,attachment?.size,row.status);
- return `<header><div><small>选中节点案卷 / EVENT DOSSIER</small><h3>${String(index+1).padStart(2,'0')} / ${e(row.title)}</h3></div><div class="audit-dossier-state">${round&&!item.deliveryEvent?`<b>${roundName(round)}</b>`:''}<time datetime="${e(item.at)}">${e(row.stamp)}</time>${projectStatus(row)}</div></header>
- <div class="audit-dossier-grid"><dl>${project?`<div><dt>项目</dt><dd>${action(projectUrl(project.id),e(project.name))}</dd></div>`:''}${field('品类',project&&projectCategory(project.category))}${field('来源',item.deliveryEvent?'':source)}${field('项目单号',item.projectId)}</dl>
- <ul aria-label="动作明细">${lines}</ul><div class="audit-actions">${action(review,'拆开信纸审阅与批注 ↗','audit-review')}<div>${action(artifact,'查看关联产物')}${refresh}</div></div></div>`;
+ const detail=({agent,name,size,format,spec,status})=>{
+  const meta=[round?roundName(round):'',format,Number.isSafeInteger(size)?formatFileSize(size):'',!format&&size==null?status:''].filter(Boolean).join(' · ');
+  return `<li><div class="audit-output-top"><span>${e(agentName(agent).toUpperCase())}</span>${agentSpecMarkup(spec)}</div><strong>${e(name)}</strong>${meta?`<small>${e(meta)}</small>`:''}</li>`;
+ };
+ const fileName=attachment?.name||item.fileName||file?.name||material?.name;
+ const original=typeof version?.content==='string'?version.content:mv?.content;
+ const lines=roundRows.length?roundRows.map(r=>{
+  const attached=r.sourceVersion?.attachment||r.version?.attachment;
+  return detail({agent:r.agent,name:attached?.name||r.file?.name||r.instruction,
+   size:attached?.size??(r.version?byteLength(r.version.content):null),format:r.version?resultFormat(r):'',spec:r,status:'已派单'});
+ }).join(''):detail({agent:job?.agent||row.actor,name:fileName||item.detail||item.title,
+  size:attachment?.size??item.sizeBytes??(typeof original==='string'?byteLength(original):null),
+  format:fileName?resultFormat({file:file||material,name:fileName}):'',spec:row.spec,status:row.status});
+ return `<header><div><small>选中节点案卷 / EVENT DOSSIER</small><h3>${String(index+1).padStart(2,'0')} / ${e(row.title)}</h3></div><div class="audit-dossier-state">${round&&!item.deliveryEvent&&!hasRound(row.title,round)?`<b>${roundName(round)}</b>`:''}<time datetime="${e(item.at)}">${e(row.stamp)}</time>${projectStatus(row)}</div></header>
+ <div class="audit-dossier-grid"><dl>${project?`<div><dt>项目</dt><dd>${action(projectUrl(project.id),e(project.name))}</dd></div>`:''}${field('品类',project&&projectCategory(project.category))}${field('来源',item.deliveryEvent?'':source)}${item.projectId?`<div><dt>项目单号</dt><dd>${projectArchiveId(item.projectId,item.at)}</dd></div>`:''}</dl>
+ <div class="audit-output-spec"><h4>执行与产物规格</h4><ul>${lines}</ul></div><div class="audit-actions">${action(review,'拆开信纸审阅与批注 ↗','audit-review')}<div>${action(artifact,'查看关联产物','audit-artifact')}${refresh}</div></div></div>`;
 }
 export function auditControls(d,q,total){
  const e=escape, counts=projectPhaseCounts(d);

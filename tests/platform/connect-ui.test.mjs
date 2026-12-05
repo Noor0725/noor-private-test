@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createOperationCache,createApiClient,statusLabel,textFits,requestFits,validState,fillReturnedTaskDraft,TEXT_BYTE_LIMIT,REQUEST_BYTE_LIMIT} from '../../public/connect/connect.js';
+import {cloudLetters} from '../../public/connect/letter-inbox.js';
 
 test('returned task prefills only a new draft, focuses it, and never submits or mutates its review',()=>{
  let focused=0,submitted=0;const fields={title:{value:'未保存草稿'},instruction:{value:'旧草稿',focus(){focused++}}};
@@ -48,6 +49,30 @@ test('conflict and invalid responses remain failures rather than invented saves'
  await assert.rejects(malformed.request('/api/noor/auth/session'),e=>e.status===503);
  const logout=createApiClient({csrf:'synthetic-csrf',fetchImpl:async()=>new Response(null,{status:204})});
  assert.equal(await logout.request('/api/noor/auth/logout',{method:'POST',body:'{}'}),null);
+});
+
+test('business letter actions post their revision directly without a login request',async()=>{
+ const calls=[];
+ const client=createApiClient({shared:true,fetchImpl:async(url,options)=>{
+  calls.push({url,options,body:JSON.parse(options.body)});
+  return Response.json({revision:8,result:{projectId:'p'}});
+ }});
+ const letters=cloudLetters(client);
+ for(const [path,action,fields] of [
+  ['/round-decision','roundDecide',{decision:'returned',comment:'请复核'}],
+  ['/round-decision','roundDecide',{decision:'confirmed',fileId:'f'}],
+  ['/paper-retry','roundReductionRetry',{fileId:'f',attemptId:'a',confirmCost:true}],
+  ['/paper-deliver','roundReductionDeliver',{fileId:'f',attemptId:'a'}]
+ ]){
+  await letters.write({path,job:{projectId:'p',round:1},body:JSON.stringify({operationId:'op',expectedRevision:7,...fields})});
+  const {url,options,body}=calls.at(-1);
+  assert.equal(url,'/api/noor/command');
+  assert.equal(options.method,'POST');
+  assert.equal(options.headers['X-Noor-Request'],'1');
+  assert.equal(options.headers['X-Noor-CSRF'],undefined);
+  assert.deepEqual(body,{operationId:'op',expectedRevision:7,action,args:{projectId:'p',...(action==='roundDecide'?{round:1}:{}),...fields}});
+ }
+ assert.equal(calls.length,4);
 });
 
 test('text limits count UTF-8 bytes and unknown progress is not fabricated',()=>{

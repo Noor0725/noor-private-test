@@ -228,10 +228,10 @@ const published={visibility:'workspace',projectId:'project-abc',projectName:'编
 
 it('opens shared activity, agent details and event links only on Business, without exposing private audit rows',async t=>{
   const f=fixture(t);
-  const shared={...text,...published,title:'共享交件',idempotencyKey:'shared-test-01'};
+  const shared={...text,...published,title:'共享交件',idempotencyKey:'shared-test-01',model:'GPT-5.4',reasoningEffort:'xhigh'};
   assert.equal((await f.post('codex','handoff',shared)).status,201);
   assert.equal((await f.post('codex','library',{...file,...published,idempotencyKey:'shared-test-02'})).status,201);
-  assert.equal((await f.post('codex','handoff',{...text,title:'私有标题',idempotencyKey:'private-test-01'})).status,201);
+  assert.equal((await f.post('codex','handoff',{...text,title:'私有标题',idempotencyKey:'private-test-01',model:'Private Model'})).status,201);
   assert.equal((await f.post('grok-bot','handoff',{...text,title:'另一私有标题'})).status,201);
   assert.equal((await f.post('codex','status',{status:'failed',target:'handoff',title:'私有故障',code:'task_failed'})).status,201);
   assert.equal((await f.post('codex','handoff',shared,secrets.antigravity)).status,401);
@@ -252,12 +252,17 @@ it('opens shared activity, agent details and event links only on Business, witho
   assert.deepEqual(new Set(scoped.items.map(row=>row.target)),new Set(['handoff','library']));
   assert.equal((await send('?view=event&id='+handoff.id)).status,200);
   assert.equal((await send('?view=event&id='+privateEvent.id)).status,404);
+  const single=await (await send('?view=detail&agent=codex&limit=1')).json();
+  assert.equal(single.latestSpecs[0].id,handoff.id);
+  assert.equal(single.latestSpecs[0].model,'GPT-5.4');
+  assert.equal(single.latestSpecs[0].reasoningEffort,'XHIGH');
   const {fetchAgentDetail}=await import('../../public/js/agent-detail-data.js');
   const detail=await fetchAgentDetail('CODEX',{fetchImpl:(input,init)=>showcase.fetch(new Request(business+input,init),f.env)});
   assert.equal(detail.scope,'workspace');
   assert.deepEqual(detail.stats,{uploads:2,handoffs:1});
   assert.equal(detail.items.length,2);
   assert.equal(detail.latestFailure,null);
+  assert.equal(detail.latestSpecs[0].model,'GPT-5.4');
   assert.deepEqual(detail.channel,{configured:true,verifiedAt:detail.latestSuccess.at});
   assert.equal((await send('?view=detail&agent=codex','https://ethansilas.com')).status,401);
   assert.equal((await send('','https://noor-private-test.pages.dev')).status,401);

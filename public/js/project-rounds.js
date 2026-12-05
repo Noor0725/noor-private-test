@@ -2,6 +2,7 @@ import {WorkflowError,addEvent,decide,fileVersion} from './workflow-model.js';
 import {reviewContextCurrent} from './input-context.js';
 import {createSource,saveFileSource} from './workspace-model.js';
 import {isPaperProject,paperDraft,paperFinalReduction,paperOriginal,paperReductionLabels} from './paper-reduction.js';
+import {agentSpec,validAgentSpec} from './agent-spec.js';
 export {projectPhase,phaseLabel} from './workflow-model.js';
 
 export const ROUND_AGENTS={codex:'CODEX',antigravity:'ANTIGRAVITY'};
@@ -19,12 +20,11 @@ export const roundResults=(data,round)=>round.assignments.map(assignment=>{
  const review=data.approvals.find(review=>review.id===delivery?.approvalId);
  const source=data.workspace.materials.find(source=>source.id===delivery?.materialId);
  const sourceVersion=source?.versions.find(version=>version.id===delivery.materialVersionId);
- return {...assignment,delivery,file,version,review,source,sourceVersion};
+ return {...assignment,assignedAt:job?.createdAt,delivery,file,version,review,source,sourceVersion,...agentSpec(delivery)};
 });
 export const agentName=id=>({codex:'Codex',antigravity:'Antigravity',grok:'Grok Bot','grok bot':'Grok Bot','grok-bot':'Grok Bot'})[id?.toLowerCase()]||id;
-export function resultFormat({file,version,sourceVersion}){
- const name=(sourceVersion?.attachment||version?.attachment)?.name||file.name;
- return /\.([a-z0-9]{1,9})$/i.exec(name)?.[1].toUpperCase()||(file.type==='text'?'TXT':'');
+export function resultFormat({file,version,sourceVersion,name=(sourceVersion?.attachment||version?.attachment)?.name||file?.name}){
+ return /\.([a-z0-9]{1,9})$/i.exec(name)?.[1].toUpperCase()||(file?.type==='text'?'TXT':'');
 }
 
 export function startProjectRounds(data,projectId,brief,now){
@@ -36,11 +36,14 @@ export function startProjectRounds(data,projectId,brief,now){
  return record;
 }
 
-export function assignProjectRound(data,{projectId,round,assignments},now,uid){
+export function assignProjectRound(data,{projectId,round,assignments,model,reasoningEffort},now,uid){
  const record=projectRounds(data,projectId);
  const current=record?.rounds.at(-1);
  check(current&&!record.finalRound&&record.rounds.length===round&&!current.assignments.length,'此轮已派单或不是当前轮次');
  check(Array.isArray(assignments)&&assignments.length>=1&&assignments.length<=2,'请派单给 Codex 或 Antigravity');
+ const spec=agentSpec({model,reasoningEffort});
+ check(model===undefined||spec.model,'model 须为不超过 80 个字符的英文型号');
+ check(reasoningEffort===undefined||spec.reasoningEffort,'reasoningEffort 须为 LOW、MEDIUM、HIGH 或 XHIGH');
  const used=new Set();
  data.agentWork??={schema:1,jobs:[]};
  for(const entry of assignments){
@@ -50,8 +53,9 @@ export function assignProjectRound(data,{projectId,round,assignments},now,uid){
   current.assignments.push({agent:entry.agent,jobId,instruction:entry.instruction.trim()});
   data.agentWork.jobs.push({id:jobId,projectId,agent:ROUND_AGENTS[entry.agent],title:roundName(round),externalTaskId:'',taskUrl:'',provenance:'upload',note:'',status:'registered',reason:'',attempt:1,createdAt:now,updatedAt:now,observedAt:now,inputs:[],deliveries:[]});
  }
- addEvent(data,{projectId,title:roundName(round)+' 派单',actor:'Grok Bot',type:'任务',result:'已派单',detail:assignments.map(item=>ROUND_AGENTS[item.agent]).join(' · ')},now,uid+'-assigned');
- return {projectId,round,assignments:current.assignments};
+ Object.assign(current,spec);
+ addEvent(data,{projectId,title:roundName(round)+' 派单',actor:'Grok Bot',type:'任务',result:'已派单',detail:assignments.map(item=>ROUND_AGENTS[item.agent]).join(' · '),...spec},now,uid+'-assigned');
+ return {projectId,round,assignments:current.assignments,...spec};
 }
 
 export function paperFinalChoices(data,project,record,number,results){
@@ -192,7 +196,8 @@ export function validateProjectRounds(data){
   projects.add(record.projectId);
   check(record.finalRound===null||Number.isSafeInteger(record.finalRound)&&record.rounds[record.finalRound-1]?.decision,'终版轮次无效');
   for(const round of record.rounds){
-   check(fields(round,'brief assignments requestedAt decision')&&safe(round.brief,2000)&&Number.isFinite(Date.parse(round.requestedAt))&&Array.isArray(round.assignments)&&round.assignments.length<=2,'轮次内容无效');
+   const {model,reasoningEffort,...core}=round;
+   check(fields(core,'brief assignments requestedAt decision')&&validAgentSpec({model,reasoningEffort})&&safe(round.brief,2000)&&Number.isFinite(Date.parse(round.requestedAt))&&Array.isArray(round.assignments)&&round.assignments.length<=2,'轮次内容无效');
    const agents=new Set();
    for(const assignment of round.assignments){
     const job=data.agentWork?.jobs.find(job=>job.id===assignment.jobId);

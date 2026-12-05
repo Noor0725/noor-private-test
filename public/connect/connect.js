@@ -2,6 +2,8 @@ import {roundOverview,roundChoices} from './letter-overview.js';
 import {installLetterBack} from '../js/letter-navigation.js';
 import {cloudLetters,letterStatusGroup,selectLetters} from './letter-inbox.js';
 import {paperReductionLabels,paperRetryPrompt} from '../js/paper-reduction.js';
+import {agentSpec} from '../js/agent-spec.js';
+import {agentName} from '../js/project-rounds.js';
 import {loadPaperComparison,paperComparison} from './paper-comparison.js';
 import {takeLetterPreview,targetLetter,selectProjectLetter} from '../js/letter-transfer.js';
 import {letterReturnTarget,letterStartsOpen} from '../js/project-route.js';
@@ -124,16 +126,28 @@ function copyBlock(value,verbatim=false){
  return p;
 }
 
-function previewDocument(docRecord,openKey,wasOpen){
+function previewDocument(docRecord,openKey,wasOpen,jobAgent){
  const face=element('div','document-preview');
  const raw=docRecord.content||docRecord.summary||'';
  const lines=raw.split(/\r?\n/);
  const heading=lines.find(line=>/^#{1,6}\s+/.test(line));
  const name=docRecord.name||heading?.replace(/^#{1,6}\s+/,'');
  if(name)face.append(element('p','document-name',name));
+ const agent=agentName(docRecord.agent||jobAgent);
+ const {model,reasoningEffort}=agentSpec(docRecord),hasSpec=Boolean(model||reasoningEffort);
+ if(hasSpec){
+  const metadata=element('p','document-spec'),names=[agent,model].filter(Boolean).join(' · ');
+  const label=element('span','agent-spec',names);
+  if(reasoningEffort){
+   if(names)label.append(document.createTextNode(' · '));
+   label.append(element('b',null,reasoningEffort));
+  }
+  metadata.append(label);face.append(metadata);
+ }
  const paragraphs=lines.filter(line=>line.trim()&&!/^\s*(?:#{1,6}\s|\||```)/.test(line))
   .slice(0,2).map(line=>line.replace(/`([^`]+)`/g,'$1').replace(/^\s*[-*]\s+/,'').trim());
- const excerpt=docRecord.summary||paragraphs.join(' ')||heading?.replace(/^#{1,6}\s+/,'');
+ const summary=hasSpec&&docRecord.summary?.trim()===agent+' 提交'?'':docRecord.summary;
+ const excerpt=summary||paragraphs.join(' ')||heading?.replace(/^#{1,6}\s+/,'');
  if(excerpt)face.append(element('p','document-excerpt',excerpt));
  const tools=element('div','document-tools');
  if(raw){
@@ -270,7 +284,7 @@ export function mountConnect(doc=document){
   return bar;
  }
  if(!ownerLogin){
-  loginPanel.remove();logout.remove();
+  loginPanel?.remove();logout?.remove();
  }
  if(shared){
   get('input-limit').textContent='此处提交的文字可由访问本站的人读取。最多 30,000 UTF-8 字节。';
@@ -330,8 +344,10 @@ export function mountConnect(doc=document){
    article.dataset.status=job.status;
    const intro=element('div','letter-intro');
    intro.append(element('p','letter-greeting','Hi Ethan,'));
-   const lead=job.input?.content||job.result?.summary||job.review?.question;
-   const passages=[lead,job.result?.summary,job.review?.question]
+   const reported=agentSpec(job.result);
+   const summary=(reported.model||reported.reasoningEffort)&&job.result.summary?.trim()===agentName(job.agent)+' 提交'?'':job.result?.summary;
+   const lead=job.input?.content||summary||job.review?.question;
+   const passages=[lead,summary,job.review?.question]
     .filter((text,index,all)=>text?.trim()&&all.findIndex(value=>value?.trim()===text.trim())===index);
    for(const text of passages)intro.append(copyBlock(text));
    article.append(intro);
@@ -344,7 +360,7 @@ export function mountConnect(doc=document){
     const agent=({codex:'Codex',antigravity:'Antigravity'})[docRecord.agent]||docRecord.agent;
     result.append(element('h4','section-label'+(agent?' agent-name':''),agent||'文档预览'));
     const disclosureKey=key+':original:'+(docRecord.materialVersionId||docRecord.versionId||docRecord.name);
-    const preview=previewDocument(docRecord,disclosureKey,!!drafts.get(disclosureKey)?.open);
+    const preview=previewDocument(docRecord,disclosureKey,!!drafts.get(disclosureKey)?.open,job.agent);
     const attachment=docRecord.attachment;
     if(attachment){
      const tools=preview.querySelector('.document-tools');
@@ -529,10 +545,6 @@ export function mountConnect(doc=document){
    }
   }catch(error){
    if(error.status===409){ready=false;retry.hidden=false;}
-   if(error.status===401&&job?.round){
-    inform('请登录后审核轮次。','error');
-    const link=element('a','outline-button','登录');link.href='/api/noor/auth/github/start';notice.append(' ',link);return;
-   }
    handleError(error);
   }finally{writing=false;syncControls();}
  }

@@ -464,9 +464,20 @@ html[data-display-mode="dynamic"][data-reduced-motion="true"] #route-view #chapt
 #chapter-activity .audit-dossier dl div{display:flex;gap:10px;margin-bottom:5px}#chapter-activity .audit-dossier dt{color:#98aeb2;flex:none}#chapter-activity .audit-dossier dd{margin:0}
 #chapter-activity .audit-dossier li{display:grid;gap:4px}#chapter-activity .audit-dossier li+li{padding-top:6px}
 #chapter-activity .audit-dossier li span,#chapter-activity .audit-dossier li small{font:11px/1.5 var(--operational-mono);color:#a9bdc0}
+#chapter-activity .audit-output-spec h4{margin:0 0 6px;color:#c8d9dc;font:500 11px/1.5 var(--font-ui)}
+#chapter-activity .audit-output-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:3px 10px}
+#chapter-activity .audit-output-top .agent-spec{margin-inline-start:auto;color:#e9e3db;letter-spacing:.08em;text-align:right}
+#chapter-activity .audit-output-spec li strong{color:#f1eeea;font-size:14px;overflow-wrap:anywhere}
+#chapter-activity .audit-dossier .identifier-copy button {
+ padding:0;border:0;border-radius:3px;background:none;color:#e1d1ba;font:11px/1.5 var(--operational-mono);text-align:left;cursor:pointer;
+}
+#chapter-activity .audit-dossier .identifier-copy button:focus-visible{outline:1px solid #d2b38e;outline-offset:2px}
+#chapter-activity .audit-dossier .identifier-copy-status{display:block;color:#b6c7cb;font-size:11px}
 #chapter-activity .audit-actions{display:grid;gap:7px;align-content:start}#chapter-activity .audit-actions>div{display:flex;gap:5px}
 #chapter-activity .audit-actions :is(a,button){box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center}
 #chapter-activity .audit-actions .audit-review{background:#34454a91}
+#route-view #chapter-activity .audit-actions .audit-artifact:focus{outline:none;box-shadow:none}
+#route-view #chapter-activity .audit-actions .audit-artifact:focus-visible{outline:1px solid #c5a67d;outline-offset:-3px;box-shadow:none}
 @media(max-width:760px){
  #route-view #chapter-activity .audit-heading-row{flex-direction:column;align-items:stretch;gap:15px;padding-top:26px}
  #chapter-activity .audit-controls{justify-items:start}

@@ -1,6 +1,7 @@
 import {agentName,paperFinalChoices,roundResults,roundName,projectPhase} from './project-rounds.js';
 import {isPaperProject,paperFinalReduction,paperDraft,paperOriginal} from './paper-reduction.js';
 import {reviewContextCurrent} from './input-context.js';
+import {agentSpec} from './agent-spec.js';
 
 const REVIEW_STATES={pending:'pending_review',confirmed:'confirmed',returned:'returned',superseded:'superseded'};
 export const letterStatusGroup=value=>({superseded:'returned',reducing:'registered',reduction_review:'pending_review',
@@ -25,7 +26,7 @@ export function roundLetter(data,project,record,index,results=roundResults(data,
  const delivered=results.filter(item=>item.version);
  const documents=delivered.map(item=>({name:item.file.name,versionLabel:item.version.label,content:item.version.content,
   summary:item.version.summary,agent:item.agent,fileId:item.file.id,versionId:item.version.id,
-  materialId:item.source?.id,materialVersionId:item.sourceVersion?.id,attachment:item.sourceVersion?.attachment||item.version.attachment}));
+  materialId:item.source?.id,materialVersionId:item.sourceVersion?.id,attachment:item.sourceVersion?.attachment||item.version.attachment,...agentSpec(item)}));
  const submissions=results.map(({agent,delivery})=>({agent,submittedAt:delivery?.at||null}));
  let paper;
  if(isPaperProject(project)){
@@ -85,7 +86,7 @@ export function workspaceLetters(data,projectId=null){
    id:context?.latest?job.id:'review:'+approval.id,projectId:approval.projectId,title:job?.title||file.name,
    agent:job?.agent||approval.applicant,createdAt:approval.createdAt,at:approval.decidedAt||approval.createdAt,
    status,source:'review',canSubmit:active.has(approval.projectId),input:storedInput(data,input),
-   result:{name:file.name,versionLabel:version.label,fileId:file.id,versionId:version.id,content:version.content||'',summary:version.summary||'',
+   result:{name:file.name,versionLabel:version.label,fileId:file.id,versionId:version.id,content:version.content||'',summary:version.summary||'',...agentSpec(delivery),
     materialId:delivery?.materialId,materialVersionId:delivery?.materialVersionId,attachment:material?.attachment||version.attachment},
    review:{id:approval.id,status:approval.status,kind:approval.kind,question:approval.question,comment:approval.comment||''}
   });

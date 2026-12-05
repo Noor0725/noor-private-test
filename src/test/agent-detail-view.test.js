@@ -16,6 +16,8 @@ test('all eight seats remain directly readable with active or reserve badges',()
     assert.equal((html.match(/aria-current="page"/g)||[]).length,1);
     for(const part of ['ad-identity','href="#/agents"',active?'实时在线':'通道预留 · 待接入'])assert.ok(html.includes(part));
     assert.match(html,/<img/);
+    assert.match(html,/主力模型[\s\S]*title="预设规格"[\s\S]*思考强度/);
+    assert.equal(html.includes('class="ad-refresh"'),active);
     assert.equal(html.includes('GitHub Webhook'),!active);
     assert.doesNotMatch(html,/未接入|暂无提交|浏览器自报|全部接口|登记任务|▶/);
   }
@@ -38,12 +40,15 @@ test('shared records link to their own versions and upload receipts keep their i
     {id:'h',target:'handoff',workspace:{target:'handoff',jobId:'ct_job_4',projectId:'p'},outcome:'saved'},
     {id:'a',target:'artifact',workspace:{target:'artifact',fileId:'f',versionId:'v2'},outcome:'saved'},
     {id:'m',target:'library',workspace:{target:'library',materialId:'mat',materialVersionId:'old'},outcome:'saved'},
-    {id:'failure',target:'library',outcome:'unauthorized'}
+    {id:'failure',target:'library',outcome:'unauthorized',model:'Incorrect Model'},
+    {id:'dupe',target:'library',outcome:'duplicate',title:'重复提交'}
   ].map(row=>({...row,agent:'codex',title:'实际提交',at}));
-  const html=view('CODEX',{state:'ok',items:rows,channel:{configured:true}});
+  const latestSpecs=[{...rows[1],model:'GPT-5.2',reasoningEffort:'HIGH'}];
+  const html=view('CODEX',{state:'ok',items:rows,latestSpecs,channel:{configured:true}});
   assert.match(html,/\/connect\/\?projectId=p&amp;jobId=ct_job_4/);
   assert.match(html,/#\/artifacts\?selected=f&amp;version=v2/);assert.match(html,/#\/library\?selected=mat&amp;version=old/);
-  assert.match(html,/#\/activity\?selected=failure&amp;agentEvent=1/);
+  assert.match(html,/class="ad-spec-model">GPT-5\.2/);assert.match(html,/class="ad-spec-effort">HIGH/);
+  assert.doesNotMatch(html,/selected=failure|Incorrect Model|重复提交/);
 });
 test('Mac Hermes execution opens the persisted text task without counting it as an HTTP upload',()=>{
   const workspace={...data,projects:[{id:'p',name:'项目'}],tasks:[{id:'t',projectId:'p',title:'原任务'}]};
@@ -70,7 +75,8 @@ test('the progress board links only participating projects to their current revi
   const html=view(id,{state:'ok'},workspace);
   assert.match(html,/协同项目[\s\S]*Round 02 · 上次参与 Round 01/);
   assert.match(html,/协作中/);assert.match(html,/href="#\/projects\/mine\?round=2"/);
-  assert.doesNotMatch(html,/另一个项目/);
+  assert.doesNotMatch(html,/另一个项目|项目任务/);
+  assert.equal((html.match(/协同项目/g)||[]).length,1);
  }
  assert.doesNotMatch(view('ANTIGRAVITY',{state:'ok'},workspace),/data-progress-project/);
 });

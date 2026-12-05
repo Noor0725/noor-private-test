@@ -88,8 +88,8 @@ export function fileState(d,f,versionId=f.currentVersionId) {
   return a.some(a=>a.status==='returned')?'已退回':a.some(a=>a.status==='pending')?'待审核':a.length&&a.every(a=>a.status==='confirmed')?'已确认':a.some(a=>a.status==='superseded')?'已更新版本':'未送审';
 }
 export const approvalLabel = a => ({pending:'待处理',confirmed:'已确认',returned:'已退回',superseded:'已更新版本'})[a.status];
-export function addEvent(d,{projectId,title,type,result,detail,fileId='',actor='本人',versionId='',approvalId='',taskId=''},now,uid) {
-  d.activities.unshift({id:uid,projectId,title,actor,type,result,detail,fileId,at:now,source:d.isDemo?'demo':'personal',...(versionId?{versionId}:{}),...(approvalId?{approvalId}:{}),...(taskId?{taskId}:{})});
+export function addEvent(d,{projectId,title,type,result,detail,fileId='',actor='本人',versionId='',approvalId='',taskId='',model,reasoningEffort},now,uid) {
+  d.activities.unshift({id:uid,projectId,title,actor,type,result,detail,fileId,at:now,source:d.isDemo?'demo':'personal',...(versionId?{versionId}:{}),...(approvalId?{approvalId}:{}),...(taskId?{taskId}:{}),...(model?{model}:{}),...(reasoningEffort?{reasoningEffort}:{})});
 }
 export function decide(d,approvalId,decision,comment,now,uid) {
   const a=d.approvals.find(a=>a.id===approvalId);ok(a,'审批记录');

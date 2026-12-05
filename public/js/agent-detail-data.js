@@ -104,7 +104,7 @@ export async function fetchAgentDetail(value,{local=false,data,fetchImpl=globalT
       const params=new URLSearchParams({view:'detail',agent:identity.slug,limit:String(recentLimit)});
       const r=await getJSON(ACTIVITY_PATH+'?'+params,fetchImpl,current);
       if(r.state!=='ok')return model(identity,r.state==='missing'?'unconfigured':r.state);
-      const {agent,stats,items,latestSuccess,latestFailure,channel,readAt,scope}=r.body;
+      const {agent,stats,items,latestSuccess,latestFailure,latestSpecs=[],channel,readAt,scope}=r.body;
       const shared=scope==='workspace';
       const counts=shared?['uploads','handoffs']:['uploads','total','success','failed','duplicates'];
       const channelFlags=shared?['configured']:['configured','tokenConfigured','d1Bound','r2Bound'];
@@ -116,7 +116,7 @@ export async function fetchAgentDetail(value,{local=false,data,fetchImpl=globalT
         if(row.agent!==agent)throw Error('Wrong agent');
         return eventWithLink(row);
       };
-      return {...result,scope,state:stats.total||stats.uploads?'ok':'empty',items:items.map(item),stats,channel,readAt,
+      return {...result,scope,state:stats.total||stats.uploads?'ok':'empty',items:items.map(item),stats,channel,readAt,latestSpecs:latestSpecs.map(item),
         latestSuccess:latestSuccess?item(latestSuccess):null,latestFailure:latestFailure?item(latestFailure):null};
     });
   }catch{return identity.id==='HERMES'?{...result,reportState:'error'}:model(identity,'error');}
