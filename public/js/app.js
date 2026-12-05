@@ -66,6 +66,7 @@ const $=s=>document.querySelector(s),dialog=$('#detail-dialog');
 const detailPage=document.createElement('section');detailPage.id='detail-page';detailPage.className='noor-detail-page';detailPage.hidden=true;detailPage.setAttribute('aria-label','详情工作区');$('#route-view').after(detailPage);
 const controlScreen=document.createElement('section');
 controlScreen.id='control-screen';
+controlScreen.dataset.referenceTextMotion='off';
 controlScreen.hidden=true;
 controlScreen.tabIndex=-1;
 controlScreen.setAttribute('aria-label','中控台');

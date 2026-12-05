@@ -48,7 +48,7 @@ export function freshnessMarkup(status){
   ? `<span class="cc-warning" role="alert" data-tone="${status.hasLoaded?'amber':'red'}">${status.hasLoaded?'刷新失败 · '+readAt:'读取失败'} · 写操作已暂停</span>`
   : '';
  return `<div class="cc-source" data-health="${status.error?'error':status.loading?'reading':'ready'}">
- <button type="button" data-action="retry" aria-label="${esc([label+'工作区',description].filter(Boolean).join(' · '))}" title="${esc(description)}" ${status.loading?'disabled':''}>${label}</button>${warning}</div>`;
+ <button type="button" data-native-cursor data-action="retry" aria-label="${esc([label+'工作区',description].filter(Boolean).join(' · '))}" title="${esc(description)}" ${status.loading?'disabled':''}>${label}</button>${warning}</div>`;
 }
 
 export function activityWeek(events, options={}){
@@ -103,8 +103,8 @@ function toneFor(event){
  if(/待处|待审/.test(event.result||''))return 'orange';
  return event.type==='资料'||event.type==='文件'?'amber':'gray';
 }
-function caption(number,en,title,aside=''){
- return `<header class="cc-panel-head"><div class="cc-caption"><small class="cc-index">${number} / ${en}</small><h2>${title}</h2></div>${aside}</header>`;
+function caption(number,en,aside=''){
+ return `<header class="cc-panel-head"><h2 class="cc-index">${number} / ${en}</h2>${aside}</header>`;
 }
 function kpi(id,label,value,href,attrs,foot,orange=false){
  return `<article class="cc-kpi cc-kpi--${id}" data-alert="${orange}">${action(`<span class="cc-kpi-label">${label}</span>${jump}`,href,`class="cc-kpi-link" ${attrs}`)}
@@ -248,25 +248,25 @@ export function managerDeskMarkup(d,status){
  }).join('')}</div>`;
  const next=pending.find(row=>row.projectId);
  const start=action(`开始审批 <b class="cc-badge">${c.pending}</b>`,writable&&next?next.href:null,
-  `class="cc-start" data-cc-start ${!writable||!next?'disabled':''}`);
+  `class="cc-start" data-native-cursor data-cc-start ${!writable||!next?'disabled':''}`);
  const sourceUnknown=!loaded?'未读取':!knownText?'文字队列未读取':'';
  const weekValue=loaded?(week.some(day=>day.partial)?'≥':'')+weekCount:dash;
  const timeline=events.slice(0,8).map(event=>`<li>${action(`${dot(toneFor(event))}<span>${esc(event.title)}</span><time datetime="${esc(event.at||'')}">${localTime(event.at)}</time>`,link('activity',{selected:event.id}))}</li>`).join('');
  const tabs=Object.entries(queueTabs).map(([tab,label],i)=>`<button type="button" role="tab" id="cc-tab-${tab}" aria-controls="cc-panel-${tab}" aria-selected="${!i}" tabindex="${i?-1:0}" data-cc-tab="${tab}">${label}</button>`).join('');
  return `<header class="cc-top">${freshnessMarkup(status)}
- <nav class="cc-actions" aria-label="工作区操作"><button type="button" class="cc-primary" data-action="new-project" ${writable?'':'disabled'}><span aria-hidden="true">＋</span> 新建项目</button>${start}<button type="button" class="cc-close" data-action="close-control" aria-label="收起中控台" title="收起中控台"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></nav></header>
+ <nav class="cc-actions" aria-label="工作区操作"><button type="button" class="cc-primary" data-native-cursor aria-label="新建项目" data-action="new-project" ${writable?'':'disabled'}>＋ 新建项目</button>${start}<button type="button" class="cc-close" data-action="close-control" aria-label="收起中控台" title="收起中控台"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></nav></header>
  <div class="cc-kpis">
  ${kpi('reviews',phaseLabel.review,c.pending,link('projects',{status:phaseLabel.review}),'',`${action('文字交接 '+jump,deskLetter())}<span class="cc-text-stat">${sourceUnknown||'待结果 <b>'+fullCount(texts.filter(t=>t.status==='registered').length)+'</b>'}</span>`,Boolean(c.pending&&loaded))}
  ${kpi('projects',phaseLabel.working,c.inProgress,link('projects',{status:phaseLabel.working}),'',`<span class="cc-meter" aria-hidden="true"><i style="width:${ratio}%"></i></span><span>${c.inProgress} / ${count(totalProjects)}</span>`)}
  ${kpi('activity','近期活动（7 日）',weekValue,link('activity'),'',spark)}
  </div><div class="cc-main"><div class="cc-left">
- <section class="cc-panel cc-distribution">${caption('01','PROJECTS','项目状态分布',`<span class="cc-meta">总项目 <b>${count(totalProjects)}</b></span>`)}
+ <section class="cc-panel cc-distribution">${caption('01','PROJECTS',`<span class="cc-meta">总项目 <b>${count(totalProjects)}</b></span>`)}
  <div class="cc-segments" aria-hidden="true">${distributions.filter(g=>g.count).map(g=>`<i data-tone="${g.tone}" style="flex:${g.count}"></i>`).join('')}</div>
  <div class="cc-legend">${distributions.map(g=>action(`${dot(g.tone)}<span>${g.label}</span><b>${count(g.count)}</b>`,link('projects',{status:g.label}))).join('')}</div></section>
- <section class="cc-panel cc-queue">${caption('02','QUEUE','待处理与交接队列')}<div class="cc-tabs" role="tablist" aria-label="队列分类">${tabs}</div>
+ <section class="cc-panel cc-queue">${caption('02','QUEUE')}<div class="cc-tabs" role="tablist" aria-label="队列分类" data-native-cursor>${tabs}</div>
  ${queuePanel('reviews',queue,sourceUnknown)}${queuePanel('projects',active,!loaded?'未读取':'')}</section></div>
- <div class="cc-right"><section class="cc-panel cc-agents">${caption('03','AGENTS','现役主力')}${agentConnections(d,status)}</section>
- <section class="cc-panel cc-feed">${caption('04','ACTIVITY','实时活动')}
+ <div class="cc-right"><section class="cc-panel cc-agents">${caption('03','AGENTS')}${agentConnections(d,status)}</section>
+ <section class="cc-panel cc-feed">${caption('04','ACTIVITY')}
  ${timeline?`<ol class="cc-timeline">${timeline}</ol>`:`<p class="cc-empty">${loaded?'暂无活动':'未读取'}</p>`}<footer class="cc-feed-foot">${action('查看全部 '+jump,link('activity'),'class="cc-meta"')}</footer></section></div></div>`;
 }
 

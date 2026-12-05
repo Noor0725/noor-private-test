@@ -59,7 +59,8 @@
   min-width: 0; margin: 0; padding: 0; border: 1px solid transparent; border-radius: 0; box-shadow: none;
   color: inherit; background: transparent; font: inherit; letter-spacing: inherit; text-align: left;
   text-decoration: none; text-transform: none; cursor: pointer;
-  transition: border-color .16s ease, color .16s ease, background-color .16s ease;
+  -webkit-backdrop-filter: none; backdrop-filter: none; filter: none; will-change: auto;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 #control-screen :is(a, button):focus-visible { outline: 2px solid var(--cc-accent); outline-offset: 2px; }
 #control-screen button:disabled { cursor: default; color: var(--cc-muted); }
@@ -80,12 +81,12 @@
   padding: 3px 34px 11px 0; border-bottom: 1px solid var(--cc-line);
 }
 #control-screen .cc-source { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-width: 0; }
-#control-screen .cc-source button { min-height: 36px; padding: 5px 9px; border-radius: 6px; color: var(--cc-muted); background: var(--cc-surface); font-size: 12px; }
+#control-screen .cc-source button { min-height: 36px; padding: 6px 14px; border-radius: 6px; color: var(--cc-muted); background: var(--cc-surface); font-size: 12px; line-height: 1.25; }
 #control-screen .cc-source .cc-warning { padding: 3px 7px; color: var(--cc-tone); border: 1px solid currentColor; border-radius: 5px; font-size: 11px; }
 #control-screen .cc-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-left: auto; }
 #control-screen .cc-actions :is(a, button) {
-  justify-content: center; min-height: 34px; padding: 5px 11px; border: 1px solid var(--cc-line);
-  border-radius: 7px; background: var(--cc-surface); color: var(--cc-text); font-size: 12px; font-weight: 500; white-space: nowrap;
+  justify-content: center; min-height: 34px; padding: 6px 14px; border: 1px solid var(--cc-line);
+  border-radius: 7px; background: var(--cc-surface); color: var(--cc-text); font-size: 12px; font-weight: 500; line-height: 1.25; white-space: nowrap;
 }
 #control-screen .cc-actions .cc-close { width: 36px; height: 36px; min-height: 36px; padding: 0; color: var(--cc-muted); }
 #control-screen .cc-close svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; }
@@ -128,9 +129,7 @@
 #control-screen .cc-main { display: grid; align-items: start; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--cc-gap); }
 #control-screen :is(.cc-left, .cc-right) { display: grid; align-content: start; gap: var(--cc-gap); min-width: 0; }
 #control-screen .cc-panel-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; min-height: 25px; margin-bottom: 14px; }
-#control-screen .cc-caption { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
-#control-screen h2 { margin: 0; color: var(--cc-text); font-family: inherit; font-size: 14px; line-height: 1.45; font-weight: 550; letter-spacing: 0; }
-#control-screen .cc-index { color: var(--cc-dim); font-size: 10px; line-height: 1.4; letter-spacing: .065em; white-space: nowrap; }
+#control-screen .cc-index { color: color-mix(in srgb, var(--cc-text) 86%, transparent); font-size: 12px; line-height: 1.4; font-weight: 500; letter-spacing: .14em; white-space: nowrap; }
 #control-screen .cc-meta { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; color: var(--cc-muted); font-size: 11px; }
 #control-screen .cc-meta strong { color: var(--cc-text); font-weight: 500; }
 #control-screen .cc-segments { display: flex; height: 10px; width: 100%; margin: 3px 0 14px; overflow: hidden; border-radius: 10px; background: var(--cc-inset); }
@@ -141,8 +140,13 @@
 #control-screen .cc-legend .cc-dot { width: 6px; height: 6px; }
 #control-screen .cc-legend b { font-size: 12px; font-weight: 500; }
 #control-screen .cc-tabs { display: flex; align-items: stretch; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
-#control-screen .cc-tabs button { justify-content: center; min-height: 32px; padding: 5px 10px; border-radius: 6px; color: var(--cc-muted); font-size: 12px; }
-#control-screen .cc-tabs button[aria-selected=true] { border-color: var(--cc-line-hover); background: var(--cc-inset); color: var(--cc-text); }
+#control-screen .cc-tabs button {
+  justify-content: center; min-height: 32px; padding: 6px 14px; border-color: var(--cc-line); border-radius: 6px;
+  background-color: var(--cc-surface); color: var(--cc-muted); font-size: 12px; line-height: 1.25; white-space: nowrap;
+}
+#control-screen .cc-tabs button[aria-selected=true] {
+  border-color: var(--cc-line-hover); background-color: color-mix(in srgb, var(--cc-surface), var(--cc-accent) 16%); color: var(--cc-text);
+}
 #control-screen .cc-queue-list { display: grid; align-content: start; max-height: 368px; overflow-y: auto; scrollbar-color: var(--cc-dim) transparent; }
 #control-screen .cc-queue-list[hidden] { display: none !important; }
 #control-screen .cc-row { display: grid; grid-template-columns: minmax(0,1fr) auto auto auto; gap: 10px; width: 100%; min-height: 46px; padding: 6px 3px; border: 0; border-top: 1px solid var(--cc-line); }
@@ -201,6 +205,7 @@
   #control-screen .cc-spark > i:hover::after { content: attr(data-tooltip); }
   #control-screen .cc-source button:hover, #control-screen .cc-row:hover .cc-row-title, #control-screen .cc-timeline :is(a,button):hover, #control-screen .cc-meta:is(a, button):hover { color: var(--cc-accent); }
   #control-screen .cc-kpi:has(.cc-kpi-link:hover), #control-screen :is(.cc-legend > :is(a,button), .cc-agent, .cc-actions a, .cc-actions button:not(:disabled), .cc-tabs button):hover { border-color: var(--cc-line-hover); }
+  #control-screen .cc-tabs button[aria-selected=false]:hover { background-color: color-mix(in srgb, var(--cc-surface), var(--cc-accent) 8%); color: var(--cc-text); }
   #control-screen .cc-kpi-link:hover .cc-jump { color: var(--cc-accent); }
   #control-screen .cc-actions .cc-primary:not(:disabled):hover { background: rgb(var(--opening-shadow) / .78); color: var(--cc-text); }
 }
@@ -228,7 +233,6 @@
   #control-screen .cc-kpi-foot > span { white-space: nowrap; }
   #control-screen .cc-panel { padding-inline: 14px; }
   #control-screen .cc-row { column-gap: 6px; }
-  #control-screen .cc-index { font-size: 9px; }
   #control-screen .cc-source button { padding-inline: 4px; }
   #control-screen .cc-actions { gap: 4px; }
   #control-screen .cc-actions :is(a,button):not(.cc-close) { padding-inline: 7px; }
