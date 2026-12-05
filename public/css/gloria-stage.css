@@ -137,39 +137,44 @@
     mask-image: none;
   }
   #route-view #chapter-activity .activity-workbench {
-    --audit-wrap: min(94vw,1720px);
+    --activity-inset: clamp(32px, 3.2vw, 48px);
+    --activity-content-width: min(calc(100% - var(--activity-inset) * 2), 1640px);
+    --activity-gap: clamp(24px, 3vh, 32px);
+    --activity-card-glow-room: 14px;
     box-sizing: border-box;
     width: 100%;
     min-height: 100vh;
     min-height: 100svh;
-    padding-block: clamp(34px,4.2vh,48px);
+    padding-block: clamp(28px, 3.6vh, 44px);
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    gap: clamp(12px,2.2vh,24px);
+    justify-content: center;
+    gap: var(--activity-gap);
   }
   #route-view #chapter-activity .activity-workbench > .stream-chapter-body,
   #route-view #chapter-activity .reference-activity[data-reference-activity] { display: contents; }
-  #route-view #chapter-activity .audit-heading-row {
-    width: var(--audit-wrap);
+  #route-view #chapter-activity .activity-workbench :is(
+    .audit-heading-row, .activity-timeline, .audit-dossier, .activity-timeline-empty, [data-stream-loading]
+  ) {
+    box-sizing: border-box;
+    width: var(--activity-content-width);
     margin-inline: auto;
-    padding: 0;
   }
+  #route-view #chapter-activity .audit-heading-row { padding: 0; }
+  #route-view #chapter-activity .audit-controls form > button { text-align: end; }
+  :root[data-display-mode=dynamic] #route-view #chapter-activity .reference-activity-title .demo-eyebrow { margin-bottom: 16px; }
+  :root[data-display-mode=dynamic] #route-view #chapter-activity .reference-activity-title .demo-english { font-size: clamp(44px, 4.4vw, 66px) !important; }
   #route-view #chapter-activity .activity-workbench :is(.activity-timeline-empty,[data-stream-loading]) {
-    width: var(--audit-wrap);
     margin: auto;
   }
   #route-view #chapter-activity .activity-timeline {
-    --audit-glow-room: 14px;
-    --audit-rule-gap: clamp(18px,2.4vh,24px);
-    --card-width: clamp(min(296px,40vh),22.5vw,336px);
-    --card-row: calc(var(--card-width) * .625 + var(--audit-glow-room) + var(--audit-rule-gap));
-    /* Leave the other two thirds of the spare height to the outer flex gaps. */
+    --audit-rule-gap: clamp(20px, 2.45vh, 26px);
+    --card-width: clamp(344px, 25vw, 380px);
+    --card-row: calc(var(--card-width) * .625 + var(--activity-card-glow-room) + var(--audit-rule-gap));
     display: flex;
-    flex: .333 0 auto;
-    width: 100%;
+    flex: none;
     height: auto;
-    margin-inline: 0;
+    margin-block-start: calc(-1 * var(--activity-card-glow-room));
   }
   #route-view #chapter-activity .activity-timeline .timeline-stage {
     position: relative;
@@ -187,13 +192,12 @@
     display: flex;
     flex: none;
     flex-direction: column;
-    justify-content: space-between;
   }
   #route-view #chapter-activity .activity-timeline .timeline-slides {
     flex: none;
     height: auto;
     gap: 20px;
-    padding-block: var(--audit-glow-room) var(--audit-rule-gap);
+    padding-block: var(--activity-card-glow-room) var(--audit-rule-gap);
   }
   #route-view #chapter-activity .audit-card {
     height: auto;
@@ -210,14 +214,16 @@
     line-height: 1.35;
   }
   #route-view #chapter-activity .audit-card-foot { padding-top: 7px; }
-  #route-view #chapter-activity .activity-timeline .timeline-sticks { flex: none; height: clamp(60px,7.75vh,76px); }
+  #route-view #chapter-activity .activity-timeline .timeline-sticks { flex: none; height: clamp(60px, 8.5vh, 84px); }
   #route-view #chapter-activity .activity-timeline .timeline-sticks__host { height: calc(100% - 24px); }
+  #route-view #chapter-activity .activity-timeline .timeline-sticks__canvas {
+    mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
+  }
   #route-view #chapter-activity .audit-readout { top: auto; bottom: 0; font-size: 12px; line-height: 20px; }
   #route-view #chapter-activity .audit-dossier.activity-record-detail {
-    box-sizing: border-box;
-    width: var(--audit-wrap);
+    min-height: min(22svh, 250px);
     margin: 0 auto !important;
-    padding: clamp(12px,2.45vh,24px) clamp(18px,1.9vw,28px) !important;
+    padding: clamp(24px, 2.7vh, 28px) clamp(28px, 2vw, 32px) !important;
   }
   #route-view #chapter-activity .audit-dossier-grid {
     column-gap: 32px;
@@ -229,11 +235,18 @@
   #route-view #chapter-activity .audit-dossier dl div { margin: 0; }
 
   @media (max-height:720px) {
-    #route-view #chapter-activity .activity-workbench { gap: 10px; }
+    #route-view #chapter-activity .activity-workbench {
+      --activity-gap: 10px;
+      --activity-card-glow-room: 10px;
+      padding-block: clamp(18px, 3vh, 24px);
+    }
     :root[data-display-mode=dynamic] #route-view #chapter-activity .reference-activity-title .demo-eyebrow { margin-bottom: 7px; }
     :root[data-display-mode=dynamic] #route-view #chapter-activity .reference-activity-title .demo-english { font-size: 40px !important; }
     :root[data-display-mode=dynamic] #route-view #chapter-activity .reference-activity-title h2 { font-size: 20px !important; margin-top: 5px; }
-    #route-view #chapter-activity .activity-timeline { --audit-glow-room: 10px; --audit-rule-gap: 12px; }
+    #route-view #chapter-activity .activity-timeline {
+      --audit-rule-gap: 12px;
+      --card-width: clamp(230px, 43vh, 304px);
+    }
     #route-view #chapter-activity .activity-timeline .timeline-sticks { height: 52px; }
     #route-view #chapter-activity .audit-dossier.activity-record-detail { padding-block: 12px !important; }
     #route-view #chapter-activity .audit-dossier h3 { font-size: 16px; }
