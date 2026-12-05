@@ -64,9 +64,11 @@ const seats = [
    assert.notEqual(await page.evaluate(()=>scrollY),before,'wheel from library');
    const grid=await cards.evaluateAll(nodes=>nodes.map(n=>{
     const im=n.querySelector('.night-agent-image'),s=getComputedStyle(im),r=n.getBoundingClientRect();
+    const link=n.querySelector('.reference-agent-primary');
     return {id:n.dataset.agentEntry,x:Math.round(r.x),y:Math.round(r.y),w:r.width,opacity:s.opacity,filter:s.filter,
      frame:[getComputedStyle(n).borderTopWidth,getComputedStyle(n).borderRadius,getComputedStyle(n).boxShadow,getComputedStyle(n).backdropFilter],
-     status:n.querySelector('.agent-entry-status').textContent};
+     name:link.textContent.trim(),label:link.getAttribute('aria-label'),portraitRadius:s.borderRadius,
+     caption:n.querySelector('.night-agent-copy').textContent.trim()};
    }));
    console.log(width,JSON.stringify(grid));
    const backdrop=await page.locator('#chapter-agents').evaluate(n=>getComputedStyle(n).backgroundColor);
@@ -77,9 +79,12 @@ const seats = [
    assert.equal(await page.locator('#chapter-agents details').count(),0);
    for(const [i,seat] of seats.entries()){
     assert.deepEqual(grid[i].frame,['0px','0px','none','none']);
+    assert.equal(grid[i].portraitRadius,'14px');
+    assert.equal(grid[i].name,seat[1]);
+    assert.equal(grid[i].caption,String(i+1).padStart(2,'0')+seat[1]);
     assert.equal(Number(grid[i].opacity),i<3?1:.42);
     if(i<3)assert.equal(grid[i].filter,'none');
-    else {assert.match(grid[i].filter,/saturate\(0\.55\).*brightness\(0\.76\)/);assert.equal(grid[i].status,seat[4]+' · 候场');}
+    else {assert.match(grid[i].filter,/saturate\(0\.55\).*brightness\(0\.76\)/);assert.equal(grid[i].label,'查看 '+seat[1]+' · '+seat[4]);}
    }
    await cards.first().scrollIntoViewIfNeeded();
    await page.screenshot({path:'evidence/gallery-'+width+'.png'});
@@ -96,7 +101,7 @@ const seats = [
       await hit.hover();
       await page.waitForFunction(id=>getComputedStyle(document.querySelector('[data-agent-entry="'+id+'"] .night-agent-image')).opacity==='0.88',id);
       assert.equal(await card.locator('.night-agent-image').evaluate(n=>getComputedStyle(n).filter),'none');
-      assert.equal(await card.locator('.night-agent-image').evaluate(n=>getComputedStyle(n).boxShadow),'none');
+      assert.notEqual(await card.locator('.night-agent-image').evaluate(n=>getComputedStyle(n).boxShadow),'none');
      }
      const before=(await card.boundingBox()).y;
      const pointer=page.evaluate(id=>new Promise(resolve=>{
@@ -113,6 +118,10 @@ const seats = [
      await detail.waitFor();
      assert.equal(await detail.locator('h2').innerText(),name);
      assert.equal(await detail.locator('.ad-person>.ad-state').innerText(),index<3?'实时在线':'通道预留 · 待接入');
+     const metrics=await detail.locator('.ad-metrics dt').allTextContents();
+     assert.deepEqual(metrics.slice(-2),['主力模型','思考强度']);
+     assert.match(await detail.locator('.ad-spec-effort').innerText(),/^(LOW|MEDIUM|HIGH|XHIGH)$/);
+     if(index<3)assert.equal(await detail.locator('.ad-identity > .ad-refresh').getAttribute('aria-label'),'刷新记录');
      const appearance=await detail.evaluate(el=>{
       const host=el.closest('#detail-page'),css=getComputedStyle(host),card=getComputedStyle(el.querySelector('.ad-progress'));
       return {base:css.getPropertyValue('--desk-base').trim().toUpperCase(),accent:css.getPropertyValue('--desk-accent').trim().toUpperCase(),
@@ -125,8 +134,9 @@ const seats = [
      const visible=await detail.innerText();assert.doesNotMatch(visible,/POST \/api\/|登记任务/);
      if(index>=3)assert.match(visible,/GitHub Webhook 或 CLI/);
      if(index<3&&new URL(base).hostname==='business.ethansilas.com'){
-      const rows=detail.locator('[data-progress-project]');
-      await rows.first().waitFor();
+      const progress=detail.locator('.ad-progress');
+      const rows=progress.locator('[data-progress-project]');
+      await rows.first().or(progress.getByText('暂无关联项目',{exact:true})).waitFor();
       const listing=await rows.evaluateAll(entries=>entries.map(entry=>({
        id:entry.dataset.progressProject,name:entry.querySelector('strong').textContent.trim(),
        phase:entry.querySelector('.ad-phase').textContent.trim(),round:entry.querySelector('.ad-round').textContent.trim(),
@@ -134,11 +144,13 @@ const seats = [
       })));
       for(const row of listing){assert(row.name&&row.phase);assert.match(row.round,/Round [0-9]+|尚未分轮/);assert(row.href.startsWith('#/projects/'+encodeURIComponent(row.id)));}
       console.log('LIVE',width,id,listing.length,'review targets');
-      const expected=listing[0].href;
-      await rows.first().locator('.ad-link').click();
-      await page.waitForFunction(hash=>location.hash===hash,expected);
-      await page.goBack();
-      await detail.waitFor();
+      if(listing.length){
+       const expected=listing[0].href;
+       await rows.first().locator('.ad-link').first().click();
+       await page.waitForFunction(hash=>location.hash===hash,expected);
+       await page.goBack();
+       await detail.waitFor();
+      }
      }
      await page.waitForFunction(id=>{const img=document.querySelector('[data-agent-detail="'+id+'"] .ad-portrait img');return img&&img.complete&&img.naturalWidth>0;},id);
      const fields=await detail.evaluate(el=>['h2','.ad-role','.ad-metrics dt','.ad-reserved-note'].flatMap(selector=>{
