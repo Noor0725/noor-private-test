@@ -1,5 +1,7 @@
 import {renderNightMarkdown} from './night-markdown.js';
-import {projectRounds,projectPhase,phaseLabel,roundResults,roundName,agentName,resultFormat} from './project-rounds.js';
+import {paperFinalChoices,projectRounds,projectPhase,phaseLabel,roundResults,roundName,agentName,resultFormat} from './project-rounds.js';
+import {projectState} from './workflow-model.js';
+import {isPaperProject,paperFinalReduction} from './paper-reduction.js';
 import {projectHref,projectUrl,workflowProjectHref} from './project-route.js';
 import {projectBackground} from './project-background-transform.js';
 import {auditContext,auditEvents,auditRecord} from './audit-record.js';
@@ -82,7 +84,11 @@ export function projectRoundMarkup(data,project,{selected,workflow=false}={}){
  const lead=submitted.find(row=>row.sourceVersion?.attachment)||submitted[0];
  const local=['localhost','127.0.0.1','[::1]'].includes(globalThis.location?.hostname);
  const active=!local&&project.lifecycle==='active'&&phase!=='delivered';
- const canReview=active&&submitted.length>0&&submitted.length===results.length&&(!round.decision||round.decision.status==='returned');
+ const canReview=active&&!record?.finalRound&&submitted.length>0&&submitted.length===results.length&&(!round.decision||round.decision.status==='returned');
+ const paper=isPaperProject(project),reduction=paperFinalReduction(data,record);
+ const canSelectPaper=!local&&paperFinalChoices(data,project,record,number,results).some(choice=>choice.fileId!==record.finalFileId);
+ const canChoose=paper?canSelectPaper:canReview;
+ const compareLink=reduction&&record.finalRound===number;
  const scene=workflow?workflowBackground(project,data.projects.findIndex(row=>row.id===project.id)):projectBackground(project,data);
  const refs=data.workspace.references.filter(row=>row.projectId===project.id);
  const receipts=data.workspace.handoffs.filter(row=>row.projectId===project.id);
@@ -96,7 +102,7 @@ export function projectRoundMarkup(data,project,{selected,workflow=false}={}){
  const category=projectCategory(project.category);
  return `<section class="round-project${workflow?' round-project-workflow':' round-project-detail'}">
   <div class="round-scene" aria-hidden="true"><img src="${e(scene.src)}"${scene.fallback&&scene.fallback!==scene.src?` data-scene-fallback="${e(scene.fallback)}"`:''} style="${focalStyle(scene.focalPoint)}" alt="" decoding="async"></div>
-  <header class="round-toolbar">${workflow?'':'<a class="round-back" href="#/projects" data-detail-return aria-label="返回项目列表" title="返回项目列表"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7"/></svg></a>'}<div class="round-heading"><small>${e(category)}</small><h3${workflow?' id="workflow-case-title"':''}>${e(project.name)}</h3><span class="round-id">${e(project.id)}</span></div><div class="round-toolbar-actions"><span class="round-phase" data-phase="${phase}">${phaseLabel[phase]}${number?' · '+roundName(number):''}</span><button type="button" data-action="retry">刷新流水线</button>${workflow?`<a href="${e(letterUrl({from,projectId:project.id,jobId:selected&&number?'round:'+number:'',fromQuery}))}">查看交接信 ↗</a><a href="${e(projectUrl(project.id,selected&&number))}" data-noor-route="${e(projectHref(project.id,selected&&number))}">项目详情 ↗</a>`:''}</div></header>
+  <header class="round-toolbar">${workflow?'':'<a class="round-back" href="#/projects" data-detail-return aria-label="返回项目列表" title="返回项目列表"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7"/></svg></a>'}<div class="round-heading"><small>${e(category)}</small><h3${workflow?' id="workflow-case-title"':''}>${e(project.name)}</h3><span class="round-id">${e(project.id)}</span></div><div class="round-toolbar-actions"><span class="round-phase" data-phase="${phase}">${projectState(data,project)}${number?' · '+roundName(number):''}</span><button type="button" data-action="retry">刷新流水线</button>${workflow?`<a href="${e(letterUrl({from,projectId:project.id,jobId:selected&&number?'round:'+number:'',fromQuery}))}">查看交接信 ↗</a><a href="${e(projectUrl(project.id,selected&&number))}" data-noor-route="${e(projectHref(project.id,selected&&number))}">项目详情 ↗</a>`:''}</div></header>
   <section class="round-overview"><dl>
     <div><dt>业务分类</dt><dd>${e(category)}</dd></div><div><dt>交付截止时间</dt><dd>${e(project.deadline||'未设置')}</dd></div>
     <div><dt>负责人</dt><dd>${e(project.owner)}</dd></div><div><dt>协同智能体</dt><dd class="round-team">${team||'—'}</dd></div>
@@ -109,7 +115,7 @@ export function projectRoundMarkup(data,project,{selected,workflow=false}={}){
     ${lead?fileCard(lead,{showAuthor:!workflow}):''}
     ${round?leadPreview(lead,!workflow):(!legacy.length?'<p>暂无交付成果</p>':'')}
     ${otherResults.length?`<div class="round-results">${otherResults.map(row=>row.version?fileCard(row,{showAuthor:Boolean(round)&&!workflow,legacy:!round}):`<article class="round-file"><strong>${e(agentName(row.agent))}</strong><small>待提交</small></article>`).join('')}</div>`:''}
-    ${round&&(!workflow||canReview)?`<div class="round-actions">${!workflow||!round.decision?`<a href="${e(letterHref(project.id,number))}">${canReview&&!round.decision?'提出修改意见':'查看文字交接'}</a>`:''}${canReview?`<button type="button" data-action="round-final" data-project="${e(project.id)}" data-round="${number}">确认终版</button>`:''}</div>`:''}
+    ${round&&(!workflow||canChoose||compareLink)?`<div class="round-actions">${!workflow||!round.decision||compareLink?`<a href="${e(letterHref(project.id,number))}">${compareLink?(reduction.draft?'审阅降重稿':'查看降重进度'):canReview&&!round.decision?'提出修改意见':'查看文字交接'}</a>`:''}${canChoose?`<button type="button" data-action="round-final" data-project="${e(project.id)}" data-round="${number}">${paper?(reduction?'更换终版':'选定终版'):'确认终版'}</button>`:''}</div>`:''}
    </section>
   </div>
   <div class="round-disclosures">

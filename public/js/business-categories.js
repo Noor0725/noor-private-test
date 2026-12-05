@@ -11,11 +11,11 @@ export const CATEGORIES = Object.freeze(businessCategories.map(([, label]) => la
 export const INTERNAL_CATEGORY = '内部/测试';
 const legacyCategories = new Set(['文案', '个人项目', '软件开发', 'CAD 设计与装配工程']);
 // Older synchronization clients still create internal projects with these values.
-export const isSupportedProjectCategory = value => CATEGORIES.includes(value) || legacyCategories.has(value);
+export const isSupportedProjectCategory = value => CATEGORIES.includes(value) || value==='paper' || legacyCategories.has(value);
 
 const aliases = new Map([
   ['ppt', 'PPT'], ['ppt 与演示', 'PPT'], ['演示文稿', 'PPT'],
-  ['论文写作', '论文'], ['学术论文', '论文'],
+  ['paper', '论文'], ['论文写作', '论文'], ['学术论文', '论文'],
   ['高校课程作业', '课程作业'],
   ['cad', 'CAD'], ['cad 工程图', 'CAD'], ['cad 设计与装配工程', 'CAD'],
   ['视频剪辑', '视频制作'],

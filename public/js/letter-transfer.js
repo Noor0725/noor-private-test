@@ -18,7 +18,7 @@ export function targetLetter(jobs,{id,approval}){
 export function selectProjectLetter(jobs,wanted){
  if(wanted.id)return jobs.find(job=>job.id===wanted.id);
  if(wanted.approval)return targetLetter(jobs,wanted);
- return jobs.reduce((latest,job)=>job.round>(latest?.round||0)?job:latest,null)||
+ return jobs.find(job=>job.paper?.original)||jobs.reduce((latest,job)=>job.round>(latest?.round||0)?job:latest,null)||
   jobs.reduce((latest,job)=>!latest||String(job.at||job.createdAt||'')>String(latest.at||latest.createdAt||'')?job:latest,null);
 }
 

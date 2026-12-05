@@ -8,6 +8,7 @@ import {libraryPage} from './library-index.js';
 import {materialVersion} from './workspace-model.js';
 import {fileDetailHref} from './file-detail-origin.js';
 import {projectCategory} from './business-categories.js';
+import {projectState} from './workflow-model.js';
 
 const typeNames={text:'文字资料',image:'图片素材',pdf:'PDF 文档',restricted:'受限附件',documents:'文档与附件'};
 
@@ -88,7 +89,7 @@ function workflowCard(d,p,index,selected,{e,url}){
  const href=e(url('workflows',{project:p.id}));
  return `<article class="workflow-journey-card" data-workflow-card="${e(p.id)}" data-phase="${phase}" data-workflow-bg-src="${e(background.src)}" data-workflow-bg-focal="${e(focalStyle(background.focalPoint))}"${background.fallback?` data-workflow-bg-fallback="${e(background.fallback)}"`:''} data-workflow-current="${p.id===selected}" aria-label="${e(p.name)} · 工作流">
   <div class="workflow-journey-card-surface">
-   <header class="workflow-order-heading"><small>${e([projectCategory(p.category),number?roundName(number):''].filter(Boolean).join(' · '))}</small><span class="workflow-card-phase" data-phase="${phase}"><i aria-hidden="true"></i>${phaseLabel[phase]}</span></header>
+   <header class="workflow-order-heading"><small>${e([projectCategory(p.category),number?roundName(number):''].filter(Boolean).join(' · '))}</small><span class="workflow-card-phase" data-phase="${phase}"><i aria-hidden="true"></i>${projectState(d,p)}</span></header>
    <div class="workflow-order-copy"><h3>${e(p.name)}</h3>${summary?`<p>${e(summary)}</p>`:''}${tags.length?`<div class="workflow-card-tags">${tags.map(tag=>`<span>${e(tag)}</span>`).join('')}</div>`:''}</div>
    <footer class="workflow-card-footer"><ol class="workflow-card-steps" aria-label="工作流进度">${steps}</ol><div class="workflow-card-action"><a id="workflow-rounds-${e(p.id)}" class="workflow-current-link" data-workflow-step="rounds" data-workflow-project-id="${e(p.id)}" href="${href}" aria-haspopup="dialog" aria-controls="workflow-case-dialog" aria-label="${action} · ${e(p.name)}" data-reference-text-motion="off"><span class="workflow-card-hit" aria-hidden="true"></span>${action} <span class="workflow-card-arrow" aria-hidden="true">↗</span></a></div></footer>
   </div></article>`;

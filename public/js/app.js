@@ -40,6 +40,8 @@ import {applyPageTheme} from './page-theme-shell.js';
 import {themePreferences,THEME_STORAGE_KEY,LEGACY_THEME_KEY} from './theme-preferences.js';
 import {themeStatus} from './theme-editor.js';
 import {AGENTS,counts,fileVersion,decide} from './workflow-model.js';
+import {agentName,paperFinalChoices,projectRounds} from './project-rounds.js';
+import {isPaperProject,paperReductionLabels} from './paper-reduction.js';
 import {e,url,overview,artifactPreview,renderPage as renderBusinessPage} from './workflow-views.js';
 import {renderWorkflowCase} from './workflow-case-content.js';
 import {createControlDeskMotion} from './control-desk-motion.js';
@@ -858,11 +860,23 @@ document.addEventListener('click',async event=>{
   await readOwnerCloud();
   if(!ownerCloud.authenticated){showOwnerAccess();return;}
   if(writeLocked())return;
-  const projectId=b.dataset.project;
+  const projectId=b.dataset.project,project=state.data.projects.find(item=>item.id===projectId);
+  if(!project)return;
   if(b.dataset.action==='round-start'){
-   const project=state.data.projects.find(item=>item.id===projectId);
-   if(!project)return;
    show('发起 Round 01',`<form id="round-start-form" data-project="${e(projectId)}"><label>需求<textarea name="brief" maxlength="2000" required>${e(project.description)}</textarea></label><p class="form-error" role="alert"></p><button type="submit" class="primary-button">发给 Grok Bot</button></form>`);
+  }else if(isPaperProject(project)){
+   const round=Number(b.dataset.round),record=projectRounds(state.data,projectId);
+   const choices=paperFinalChoices(state.data,project,record,round).filter(choice=>choice.fileId!==record.finalFileId);
+   if(!choices.length)return toast('请刷新并选择已提交的论文文件。');
+   if(choices.length>1){
+    const label=record.finalFileId?'更换终版':'选定终版';
+    show(label,`<form id="paper-final-form" data-project="${e(projectId)}" data-round="${round}"><label>终版文件<select name="fileId" required><option value="">请选择一份论文稿件</option>${choices.map(choice=>`<option value="${e(choice.fileId)}">${e(choice.name+(choice.agent?' · '+agentName(choice.agent):''))}</option>`).join('')}</select></label><p>首次选中这份文件后自动进入降重流程。</p><p class="form-error" role="alert"></p><button type="submit" class="primary-button">${label}</button></form>`,b);
+    return;
+   }
+   if(!confirm('选定「'+choices[0].name+'」为论文终版？首次选中这份文件后自动进入降重流程。'))return;
+   b.disabled=true;
+   try{await selectPaperFinal(projectId,round,choices[0].fileId,b.hasAttribute('data-artifact-final'));}
+   catch(error){b.disabled=false;toast(error.message);}
   }else if(confirm('将此轮选为交付终版？')){
    b.disabled=true;
    try{
@@ -1027,11 +1041,20 @@ function showRestorePreview(backup){
 async function downloadBeforeRestore(){const b=$('[data-action=download-before-restore]');if(!pendingRestore||b.disabled)return;b.disabled=true;try{const p=pendingRestore;const backup=await requestStreamBackup(p.expectedRevision,cloudRequest);streamBackupDownload(backup);if(pendingRestore!==p)return;p.downloaded=true;p.receiptId=backup.receiptId;$('#restore-confirm').disabled=false;$('#restore-download-note').textContent='已发起完整备份下载。请确认文件实际保存后勾选下方确认（30 分钟内有效）。';}catch(error){$('#restore-error').textContent=error.message;}finally{b.disabled=false;}}
 async function applyRestore(){const b=$('[data-action=apply-restore]');if(!b||b.disabled||cloudSaving)return;b.disabled=true;cloudSaving=true;try{const p=pendingRestore;if(!p)throw Error('恢复预览已过期');p.confirmed=$('#restore-confirm').checked;const current=await cloudRequest('state');if(current.revision!==p.expectedRevision)throw Error('云端记录已在其他会话变化，请重新预览并备份');const result=await restoreCloud(p);state.data=result.data;cloudRevision=result.revision;cloudSaving=false;close();render();toast('本人云端工作区已恢复；本机旧数据未修改。');}catch(error){$('#restore-error').textContent=error.message;b.disabled=false;}finally{cloudSaving=false;}}
 async function cloudMutate(action,args){if(state.scope!=='personal')throw Error('请在云端工作区提交操作');if(cloudSaving||state.loading||state.error)throw Error('请等待当前操作完成，或先重新加载云端');cloudSaving=true;try{const result=await cloudCommand(action,args,cloudRevision);state.data=result.data;cloudRevision=result.revision;state.lastReadAt=new Date().toISOString();render();return result.result;}catch(error){if(error.status===401){drafts.clear();discardPending();state.data=blank(state.scope);state.hasLoaded=false;state.lastReadAt=null;state.error='登录已失效，请重新登录后读取记录';if(dialog.open)dialog.close();render();}throw error;}finally{cloudSaving=false;}}
+async function selectPaperFinal(projectId,round,fileId,stay){
+ const result=await cloudMutate('roundDecide',{projectId,round,fileId,decision:'confirmed'});
+ if(!stay){
+  if(route().path[0]==='projects')go('projects/'+encodeURIComponent(projectId),{round});
+  else go('workflows',{project:projectId,round});
+ }
+ toast(paperReductionLabels[result.status]);
+}
 async function cloudForm(form,values){
  if(state.scope!=='personal')throw Error('请在云端工作区提交表单');
  let result;
  switch(form.id){
  case 'round-start-form':await cloudMutate('roundStart',{projectId:form.dataset.project,brief:values.brief});close();if(route().path[0]==='projects')go('projects/'+form.dataset.project);else go('workflows',{project:form.dataset.project});break;
+ case 'paper-final-form':await selectPaperFinal(form.dataset.project,Number(form.dataset.round),values.fileId,route().path[0]==='artifacts');close();break;
  case 'agent-report-form':{const {reference,...args}=values;const [materialId,versionId]=(reference||'').split('|');result=await cloudMutate('agentReport',{...args,observedAt:new Date(values.observedAt).toISOString(),...(materialId?{materialId,versionId}:{})});close();go('agents',{selected:result.id});break;}
  case 'agent-link-form':result=await cloudMutate('agentLink',{jobId:form.dataset.job,...values});close();go('agents',{selected:result.id});break;
  case 'agent-register-form':result=await cloudMutate('agentRegister',values);close();go('agents',{selected:result.id});break;

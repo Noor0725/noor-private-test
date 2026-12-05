@@ -1,5 +1,5 @@
 import {composeLetterState} from '../js/letter-state.js';
-export {workspaceLetters,composeLetterState,selectLetters} from '../js/letter-state.js';
+export {workspaceLetters,composeLetterState,letterStatusGroup,selectLetters} from '../js/letter-state.js';
 const workspaceError=()=>Error('工作区回执不完整，请刷新后重试。');
 
 export function cloudLetters(client){
@@ -13,12 +13,14 @@ export function cloudLetters(client){
    return composeLetterState(biz,general,projectId);
   },
   async write({path,projectId,body,job}){
-   if(path==='/round-decision'&&job?.projectId){
+   if(['/round-decision','/paper-retry','/paper-deliver'].includes(path)&&job?.projectId){
     const session=await client.request('/api/noor/auth/session');
     if(!session.authenticated)throw Object.assign(Error('请登录后审核轮次。'),{status:401});
     client.setCsrf(session.csrf);
-    const {decision,comment,operationId,expectedRevision}=JSON.parse(body);
-    const receipt=await client.request('/api/noor/command',{method:'POST',body:JSON.stringify({operationId,expectedRevision,action:'roundDecide',args:{projectId:job.projectId,round:job.round,decision,comment}})});
+    const {operationId,expectedRevision,...fields}=JSON.parse(body);
+    const action={'/round-decision':'roundDecide','/paper-retry':'roundReductionRetry','/paper-deliver':'roundReductionDeliver'}[path];
+    const args={projectId:job.projectId,...(path==='/round-decision'?{round:job.round}:{}),...fields};
+    const receipt=await client.request('/api/noor/command',{method:'POST',body:JSON.stringify({operationId,expectedRevision,action,args})});
     if(!Number.isSafeInteger(receipt.revision)||receipt.result?.projectId!==job.projectId)throw workspaceError();
     return;
    }

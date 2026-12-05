@@ -1,8 +1,9 @@
 import {jobs} from './agent-work.js';
 import {reviewContextCurrent} from './input-context.js';
-import {projectPhase, projectRounds, roundName, roundResults, phaseLabel} from './project-rounds.js';
+import {paperFinalChoices, projectPhase, projectRounds, roundName, roundResults} from './project-rounds.js';
+import {isPaperProject,paperDraft,paperFinalReduction} from './paper-reduction.js';
 import {letterUrl} from './project-handoff.js';
-import {fileVersion} from './workflow-model.js';
+import {fileVersion,projectState} from './workflow-model.js';
 import {attachmentKind} from './attachment-preview.js';
 import {fileDetailHref} from './file-detail-origin.js';
 import {businessCategories, projectCategory} from './business-categories.js';
@@ -71,7 +72,14 @@ function projectDeliveries(data, project) {
   }
   const current = record?.finalRound || rounds.length;
   const phase = projectPhase(data, project);
-  return {project, rounds, current, category:projectCategory(project.category), phase, status:phaseLabel[phase], finalized:Boolean(record?.finalRound), legacy:[...older.values()]};
+  const reduction=paperFinalReduction(data,record);
+  const draft=reduction?.status==='delivered'?paperDraft(data,reduction):null;
+  const finalAsset=draft&&{id:draft.source.id,versionId:draft.sourceVersion.id,scope:'library',
+    format:/\.([a-z\d]{1,9})$/i.exec(draft.name)?.[1]?.toUpperCase()||'TXT',name:draft.name,canPreview:true,
+    at:data.activities.find(event=>event.fileId===record.finalFileId&&event.title==='确认降重稿并交付')?.at};
+  const paperChoices=paperFinalChoices(data,project,record,current).filter(choice=>choice.fileId!==record?.finalFileId);
+  return {project, rounds, current, category:projectCategory(project.category), phase, status:projectState(data,project),
+    finalized:Boolean(record?.finalRound)&&phase==='delivered', reduction, finalAsset, paperChoices, legacy:[...older.values()]};
 }
 
 function collectionHref(category, project, collapsed) {
@@ -106,12 +114,14 @@ function lanesMarkup(assets) {
 
 function roundMarkup(group, round) {
   const label = round.number ? roundName(round.number) : '历史交付 · 未分轮';
-  const status = group.finalized && round.number === group.current ? '交付终版' : round.decision === 'returned' ? '已批注' : '';
+  const selected=round.number===group.current;
+  const status = selected&&group.finalized ? '交付终版' : selected&&group.reduction?'选定终版':round.decision === 'returned' ? '已批注' : '';
   const href = letterUrl({projectId:group.project.id, jobId:round.number ? 'round:'+round.number : ''});
   return `<details class="delivery-round"${round.number === group.current || !group.current ? ' open' : ''}>
     <summary><span>${label}</span><small>${status || round.assets.length+' 份文件'}</small></summary>
     ${lanesMarkup(round.assets)}
-    <div class="delivery-round-footer"><a href="${escape(href)}">拆信审阅并批注 ↗</a></div>
+    ${selected&&group.finalAsset?`<section class="delivery-lane"><h5>降重终稿</h5>${assetMarkup(group.finalAsset)}</section>`:''}
+    <div class="delivery-round-footer"><a href="${escape(href)}">${selected&&group.reduction?(group.reduction.draft?'审阅降重稿':'查看降重进度'):'拆信审阅并批注'} ↗</a></div>
   </details>`;
 }
 
@@ -122,7 +132,9 @@ export function artifactCollectionMarkup(data, q) {
   const list = category ? all.filter(group => group.category === category[1]) : all;
   const selected = list.find(group => group.project.id === q.get('project')) ?? list[0];
   const round = selected?.rounds[selected.current - 1];
-  const canShowFinal = round && selected.phase !== 'delivered' && !data.isDemo;
+  const paper=isPaperProject(selected?.project);
+  const canShowFinal = round && selected.phase !== 'delivered' && !data.isDemo&&(!selected.reduction||selected.paperChoices.length);
+  const finalLabel=paper?(selected.reduction?'更换终版':'选定终版'):'确认终版';
   const filters = [['', '全部'], ...businessCategories].map(([key, label]) => {
     const count = key ? all.filter(group => group.category === label).length : all.length;
     return `<a href="${escape(collectionHref(key || 'all'))}"${filter === key ? ' aria-current="page"' : ''}><span>${label}</span><small>${count}</small></a>`;
@@ -132,7 +144,7 @@ export function artifactCollectionMarkup(data, q) {
       <header class="delivery-hud-head"><h3>交付中控</h3><span>${all.length} 个项目</span></header>
       <nav class="delivery-filters" aria-label="业务品类">${filters}</nav>
       ${selected ? `<div class="delivery-focus"><div><small>当前项目</small><span class="delivery-status" data-phase="${selected.phase}">${selected.status}</span></div><strong>${escape(selected.project.name)}</strong><small>${selected.current ? roundName(selected.current) : '暂无轮次'}</small>
-        ${canShowFinal ? `<button type="button" data-action="round-final" data-artifact-final data-project="${escape(selected.project.id)}" data-round="${round.number}"${round.ready ? '' : ' disabled'}>确认终版</button>` : ''}
+        ${canShowFinal ? `<button type="button" data-action="round-final" data-artifact-final data-project="${escape(selected.project.id)}" data-round="${round.number}"${(paper?selected.paperChoices.length:round.ready) ? '' : ' disabled'}>${finalLabel}</button>` : ''}
       </div>` : ''}
     </aside>
     <div class="delivery-projects" aria-label="项目交付产物">

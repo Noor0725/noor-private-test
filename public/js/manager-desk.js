@@ -1,4 +1,5 @@
 import {projectRounds,roundResults,roundName} from './project-rounds.js';
+import {paperFinalReduction,paperReductionLabels} from './paper-reduction.js';
 // Manager desk: what needs handling now, data freshness, and agent access state.
 // Pure markup helpers; all actions reuse existing data-action / route handlers.
 import {localLetterResultId,textFileForTask} from './local-text-tasks.js';
@@ -204,8 +205,9 @@ export function managerDeskSummary(d,status){
  const roundLetters=[];
  for(const record of loaded?d.projectRounds||[]:[]){
   for(const entry of record.rounds)for(const item of roundResults(d,entry))if(item.review)textReviews.add(item.review.id);
-  const project=projectMap.get(record.projectId),number=record.rounds.length;
-  if(phases.get(record.projectId)==='review')roundLetters.push({title:project.name+' · '+roundName(number),projectId:project.id,at:record.rounds.at(-1).requestedAt,status:'pending_review',href:deskLetter({projectId:project.id,jobId:'round:'+number})});
+  const project=projectMap.get(record.projectId),number=record.finalRound||record.rounds.length;
+  const reduction=paperFinalReduction(d,record),label=reduction?paperReductionLabels[reduction.status]:roundName(number);
+  if(phases.get(record.projectId)==='review')roundLetters.push({title:project.name+' · '+label,projectId:project.id,at:record.rounds[number-1].requestedAt,status:'pending_review',href:deskLetter({projectId:project.id,jobId:'round:'+number})});
  }
 
  const reviews=loaded?currentReviews(d).filter(a=>!textReviews.has(a.id)).map(a=>({

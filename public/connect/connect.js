@@ -1,14 +1,16 @@
 import {roundOverview,roundChoices} from './letter-overview.js';
 import {installLetterBack} from '../js/letter-navigation.js';
-import {cloudLetters,selectLetters} from './letter-inbox.js';
+import {cloudLetters,letterStatusGroup,selectLetters} from './letter-inbox.js';
+import {paperReductionLabels,paperRetryPrompt} from '../js/paper-reduction.js';
+import {loadPaperComparison,paperComparison} from './paper-comparison.js';
 import {takeLetterPreview,targetLetter,selectProjectLetter} from '../js/letter-transfer.js';
 import {letterReturnTarget,letterStartsOpen} from '../js/project-route.js';
 import {mountLetter} from './letter-scene.js';
 export const TEXT_BYTE_LIMIT=30000;
 export const REQUEST_BYTE_LIMIT=32768;
 export const STATUS_LABELS=Object.freeze({registered:'已登记 · 待结果',pending_review:'待审批',confirmed:'已确认',returned:'已退回'});
-export const statusFilter=value=>value==='superseded'?'returned':value;
-export const statusLabel=value=>value==='superseded'?'版本已更新':STATUS_LABELS[value]||'状态待核对';
+export const statusFilter=letterStatusGroup;
+export const statusLabel=value=>value==='superseded'?'版本已更新':paperReductionLabels[value]||STATUS_LABELS[value]||'状态待核对';
 export const textFits=value=>typeof value==='string'&&new TextEncoder().encode(value).length<=TEXT_BYTE_LIMIT;
 export const requestFits=value=>typeof value==='string'&&new TextEncoder().encode(value).length<=REQUEST_BYTE_LIMIT;
 export const validState=value=>Boolean(value&&Number.isSafeInteger(value.revision)&&value.revision>=0&&Array.isArray(value.jobs)&&value.jobs.every(job=>job&&typeof job.id==='string'&&typeof job.title==='string'&&Object.hasOwn(STATUS_LABELS,statusFilter(job.status))));
@@ -233,6 +235,7 @@ export function mountConnect(doc=document){
    article.querySelector('h3 button')?.setAttribute('aria-expanded',article.dataset.expanded);
    const nav=article.querySelector('.round-links');
    if(nav&&article.dataset.expanded==='true'){
+    loadPaperComparison(article);
     const job=state.jobs.find(row=>rowKey(row)===focusedJob);
     roundChoices(nav,job,n=>{
      const id='round:'+n,to=new URL(doc.location.href);
@@ -334,7 +337,7 @@ export function mountConnect(doc=document){
    article.append(intro);
    const sections=element('div','letter-sections');
    sections.append(job.round?roundOverview(job,statusLabel(job.status)):progress(job));
-   const documents=job.documents||(job.result||job.input?[job.result||job.input]:[]);
+   const documents=job.paper?.draft?[]:job.documents||(job.result||job.input?[job.result||job.input]:[]);
    const previews=element('div','round-letter-previews');
    for(const docRecord of documents){
     const result=element('section','letter-result');
@@ -368,6 +371,31 @@ export function mountConnect(doc=document){
    }
    if(previews.children.length)sections.append(previews);
    article.append(sections);
+   if(job.paper?.original&&job.paper.draft)article.append(paperComparison(doc,job.paper));
+   if(job.paper?.original&&!local){
+    const actions=element('section','job-section letter-review round-review paper-reduction-actions');
+    const buttons=element('div','button-row');
+    if(job.status==='reducing'){
+     const refreshButton=element('button','outline-button','刷新降重状态');refreshButton.type='button';
+     refreshButton.addEventListener('click',refresh);buttons.append(refreshButton);actions.append(buttons);
+    }
+    if(job.status==='reduction_failed')actions.prepend(element('p','paper-reduction-error',job.paper.error));
+    if(['reduction_review','reduction_failed'].includes(job.status)){
+     const identity={fileId:job.paper.selectedFileId,attemptId:job.paper.attemptId};
+     const form=element('form','review-form');form.append(buttons);actions.append(form);
+     if(job.status==='reduction_review'){
+      const deliver=element('button','primary-button','确认降重稿并交付');deliver.type='submit';deliver.value='deliver';buttons.append(deliver);
+     }
+     const retryPaper=element('button','outline-button','重新降重');retryPaper.type='submit';retryPaper.value='retry';buttons.append(retryPaper);
+     form.addEventListener('submit',event=>{
+      event.preventDefault();if(!ready||reading||writing)return;
+      if(event.submitter?.value==='retry'){
+       if(window.confirm(paperRetryPrompt))void write(key+':paper-retry','/paper-retry',{...identity,confirmCost:true},null,job);
+      }else if(event.submitter?.value==='deliver')void write(key+':paper-deliver','/paper-deliver',identity,null,job);
+     });
+    }
+    if(actions.children.length)article.append(actions);
+   }
    // This minimal handoff accepts one result per task. Returned results remain
    // readable and can seed a new task, never overwrite their original review.
    if(job.status==='registered'&&job.canSubmit!==false){
@@ -379,24 +407,38 @@ export function mountConnect(doc=document){
     form.addEventListener('submit',event=>{event.preventDefault();if(!ready||reading||writing)return;const values=Object.fromEntries(new FormData(form));if(!textFits(values.content)||!textFits(values.summary)){inform('文字超过 30,000 UTF-8 字节，请缩短后提交。','error');return}write(draftKey,'/jobs/'+encodeURIComponent(job.id)+'/result',values,()=>{drafts.delete(draftKey)},job)});
     const disclosure=details('提交文字结果',form,drafts.get(key+':submit-open')?.open??!job.result);disclosure.dataset.openKey=key+':submit-open';article.append(disclosure);
    }
-   if(job.round&&(job.canDecide||preview&&job.status==='pending_review')&&!local){
+   const choices=(job.paper?.choices||[]).filter(choice=>choice.fileId!==job.paper.selectedFileId);
+   const canReturn=job.canDecide||preview&&job.status==='pending_review';
+   const canSelect=job.paper?choices.length>0:canReturn;
+   if(job.round&&(canReturn||canSelect)&&!local){
     const review=element('section','job-section letter-review round-review');
     review.append(element('h4','section-label','你的批复'));
     const form=element('form','review-form'),draftKey=key+':round';
     form.dataset.draftKey=draftKey;
-    field(form,{id:'round-comment-'+index,label:'修改意见',name:'comment',textarea:true,maxLength:2000,rows:4,value:drafts.get(draftKey)?.comment||''});
+    if(canReturn)field(form,{id:'round-comment-'+index,label:'修改意见',name:'comment',textarea:true,maxLength:2000,rows:4,value:drafts.get(draftKey)?.comment||''});
+    let choice;
+    if(choices.length>1){
+     const label=element('label','paper-final-choice','终版文件');
+     choice=element('select');choice.name='fileId';choice.required=true;
+     const placeholder=element('option',null,'请选择一份论文稿件');placeholder.value='';choice.append(placeholder);
+     for(const {fileId,name,agent} of choices){const option=element('option',null,agent?name+' · '+agent:name);option.value=fileId;choice.append(option);}
+     label.append(choice);form.append(label);
+    }
     const buttons=element('div','button-row');
-    for(const [decision,label] of [['returned','提出修改意见（打回重做）'],['confirmed','确认本轮定稿']]){
+    const decisions=[...(canReturn?[['returned','提出修改意见（打回重做）']]:[]),
+     ...(canSelect?[['confirmed',job.paper?(job.paper.selectedFileId?'更换终版':'选定终版'):'确认本轮定稿']]:[])];
+    for(const [decision,label] of decisions){
      const button=element('button','outline-button',label);
-     button.type='submit';button.value=decision;button.disabled=preview;buttons.append(button);
+     button.type='submit';button.value=decision;button.disabled=preview;button.formNoValidate=decision==='returned';buttons.append(button);
     }
     form.append(buttons);
     form.addEventListener('submit',async event=>{
-     event.preventDefault();
-     const decision=event.submitter?.value,comment=form.elements.comment.value.trim();
+     event.preventDefault();if(!ready||reading||writing)return;
+     const decision=event.submitter?.value,comment=form.elements.comment?.value.trim()||'';
      if(decision==='returned'&&!comment){form.elements.comment.focus();inform('请填写修改意见。','error');return;}
-     if(decision==='confirmed'&&!window.confirm('将本轮选为交付终版？'))return;
-     await write(draftKey,'/round-decision',{decision,comment},()=>drafts.delete(draftKey),job);
+     const fileId=decision==='confirmed'&&(choice?.value||choices[0]?.fileId);
+     if(decision==='confirmed'&&!window.confirm(job.paper?'选定这份论文稿件为终版并进入降重流程？':'将本轮选为交付终版？'))return;
+     await write(draftKey,'/round-decision',{decision,comment,...(fileId?{fileId}:{})},()=>drafts.delete(draftKey),job);
     });
     review.append(form);article.append(review);
    }else if(job.roundNote){

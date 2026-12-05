@@ -1,6 +1,7 @@
 import {serveOfficeLink} from '../lib/noor/letter-preview.mjs';
 import {projectPathHash,letterReturnTarget,letterStartsOpen} from '../public/js/project-route.js';
 import {handleRoundDispatch} from '../lib/noor/round-dispatch.mjs';
+import {handlePaperReduction} from '../lib/noor/paper-reduction.mjs';
 import {handleConnectAuth,ownerSession,verifyOwnerCsrf,verifyOwnerWrite,CONNECT_ORIGIN,BUSINESS_ORIGIN,CONNECT_OWNER_ID} from '../lib/noor/connect-auth.mjs';
 import {handleActivity,handleUpload} from '../lib/noor/agent-upload.mjs';
 import {handleConnectText} from '../lib/noor/connect-text.mjs';
@@ -28,6 +29,10 @@ export default {
    const route=path.slice(uploadRoot.length+1).split('/');
    try{
     if(route.length===1&&route[0]==='activity')return await handleActivity(request,env,{ownerSession,allowSharedRead:shared});
+    if(route.length===3&&route[0]==='grok-bot'&&route[1]==='reductions'){
+     if(!shared)return deny(403,'origin_required','请使用业务站入口');
+     return await handlePaperReduction(request,env,route[2]);
+    }
     if(route.length===2&&['rounds','dispatch'].includes(route[1]))return await handleRoundDispatch(request,env,...route);
     if(route.length===2&&route.every(Boolean))return await handleUpload(request,env,...route);
     return deny(404,'not_found','未知的上传路径');

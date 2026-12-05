@@ -1,5 +1,6 @@
 import {roundName, roundResults} from './project-rounds.js';
 import {businessCategories, projectCategory} from './business-categories.js';
+import {paperDraft,paperFinalReduction} from './paper-reduction.js';
 
 export const shelves = [
   {id:'incoming', name:'来件原档', label:'01 / INCOMING BRIEFS', unit:'份', description:'客户需求、课程要求与原始文件'},
@@ -58,6 +59,19 @@ export function archiveEntries(d) {
   for(const h of d.workspace.handoffs||[])for(const row of h.outputs)addFinal(h.projectId,row.fileId,row.versionId);
   for(const record of d.projectRounds||[]){
     if(!record.finalRound)continue;
+    if(record.finalFileId){
+      const reduction=paperFinalReduction(d,record),draft=paperDraft(d,reduction);
+      if(draft){
+        const {source,sourceVersion}=draft;
+        bind(source.id,record.projectId);
+        if(reduction.status==='delivered'){
+          finalizedMaterials.add(source.id);
+          finals.set(source.id+'/'+sourceVersion.id,{material:source,version:sourceVersion,projects:new Set([record.projectId]),
+            shelf:'final',round:record.finalRound,destination:'library',claimed:true});
+        }else entries.get(source.id).shelf='';
+      }
+      continue;
+    }
     for(const row of roundResults(d,record.rounds[record.finalRound-1])){
       if(row.delivery)addFinal(record.projectId,row.delivery.fileId,row.delivery.versionId,record.finalRound);
     }

@@ -1,6 +1,7 @@
 import {hasInputBinding,reviewContextCurrent} from './input-context.js';
 import {validateWorkspace} from './workspace-model.js';
 import {isSupportedProjectCategory} from './business-categories.js';
+import {paperFinalReduction,paperReductionLabels} from './paper-reduction.js';
 export {CATEGORIES} from './business-categories.js';
 // Pure local-demo model. All counts and decisions refer to immutable file versions.
 export const STORAGE_KEY = 'noor.demo.workflow.v3';
@@ -56,6 +57,9 @@ export const currentReviews = (d,projectId) => d.approvals.filter(a=>(!projectId
 export const phaseLabel = Object.freeze({working:'协作中',review:'待我审批',delivered:'已交付'});
 export function projectPhase(d,project){
  const record=d.projectRounds?.find(item=>item.projectId===project.id);
+ const reduction=paperFinalReduction(d,record);
+ if(reduction?.status==='reducing')return 'working';
+ if(['reduction_review','reduction_failed'].includes(reduction?.status))return 'review';
  if(record?.finalRound||['done','archived'].includes(project.lifecycle)||
     (!record&&d.workspace?.handoffs?.some(item=>item.projectId===project.id)))return 'delivered';
  const pending=new Set(currentReviews(d,project.id).filter(review=>review.status==='pending').map(review=>review.id));
@@ -72,7 +76,7 @@ export function projectPhaseCounts(d){
  for(const project of d.projects)result[projectPhase(d,project)]++;
  return result;
 }
-export const projectState = (d,p) => phaseLabel[projectPhase(d,p)];
+export const projectState = (d,p) => paperReductionLabels[paperFinalReduction(d,d.projectRounds?.find(record=>record.projectId===p.id))?.status]||phaseLabel[projectPhase(d,p)];
 export const isBlocked = (d,p) => projectPhase(d,p)==='review';
 export const counts = d => {
  const {review}=projectPhaseCounts(d);

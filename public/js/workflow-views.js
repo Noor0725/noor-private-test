@@ -71,10 +71,16 @@ function projects(d,q,selectedId) {
  const category=q.get('category')?projectCategory(q.get('category')):'';
  const requested=q.get('status')||'',status=({'进行中':phaseLabel.working,'待我处理':phaseLabel.review,'已完成':phaseLabel.delivered,'已归档':phaseLabel.delivered})[requested]||requested;
  const keyword=(q.get('q')||'').toLowerCase();
- const list=d.projects.filter(p=>(!category||projectCategory(p.category)===category)&&(!status||projectState(d,p)===status)&&`${p.name} ${p.description} ${p.owner}`.toLowerCase().includes(keyword));
+ const workflowLabels=Object.values(phaseLabel);
+ const extraStates=new Map();
+ for(const project of d.projects){
+  const label=projectState(d,project);
+  if(!workflowLabels.includes(label))extraStates.set(label,(extraStates.get(label)||0)+1);
+ }
+ const list=d.projects.filter(p=>(!category||projectCategory(p.category)===category)&&(!status||projectState(d,p)===status||phaseLabel[projectPhase(d,p)]===status)&&`${p.name} ${p.description} ${p.owner}`.toLowerCase().includes(keyword));
  const dynamic=readDisplayMode()==='dynamic';
  const selected=dynamic?d.projects.find(p=>p.id===selectedId):list.find(p=>p.id===selectedId)||list[0];const params=Object.fromEntries(q);delete params.tab;
- if(readDisplayMode()==='dynamic')return renderNightBusiness({page:'projects',d,q,list,selected,selectedId,parts:{filters:`<form class="filters" data-filter="projects">${select('category','业务类型',[['','全部类型'],...CATEGORIES.map(x=>[x,x])],category)}${select('status','项目状态',[['','全部状态'],...Object.entries(projectPhaseCounts(d)).map(([phase,count])=>[phaseLabel[phase],phaseLabel[phase]+' · '+count])],status)}${search(q.get('q'))}</form>`,detail:selected?projectDetail(d,selected.id,q,true):''}});
+ if(readDisplayMode()==='dynamic')return renderNightBusiness({page:'projects',d,q,list,selected,selectedId,parts:{filters:`<form class="filters" data-filter="projects">${select('category','业务类型',[['','全部类型'],...CATEGORIES.map(x=>[x,x])],category)}${select('status','项目状态',[['','全部状态'],...Object.entries(projectPhaseCounts(d)).map(([phase,count])=>[phaseLabel[phase],phaseLabel[phase]+' · '+count]),...[...extraStates].map(([label,count])=>[label,label+' · '+count])],status)}${search(q.get('q'))}</form>`,detail:selected?projectDetail(d,selected.id,q,true):''}});
  return staticViews.projects({d,q,category,status,list,selected,params},staticUi);
 }
 function projectDetail(d,pid,q,embedded=false) {

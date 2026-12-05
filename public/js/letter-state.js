@@ -1,7 +1,10 @@
-import {roundResults,roundName,projectPhase} from './project-rounds.js';
+import {agentName,paperFinalChoices,roundResults,roundName,projectPhase} from './project-rounds.js';
+import {isPaperProject,paperFinalReduction,paperDraft,paperOriginal} from './paper-reduction.js';
 import {reviewContextCurrent} from './input-context.js';
 
 const REVIEW_STATES={pending:'pending_review',confirmed:'confirmed',returned:'returned',superseded:'superseded'};
+export const letterStatusGroup=value=>({superseded:'returned',reducing:'registered',reduction_review:'pending_review',
+ reduction_failed:'pending_review',delivered:'confirmed'})[value]||value;
 const workspaceError=()=>Error('工作区回执不完整，请刷新后重试。');
 
 function storedInput(data,ref){
@@ -15,18 +18,31 @@ function storedInput(data,ref){
 // Project previews and authoritative inbox reads use the same round and version bindings.
 export function roundLetter(data,project,record,index,results=roundResults(data,record.rounds[index])){
  const round=record.rounds[index],number=index+1,latest=number===record.rounds.length;
- const status=record.finalRound===number?'confirmed':round.decision?.status==='returned'?'returned':
-  latest&&projectPhase(data,project)==='review'?'pending_review':'registered';
+ const reduction=record.finalRound===number?paperFinalReduction(data,record):null;
+ const status=reduction?.status||(record.finalRound===number?'confirmed':round.decision?.status==='returned'?'returned':
+  round.decision?.status==='confirmed'?'confirmed':
+  latest&&projectPhase(data,project)==='review'&&!record.finalRound?'pending_review':'registered');
  const delivered=results.filter(item=>item.version);
  const documents=delivered.map(item=>({name:item.file.name,versionLabel:item.version.label,content:item.version.content,
   summary:item.version.summary,agent:item.agent,fileId:item.file.id,versionId:item.version.id,
   materialId:item.source?.id,materialVersionId:item.sourceVersion?.id,attachment:item.sourceVersion?.attachment||item.version.attachment}));
  const submissions=results.map(({agent,delivery})=>({agent,submittedAt:delivery?.at||null}));
+ let paper;
+ if(isPaperProject(project)){
+  const choices=paperFinalChoices(data,project,record,number,results).map(({fileId,name,agent})=>({fileId,name,agent:agentName(agent)}));
+  paper={choices,selectedFileId:record.finalFileId};
+  if(reduction){
+   const original=paperOriginal(delivered.find(row=>row.file.id===record.finalFileId));
+   const draft=paperDraft(data,reduction);
+   Object.assign(paper,{attemptId:reduction.attemptId,error:reduction.error,original,
+    draft:draft&&{name:draft.name,content:draft.content,attachment:draft.attachment}});
+  }
+ }
  return {id:'round:'+number,title:roundName(number)+' · '+project.name,projectId:project.id,
   owner:project.owner,submissions,roundCount:record.rounds.length,previousComment:record.rounds[index-1]?.decision?.comment||'',
   createdAt:round.requestedAt,at:delivered[0]?.version.at||round.requestedAt,status,source:'round',round:number,
   input:{name:'本轮指令',content:round.brief},documents,canSubmit:false,
-  canDecide:latest&&status==='pending_review'&&!record.finalRound,roundNote:round.decision?.comment||''};
+  canDecide:latest&&status==='pending_review'&&!record.finalRound,roundNote:round.decision?.comment||'',...(paper?{paper}:{})};
 }
 
 // Each immutable approval gets one letter. Its most recent agent delivery keeps
@@ -80,7 +96,7 @@ export function workspaceLetters(data,projectId=null){
 export function selectLetters(letters,filter='all',q=''){
  const query=q.trim().toLocaleLowerCase();
  return letters.filter(row=>{
-  const status=row.status==='superseded'?'returned':row.status;
+  const status=letterStatusGroup(row.status);
   if(filter==='done'?!['confirmed','returned'].includes(status):filter!=='all'&&filter!==status)return false;
   return !query||[row.title,row.result?.name,row.projectName,row.review?.kind,row.agent].filter(Boolean).join(' ').toLocaleLowerCase().includes(query);
  });
