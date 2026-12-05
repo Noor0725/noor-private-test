@@ -1,0 +1,243 @@
+/* The poster and the audit surface share one light field. The centre of the
+   spotlight sits on the join, so the image mask never reveals a second edge. */
+:root[data-display-mode=dynamic] #route-view #chapter-activity:has(.reference-activity-opening) {
+  --audit-cover-height: 56.25vw;
+  --audit-ground: #0b171a;
+  --audit-deep: #0e1e22;
+  --audit-silver: #c4e8ea;
+  --audit-gold: #f0c97d;
+  --audit-gold-ink: #f7dfa8;
+  --audit-mint: #7ed4be;
+  --audit-ice: #88c9e8;
+  --audit-coral: #e88d72;
+  overflow-x: clip;
+  overflow-y: visible;
+  background:
+    radial-gradient(ellipse 68% 44% at 50% 0%, rgba(120,182,186,.16), transparent 72%)
+      center var(--audit-cover-height) / 100% calc(100% - var(--audit-cover-height)) no-repeat,
+    radial-gradient(ellipse 68% 44% at 50% 100%, rgba(120,182,186,.16), transparent 72%)
+      center top / 100% var(--audit-cover-height) no-repeat,
+    linear-gradient(to bottom, var(--audit-ground) var(--audit-cover-height), var(--audit-deep)) var(--audit-ground) !important;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-activity:has(.reference-activity-opening)::before,
+:root[data-display-mode=dynamic] #route-view #chapter-activity:has(.reference-activity-opening)::after {
+  content: none !important;
+}
+
+/* The embedded silver wordmark fills the lower centre of the 2400 × 1350
+   photograph. Dissolve the wings earlier and finish below the lettering. */
+:root[data-display-mode=dynamic] #route-view #chapter-activity .reference-activity-film:has(.activity-selected-still) {
+  height: auto !important;
+  min-height: 0;
+  aspect-ratio: 16/9;
+  background: transparent;
+  mask-image: linear-gradient(to bottom, #000 94%, transparent);
+}
+:root[data-display-mode=dynamic] #route-view #chapter-activity .activity-selected-still,
+:root[data-display-mode=dynamic] #route-view #chapter-activity .activity-selected-still .chapter-video-stage {
+  position: relative !important;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  aspect-ratio: 16/9 !important;
+  border: 0;
+  background: transparent !important;
+  box-shadow: none;
+}
+:root[data-display-mode=dynamic] #route-view #chapter-activity .activity-selected-still img {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain;
+  object-position: 50% 100%;
+  mask-image: linear-gradient(to bottom, #000 52%, transparent),
+    radial-gradient(ellipse 17% 60% at 50% 91%, #000 26%, transparent 86%);
+}
+
+#route-view #chapter-activity .audit-card {
+  border: 1px solid rgba(176,220,222,.11);
+  background: rgba(17,34,38,.66);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+#route-view #chapter-activity .audit-card:not(:has(.audit-actor)) {
+  grid-template-rows: auto auto minmax(0,1fr) auto;
+}
+#route-view #chapter-activity .is-selected .audit-card {
+  border-color: rgba(240,201,125,.65);
+  background: rgba(24,48,53,.78);
+  box-shadow: 0 12px 32px rgba(229,185,104,.16);
+}
+#route-view #chapter-activity .audit-card:focus-visible {
+  outline: 2px solid var(--audit-silver);
+  outline-offset: -4px;
+}
+#route-view #chapter-activity .is-selected .audit-card-top i {
+  border-color: rgba(240,201,125,.44);
+  background: rgba(240,201,125,.16);
+  color: var(--audit-gold-ink);
+}
+#route-view #chapter-activity .audit-waiting {
+  color: var(--audit-gold);
+  font-weight: 600;
+  text-shadow: 0 0 12px rgba(240,201,125,.26);
+}
+#route-view #chapter-activity .audit-options button[aria-pressed=true] { color: var(--audit-silver); }
+#route-view #chapter-activity .audit-readout,
+#route-view #chapter-activity .audit-status[data-tone=pending] { color: var(--audit-gold); }
+#route-view #chapter-activity .audit-telemetry [data-phase=delivered],
+#route-view #chapter-activity .audit-status[data-tone=saved] { color: var(--audit-mint); }
+#route-view #chapter-activity .audit-status[data-tone=working] { color: var(--audit-ice); }
+#route-view #chapter-activity .audit-status[data-tone=returned] { color: var(--audit-coral); }
+#route-view #chapter-activity .audit-status[data-tone]::before { background: currentColor; }
+#route-view #chapter-activity .audit-dossier.activity-record-detail {
+  border: 1px solid rgba(172,220,222,.24);
+  background:
+    linear-gradient(90deg, transparent, rgba(240,201,125,.36), transparent) center top / 100% 1px no-repeat,
+    rgba(13,26,29,.78);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+#route-view #chapter-activity .audit-actions .audit-review {
+  border-color: rgba(240,201,125,.52);
+  background: rgba(240,201,125,.15);
+  color: var(--audit-gold-ink);
+}
+#route-view #chapter-activity .audit-actions .audit-review:is(:hover,:focus-visible) {
+  border-color: var(--audit-gold);
+  background: rgba(240,201,125,.25);
+}
+
+@media (min-width:1024px) {
+  :root[data-display-mode=dynamic] #route-view #chapter-activity:has(.reference-activity-opening) {
+    --audit-cover-height: 100vh;
+    height: auto;
+    max-height: none;
+    padding: 0 !important;
+  }
+  @supports (height: 100svh) {
+    :root[data-display-mode=dynamic] #route-view #chapter-activity:has(.reference-activity-opening) {
+      --audit-cover-height: 100svh;
+    }
+  }
+  :root[data-display-mode=dynamic] #route-view #chapter-activity .reference-activity-film:has(.activity-selected-still) {
+    width: 100vw;
+    max-width: 100%;
+    height: var(--audit-cover-height) !important;
+    aspect-ratio: auto;
+    mask-image: linear-gradient(to bottom, #000 86%, transparent);
+  }
+  :root[data-display-mode=dynamic] #route-view #chapter-activity .activity-selected-still,
+  :root[data-display-mode=dynamic] #route-view #chapter-activity .activity-selected-still .chapter-video-stage {
+    aspect-ratio: auto !important;
+  }
+  :root[data-display-mode=dynamic] #route-view #chapter-activity .activity-selected-still img {
+    object-fit: cover !important;
+    object-position: center 32%;
+    mask-image: none;
+  }
+  #route-view #chapter-activity .activity-workbench {
+    --audit-wrap: min(94vw,1720px);
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100svh;
+    padding-block: clamp(34px,4.2vh,48px);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: clamp(12px,2.2vh,24px);
+  }
+  #route-view #chapter-activity .activity-workbench > .stream-chapter-body,
+  #route-view #chapter-activity .reference-activity[data-reference-activity] { display: contents; }
+  #route-view #chapter-activity .audit-heading-row {
+    width: var(--audit-wrap);
+    margin-inline: auto;
+    padding: 0;
+  }
+  #route-view #chapter-activity .activity-workbench :is(.activity-timeline-empty,[data-stream-loading]) {
+    width: var(--audit-wrap);
+    margin: auto;
+  }
+  #route-view #chapter-activity .activity-timeline {
+    --audit-glow-room: 14px;
+    --audit-rule-gap: clamp(18px,2.4vh,24px);
+    --card-width: clamp(min(296px,40vh),22.5vw,336px);
+    --card-row: calc(var(--card-width) * .625 + var(--audit-glow-room) + var(--audit-rule-gap));
+    /* Leave the other two thirds of the spare height to the outer flex gaps. */
+    display: flex;
+    flex: .333 0 auto;
+    width: 100%;
+    height: auto;
+    margin-inline: 0;
+  }
+  #route-view #chapter-activity .activity-timeline .timeline-stage {
+    position: relative;
+    inset: auto;
+    display: flex;
+    align-items: stretch;
+    width: 100%;
+    height: auto;
+  }
+  #route-view #chapter-activity .activity-timeline .timeline-carousel {
+    display: flex;
+    height: auto;
+  }
+  #route-view #chapter-activity .activity-timeline .timeline-track {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  #route-view #chapter-activity .activity-timeline .timeline-slides {
+    flex: none;
+    height: auto;
+    gap: 20px;
+    padding-block: var(--audit-glow-room) var(--audit-rule-gap);
+  }
+  #route-view #chapter-activity .audit-card {
+    height: auto;
+    aspect-ratio: 16/10;
+    gap: clamp(4px,.42vw,7px);
+    padding: clamp(12px,2.15vh,20px) clamp(14px,1.5vw,22px);
+  }
+  #route-view #chapter-activity .audit-card > strong {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+  }
+  #route-view #chapter-activity .audit-card-foot { padding-top: 7px; }
+  #route-view #chapter-activity .activity-timeline .timeline-sticks { flex: none; height: clamp(60px,7.75vh,76px); }
+  #route-view #chapter-activity .activity-timeline .timeline-sticks__host { height: calc(100% - 24px); }
+  #route-view #chapter-activity .audit-readout { top: auto; bottom: 0; font-size: 12px; line-height: 20px; }
+  #route-view #chapter-activity .audit-dossier.activity-record-detail {
+    box-sizing: border-box;
+    width: var(--audit-wrap);
+    margin: 0 auto !important;
+    padding: clamp(12px,2.45vh,24px) clamp(18px,1.9vw,28px) !important;
+  }
+  #route-view #chapter-activity .audit-dossier-grid {
+    column-gap: 32px;
+    margin-top: clamp(8px,1.84vh,18px);
+    padding-top: clamp(8px,1.84vh,18px);
+  }
+  #route-view #chapter-activity .audit-dossier-grid > :not(:first-child) { margin-left: -16px; padding-left: 15px; }
+  #route-view #chapter-activity .audit-dossier dl { display: grid; align-content: start; row-gap: 8px; line-height: 1.55; }
+  #route-view #chapter-activity .audit-dossier dl div { margin: 0; }
+
+  @media (max-height:720px) {
+    #route-view #chapter-activity .activity-workbench { gap: 10px; }
+    :root[data-display-mode=dynamic] #route-view #chapter-activity .reference-activity-title .demo-eyebrow { margin-bottom: 7px; }
+    :root[data-display-mode=dynamic] #route-view #chapter-activity .reference-activity-title .demo-english { font-size: 40px !important; }
+    :root[data-display-mode=dynamic] #route-view #chapter-activity .reference-activity-title h2 { font-size: 20px !important; margin-top: 5px; }
+    #route-view #chapter-activity .activity-timeline { --audit-glow-room: 10px; --audit-rule-gap: 12px; }
+    #route-view #chapter-activity .activity-timeline .timeline-sticks { height: 52px; }
+    #route-view #chapter-activity .audit-dossier.activity-record-detail { padding-block: 12px !important; }
+    #route-view #chapter-activity .audit-dossier h3 { font-size: 16px; }
+    #route-view #chapter-activity .audit-dossier-grid { margin-top: 8px; padding-top: 8px; }
+    #route-view #chapter-activity .audit-dossier dl { row-gap: 5px; }
+  }
+}

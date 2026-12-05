@@ -12,17 +12,23 @@ export function createTimelineCarousel(root, {count, initialIndex = 0, quiet = f
   const readout = ruler.querySelector('time');
   const thumb = ruler.querySelector('.timeline-thumb');
   const last = count - 1;
+  const centeredRuler = matchMedia('(min-width: 1024px)');
   const listeners = new AbortController();
-  let width = 0, height = 0, span = 0, scaleWidth = 0, limit = 0, ink;
+  let width = 0, height = 0, span = 0, scaleWidth = 0, limit = 0, ink, cursorInk;
   let progress = last ? clamp(initialIndex / last, 0, 1) : 0.5;
   let selected = -1, paintFrame = 0, motionFrame = 0, destination = null;
   let drag = null, dragged = false;
 
+  function scaleStart(position) {
+    return centeredRuler.matches ? position * scaleWidth - span / 2 : position * (scaleWidth - span);
+  }
+
   function paint() {
-    const cursor = inset + progress * span;
+    const cursorProgress = centeredRuler.matches ? 0.5 : progress;
+    const cursor = inset + cursorProgress * span;
     thumb.style.left = cursor + 'px';
-    readout.style.left = (progress * 100) + '%';
-    readout.style.transform = 'translateX(' + (-progress * 100) + '%)';
+    readout.style.left = (cursorProgress * 100) + '%';
+    readout.style.transform = 'translateX(' + (-cursorProgress * 100) + '%)';
     if (!ctx) return;
     ctx.clearRect(0, 0, width, height);
     ctx.strokeStyle = ink;
@@ -31,12 +37,13 @@ export function createTimelineCarousel(root, {count, initialIndex = 0, quiet = f
       // visible part of the scale as it passes through the viewport.
       const divisions = physics.stickImagesPerBeat;
       const step = scaleWidth / (last * divisions);
-      const start = progress * (scaleWidth - span);
+      const start = scaleStart(progress);
       const first = Math.ceil(start / step), end = Math.floor((start + span) / step);
       for (const major of [false, true]) {
         ctx.beginPath();
         for (let tick = first; tick <= end; tick++) {
-          if ((tick % divisions === 0) !== major) continue;
+          const eventTick = tick >= 0 && tick <= last * divisions && tick % divisions === 0;
+          if (eventTick !== major) continue;
           const x = Math.round(inset + tick * step - start) + 0.5;
           ctx.moveTo(x, height - 1);
           ctx.lineTo(x, height - 1 - (major ? physics.stickMjh : physics.stickMh));
@@ -47,6 +54,7 @@ export function createTimelineCarousel(root, {count, initialIndex = 0, quiet = f
       }
     }
     ctx.beginPath();
+    ctx.strokeStyle = cursorInk;
     ctx.globalAlpha = 1;
     ctx.lineWidth = 1.5;
     const x = Math.round(cursor) + 0.5;
@@ -94,6 +102,7 @@ export function createTimelineCarousel(root, {count, initialIndex = 0, quiet = f
       ctx?.setTransform(ratio, 0, 0, ratio, 0, 0);
     }
     ink = getComputedStyle(root).color;
+    cursorInk = getComputedStyle(readout).color;
     sync(true);
   }
 
@@ -200,7 +209,7 @@ export function createTimelineCarousel(root, {count, initialIndex = 0, quiet = f
     if (card) { select(Number(card.dataset.selectNode)); return; }
     if (!last || !ruler.contains(event.target) || event.target === thumb || !event.detail) return;
     const x = clamp(event.clientX - ruler.getBoundingClientRect().left - inset, 0, span);
-    const start = (rail.scrollLeft / limit) * (scaleWidth - span);
+    const start = scaleStart(rail.scrollLeft / limit);
     select(Math.round((start + x) / scaleWidth * last));
     ruler.focus({preventScroll:true});
   }

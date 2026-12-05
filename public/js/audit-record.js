@@ -86,8 +86,9 @@ export function auditRecord(d,item,ctx){
   actor:item.actor||'系统', action:upload?item.type+'上传':item.type||'记录'};
 }
 function projectStatus(row){
- const tone={review:'pending',working:'working',delivered:'saved'}[row.phase];
- return `<span class="audit-status" data-tone="${tone||row.tone}">${escape(phaseLabel[row.phase]||row.status)}</span>`;
+ const phase=row.returned?null:row.phase;
+ const tone={review:'pending',working:'working',delivered:'saved'}[phase]||row.tone;
+ return `<span class="audit-status" data-tone="${tone}">${escape(phaseLabel[phase]||row.status)}</span>`;
 }
 export function auditCard(row,index){
  const e=escape, {item,round,project}=row;
@@ -126,6 +127,6 @@ export function auditControls(d,q,total){
   return `<details class="audit-picker"><summary aria-label="${label}，${e(selected[1])}"><span>${e(selected[1])}</span></summary>
    <input type="hidden" name="${name}" value="${e(selected[0])}"><div class="audit-options" role="group" aria-label="${label}">${options}</div></details>`;
  }
- return `<div class="audit-controls" data-audit-controls data-reference-text-motion="off"><div class="audit-telemetry"><span>共 ${total} 条记录</span>${Object.entries(phaseLabel).map(([phase,label])=>`<span${phase==='review'&&counts[phase]?' class="audit-waiting"':''}>${label} ${counts[phase]} 个项目</span>`).join('')}</div>
+ return `<div class="audit-controls" data-audit-controls data-reference-text-motion="off"><div class="audit-telemetry"><span>共 ${total} 条记录</span>${Object.entries(phaseLabel).map(([phase,label])=>`<span data-phase="${phase}"${phase==='review'&&counts[phase]?' class="audit-waiting"':''}>${label} ${counts[phase]} 个项目</span>`).join('')}</div>
  <form data-filter="activity">${picker('event','事件筛选',[['','全部事件'],['pending','待我审批'],['upload','产物交付'],['returned','打回修改']])}${picker('project','项目筛选',[['','全部项目'],...d.projects.map(p=>[p.id,p.name])])}<button type="button" data-action="agent-activity-retry" aria-label="刷新事件流">↻</button></form></div>`;
 }
