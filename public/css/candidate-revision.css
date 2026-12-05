@@ -211,11 +211,11 @@ button[data-noor-route]{font:inherit;color:inherit;text-align:inherit;cursor:poi
 }
 #chapter-overview .opening-footer {
  --ivory:239,230,213;
- --footer-inset:clamp(32px,4vw,56px);
+ --footer-inset:clamp(40px,4.5vw,68px);
  --footer-serif:'Analogue','Times New Roman',serif;
  position:absolute;inset:auto 0 0;z-index:3;
  display:grid;grid-template-columns:1fr auto 1fr;align-items:end;
- padding:0 max(var(--footer-inset),env(safe-area-inset-right,0px)) max(clamp(26px,3.4svh,40px),env(safe-area-inset-bottom,0px)) max(var(--footer-inset),env(safe-area-inset-left,0px));
+ padding:0 max(var(--footer-inset),env(safe-area-inset-right,0px)) max(clamp(32px,4vh,48px),env(safe-area-inset-bottom,0px)) max(var(--footer-inset),env(safe-area-inset-left,0px));
  font:400 12.5px/1.2 Inter,-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;
  font-variant-numeric:lining-nums proportional-nums;
  color:rgba(var(--ivory),.72);text-shadow:0 2px 16px rgba(18,12,6,.24);
@@ -223,10 +223,10 @@ button[data-noor-route]{font:inherit;color:inherit;text-align:inherit;cursor:poi
 }
 .opening-focus {justify-self:start;min-width:0;text-align:left}
 .opening-focus-label {
- display:block;margin-bottom:6px;font-size:10.5px;line-height:1;letter-spacing:.22em;color:rgba(var(--ivory),.54);
+ display:block;margin-bottom:8px;font-size:12.5px;line-height:1;letter-spacing:.24em;color:rgba(var(--ivory),.62);
 }
 .opening-focus-stats {
- display:flex;align-items:baseline;gap:9px;white-space:nowrap;letter-spacing:.08em;
+ display:flex;align-items:baseline;gap:11px;white-space:nowrap;font-size:15px;letter-spacing:.08em;
 }
 #chapter-overview .opening-footer :is(a,button) {
  position:relative;margin:0;padding:0;border:0;border-radius:0;appearance:none;
@@ -234,31 +234,27 @@ button[data-noor-route]{font:inherit;color:inherit;text-align:inherit;cursor:poi
  font-variant-numeric:lining-nums proportional-nums;text-shadow:inherit;text-decoration:none;cursor:pointer;pointer-events:auto;
 }
 #chapter-overview .opening-focus-stats :is(a,button) {
- display:inline-flex;align-items:baseline;gap:4px;min-width:0;min-height:0;
+ display:inline-flex;align-items:baseline;gap:4px;min-width:0;min-height:0;color:rgba(var(--ivory),.8);
 }
 /* Give the small labels a full touch target without adding a third line. */
 .opening-focus-stats :is(a,button)::before {
  content:'';position:absolute;inset-inline:0;top:50%;height:44px;transform:translateY(-50%);
 }
-#chapter-overview .opening-focus-stats b,
-#chapter-overview .opening-signoff > span {
- font:400 19px/1 var(--footer-serif);color:rgba(var(--ivory),.88);
- font-variant-numeric:lining-nums proportional-nums;letter-spacing:normal;
+#chapter-overview .opening-focus-stats b {
+ font:400 25px/1 var(--footer-serif);color:rgba(var(--ivory),.92);
+ font-variant-numeric:lining-nums proportional-nums;font-feature-settings:'tnum' 0,'zero' 0;letter-spacing:normal;
 }
-.opening-signoff {justify-self:end;min-width:0;text-align:right;white-space:nowrap}
-#chapter-overview .opening-signoff > span {
- display:block;margin-bottom:5px;font-size:16px;letter-spacing:.24em;
-}
-#chapter-overview .opening-signoff p {
- margin:0;font:inherit;font-size:10px;line-height:1.45;letter-spacing:.16em;color:rgba(var(--ivory),.56);
+#chapter-overview .opening-signoff {
+ justify-self:end;min-width:0;margin:0;text-align:right;white-space:nowrap;
+ font:inherit;font-size:14px;line-height:1.65;letter-spacing:.18em;color:rgba(var(--ivory),.78);
 }
 /* Trim the last line's font descent to the same edge as the chevron tip. */
-.opening-focus-stats :is(b,span), .opening-signoff p {text-box:trim-end cap alphabetic}
+.opening-focus-stats :is(b,span), .opening-signoff {text-box:trim-end cap alphabetic}
 #chapter-overview .opening-footer .opening-footer-toggle {
  display:grid;place-items:end center;width:44px;height:44px;
- color:rgba(var(--ivory),.62);transition:color .2s ease;
+ color:rgba(var(--ivory),.68);transition:color .2s ease;
 }
-.opening-footer-toggle svg {display:block;width:18px;height:8px;overflow:visible}
+.opening-footer-toggle svg {display:block;width:22px;height:10px;overflow:visible}
 #chapter-overview .opening-footer .opening-footer-toggle:is(:hover,:focus-visible,:active) {
  color:rgba(var(--ivory),.92)!important;
 }
@@ -274,17 +270,15 @@ button[data-noor-route]{font:inherit;color:inherit;text-align:inherit;cursor:poi
  :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-backtype {left:16px;right:16px;top:40%}
  :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-backtype > .chapter-hero-title {font-size:clamp(28px,8.4vw,48px);line-height:1;letter-spacing:-.035em}
  #chapter-overview .opening-footer {--footer-inset:clamp(12px,4vw,20px)}
- .opening-focus-stats {gap:8px}
+ .opening-focus-label {font-size:10.5px}
+ .opening-focus-stats {gap:8px;font-size:12.5px}
  #chapter-overview .opening-focus-stats b {font-size:18px}
+ #chapter-overview .opening-signoff {font-size:clamp(8px,2.3vw,10px);letter-spacing:.14em}
  :root[data-display-mode=dynamic] #route-view #chapter-overview .opening-gesture {top:61%;width:100px}
-}
-@media (max-width:420px) {
- #chapter-overview .opening-signoff p {font-stretch:90%}
 }
 @media (max-width:370px) {
  #chapter-overview .opening-footer {--footer-inset:10px}
  .opening-focus-stats {gap:5px}
- #chapter-overview .opening-signoff p {font-size:clamp(8px,2.55vw,10px)}
 }
 @media(max-height:620px) and (pointer:coarse) {
  :root[data-display-mode=dynamic] #route-view #chapter-overview .narrative-opening-sticky {height:100svh;min-height:380px}

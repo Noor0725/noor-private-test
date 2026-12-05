@@ -9,34 +9,40 @@
  width:100%;margin:0;
 }
 :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-fan .reference-agent-card {
+ --agent-portrait-glow:0 0 0 1px rgba(245,232,228,.36),0 16px 36px rgba(0,0,0,.42);
  position:relative;display:block;grid-area:auto!important;align-self:start;justify-self:stretch;
  width:100%;min-width:0;min-height:0;height:auto;max-width:none;padding:0;margin:0;
- border:0;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+ border:0;border-radius:0;outline:none;background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
  transform:none;isolation:isolate;overflow:visible;
 }
 #route-view #chapter-agents .reference-agent-card .agent-card-visual {position:relative;pointer-events:none}
 :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .night-agent-image {
  position:relative;display:block;inset:auto;width:100%;height:auto;min-height:0;max-height:none;aspect-ratio:1.52;
- margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;mask:none;overflow:hidden;
- opacity:1;filter:none;transform:none;transition:opacity .32s ease,filter .32s ease;
+ margin:0;padding:0;border:0;border-radius:14px;background:transparent;box-shadow:none;mask:none;overflow:hidden;
+ opacity:1;filter:none;transform:none;transition:opacity .32s ease,filter .32s ease,box-shadow .32s ease;
 }
 :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .night-agent-image::after {content:none}
 :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .night-agent-image img {
- display:block;width:100%;height:100%;object-fit:cover;opacity:1;filter:none;transform:none;border-radius:0;
+ display:block;width:100%;height:100%;object-fit:cover;opacity:1;filter:none;transform:none;border:0;
+ transition:filter .32s ease,transform .32s ease;
 }
 :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card[data-spotlight=standby] .night-agent-image {opacity:.42;filter:saturate(.55) brightness(.76)}
 @media(hover:hover) {
  :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card[data-spotlight=standby]:hover .night-agent-image {opacity:.88;filter:none}
+ :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card:hover .night-agent-image {box-shadow:var(--agent-portrait-glow)}
+ :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card:hover .night-agent-image img {filter:brightness(1.06);transform:scale(1.025)}
 }
 :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card[data-spotlight=standby]:has(:focus-visible) .night-agent-image {opacity:.88;filter:none}
+:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card:has(:focus-visible) .night-agent-image {box-shadow:var(--agent-portrait-glow)}
+:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card:has(:focus-visible) .night-agent-image img {filter:brightness(1.06);transform:scale(1.025)}
 :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .night-agent-copy {
- display:block;position:static;height:auto;min-height:0;margin:0;padding:14px 0 0;pointer-events:none;text-align:left;
+ display:block;position:static;height:auto;min-height:0;margin:0;padding:15px 0 0;pointer-events:none;text-align:left;
 }
 :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card h3 {
- display:flex;align-items:baseline;gap:.4em;margin:0 0 6px;font-size:clamp(25px,2.5vw,39px);line-height:1.15;color:#f3e3df;
+ display:flex;align-items:center;gap:10px;margin:0;font-size:clamp(23px,2.5vw,39px);line-height:1;color:#f3e3df;white-space:nowrap;
 }
-#route-view #chapter-agents .agent-seat-number {color:#e49b98;font:500 12px/1.2 var(--cc-mono,monospace);letter-spacing:.08em}
-#route-view #chapter-agents .reference-agent-primary {font:inherit;letter-spacing:-.025em;color:inherit}
+#route-view #chapter-agents .agent-seat-number {color:#e49b98;font:500 12px/1 var(--cc-mono,monospace);letter-spacing:.08em;transform:translateY(-1px)}
+#route-view #chapter-agents .reference-agent-primary {font:inherit;letter-spacing:-.025em;color:inherit;text-transform:uppercase}
 #route-view #chapter-agents .reference-agent-card .reference-agent-primary,
 #route-view #chapter-agents .reference-agent-card .reference-agent-hit {
  min-height:0;padding:0;border:0;border-radius:0;box-shadow:none;background:transparent!important;text-decoration:none;cursor:pointer;
@@ -45,21 +51,19 @@
 #route-view #chapter-agents .reference-agent-primary::after,
 #route-view #chapter-agents .reference-agent-hit {content:'';position:absolute;inset:0;display:block;width:100%;height:100%;z-index:1}
 #route-view #chapter-agents .agent-card-visual .reference-agent-primary {pointer-events:none}
-#route-view #chapter-agents .reference-agent-card:has(:focus-visible) .reference-agent-primary {text-decoration:underline;text-underline-offset:.15em}
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .agent-entry-status {
- display:flex;align-items:baseline;gap:8px;max-width:100%;width:fit-content;margin:0;padding:0;
- border:0;border-radius:0;background:transparent;box-shadow:none;color:#d9c0bc;font-size:13px;line-height:1.55;
+:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card :is(.reference-agent-primary,.reference-agent-hit):focus {
+ outline:none;
 }
-:root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .agent-entry-status::before {
- content:'';align-self:center;flex:0 0 12px;width:12px;height:1px;background:currentColor;border:0;border-radius:0;box-shadow:none;
+@media(forced-colors:active) {
+ :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card:has(:focus-visible) .night-agent-image {
+  outline:1px solid Highlight;outline-offset:-1px;
+ }
 }
 @media(max-width:767px) {
  #route-view #chapter-agents .reference-agent-fan {grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 14px}
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card h3 {font-size:clamp(20px,5.2vw,30px);gap:.25em}
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .night-agent-copy {padding-top:9px}
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .agent-entry-status {font-size:12px;gap:5px}
+ :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card h3 {font-size:clamp(18px,5.2vw,30px)}
 }
 @media(prefers-reduced-motion:reduce) {
- :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card .night-agent-image {transition:none}
+ :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card :is(.night-agent-image,.night-agent-image img) {transition:none}
 }
-:root[data-display-mode=dynamic][data-reduced-motion=true] #route-view #chapter-agents .reference-agent-card .night-agent-image {transition:none}
+:root[data-display-mode=dynamic][data-reduced-motion=true] #route-view #chapter-agents .reference-agent-card :is(.night-agent-image,.night-agent-image img) {transition:none}

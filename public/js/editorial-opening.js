@@ -17,8 +17,8 @@ export function editorialOpening({pending='—',inProgress='—'}={}){
       <a href="#/projects?${new URLSearchParams({status:'协作中'})}"><b data-opening-count="in-progress">${inProgress}</b><span>协作中</span></a>
      </div>
     </div>
-    <button type="button" class="opening-footer-toggle" data-action="open-control" aria-label="展开中控台" aria-controls="control-screen" aria-expanded="false"><svg viewBox="0 0 18 8" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M.75.75 9 7.375 17.25.75"/></svg></button>
-    <div class="opening-signoff" lang="en"><span>NOOR</span><p>BE STILL IN FAITH.<br>BE STEADFAST IN ACTION.</p></div>
+    <button type="button" class="opening-footer-toggle" data-action="open-control" aria-label="展开中控台" aria-controls="control-screen" aria-expanded="false"><svg viewBox="0 0 22 10" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M.75.75 11 9.25 21.25.75"/></svg></button>
+    <p class="opening-signoff" lang="en">BE STILL IN FAITH.<br>BE STEADFAST IN ACTION.</p>
    </div>
   </div>
  </header>`;
