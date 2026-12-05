@@ -73,6 +73,7 @@ test('Bearer dispatch and uploads support anonymous review and preserve the roun
  assert.match(pipeline,/已上传 Round 01 Codex · \d+ 字/);
  assert.doesNotMatch(pipeline,/核对首轮两份交付/);
  assert.match(markup,/round-disclosure-body/);
+ assert.match(projectRoundMarkup(data,data.projects[0],{workflow:true}),/Codex · GPT-5\.4 · <b>XHIGH<\/b>/);
  assert.equal((await decide(1,'confirmed','','https://ethansilas.com')).status,403);
  const returned=await decide(1,'returned','请修改数值与尺寸');
  assert.equal(returned.status,200,JSON.stringify(returned.body));
