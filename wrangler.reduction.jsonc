@@ -1,0 +1,26 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "noor-paper-reduction",
+  // Continues 论文降重 after the Pages request isolate ends.
+  // Pages project noor-private-test cannot run this cron itself.
+  // Deploy beside Pages, against the same D1 database and R2 bucket:
+  //   npx wrangler deploy -c wrangler.reduction.jsonc
+  // Then set the secret XIEZUOGOU_API_KEY on this worker and on the Pages
+  // project. Do not put the secret value in this file.
+  "main": "worker/reduction-schedule.mjs",
+  "compatibility_date": "2026-12-06",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true,
+    "traces": {"enabled": true}
+  },
+  "triggers": {
+    "crons": ["* * * * *"]
+  },
+  "d1_databases": [
+    {"binding": "DB", "database_name": "noor-private-test", "database_id": "4e2e88d6-90b5-489b-a6a8-ec9abb138cce"}
+  ],
+  "r2_buckets": [
+    {"binding": "BUCKET", "bucket_name": "noor-private-test"}
+  ]
+}
