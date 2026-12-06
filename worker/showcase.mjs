@@ -6,6 +6,7 @@ import {handleConnectAuth,ownerSession,verifyOwnerCsrf,verifyOwnerWrite,CONNECT_
 import {handleActivity,handleUpload} from '../lib/noor/agent-upload.mjs';
 import {handleConnectText} from '../lib/noor/connect-text.mjs';
 import {handleNoor} from '../lib/noor/service.mjs';
+import {kickCloudReduction} from '../lib/noor/cloud-reduction.mjs';
 import {retiredStaticEntry,retiredStaticClient} from '../public/js/showcase-dynamic-only.js';
 // Text handoffs and business projects use separate workspace rows. The text
 // workspace keeps its existing owner key and can read its historical project.
@@ -21,7 +22,7 @@ const sameOriginTextWrite=(request,origin)=>request.method==='POST'
  &&request.headers.get('sec-fetch-site')!=='cross-site'
  &&request.headers.get('x-noor-request')==='1';
 export default {
- async fetch(request,env) {
+ async fetch(request,env,ctx) {
   const url=new URL(request.url),path=url.pathname;
   const shared=url.origin===BUSINESS_ORIGIN;
   const uploadRoot='/api/noor/agent-upload/v1';
@@ -69,7 +70,11 @@ export default {
      if(request.method==='POST'&&!verifyOwnerCsrf(request,session))return deny(403,'csrf_required','写入校验未通过');
      if(request.method==='POST'&&verifyOwnerWrite(request,session))roundAuthority='owner';
     }
-    return await handleNoor(request,env,BUSINESS_OWNER_ID,{roundAuthority});
+    const response=await handleNoor(request,env,BUSINESS_OWNER_ID,{roundAuthority});
+    const background=kickCloudReduction(response,env);
+    if(typeof ctx?.waitUntil==='function')ctx.waitUntil(background);
+    else background.catch(()=>{});
+    return response;
    }catch{return deny(503,'unavailable','云端工作区暂不可用，已保存记录保持不变');}
   }
   if(path==='/api'||path.startsWith('/api/'))return closed();
