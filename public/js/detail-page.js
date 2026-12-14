@@ -1,7 +1,7 @@
+import {escapeHtml as escape} from './markup.js';
 import {agentWorkspaceMarkup} from './agent-workspace.js';
 import {internalActionMarkup} from './internal-actions.js';
 const labels={projects:'项目详情',artifacts:'文件与版本',library:'资料库',agents:'智能体工作'};
-const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 export function detailPageMarkup({doc=document,route,html,returnHref,data,scope,loading=false,unavailable=false,hostedShowcase=false}){
  const template=doc.createElement('template');template.innerHTML=html;

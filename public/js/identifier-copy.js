@@ -1,4 +1,4 @@
-const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+import {escapeHtml as escape} from './markup.js';
 export function shortIdentifier(value){const text=String(value??'');return text.length>20?text.slice(0,8)+'...'+text.slice(-6):text;}
 export function identifierMarkup(value,display=shortIdentifier(value),label='任务标识'){
  const text=String(value??'');

@@ -1,3 +1,4 @@
+import globals from "globals";
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
@@ -20,6 +21,16 @@ const eslintConfig = defineConfig([
     "outputs/**",
     "work/**",
   ]),
+  {
+    files: ["public/**/*.js"],
+    languageOptions: {globals: {...globals.browser, ...globals.worker}},
+    rules: {"no-undef": "error"},
+  },
+  {
+    files: ["lib/noor/*.mjs", "worker/*.mjs"],
+    languageOptions: {globals: {...globals.worker, HTMLRewriter: "readonly", Buffer: "readonly"}},
+    rules: {"no-undef": "error"},
+  },
   {
     files: ["**/*.cjs"],
     rules: {"@typescript-eslint/no-require-imports": "off"},

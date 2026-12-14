@@ -1,4 +1,4 @@
-const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+import {escapeHtml as escape} from './markup.js';
 
 export function handoffJobId(data,field,id){
  // The text workspace opens the latest delivery of a handoff. An older
@@ -36,5 +36,5 @@ export function legacyApprovalLetter(href,hostname){
 
 export function projectHandoffLink(data,projectId,{label='文字交接',jobId='',hostname}={}){
  if(!projectId||!data.projects?.some(project=>project.id===projectId))return '';
- return `<a class="text-link project-handoff" href="${escape(letterUrl({projectId,jobId},hostname))}">${escape(label)} ↗</a>`;
+ return `<a class="text-link project-handoff" href="${escape(letterUrl({projectId,jobId},hostname))}">${escape(String(label))} ↗</a>`;
 }

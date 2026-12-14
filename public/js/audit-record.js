@@ -1,14 +1,15 @@
+import {escapeHtml as escape} from './markup.js';
 import {fileVersion, currentReviews, phaseLabel, projectPhase, projectPhaseCounts} from './workflow-model.js';
 import {agentName} from './upload-contract.js';
 import {projectRounds,roundName,roundResults,resultFormat} from './project-rounds.js';
 import {letterUrl} from './project-handoff.js';
 import {projectUrl} from './project-route.js';
 import {projectCategory} from './business-categories.js';
-import {agentSpec,agentSpecMarkup} from './agent-spec.js';
+import {agentSpec} from './agent-spec.js';
+import {agentSpecMarkup} from './agent-roles.js';
 import {identifierMarkup} from './identifier-copy.js';
 import {byteLength,formatFileSize} from './local-files.js';
 
-export const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
 const href=(page,params)=>'#/'+page+'?'+new URLSearchParams(Object.entries(params).filter(([,v])=>v));
 const refresh='<button type="button" data-action="agent-activity-retry">刷新事件流</button>';

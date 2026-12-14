@@ -1,3 +1,4 @@
+import {escapeHtml as e} from './markup.js';
 import {renderNightMarkdown} from './night-markdown.js';
 import {agentName} from './upload-contract.js';
 import {paperFinalChoices,projectRounds,projectPhase,phaseLabel,roundResults,roundName,resultFormat} from './project-rounds.js';
@@ -8,13 +9,13 @@ import {projectBackground} from './project-background-transform.js';
 import {auditContext,auditEvents,auditRecord} from './audit-record.js';
 import {workflowBackground,focalStyle} from './workflow-backgrounds.js';
 import {formatFileSize,roundDownloadName} from './local-files.js';
-import {agentSpec,agentSpecMarkup} from './agent-spec.js';
+import {agentSpec} from './agent-spec.js';
+import {agentSpecMarkup} from './agent-roles.js';
 import {letterUrl} from './project-handoff.js';
 import {fileDetailHref} from './file-detail-origin.js';
 import {jobs} from './agent-work.js';
 import {projectCategory} from './business-categories.js';
 
-const e=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const chevron='<svg class="round-chevron" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m6 3.5 4.5 4.5L6 12.5"/></svg>';
 const clock=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 

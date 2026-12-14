@@ -1,8 +1,8 @@
+import {escapeHtml as e} from './markup.js';
 import {readTime} from './manager-desk.js';
 import {projectHandoffLink,letterUrl} from './project-handoff.js';
 import {AGENT_DIRECTORY_ROLES,uploadAgentRole} from './agent-roles.js';
 import {textFileForTask} from './local-text-tasks.js';
-const e=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const link=(path,label)=>`<a class="text-link" href="${e(path)}">${e(label)} ↗</a>`;
 const destinations={GROK:[['打开 Grok Bot','https://grok.com/']],LOVABLE:[['打开 Lovable','https://lovable.dev/']],KIMI:[['打开 Kimi','https://www.kimi.com/']],GENSPARK:[['打开 Genspark','https://www.genspark.ai/']],GEMINI:[['打开 Gemini','https://gemini.google.com/']],DEEPSEEK:[['打开 DeepSeek','https://chat.deepseek.com/']]};
 const workspaceRoute=(part,params)=>'#/'+part+'?'+new URLSearchParams(params);

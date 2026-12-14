@@ -1,7 +1,7 @@
+import {escapeHtml as escape} from './markup.js';
 import {afterFirstScreenIdle,prepareProjectPhoto} from './chapter-assets.js';
 import {projectCategory} from './business-categories.js';
 import {projectSceneSample,projectStripLight} from './round-scene.js';
-const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Adapted from the supplied LiamHome.tsx. See vendor/bg-transform/PORT.md.
 export const PROJECT_BG_POOL=Object.freeze([
  '/assets/projects/revelation/clean-01.png',

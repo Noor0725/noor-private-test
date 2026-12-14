@@ -1,3 +1,4 @@
+import {escapeHtml as e,routeHref as url} from './markup.js';
 import {projectRoundMarkup} from './project-round-view.js';
 import {projectHandoffLink,handoffJobId} from './project-handoff.js';
 import {CURRENT_AGENT_ROLES, ACTIVE_AGENT_ROLES} from './agent-roles.js';
@@ -19,8 +20,6 @@ import {runForProject,projectReferences,materialVersion} from './workspace-model
 import {themePreferences} from './theme-preferences.js';
 import {renderThemeEditor} from './theme-editor.js';
 import {AGENTS,CATEGORIES,counts,projectState,projectPhase,phaseLabel,projectPhaseCounts,currentReviews,fileState,fileVersion,approvalLabel} from './workflow-model.js';
-export const e = v => String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export const url = (path,params={}) => '#/'+path+(Object.keys(params).length?'?'+new URLSearchParams(params):'');
 const a=(path,label,params={},cls='outline-button')=>`<a class="${cls}" href="${e(url(path,params))}">${e(label)}</a>`;
 const empty=(text='没有符合条件的记录')=>`<div class="empty-state"><p>${e(text)}</p><small>可调整筛选，或通过页面按钮创建记录。</small></div>`;
 const badge=(text,neutral=false)=>`<span class="badge ${neutral?'neutral':''}">${e(text)}</span>`;

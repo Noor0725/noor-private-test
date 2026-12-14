@@ -1,6 +1,6 @@
+import {escapeHtml as esc} from './markup.js';
 import {identifierMarkup} from './identifier-copy.js';
 import {readDisplayMode} from './display-mode.js';
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const states={queued:'排队中',running:'进行中',blocked:'受阻',completed:'自报完成',failed:'自报失败',cancelled:'已取消'};
 export const sourceStatusSlot=()=>'<section class="panel page-panel source-status-panel" aria-label="来源状态"><div class="section-heading"><h3>来源状态</h3><button type="button" class="outline-button" data-source-refresh>刷新状态</button></div><div data-source-status role="status" aria-live="polite">正在读取来源状态…</div></section>';
 export function relatedSourceMaterials(report,materials=[]){

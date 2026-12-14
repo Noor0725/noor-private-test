@@ -1,19 +1,16 @@
+import {escapeHtml as escape,routeHref as route} from './markup.js';
 import {agentDetailIdentity} from './agent-detail-data.js';
-import {GALLERY_SEATS, agentPortrait} from './agent-roles.js';
+import {GALLERY_SEATS, agentPortrait, agentSpecMarkup} from './agent-roles.js';
 import {agentParticipation} from './agent-participation.js';
-import {agentName} from './upload-contract.js';
+import {agentName,UPLOAD_TARGETS} from './upload-contract.js';
 import {roundName,roundResults,projectPhase,phaseLabel} from './project-rounds.js';
 import {projectHref} from './project-route.js';
 import {projectHandoffLink,letterUrl} from './project-handoff.js';
 import {agentJobState} from './agent-work.js';
-import {agentSpec,agentSpecMarkup} from './agent-spec.js';
+import {agentSpec} from './agent-spec.js';
 
-const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({
-  '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
-})[c]);
-const route = (page, params) => '#/' + page + '?' + new URLSearchParams(params);
 const websites = {GROK:'https://grok.com/',LOVABLE:'https://lovable.dev/',GEMINI:'https://gemini.google.com/',DEEPSEEK:'https://chat.deepseek.com/'};
-const targets = {handoff:'文字交接', artifact:'项目产物', library:'资料库', status:'状态上报'};
+const targets = {...UPLOAD_TARGETS,status:'状态上报'};
 const reportStates = {queued:'待处理',running:'处理中',blocked:'受阻',completed:'已完成',failed:'失败',cancelled:'已取消',interrupted:'已中断'};
 const dateFormat = new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 const number = value => Number.isSafeInteger(value) && value >= 0 ? String(value) : '—';

@@ -1,3 +1,4 @@
+import {agentParticipation,agentParticipationLabel} from '../../public/js/agent-participation.js';
 import {renderAgentEntry} from '../../public/js/dynamic-agent-entry.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -23,7 +24,7 @@ test('continuous approval advances within the current filter',()=>{
  assert.equal(nextPendingApproval(workspace,'a1',{q:'初稿'}).next,null);
 });
 
-test('the agent cards count real numbered rounds and keep the five standby portraits visible',()=>{
+test('the gallery preserves five standby portraits and participation counts only assigned rounds',()=>{
  const data={...workspace,projectRounds:[{projectId:'p1',rounds:[
   {assignments:[{agent:'codex',jobId:'assigned'}],requestedAt:'2026-11-28T01:00:00Z'},
   {assignments:[],requestedAt:'2026-11-28T02:00:00Z'}
@@ -31,10 +32,12 @@ test('the agent cards count real numbered rounds and keep the five standby portr
  const cards=renderAgentEntry(data,{e:String,url:()=> '#/agents'});
  assert.equal((cards.match(/data-spotlight="active"/g)||[]).length,3);
  assert.equal((cards.match(/data-spotlight="standby"/g)||[]).length,5);
- assert.match(cards,/已派单 1 轮/);
- assert.match(cards,/参与 1 轮/);
+ assert.equal(agentParticipationLabel('GROK',agentParticipation(data,'GROK')),'已派单 1 轮');
+ assert.equal(agentParticipationLabel('CODEX',agentParticipation(data,'CODEX')),'参与 1 轮');
+ assert.doesNotMatch(cards,/已派单|参与 1 轮/);
+ assert.equal((cards.match(/class="agent-seat-number"/g)||[]).length,8);
  assert.doesNotMatch(cards,/<details|待点亮/);
- assert.match(cards,/Hermes[\s\S]+自适应技能演进 · 候场/);
+ assert.match(cards,/aria-label="查看 Hermes · 自适应技能演进">Hermes<\/a>/);
 });
 
 test('activity always reads the actual endpoint including on a legacy mock URL',async()=>{

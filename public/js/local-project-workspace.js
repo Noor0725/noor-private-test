@@ -1,3 +1,4 @@
+import {escapeHtml as escape} from './markup.js';
 import {validatePersonalWorkspace} from './personal-schema.js';
 import {emptyPersonalWorkspace,createPersonalProject,editPersonalProject} from './personal-workspace.js';
 import {projectCategoryOptions} from './business-categories.js';
@@ -8,7 +9,6 @@ export const LOCAL_PROJECT_SOURCE_KEY='noor.business.project-source.v1';
 export const LOCAL_PROJECT_FORMAT='noor.business.local-projects/1';
 export const LOCAL_PROJECT_NOTICE='项目与选中的附件保存在这台 Mac。可导出备份；不会上传到公开网站。';
 export const LOCAL_PROJECT_UNAVAILABLE='本地模式目前仅开放项目新建、编辑与备份。任务、审批、上传和 Agent 执行尚未开放。';
-const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 export class LocalProjectError extends Error {
  constructor(message,code){super(message);this.name='LocalProjectError';this.code=code;}
 }

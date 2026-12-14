@@ -83,7 +83,7 @@ test('repeated Chinese separators are display-only; raw activity, URLs and ellip
  assert.equal(activityDisplayText(detail),'记录。 查看 https://example.test/v1.0?a=1； 继续…… ..');
  const item={id:'a',title:'送审：：',detail,at:'2026-10-30',actor:'本人',source:'personal',projectId:'p',result:'ok'};
  const before=JSON.stringify(item);
- const html=renderNightBusiness({page:'activity',d:{projects:[{id:'p',name:'项目'}]},q:new URLSearchParams('selected=a'),list:[item],parts:{time:x=>x,rows:()=>'',filters:''}});
+ const html=renderNightBusiness({page:'activity',d:{projects:[{id:'p',name:'项目'}]},q:new URLSearchParams('view=list&selected=a'),list:[item],parts:{time:x=>x,rows:()=>'',filters:''}});
  assert.match(html,/<strong>送审：<\/strong>/);
  assert.ok(html.includes('记录。 查看 https://example.test/v1.0?a=1； 继续…… ..'));
  assert.ok(html.includes('记录。。 。。 查看 https://example.test/v1.0?a=1；； 继续…… ..'));

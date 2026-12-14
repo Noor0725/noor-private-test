@@ -1,3 +1,4 @@
+import {escapeHtml as e} from './markup.js';
 import {uploadAgentWorkspace} from './agent-workspace.js';
 import {projectHandoffLink} from './project-handoff.js';
 import {CURRENT_AGENT_ROLES,RESERVED_AGENT_ROLES,uploadAgentRole} from './agent-roles.js';
@@ -6,7 +7,6 @@ import {readDisplayMode} from './display-mode.js';
 const agentEntry=readDisplayMode()==='dynamic'?await import('./dynamic-agent-entry.js'):await import('./static-agent-entry.js');
 import {sourceStatusSlot,mountSourceStatus} from './source-status.js';
 import {agentJobState,jobs,REPORT_AGENTS,REPORT_STATES,latestReport} from './agent-work.js';
-const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const url=(path,q={})=>'#/'+path+'?'+new URLSearchParams(q);
 const link=(path,label,q={})=>`<a class="outline-button" href="${e(url(path,q))}">${e(label)}</a>`;
 const time=v=>new Date(v).toLocaleString('zh-CN',{hour12:false});

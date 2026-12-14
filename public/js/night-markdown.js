@@ -1,4 +1,4 @@
-const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+import {escapeHtml as escape} from './markup.js';
 // Build links from their destination and escaped label separately. Source HTML
 // and image syntax never create elements or initiate remote resource requests.
 function archiveLinks(source, render) {

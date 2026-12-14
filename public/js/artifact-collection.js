@@ -1,6 +1,7 @@
+import {escapeHtml as escape} from './markup.js';
 import {jobs} from './agent-work.js';
 import {reviewContextCurrent} from './input-context.js';
-import {paperFinalChoices, projectPhase, projectRounds, roundName, roundResults} from './project-rounds.js';
+import {ROUND_AGENTS,paperFinalChoices, projectPhase, projectRounds, roundName, roundResults} from './project-rounds.js';
 import {isPaperProject,paperDraft,paperFinalReduction} from './paper-reduction.js';
 import {letterUrl} from './project-handoff.js';
 import {fileVersion,projectState} from './workflow-model.js';
@@ -8,8 +9,8 @@ import {attachmentKind} from './attachment-preview.js';
 import {fileDetailHref} from './file-detail-origin.js';
 import {businessCategories, projectCategory} from './business-categories.js';
 
-const agents = [['codex', 'Codex'], ['antigravity', 'Antigravity']];
-const escape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[ch]));
+import {agentName} from './upload-contract.js';
+const agents=Object.keys(ROUND_AGENTS).map(slug=>[slug,agentName(slug)]);
 const engineeringName = /\.(?:diff|patch|log|trace|map)$|\bgit\s*(?:commit|hash|diff|status|log)\b|\b(?:commit|sha)\s+[a-f\d]{7,40}\b|\bdiff --git\b|\b[a-f\d]{40}\b|代码差异|代码补丁|终端(?:执行|输出|日志)|视口(?:像素|计算)|(?:桌面|移动端|浏览器|路由|导航|布局|渲染|滚动|工作流|部署|权限|卡片).{0,18}(?:验收|实测|复测|验证|测试|日志|检查)|逐项实测|工程日志/iu;
 const textFormat = /\.(?:txt|md|json|csv)$/i;
 const stamp = new Intl.DateTimeFormat('zh-CN', {timeZone:'Asia/Shanghai', dateStyle:'short', timeStyle:'short'});

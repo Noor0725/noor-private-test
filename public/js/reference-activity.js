@@ -1,5 +1,6 @@
 import {createScrollGeometry} from './scroll-geometry.js';
-import {auditContext,auditEvents,auditRecord,auditCard,auditDossier,auditControls,escape as e} from './audit-record.js';
+import {auditContext,auditEvents,auditRecord,auditCard,auditDossier,auditControls} from './audit-record.js';
+import {escapeHtml as e} from './markup.js';
 import {createTimelineCarousel} from './activity-timeline-engine.js';
 import {mountIdentifierCopy} from './identifier-copy.js';
 

@@ -4,22 +4,9 @@ import {renderReferenceActivity} from './reference-activity.js';
 import {renderNightBusiness as renderLegacyBusiness} from './legacy/night-business-list.js';
 import {artifactCollectionMarkup} from './artifact-collection.js';
 
-// Remove accidental repeated Chinese separators only in rendered prose. The
-// stored audit event and its raw JSON remain verbatim (including URLs/ellipsis).
-export const activityDisplayText=value=>String(value??'').replace(/([。；，：、])(?:\s*\1)+/g,'$1');
-
-// Presentation only. Links and controls keep the existing app's delegated contracts.
-const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const route=(path,params={})=>'#/'+path+(Object.keys(params).length?'?'+new URLSearchParams(params):'');
-const link=(path,label,params={},cls='night-text-link')=>`<a class="${cls}" href="${escape(route(path,params))}">${escape(label)}</a>`;
-const paramsWithout=(q,keys=['selected','version','tab'])=>{const params=Object.fromEntries(q);for(const key of keys)delete params[key];return params;};
-const projectName=(d,id)=>d.projects.find(p=>p.id===id)?.name||'—';
-const noResults=text=>`<p class="night-empty" role="status">${escape(text)}</p>`;
-const missingSelection=(requested,selected)=>requested&&!selected?noResults('所选记录不在当前结果中，请调整筛选或重新选择。'):'';
-const tools=(filters,actions='')=>`<details class="night-tools"><summary aria-label="筛选与功能" title="筛选与功能"><svg class="night-tools-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M9 4v6M15 14v6"/></svg></summary><div class="night-tools-content">${filters}${actions?`<div class="button-row">${actions}</div>`:''}</div></details>`;
-const heading=(label,count,filters,actions='')=>`<div class="night-list-heading"><h3>${escape(label)} <small>${count}</small></h3>${tools(filters,actions)}</div>`;
-const back=(page,params,label='返回列表')=>`<div class="night-detail-back">${link(page,'← '+label,params)}</div>`;
-
+import {escapeHtml as escape,routeHref as route} from './markup.js';
+import {noResults,paramsWithout,projectName,missingSelection,tools,heading,back} from './night-list.js';
+export {activityDisplayText} from './legacy/night-business-list.js';
 export {renderNightMarkdown} from './night-markdown.js';
 
 function projects({d,q,list,selected,selectedId,parts}){

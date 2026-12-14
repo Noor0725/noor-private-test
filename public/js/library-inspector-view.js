@@ -1,6 +1,6 @@
+import {escapeHtml as escape} from './markup.js';
 import {libraryPage} from './library-index.js';
 
-const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const route=(path,params)=>'#/'+path+'?'+new URLSearchParams(params);
 const names={text:'文字资料',image:'图片素材',documents:'文档与附件',pdf:'PDF 文档',restricted:'受限附件'};
 const categories=[['','全部资料'],['text','文字资料'],['image','图片素材'],['documents','文档与附件']];

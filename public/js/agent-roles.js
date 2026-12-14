@@ -1,3 +1,4 @@
+import {agentSpec,validModelName} from './agent-spec.js';
 import {UPLOAD_IDENTITIES} from './upload-contract.js';
 // Current presentation roles are separate from immutable reporting identities.
 // GENSPARK is a discussion/review role, not a new connected status source.
@@ -44,4 +45,13 @@ export const GALLERY_SEATS = Object.freeze([
 export function agentPortrait(seat) {
  const path=seat.image ? seat.image.slice('assets/'.length) : `motion/${seat.scene}.jpg`;
  return `./assets/${path}`;
+}
+
+export function agentSpecMarkup(value, prefix = '') {
+ const {model, reasoningEffort} = agentSpec(value);
+ if (!model && !reasoningEffort) return '';
+ const agent = validModelName(prefix) ? prefix : '';
+ const name = [agent, model].filter(Boolean).join(' · ');
+ const effort = reasoningEffort ? (name ? ' · ' : '') + '<b>' + reasoningEffort + '</b>' : '';
+ return '<span class="agent-spec">' + name + effort + '</span>';
 }

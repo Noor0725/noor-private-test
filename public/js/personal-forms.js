@@ -1,5 +1,5 @@
 import {reviewContextCurrent} from './input-context.js';
-import {e} from './workflow-views.js';
+import {escapeHtml as e} from './markup.js';
 import {fileVersion} from './workflow-model.js';
 import {projectCategoryOptions} from './business-categories.js';
 const field=(label,name,value='',max=160,required=false)=>`<label>${label}<input name="${name}" value="${e(value)}" maxlength="${max}" ${required?'required':''}></label>`;
