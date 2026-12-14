@@ -1,5 +1,6 @@
 import {fileVersion, currentReviews, phaseLabel, projectPhase, projectPhaseCounts} from './workflow-model.js';
-import {projectRounds, roundName, roundResults, agentName, resultFormat} from './project-rounds.js';
+import {agentName} from './upload-contract.js';
+import {projectRounds,roundName,roundResults,resultFormat} from './project-rounds.js';
 import {letterUrl} from './project-handoff.js';
 import {projectUrl} from './project-route.js';
 import {projectCategory} from './business-categories.js';

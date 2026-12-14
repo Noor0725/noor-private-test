@@ -1,5 +1,6 @@
 import {renderNightMarkdown} from './night-markdown.js';
-import {paperFinalChoices,projectRounds,projectPhase,phaseLabel,roundResults,roundName,agentName,resultFormat} from './project-rounds.js';
+import {agentName} from './upload-contract.js';
+import {paperFinalChoices,projectRounds,projectPhase,phaseLabel,roundResults,roundName,resultFormat} from './project-rounds.js';
 import {projectState} from './workflow-model.js';
 import {isPaperProject,paperFinalReduction} from './paper-reduction.js';
 import {projectHref,projectUrl,workflowProjectHref} from './project-route.js';

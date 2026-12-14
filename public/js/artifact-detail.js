@@ -3,7 +3,8 @@ import {request} from './cloud-client.js';
 import {decodeBytes,formatFileSize} from './local-files.js';
 import {renderNightMarkdown} from './night-markdown.js';
 import {handoffJobId,projectHandoffLink} from './project-handoff.js';
-import {agentName,projectRounds,roundName} from './project-rounds.js';
+import {agentName} from './upload-contract.js';
+import {projectRounds,roundName} from './project-rounds.js';
 
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const stamp=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'short',timeStyle:'short'});

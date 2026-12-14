@@ -1,7 +1,8 @@
 import {agentDetailIdentity} from './agent-detail-data.js';
 import {GALLERY_SEATS, agentPortrait} from './agent-roles.js';
 import {agentParticipation} from './agent-participation.js';
-import {agentName, roundName, roundResults, projectPhase, phaseLabel} from './project-rounds.js';
+import {agentName} from './upload-contract.js';
+import {roundName,roundResults,projectPhase,phaseLabel} from './project-rounds.js';
 import {projectHref} from './project-route.js';
 import {projectHandoffLink,letterUrl} from './project-handoff.js';
 import {agentJobState} from './agent-work.js';

@@ -1,9 +1,10 @@
+import {UPLOAD_IDENTITIES} from './upload-contract.js';
 // Current presentation roles are separate from immutable reporting identities.
 // GENSPARK is a discussion/review role, not a new connected status source.
 export const UPLOAD_AGENT_ROLES=Object.freeze([
- {id:'CODEX',identity:'CODEX',name:'Codex',role:'制作与交付',scene:'agent-codex-source-hq-20261028'},
- {id:'ANTIGRAVITY',identity:'ANTIGRAVITY',name:'Antigravity',role:'开发与交付',scene:'agent-grok-source-hq-20261028'},
- {id:'GROK',identity:'GROK BOT',name:'Grok Bot',role:'派单与协调',scene:'agents-source-hq-20261028'}
+ {...UPLOAD_IDENTITIES['codex'],role:'制作与交付',scene:'agent-codex-source-hq-20261028'},
+ {...UPLOAD_IDENTITIES['antigravity'],role:'开发与交付',scene:'agent-grok-source-hq-20261028'},
+ {...UPLOAD_IDENTITIES['grok-bot'],role:'派单与协调',scene:'agents-source-hq-20261028'}
 ]);
 export function uploadAgentRole(value){
  const key=String(value||'').toUpperCase().replaceAll('-',' ');

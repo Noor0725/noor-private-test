@@ -3,7 +3,7 @@ import {installLetterBack} from '../js/letter-navigation.js';
 import {cloudLetters,letterStatusGroup,selectLetters} from './letter-inbox.js';
 import {paperReductionLabels,paperRetryPrompt} from '../js/paper-reduction.js';
 import {agentSpec} from '../js/agent-spec.js';
-import {agentName} from '../js/project-rounds.js';
+import {agentName} from '../js/upload-contract.js';
 import {loadPaperComparison,paperComparison} from './paper-comparison.js';
 import {takeLetterPreview,targetLetter,selectProjectLetter} from '../js/letter-transfer.js';
 import {letterReturnTarget,letterStartsOpen} from '../js/project-route.js';

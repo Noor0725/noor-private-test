@@ -1,16 +1,11 @@
 import {agentSpec} from './agent-spec.js';
 
-export const ACTIVITY_PATH='/api/noor/agent-upload/v1/activity';
-const eventUuid='[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}';
-const eventIdPattern=new RegExp('^(?:(?:act_|saved_upl_)'+eventUuid+'|act_status_[a-f0-9]{64})$');
-export const isAgentEventId=id=>typeof id==='string' && eventIdPattern.test(id);
+import {ACTIVITY_PATH,UPLOAD_TARGETS,isFailureReport} from './upload-contract.js';
 const OUTCOME={saved:'已保存',duplicate:'重复提交',rejected:'被拒绝',unauthorized:'身份不符',error:'保存失败'};
-const reportedFailures=new Set(['upload_failed','task_failed','source_unavailable','validation_failed','transfer_failed']);
 function outcomeLabel(row){
- if(row.outcome==='error'&&reportedFailures.has(row.detail))return '失败上报';
+ if(isFailureReport(row))return '失败上报';
  return OUTCOME[row.outcome]||row.outcome;
 }
-const TARGET={handoff:'文字交接',artifact:'项目产物',library:'资料库'};
 
 export function classify(status,body){
  if(status===401||status===403)return {state:'unauthorized',items:[]};
@@ -36,7 +31,7 @@ export function withUploadActivity(data, result) {
  for(const row of result.latestSubmissions||[])if(!rows.has(row.id))rows.set(row.id,row);
  const uploads = [...rows.values()].map(row => ({
   id: row.id, at: row.at, source: 'agent-upload', actor: row.agentLabel || row.agent,
-  type: TARGET[row.target] || '上传', detail: '', title: row.title || outcomeLabel(row),
+  type: UPLOAD_TARGETS[row.target] || '上传', detail: '', title: row.title || outcomeLabel(row),
   result: outcomeLabel(row), projectId: row.workspace?.projectId || '', outcome: row.outcome, workspace: row.workspace,
   ...(row.fileName?{fileName:row.fileName}:{}),...(Number.isSafeInteger(row.sizeBytes)?{sizeBytes:row.sizeBytes}:{}),...agentSpec(row)
  }));

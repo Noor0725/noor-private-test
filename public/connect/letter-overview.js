@@ -1,4 +1,5 @@
-import {roundName,agentName} from '../js/project-rounds.js';
+import {agentName} from '../js/upload-contract.js';
+import {roundName} from '../js/project-rounds.js';
 
 function node(tag,text,className){
  const el=document.createElement(tag);

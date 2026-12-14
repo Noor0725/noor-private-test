@@ -1,5 +1,6 @@
 import {shelves,archiveCategories,libraryCategory} from './source-archive.js';
-import {projectPhase,phaseLabel,projectRounds,roundName,roundResults,agentName,resultFormat} from './project-rounds.js';
+import {agentName} from './upload-contract.js';
+import {projectPhase,phaseLabel,projectRounds,roundName,roundResults,resultFormat} from './project-rounds.js';
 import {projectHandoffLink} from './project-handoff.js';
 import {workflowBackground,focalStyle} from './workflow-backgrounds.js';
 import {renderWorkflowCase} from './workflow-case-content.js';

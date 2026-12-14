@@ -1,3 +1,4 @@
+import {UPLOAD_ROOT} from '../public/js/upload-contract.js';
 import {serveOfficeLink} from '../lib/noor/letter-preview.mjs';
 import {projectPathHash,letterReturnTarget,letterStartsOpen} from '../public/js/project-route.js';
 import {handleRoundDispatch} from '../lib/noor/round-dispatch.mjs';
@@ -25,9 +26,8 @@ export default {
  async fetch(request,env,ctx) {
   const url=new URL(request.url),path=url.pathname;
   const shared=url.origin===BUSINESS_ORIGIN;
-  const uploadRoot='/api/noor/agent-upload/v1';
-  if(path===uploadRoot||path.startsWith(uploadRoot+'/')){
-   const route=path.slice(uploadRoot.length+1).split('/');
+  if(path===UPLOAD_ROOT||path.startsWith(UPLOAD_ROOT+'/')){
+   const route=path.slice(UPLOAD_ROOT.length+1).split('/');
    try{
     if(route.length===1&&route[0]==='activity')return await handleActivity(request,env,{ownerSession,allowSharedRead:shared});
     if(route.length===3&&route[0]==='grok-bot'&&route[1]==='reductions'){

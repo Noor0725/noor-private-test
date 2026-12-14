@@ -1,4 +1,4 @@
-import {isAgentEventId} from './agent-activity-client.js';
+import {isAgentEventId} from './upload-contract.js';
 
 export const isFileDetailRoute=route=>Boolean(route?.path[0]==='artifacts'&&route.q.get('selected'));
 

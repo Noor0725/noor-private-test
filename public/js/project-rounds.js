@@ -1,3 +1,4 @@
+import {UPLOAD_IDENTITIES} from './upload-contract.js';
 import {WorkflowError,addEvent,decide,fileVersion} from './workflow-model.js';
 import {reviewContextCurrent} from './input-context.js';
 import {createSource,saveFileSource} from './workspace-model.js';
@@ -5,7 +6,7 @@ import {isPaperProject,paperDraft,paperFinalReduction,paperOriginal,paperReducti
 import {agentSpec,validAgentSpec} from './agent-spec.js';
 export {projectPhase,phaseLabel} from './workflow-model.js';
 
-export const ROUND_AGENTS={codex:'CODEX',antigravity:'ANTIGRAVITY'};
+export const ROUND_AGENTS=Object.freeze({codex:UPLOAD_IDENTITIES.codex.identity,antigravity:UPLOAD_IDENTITIES.antigravity.identity});
 const check=(condition,message,status=400)=>{if(!condition)throw Object.assign(new WorkflowError(message),{status});};
 const safe=(value,max)=>typeof value==='string'&&value.trim().length>0&&value.length<=max;
 const fields=(value,names)=>value&&typeof value==='object'&&Object.keys(value).sort().join()===names.split(' ').sort().join();
@@ -22,7 +23,6 @@ export const roundResults=(data,round)=>round.assignments.map(assignment=>{
  const sourceVersion=source?.versions.find(version=>version.id===delivery.materialVersionId);
  return {...assignment,assignedAt:job?.createdAt,delivery,file,version,review,source,sourceVersion,...agentSpec(delivery)};
 });
-export const agentName=id=>({codex:'Codex',antigravity:'Antigravity',grok:'Grok Bot','grok bot':'Grok Bot','grok-bot':'Grok Bot'})[id?.toLowerCase()]||id;
 export function resultFormat({file,version,sourceVersion,name=(sourceVersion?.attachment||version?.attachment)?.name||file?.name}){
  return /\.([a-z0-9]{1,9})$/i.exec(name)?.[1].toUpperCase()||(file?.type==='text'?'TXT':'');
 }

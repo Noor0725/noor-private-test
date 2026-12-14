@@ -1,7 +1,6 @@
-import {ACTIVITY_PATH,isAgentEventId} from './agent-activity-client.js';
+import {ACTIVITY_PATH,isAgentEventId} from './upload-contract.js';
 import {AGENT_DIRECTORY_ROLES,uploadAgentRole} from './agent-roles.js';
 
-export {isAgentEventId};
 const roles=AGENT_DIRECTORY_ROLES.filter(role=>!['KIMI','GENSPARK'].includes(role.id));
 const slugOf=value=>String(value||'').trim().toLowerCase().replaceAll(' ','-');
 const dateValid=value=>typeof value==='string' && Number.isFinite(Date.parse(value));

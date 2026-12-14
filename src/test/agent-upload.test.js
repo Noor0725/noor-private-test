@@ -407,7 +407,8 @@ it('keeps per-agent lifetime counts and verified events separate from its recent
 });
 
 it('resolves authenticated details and older event deep links without granting uploads or reads to other seats',async t=>{
-  const {agentDetailIdentity,fetchAgentDetail,fetchAgentEvent,isAgentEventId}=await import('../../public/js/agent-detail-data.js');
+  const {agentDetailIdentity,fetchAgentDetail,fetchAgentEvent}=await import('../../public/js/agent-detail-data.js');
+  const {isAgentEventId}=await import('../../public/js/upload-contract.js');
   const f=fixture(t);
   await f.post('codex','handoff',{...text,visibility:'workspace'});
   const fetchImpl=(input,options)=>{

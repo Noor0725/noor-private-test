@@ -1,3 +1,4 @@
+import {isFailureReport} from './upload-contract.js';
 import {projectRounds,roundResults,roundName} from './project-rounds.js';
 import {paperFinalReduction,paperReductionLabels} from './paper-reduction.js';
 // Manager desk: what needs handling now, data freshness, and agent access state.
@@ -125,7 +126,7 @@ function queuePanel(tab,items,error){
 }
 
 const uploadResultNames={error:'保存失败',rejected:'提交被拒绝',unauthorized:'凭据不匹配'};
-const failureReports=new Set(['upload_failed','task_failed','source_unavailable','validation_failed','transfer_failed']);
+
 const uploadTargets={handoff:'文字交接',artifact:'项目产物',library:'资料库',status:'失败上报'};
 function connectionRecords({id,name},data,status){
  const participation=agentParticipation(data,id);
@@ -160,7 +161,7 @@ function agentConnections(data,status){
  const matrix=agents.map(a=>`<button type="button" class="cc-agent" data-cc-agent="${a.slug}" data-signal="${a.success?'linked':a.failure?'failed':['ok','empty'].includes(a.state)?'idle':'unknown'}" aria-controls="cc-agent-inspector" aria-expanded="false" aria-label="${esc(a.name+' · '+a.label)}">${dot(a.tone)}<strong>${esc(a.name)}</strong><small>${esc(a.label)}</small></button>`).join('');
  const panels=agents.map(a=>{
   const failed=a.failure;
-  const failureLabel=failed&&(failureReports.has(failed.detail)&&failed.outcome==='error'?'失败上报':uploadResultNames[failed.outcome]);
+  const failureLabel=failed&&(isFailureReport(failed)?'失败上报':uploadResultNames[failed.outcome]);
   const failedTarget=failed&&uploadTargets[failed.target];
   return `<template data-cc-template="${a.slug}"><section class="cc-connection" data-cc-agent-panel="${a.slug}" aria-label="${esc(a.name)}"><div class="cc-connection-top"><button type="button" data-cc-agent-back="${a.slug}">← 返回列表</button><button type="button" data-action="control-agent-retry" data-agent="${a.slug}"${a.reading?' disabled aria-busy="true"':''}>重新读取</button></div>
    <h3>${esc(a.name)}</h3><p class="cc-connection-state" role="status">${dot(a.tone)}${esc(a.label)}</p>${a.state==='unauthorized'&&!status.sharedCloud?'<a class="cc-owner-login" href="/api/noor/auth/github/start" target="_blank" rel="noopener">所有者登录 ↗</a>':''}<dl class="cc-connection-events">${connectionRow('最近成功提交',a.success,uploadTargets[a.success?.target])}${connectionRow('最近失败',failed,[failureLabel,failedTarget].filter(Boolean).join(' · '))}</dl></section></template>`;

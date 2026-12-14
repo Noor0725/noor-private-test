@@ -1,4 +1,5 @@
-import {agentName,paperFinalChoices,roundResults,roundName,projectPhase} from './project-rounds.js';
+import {agentName} from './upload-contract.js';
+import {paperFinalChoices,roundResults,roundName,projectPhase} from './project-rounds.js';
 import {isPaperProject,paperFinalReduction,paperDraft,paperOriginal} from './paper-reduction.js';
 import {reviewContextCurrent} from './input-context.js';
 import {agentSpec} from './agent-spec.js';
