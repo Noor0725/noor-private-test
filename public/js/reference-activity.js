@@ -1,3 +1,4 @@
+import {motionQuiet} from './interaction-motion.js';
 import {createScrollGeometry} from './scroll-geometry.js';
 import {auditContext,auditEvents,auditRecord,auditCard,auditDossier,auditControls} from './audit-record.js';
 import {escapeHtml as e} from './markup.js';
@@ -96,7 +97,7 @@ export function mountActivityTimeline(root,data,{restoreReading=false,auditRetur
   readout.dateTime=row.item.at;readout.textContent=timeLabel(row);
   ruler.setAttribute('aria-valuetext',row.stamp+' '+row.title);
  }
- const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.dataset.reducedMotion==='true';
+ const quiet=motionQuiet();
  select(Math.max(0,Math.min(rows.length-1,Math.round(initialIndex))));
  const engine=createTimelineCarousel(host,{count:rows.length,initialIndex,quiet,onSelect:select});
  // Preserve the reading position across tablet rotation as the preceding

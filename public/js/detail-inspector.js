@@ -1,8 +1,7 @@
 import {isWorkflowProject} from './project-route.js';
 import {legacyApprovalLetter} from './project-handoff.js';
 import {applyDrawerTheme} from './drawer-theme.js';
-import {LANDO_EXPO,flashPress,cancelDialogMotion} from './interaction-motion.js';
-import {motionQuiet} from './chapter-refinements.js';
+import {LANDO_EXPO,flashPress,cancelDialogMotion,motionQuiet} from './interaction-motion.js';
 import {readRoute,isInspectorRoute,plainRouteClick,workflowInspectorRoute} from './detail-navigation.js';
 // Uses the existing native dialog for keyboard trapping, and existing renderers
 // for version-bound content. It cannot authorize writes or invent an approval.

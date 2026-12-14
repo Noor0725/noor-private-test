@@ -1,3 +1,4 @@
+import {element} from '../js/markup.js';
 import {attachmentUrl} from '../js/attachment-preview.js';
 
 const loaders=new WeakMap();
@@ -70,22 +71,16 @@ async function wordText(bytes){
  return text;
 }
 
-function node(doc,tag,text,className){
- const el=doc.createElement(tag);
- if(text!==undefined)el.textContent=text;
- if(className)el.className=className;
- return el;
-}
 
 function paperPanel(doc,label,record){
- const pane=node(doc,'section',undefined,'paper-comparison-sheet'),head=node(doc,'header');
- head.append(node(doc,'h4',label),node(doc,'p',record.name));
- const body=node(doc,'div',undefined,'paper-comparison-copy');
+ const pane=element('section','paper-comparison-sheet',undefined,doc),head=element('header',null,null,doc);
+ head.append(element('h4',null,label,doc),element('p',null,record.name,doc));
+ const body=element('div','paper-comparison-copy',undefined,doc);
  body.tabIndex=0;body.setAttribute('role','region');body.setAttribute('aria-label',label);
  pane.append(head,body);
  const attachment=record.attachment,url=attachmentUrl(attachment);
  if(attachment){
-  const link=node(doc,'a','下载','paper-download');
+  const link=element('a','paper-download','下载',doc);
   link.download=attachment.name;
   if(url)link.href=url;
   else if(attachment.base64){
@@ -98,9 +93,9 @@ function paperPanel(doc,label,record){
   }else link.hidden=true;
   head.append(link);
  }else if(record.content){
-  const button=node(doc,'button','下载','paper-download');button.type='button';
+  const button=element('button','paper-download','下载',doc);button.type='button';
   button.addEventListener('click',()=>{
-   const link=node(doc,'a');
+   const link=element('a',null,null,doc);
    const objectUrl=URL.createObjectURL(new Blob([record.content],{type:'text/plain;charset=utf-8'}));
    link.href=objectUrl;link.download=/\.(?:txt|md|tex)$/i.test(record.name)?record.name:record.name+'.txt';
    doc.body.append(link);link.click();link.remove();
@@ -108,14 +103,14 @@ function paperPanel(doc,label,record){
   });
   head.append(button);
  }
- const showText=text=>body.replaceChildren(node(doc,'p',text,'body-copy'));
- const unavailable=()=>body.replaceChildren(node(doc,'p','此文档暂无法在信纸中显示，请下载原件。','paper-preview-note'));
+ const showText=text=>body.replaceChildren(element('p','body-copy',text,doc));
+ const unavailable=()=>body.replaceChildren(element('p','paper-preview-note','此文档暂无法在信纸中显示，请下载原件。',doc));
  if(record.content){showText(record.content);return {pane};}
  function load(){
   if(!url&&!attachment?.base64){unavailable();return;}
   if(/\.pdf$/i.test(attachment.name)||attachment.mime==='application/pdf'){
    if(!url||doc.defaultView.navigator.pdfViewerEnabled===false){unavailable();return;}
-   const frame=node(doc,'iframe');frame.title=label;frame.referrerPolicy='no-referrer';
+   const frame=element('iframe',null,null,doc);frame.title=label;frame.referrerPolicy='no-referrer';
    frame.src=url+'?view=letter';
    frame.addEventListener('error',unavailable,{once:true});body.replaceChildren(frame);
    return;
@@ -136,7 +131,7 @@ function paperPanel(doc,label,record){
 }
 
 export function paperComparison(doc,paper){
- const section=node(doc,'section',undefined,'paper-comparison');
+ const section=element('section','paper-comparison',undefined,doc);
  section.setAttribute('aria-label','论文原稿与降重稿对照');
  const original=paperPanel(doc,'选定终版原稿',paper.original),draft=paperPanel(doc,'写作狗降重稿',paper.draft);
  section.append(original.pane,draft.pane);

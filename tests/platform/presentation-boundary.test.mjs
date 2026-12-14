@@ -108,3 +108,19 @@ test('built entry documents contain only their own presentation shell', async ()
     );
   }
 });
+
+test('letter elements and form labels keep user data as text', async () => {
+  const { element, formActions } = await import('../../public/js/markup.js');
+  const doc = { createElement: (tag) => ({ tag }) };
+  const input = '<b>材料 & 更新</b>';
+  assert.deepEqual(element('p', 'body-copy', input, doc), {
+    tag: 'p',
+    className: 'body-copy',
+    textContent: input,
+  });
+  assert.deepEqual(element('div', null, null, doc), { tag: 'div' });
+  const footer = formActions(input, '关闭');
+  assert.match(footer, /role="alert"/);
+  assert.match(footer, /data-action="close-dialog">关闭/);
+  assert.match(footer, /&lt;b&gt;材料 &amp; 更新&lt;\/b&gt;/);
+});

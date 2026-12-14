@@ -113,6 +113,11 @@ test('pill enhancement preserves controls, observes rerenders, and returns obser
  assert.match(source,/new win\.IntersectionObserver/);assert.match(source,/index\+\+\*50/);
  assert.match(source,/while\(pill\.firstChild\)inner\.append\(pill\.firstChild\)/);
  assert.match(source,/new win\.MutationObserver/);assert.match(source,/mutations\?\.disconnect\(\);observer\?\.disconnect\(\)/);
- assert.match(source,/prefers-reduced-motion: reduce/);assert.match(source,/dataset\.reducedMotion==='true'/);
+ const {motionQuiet}=await import('../../public/js/interaction-motion.js');
+ assert.match(source,/motionQuiet\(doc\)/);
+ for(const system of [true,false])for(const setting of ['true','false']){
+  const doc={defaultView:{matchMedia:q=>({matches:system&&q==='(prefers-reduced-motion: reduce)'})},documentElement:{dataset:{reducedMotion:setting}}};
+  assert.equal(motionQuiet(doc),system||setting==='true');
+ }
  assert.doesNotMatch(source,/innerHTML|showModal|fetch\(/);
 });

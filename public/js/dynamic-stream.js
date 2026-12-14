@@ -12,7 +12,8 @@ import {mountFlowSurfaces} from './flow-surfaces.js';
 import {mountProjectDisclosure} from './project-disclosure.js';
 import {internalActionMarkup} from './internal-actions.js';
 import {readRoute,isInspectorRoute} from './detail-navigation.js';
-import {mountRefinements,pressFeedback,highlightArrival} from './chapter-refinements.js';
+import {flashPress} from './interaction-motion.js';
+import {mountRefinements,highlightArrival} from './chapter-refinements.js';
 import {demoHeading,workflowIntroMarkup} from './demo-story.js';
 import {mountChapterParallax} from './chapter-parallax.js';
 import {mountDynamicScroll} from './dynamic-scroll.js';
@@ -251,7 +252,7 @@ export function mountStream(rerender,ready=true,{ticker=null,mountStory=mountCha
   if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
   const a=e.target.closest('[data-noor-route]'),route=readRoute(a?.dataset.noorRoute);
   if(route&&!a.matches('.reference-record-trigger')&&!isInspectorRoute(route)&&!route.q.size&&route.path.length===1&&chapters.some(([id])=>id===route.path[0])){
-   e.preventDefault();e.stopPropagation();pressFeedback(a);if(route.path[0]==='settings'&&!location.hash.startsWith('#/settings'))settingsReturnHash=location.hash||'#/overview';history.pushState(history.state,'',chapterURL(route.hash));lastRoute=location.hash;window.dispatchEvent?.(new Event('noor:route-context'));jump(route.path[0],true,true);return;
+   e.preventDefault();e.stopPropagation();flashPress(a);if(route.path[0]==='settings'&&!location.hash.startsWith('#/settings'))settingsReturnHash=location.hash||'#/overview';history.pushState(history.state,'',chapterURL(route.hash));lastRoute=location.hash;window.dispatchEvent?.(new Event('noor:route-context'));jump(route.path[0],true,true);return;
   }
   const b=e.target.closest('button');if(!b)return;
   if(b.hasAttribute('data-settings-content')){const section=root.querySelector('#settings-content');section?.scrollIntoView({behavior:'instant',block:'start'});section?.querySelector('h2')?.focus({preventScroll:true});}

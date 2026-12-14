@@ -1,3 +1,4 @@
+import {motionQuiet} from './interaction-motion.js';
 import {mountXdrSurfaceLight} from './xdr-surface-light.js';
 // Presentation only: keep each original control as the outer element so its
 // identity, ARIA, event handlers and delegated routing remain intact.
@@ -8,11 +9,10 @@ export function mountFlowSurfaces(root=document){
  const win=doc.defaultView;
  if(!win)return ()=>{};
  const owned=new Map();
- const reduced=()=>win.matchMedia?.('(prefers-reduced-motion: reduce)').matches||doc.documentElement.dataset.reducedMotion==='true';
  const observer=win.IntersectionObserver?new win.IntersectionObserver(entries=>{
   let index=0;
   entries.filter(entry=>entry.isIntersecting).sort((a,b)=>a.boundingClientRect.top-b.boundingClientRect.top||a.boundingClientRect.left-b.boundingClientRect.left).forEach(({target})=>{
-   target.style.setProperty('--flow-reveal-delay',reduced()?'0ms':`${index++*50}ms`);
+   target.style.setProperty('--flow-reveal-delay',motionQuiet(doc)?'0ms':`${index++*50}ms`);
    target.dataset.flowReveal='visible';observer.unobserve(target);
   });
  },{threshold:.05}):null;
@@ -26,8 +26,8 @@ export function mountFlowSurfaces(root=document){
    const inner=doc.createElement('span');inner.className='flow-pill-inner';
    while(pill.firstChild)inner.append(pill.firstChild);
    pill.append(inner);pill.classList.add('flow-tactile-pill');owned.set(pill,inner);
-   pill.dataset.flowReveal=observer&&!reduced()?'pending':'visible';
-   if(observer&&!reduced())observer.observe(pill);
+   pill.dataset.flowReveal=observer&&!motionQuiet(doc)?'pending':'visible';
+   if(observer&&!motionQuiet(doc))observer.observe(pill);
   }
  }
  enhance(root);
@@ -60,7 +60,6 @@ export function mountActivityDisclosure(root){
  const doc=root.ownerDocument||root,win=doc.defaultView;
  if(!win)return ()=>{};
  let timer,dead=false;
- const quiet=()=>win.matchMedia?.('(prefers-reduced-motion: reduce)').matches||doc.documentElement.dataset.reducedMotion==='true';
  function settle(open){
   extra.classList.toggle('is-expanded',open);extra.inert=!open;
   extra.setAttribute('aria-hidden',String(!open));toggle.setAttribute('aria-expanded',String(open));
@@ -73,10 +72,10 @@ export function mountActivityDisclosure(root){
   const open=toggle.getAttribute('aria-expanded')!=='true';
   win.clearTimeout(timer);
   if(!open&&extra.contains(doc.activeElement))toggle.focus({preventScroll:true});
-  extra.style.setProperty('--activity-drawer-duration',quiet()?'0ms':open?'520ms':'380ms');
+  extra.style.setProperty('--activity-drawer-duration',motionQuiet(doc)?'0ms':open?'520ms':'380ms');
   settle(open);
   extra.dataset.activityAnimating='true';
-  timer=win.setTimeout(()=>{if(!dead)delete extra.dataset.activityAnimating;},quiet()?0:open?520:380);
+  timer=win.setTimeout(()=>{if(!dead)delete extra.dataset.activityAnimating;},motionQuiet(doc)?0:open?520:380);
  }
  toggle.addEventListener('click',click);
  return ()=>{dead=true;toggle.removeEventListener('click',click);win.clearTimeout(timer);delete extra.dataset.activityAnimating;extra.style.removeProperty('--activity-drawer-duration');};

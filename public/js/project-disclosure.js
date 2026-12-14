@@ -1,5 +1,4 @@
-import {LANDO_EXPO} from './interaction-motion.js';
-import {motionQuiet} from './chapter-refinements.js';
+import {LANDO_EXPO,motionQuiet} from './interaction-motion.js';
 export function mountProjectDisclosure(root,follow=()=>{}){
  const section=root.querySelector('#chapter-projects'),toggle=section?.querySelector('[data-projects-toggle]'),extra=section?.querySelector('.night-project-extra');
  if(!toggle||!extra)return()=>{};

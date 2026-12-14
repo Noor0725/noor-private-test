@@ -1,4 +1,4 @@
-import {escapeHtml as escape} from './markup.js';
+import {formActions,escapeHtml as escape} from './markup.js';
 import {validatePersonalWorkspace} from './personal-schema.js';
 import {emptyPersonalWorkspace,createPersonalProject,editPersonalProject} from './personal-workspace.js';
 import {projectCategoryOptions} from './business-categories.js';
@@ -132,5 +132,5 @@ export function localProjectForm(project){
  ${field('项目名称','name',project?.name,160,true)}<label>业务类型<select name="category">${projectCategoryOptions(project?.category).map(([value,label])=>`<option value="${escape(value)}"${project?.category===value?' selected':''}>${escape(label)}</option>`).join('')}</select></label>
  ${field('负责人','owner',project?.owner||'本人',80)}<label>截止日期（可留空）<input type="date" name="deadline" value="${escape(project?.deadline)}"></label>
  ${area('项目目标','description',project?.description)}${area('验收标准','acceptance',project?.acceptance)}${field('当前阶段','stage',project?.stage||'需求整理')}${area('下一步','next',project?.next,500)}
- <p class="notice">${LOCAL_PROJECT_NOTICE} 本次只记录项目，不上传资料、不启动 Agent。</p><p class="form-error" role="alert"></p><div class="button-row"><button type="button" class="outline-button" data-action="close-dialog">取消</button><button type="submit" class="primary-button">${project?'保存项目修改':'创建本地项目'}</button></div></form>`;
+ <p class="notice">${LOCAL_PROJECT_NOTICE} 本次只记录项目，不上传资料、不启动 Agent。</p>${formActions(project?'保存项目修改':'创建本地项目')}</form>`;
 }

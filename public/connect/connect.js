@@ -1,3 +1,4 @@
+import {element} from '../js/markup.js';
 import {roundOverview,roundChoices} from './letter-overview.js';
 import {installLetterBack} from '../js/letter-navigation.js';
 import {cloudLetters} from './letter-inbox.js';
@@ -69,7 +70,6 @@ export function createApiClient({fetchImpl=fetch,csrf=null,shared=false}={}){
  };
 }
 
-const element=(tag,className,text)=>{const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node};
 function field(form,{id,label,name,value='',rows=4,textarea=false,required=false,maxLength}){
  const group=element('div','connect-field'),caption=element('label',null,label);caption.htmlFor=id;
  const input=element(textarea?'textarea':'input');input.id=id;input.name=name;input.value=value;input.required=required;

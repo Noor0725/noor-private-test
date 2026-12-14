@@ -1,10 +1,8 @@
-import {LANDO_EXPO,flashPress} from './interaction-motion.js';
+import {LANDO_EXPO,flashPress,motionQuiet} from './interaction-motion.js';
 import {readRoute} from './detail-navigation.js';
 // Presentation only: existing data and permissions remain authoritative.
 
 export const SPRING_SMOOTH='cubic-bezier(0.22, 1, 0.36, 1)';
-export function motionQuiet(doc=document){return doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches||doc.documentElement.dataset.reducedMotion==='true';}
-export const pressFeedback=flashPress;
 const arrivals=new WeakMap();
 export function highlightArrival(section){
  const target=section?.querySelector('.night-review-row,.night-project-row,.night-file-ledger-row,.night-event,.night-library-portal,.night-agent-entry')||section?.querySelector('.demo-title');
@@ -56,7 +54,7 @@ export function mountRefinements(root,{setContext=()=>{}}={}){
   }
   const route=readRoute(trigger.dataset.noorRoute||trigger.getAttribute('href'));if(route){if(open)route.q.set('selected',row.dataset.eventId);else route.q.delete('selected');const next='#/activity'+(route.q.size?'?'+route.q:'');setContext(next);}
  }
- const click=event=>{const trigger=event.target.closest('.night-event-trigger');if(!trigger||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;event.preventDefault();pressFeedback(trigger);toggleEvent(trigger);};
+ const click=event=>{const trigger=event.target.closest('.night-event-trigger');if(!trigger||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;event.preventDefault();flashPress(trigger);toggleEvent(trigger);};
  const change=event=>{const choice=event.target.closest('[data-setting-choice]');if(!choice)return;const source=doc.getElementById(choice.dataset.settingChoice);if(!source)return;if(source.type==='checkbox')source.checked=choice.value==='true';else source.value=choice.value;source.dispatchEvent(new Event('change',{bubbles:true}));syncPills();};
  const key=event=>{if(event.key==='Escape'){const help=event.target.closest('.setting-help[open]');if(help){help.open=false;help.querySelector('summary').focus();event.stopPropagation();}}};
  const outside=event=>{for(const help of root.querySelectorAll('.setting-help[open]'))if(!help.contains(event.target))help.open=false;};

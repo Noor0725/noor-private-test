@@ -1,10 +1,12 @@
 export const LANDO_EXPO='cubic-bezier(0.16, 1, 0.3, 1)';
 export const DRAWER_TIMING=Object.freeze({plateDelay:60,plateDuration:420,contentDelay:160,stagger:45,contentDuration:180,lineDuration:350});
 const running=new WeakMap(),presses=new WeakMap();
-const quiet=doc=>doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches||doc.documentElement.dataset.reducedMotion==='true';
+export function motionQuiet(doc=document){
+ return doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches||doc.documentElement.dataset.reducedMotion==='true';
+}
 
 export function flashPress(node){
- if(!node||quiet(node.ownerDocument)||node.disabled||node.closest?.('.night-project-row,.night-review-row,.night-file-ledger-row,.night-library-portal'))return;
+ if(!node||motionQuiet(node.ownerDocument)||node.disabled||node.closest?.('.night-project-row,.night-review-row,.night-file-ledger-row,.night-library-portal'))return;
  const previous=presses.get(node);previous?.cancel();
  const animation=node.animate([{backgroundColor:'#eae6df',color:'#101719',borderColor:'#eae6df',offset:0},{backgroundColor:'#eae6df',color:'#101719',borderColor:'#eae6df',offset:2/3},{backgroundColor:'#bca77d26',color:'#eae6df',borderColor:'#d2c2a4'}],{duration:120,easing:LANDO_EXPO});
  presses.set(node,animation);animation.onfinish=()=>{if(presses.get(node)===animation)presses.delete(node);};
@@ -34,7 +36,7 @@ export function revealDialog(dialog){
  else dialog.classList.add('noor-snap-dialog');
  for(const rule of dialog.querySelectorAll('.snap-divider'))rule.remove();
  for(const node of dialog.querySelectorAll('[data-snap-rule]'))node.removeAttribute('data-snap-rule');
- if(quiet(dialog.ownerDocument))return;
+ if(motionQuiet(dialog.ownerDocument))return;
  const doc=dialog.ownerDocument,win=doc.defaultView,animations=[],rules=[];
  // One opening-time style read batch, never a per-scroll layout read.
  const ruled=[...dialog.querySelectorAll('.dialog-actions,.section-heading,.card-stage,.record-row,.task-list li,.file-preview-header,.page-tabs,.version-list li,.inner-panel,.panel,.night-document,.file-preview')].map(node=>{const style=win.getComputedStyle(node);return {node,top:style.borderTopWidth==='1px',bottom:style.borderBottomWidth==='1px'};}).filter(({top,bottom})=>top||bottom);
@@ -45,7 +47,7 @@ export function revealDialog(dialog){
  for(const rule of rules)animations.push(rule.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{delay:160,duration:timing.lineDuration,easing:LANDO_EXPO,fill:'both'}));
  const reduced=win.matchMedia('(prefers-reduced-motion: reduce)');let cleaned=false;
  const finish=()=>{if(cleaned)return;cleaned=true;for(const animation of animations)animation.cancel();observer.disconnect();reduced.removeEventListener('change',onQuiet);running.delete(dialog);};
- const onQuiet=()=>{if(quiet(doc))finish();};
+ const onQuiet=()=>{if(motionQuiet(doc))finish();};
  const observer=new win.MutationObserver(onQuiet);observer.observe(doc.documentElement,{attributes:true,attributeFilter:['data-reduced-motion']});reduced.addEventListener('change',onQuiet);
  running.set(dialog,finish);Promise.all(animations.map(a=>a.finished)).then(finish,()=>{});
 }

@@ -1,31 +1,26 @@
+import {element} from '../js/markup.js';
 import {renderNightMarkdown} from '../js/night-markdown.js';
 import {attachmentKind,attachmentUrl,officeAttachmentFrame,officePreviewOrigin} from '../js/attachment-preview.js';
 export {attachmentKind} from '../js/attachment-preview.js';
 
-function node(tag,text,className){
- const el=document.createElement(tag);
- if(text!=null)el.textContent=text;
- if(className)el.className=className;
- return el;
-}
 function localBlob(file){
  return new Blob([Uint8Array.from(atob(file.base64),c=>c.charCodeAt(0))],{type:file.mime});
 }
 export function downloadLocal(file){
- const url=URL.createObjectURL(localBlob(file)),a=node('a');
+ const url=URL.createObjectURL(localBlob(file)),a=element('a');
  a.href=url;a.download=file.name;document.body.append(a);a.click();a.remove();
  setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
 
 export async function openAttachment(doc,file,opener,client){
  const old=doc.getElementById('letter-file-view');if(old?.open)old.close();
- const modal=node('dialog',null,'letter-file-view');modal.id='letter-file-view';
+ const modal=element('dialog','letter-file-view');modal.id='letter-file-view';
  modal.setAttribute('aria-labelledby','letter-file-name');
- const head=node('header'),info=node('div'),title=node('h2',file.name);title.id='letter-file-name';
+ const head=element('header'),info=element('div'),title=element('h2',null,file.name);title.id='letter-file-name';
  const kind=attachmentKind(file),format=file.name.split('.').at(-1).toUpperCase();
- info.append(title,node('small',format+' · '+new Intl.NumberFormat('zh-CN').format(file.size)+' 字节','attachment-size'));
- const close=node('button','关闭');close.type='button';close.autofocus=true;
- const tools=node('div',null,'file-view-actions'),download=node('a','下载原件');
+ info.append(title,element('small','attachment-size',format+' · '+new Intl.NumberFormat('zh-CN').format(file.size)+' 字节'));
+ const close=element('button',null,'关闭');close.type='button';close.autofocus=true;
+ const tools=element('div','file-view-actions'),download=element('a',null,'下载原件');
  const cloud=attachmentUrl(file);
  if(cloud||file.base64){
   download.download=file.name;download.href=cloud||'#download';
@@ -33,9 +28,9 @@ export async function openAttachment(doc,file,opener,client){
   tools.append(download);
  }
  tools.append(close);head.append(info,tools);
- const content=node('div',null,'file-view-content');modal.append(head,content);doc.body.append(modal);
+ const content=element('div','file-view-content');modal.append(head,content);doc.body.append(modal);
  const controller=new AbortController();let objectUrl,timer;
- const message=text=>{const p=node('p',text,'file-view-message');p.setAttribute('role','status');content.replaceChildren(p);};
+ const message=text=>{const p=element('p','file-view-message',text);p.setAttribute('role','status');content.replaceChildren(p);};
  function unavailable(){message('此文件暂时无法在网页内显示。可下载原件后打开。');}
  close.addEventListener('click',()=>modal.close());
  modal.addEventListener('click',e=>{if(e.target===modal&&e.clientX<modal.getBoundingClientRect().left)modal.close();});
@@ -54,7 +49,7 @@ export async function openAttachment(doc,file,opener,client){
    const frame=await officeAttachmentFrame(doc,file,client.request);
    if(!modal.open)return;
    frame.addEventListener('error',unavailable,{once:true});
-   const fallback=node('p','若在线预览器未能显示内容，可下载原件后打开。','file-view-message');
+   const fallback=element('p','file-view-message','若在线预览器未能显示内容，可下载原件后打开。');
    content.replaceChildren(frame);
    // A cross-origin viewer may return an error document without an iframe error.
    timer=setTimeout(()=>{if(modal.open&&frame.isConnected)content.append(fallback);},9000);
@@ -71,7 +66,7 @@ export async function openAttachment(doc,file,opener,client){
    const text=await response.text();if(!modal.open)return;
    if(kind==='markdown'){
     const parsed=new DOMParser().parseFromString(renderNightMarkdown(text),'text/html');content.replaceChildren(parsed.body.firstElementChild);
-   }else{const pre=node('pre',text,'file-source');content.replaceChildren(pre);}
+   }else{const pre=element('pre','file-source',text);content.replaceChildren(pre);}
    return;
   }
   const src=cloud?url+'?view=letter':url;
@@ -81,11 +76,11 @@ export async function openAttachment(doc,file,opener,client){
   }
   if(!modal.open)return;
   let media;
-  if(kind==='image'){media=node('img');media.alt=file.name;media.decoding='async';}
-  else if(kind==='video'){media=node('video');media.controls=true;media.playsInline=true;media.preload='metadata';}
+  if(kind==='image'){media=element('img');media.alt=file.name;media.decoding='async';}
+  else if(kind==='video'){media=element('video');media.controls=true;media.playsInline=true;media.preload='metadata';}
   else{
    if(doc.defaultView.navigator.pdfViewerEnabled===false){unavailable();return;}
-   media=node('iframe');media.title=file.name;media.referrerPolicy='no-referrer';
+   media=element('iframe');media.title=file.name;media.referrerPolicy='no-referrer';
   }
   media.addEventListener('error',unavailable,{once:true});media.src=src;content.replaceChildren(media);
  }catch{if(modal.open&&!controller.signal.aborted)unavailable();}

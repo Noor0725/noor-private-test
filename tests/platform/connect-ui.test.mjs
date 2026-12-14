@@ -88,7 +88,10 @@ test('owner-only UI reads live data; shared previews are gated and approvals req
  const html=fs.readFileSync(new URL('../../public/connect/index.html',import.meta.url),'utf8'),js=fs.readFileSync(new URL('../../public/connect/connect.js',import.meta.url),'utf8'),css=fs.readFileSync(new URL('../../public/connect/connect.css',import.meta.url),'utf8');
  assert.doesNotMatch(js,/localStorage|indexedDB|\.innerHTML\s*=/);
  assert.match(js,/if\(projectId&&\(local\|\|shared\)\)\{\s*try\{const preview=takeLetterPreview/);
- assert.match(js,/node\.textContent=text/);
+ assert.match(js,/import \{element\} from '\.\.\/js\/markup\.js'/);
+ const markup=fs.readFileSync(new URL('../../public/js/markup.js',import.meta.url),'utf8');
+ assert.doesNotMatch(markup,/\.innerHTML\s*=/);
+ assert.match(markup,/el\.textContent\s*=\s*text/);
  assert.match(js,/event\.submitter\?\.value/);assert.match(js,/window\.confirm/);
  assert.match(js,/decision==='returned'&&!comment/);
  assert.match(js,/name:'summary'[^\n]*required:true,maxLength:1000/);
