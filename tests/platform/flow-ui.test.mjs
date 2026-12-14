@@ -2,34 +2,34 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import postcss from 'postcss';
-import {renderLibraryInspector} from '../../public/js/library-inspector-view.js';
+import {libraryPage} from '../../public/js/library-index.js';
+import {libraryLoopItems,libraryLoopEligible} from '../../public/js/library-loop-view.js';
 import {renderNightWorkspacePage} from '../../public/js/night-workspace.js';
 import {DRAWER_TIMING,LANDO_EXPO} from '../../public/js/interaction-motion.js';
 
 const e=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const url=(path,params={})=>'#/'+path+'?'+new URLSearchParams(params);
-const fileRowCount=html=>[...html.matchAll(/\bclass="([^"]*)"/g)].filter(([,value])=>value.split(/\s+/).includes('night-file-row')).length;
 const ui={e,url,a:(path,label,params={},cls='')=>`<button type="button" class="${cls}" data-noor-route="${e(url(path,params))}">${e(label)}</button>`,select:()=>'',search:()=>''};
 function fixture(count){return {isDemo:true,projects:[],workspace:{references:[],materials:Array.from({length:count},(_,i)=>({id:'m'+i,name:'Synthetic material '+i,type:'text',source:'Synthetic source',currentVersionId:'v1',versions:[{id:'v1',label:'v1.0',summary:'Synthetic input'}]}))}};}
 
-test('single-page library renders no previous/next or 1/1 pager in either real list renderer',()=>{
- for(const count of [0,1,6,50]){
-  const d=fixture(count),q=new URLSearchParams('view=files&type=text');
-  for(const html of [renderLibraryInspector(d,q),renderNightWorkspacePage(d,['library'],q,ui)]){
-   assert.doesNotMatch(html,/aria-label="资料分页"|上一页|下一页|第 1 \/ 1 页/);
-   assert.equal(fileRowCount(html),count);
-  }
-  assert.match(renderLibraryInspector(d,q),new RegExp(`已显示全部 ${count} 份资料`));
+for(const count of [0,1,6,50,51,105])test('library browsing across static and continuous results: '+count,()=>{
+ const data=fixture(count),before=structuredClone(data),q=new URLSearchParams('view=files&type=text&q=Synthetic&page=2');
+ const page=libraryPage(data,q);
+ const loop=libraryLoopItems(data,q,page);
+ assert.equal(loop.length,count);
+ assert.deepEqual(loop.map(row=>row.text),data.workspace.materials.map(m=>m.name));
+ assert.equal(libraryLoopEligible(data,q,page),count>0);
+ const html=renderNightWorkspacePage(data,['library'],q,ui);
+ assert.equal(html.includes('role="listbox"'),count>0);
+ assert.doesNotMatch(html,/aria-label="资料分页"|上一页|下一页/);
+ assert.equal(page.page,count>50?2:1);
+ assert.deepEqual(page.items,data.workspace.materials.slice(count>50?50:0,count>50?100:50));
+ for(const [i,item] of loop.entries()){
+  const params=new URLSearchParams(item.link.split('?')[1]);
+  assert.deepEqual(Object.fromEntries(params),{view:'files',type:'text',q:'Synthetic',selected:'m'+i});
+  assert.equal(libraryPage(data,params).matched,data.workspace.materials[i]);
  }
-});
-
-test('multi-page library retains real previous/next navigation and filter state',()=>{
- const d=fixture(51),q=new URLSearchParams('view=files&type=text&q=Synthetic&page=2');
- for(const html of [renderLibraryInspector(d,q),renderNightWorkspacePage(d,['library'],q,ui)]){
-  assert.match(html,/aria-label="资料分页"/);assert.match(html,/第 2 \/ 2 页/);
-  assert.match(html,/page=1/);assert.match(html,/type=text/);assert.match(html,/q=Synthetic/);
-  assert.equal(fileRowCount(html),1);
- }
+ assert.deepEqual(data,before);
 });
 
 const cssText=fs.readFileSync(new URL('../../public/css/flow-ui.css',import.meta.url),'utf8');
@@ -88,7 +88,7 @@ test('overview summary alone receives parchment, charcoal ink and restrained whi
  const button=ruleDeclarations(surfaces,prefix+' .primary-button');
  assert.equal(button.background,'#26252b');assert.equal(button.color,'#fff');assert.equal(button['border-radius'],'12px');
  const title=ruleDeclarations(surfaces,prefix+' .narrative-statement-type');
- assert.match(title['font-family'],/Georgia/);assert.doesNotMatch(title['font-family'],/Cosmic/i);
+ assert.equal(title['font-family'],'var(--font-ui)');assert.doesNotMatch(title['font-family'],/Cosmic/i);
  assert.match(ruleDeclarations(surfaces,prefix+' .narrative-statement-type em').font,/italic 400/);
 });
 

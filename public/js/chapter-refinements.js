@@ -1,16 +1,8 @@
 import {LANDO_EXPO,flashPress} from './interaction-motion.js';
-import {detailPresentation} from './detail-navigation.js';
+import {readRoute} from './detail-navigation.js';
 // Presentation only: existing data and permissions remain authoritative.
 
 export const SPRING_SMOOTH='cubic-bezier(0.22, 1, 0.36, 1)';
-export function internalRoute(href){
- if(typeof href!=='string'||!href.startsWith('#/'))return null;
- const [path,query='']=href.slice(2).split('?');
- return {path:path.split('/'),q:new URLSearchParams(query),hash:href};
-}
-export function isInspectorRoute(route){
- return detailPresentation(route)==='inspector';
-}
 export function motionQuiet(doc=document){return doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches||doc.documentElement.dataset.reducedMotion==='true';}
 export const pressFeedback=flashPress;
 const arrivals=new WeakMap();
@@ -62,7 +54,7 @@ export function mountRefinements(root,{setContext=()=>{}}={}){
    body.style.overflow='hidden';const animation=body.animate([{height:from+'px',opacity:open?0:1},{height:(open?expanded:0)+'px',opacity:open?1:0}],{duration:380,easing:LANDO_EXPO});
    animations.set(body,animation);animation.onfinish=finish;
   }
-  const route=internalRoute(trigger.dataset.noorRoute||trigger.getAttribute('href'));if(route){if(open)route.q.set('selected',row.dataset.eventId);else route.q.delete('selected');const next='#/activity'+(route.q.size?'?'+route.q:'');setContext(next);}
+  const route=readRoute(trigger.dataset.noorRoute||trigger.getAttribute('href'));if(route){if(open)route.q.set('selected',row.dataset.eventId);else route.q.delete('selected');const next='#/activity'+(route.q.size?'?'+route.q:'');setContext(next);}
  }
  const click=event=>{const trigger=event.target.closest('.night-event-trigger');if(!trigger||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;event.preventDefault();pressFeedback(trigger);toggleEvent(trigger);};
  const change=event=>{const choice=event.target.closest('[data-setting-choice]');if(!choice)return;const source=doc.getElementById(choice.dataset.settingChoice);if(!source)return;if(source.type==='checkbox')source.checked=choice.value==='true';else source.value=choice.value;source.dispatchEvent(new Event('change',{bubbles:true}));syncPills();};

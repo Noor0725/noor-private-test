@@ -2,8 +2,8 @@ import {isWorkflowProject} from './project-route.js';
 import {legacyApprovalLetter} from './project-handoff.js';
 import {applyDrawerTheme} from './drawer-theme.js';
 import {LANDO_EXPO,flashPress,cancelDialogMotion} from './interaction-motion.js';
-import {internalRoute,isInspectorRoute,motionQuiet} from './chapter-refinements.js';
-import {plainRouteClick,workflowInspectorRoute} from './detail-navigation.js';
+import {motionQuiet} from './chapter-refinements.js';
+import {readRoute,isInspectorRoute,plainRouteClick,workflowInspectorRoute} from './detail-navigation.js';
 // Uses the existing native dialog for keyboard trapping, and existing renderers
 // for version-bound content. It cannot authorize writes or invent an approval.
 export function mountDetailInspector({doc=document,dialog,render,show,close,navigate,returnToParent}){
@@ -11,7 +11,7 @@ export function mountDetailInspector({doc=document,dialog,render,show,close,navi
  function open(href,trigger,{historyEntry=true,remember=true,animate=true,fromList=false}={}){
   const letter=legacyApprovalLetter(href,win.location.hostname);
   if(letter){win.location.assign(letter);return true;}
-  const route=internalRoute(href),project=isWorkflowProject(route);
+  const route=readRoute(href),project=isWorkflowProject(route);
   if(project&&historyEntry){opener=trigger?.closest?.('[data-workflow-card]')?trigger:null;navigate(href);return true;}
   if(!project&&!isInspectorRoute(route))return false;
   const workflow=project||workflowInspectorRoute(route);
@@ -46,7 +46,7 @@ export function mountDetailInspector({doc=document,dialog,render,show,close,navi
  function finishClose(){fromHistory=true;close();fromHistory=false;}
  function requestClose(){
   if(!active||closing)return;closing=true;
-  const finish=()=>{if(win.history.state?.noorInspector)win.history.back();else if(workflowInspectorRoute(internalRoute(currentHref))&&returnToParent)returnToParent();else finishClose();};
+  const finish=()=>{if(win.history.state?.noorInspector)win.history.back();else if(workflowInspectorRoute(readRoute(currentHref))&&returnToParent)returnToParent();else finishClose();};
   if(motionQuiet(doc)){finish();return;}
   cancelDialogMotion(dialog);dialog.classList.add('is-closing');animation=dialog.animate([{clipPath:'inset(0 0 0 0%)',transform:'translate3d(0,0,0)'},{clipPath:'inset(0 0 0 100%)',transform:'translate3d(16px,0,0)'}],{duration:200,easing:LANDO_EXPO,fill:'forwards'});animation.onfinish=finish;
  }
@@ -58,12 +58,12 @@ export function mountDetailInspector({doc=document,dialog,render,show,close,navi
   const anchor=event.target.closest('[data-noor-route],a[href]');if(!anchor)return;
   if(!plainRouteClick(event,anchor))return;
   if(anchor.hasAttribute('data-detail-return'))return;
-  const href=anchor.dataset.noorRoute||anchor.getAttribute('href');if(isInspectorRoute(internalRoute(href))&&open(href,anchor)){event.preventDefault();event.stopImmediatePropagation();}
+  const href=anchor.dataset.noorRoute||anchor.getAttribute('href');if(isInspectorRoute(readRoute(href))&&open(href,anchor)){event.preventDefault();event.stopImmediatePropagation();}
   else if(active&&href?.startsWith('#/')){restoreOnClose=false;fromHistory=true;close();fromHistory=false;const state={...(win.history.state||{})};delete state.noorInspector;win.history.replaceState(state,'',win.location.href);}
  };
  const cancel=event=>{if(active){event.preventDefault();event.stopImmediatePropagation();requestClose();}};
- const pop=()=>{const href=win.history.state?.noorInspector?.href;if(href)open(href,opener,{historyEntry:false});else if(active){if(win.location.hash===backdropHash&&workflowInspectorRoute(internalRoute(win.location.hash)))open(win.location.hash,opener,{historyEntry:false,remember:false});else{restoreOnClose=win.location.hash===backdropHash;finishClose();}}};
+ const pop=()=>{const href=win.history.state?.noorInspector?.href;if(href)open(href,opener,{historyEntry:false});else if(active){if(win.location.hash===backdropHash&&workflowInspectorRoute(readRoute(win.location.hash)))open(win.location.hash,opener,{historyEntry:false,remember:false});else{restoreOnClose=win.location.hash===backdropHash;finishClose();}}};
  const closed=()=>{if(!active||dialog.open)return;active=false;closing=false;currentHref='';trail=[];delete dialog.dataset.inspectorPage;animation?.cancel();animation=null;cancelDialogMotion(dialog);for(const source of doc.querySelectorAll('[data-inspector-source]'))source.removeAttribute('data-inspector-source');delete doc.documentElement.dataset.inspectorOpen;dialog.classList.remove('noor-inspector','is-closing');if(!fromHistory&&win.history.state?.noorInspector){const state={...win.history.state};delete state.noorInspector;win.history.replaceState(state,'',win.location.href);}const restore=restoreOnClose,target=opener?.isConnected?opener:opener?.id?doc.getElementById(opener.id):null;restore&&target?.focus({preventScroll:true});const position=returnScroll;restoreFrame=win.requestAnimationFrame(()=>{if(!active){if(restore)win.scrollTo({...position,behavior:'instant'});win.history.scrollRestoration=restoration;}});};
  doc.addEventListener('click',click,true);dialog.addEventListener('cancel',cancel,true);dialog.addEventListener('close',closed);win.addEventListener('popstate',pop);
- return {open,sync({fromList=false}={}){const href=win.history.state?.noorInspector?.href||win.location.hash;if(isWorkflowProject(internalRoute(win.location.hash))||workflowInspectorRoute(internalRoute(win.location.hash)))open(href,opener,{historyEntry:false,remember:false,animate:!active,fromList});},dispose(){animation?.cancel();win.cancelAnimationFrame(restoreFrame);if(active)win.history.scrollRestoration=restoration;doc.removeEventListener('click',click,true);dialog.removeEventListener('cancel',cancel,true);dialog.removeEventListener('close',closed);win.removeEventListener('popstate',pop);}};
+ return {open,sync({fromList=false}={}){const href=win.history.state?.noorInspector?.href||win.location.hash;if(isWorkflowProject(readRoute(win.location.hash))||workflowInspectorRoute(readRoute(win.location.hash)))open(href,opener,{historyEntry:false,remember:false,animate:!active,fromList});},dispose(){animation?.cancel();win.cancelAnimationFrame(restoreFrame);if(active)win.history.scrollRestoration=restoration;doc.removeEventListener('click',click,true);dialog.removeEventListener('cancel',cancel,true);dialog.removeEventListener('close',closed);win.removeEventListener('popstate',pop);}};
 }

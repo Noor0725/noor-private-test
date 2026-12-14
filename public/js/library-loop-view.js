@@ -4,7 +4,7 @@ import {libraryPage} from './library-index.js';
 const names={text:'文字资料',image:'图片素材',pdf:'PDF',restricted:'文档',documents:'文档与附件'};
 const covers=new Map();
 export function libraryLoopEligible(d,q,paging=libraryPage(d,q)){
- return !q.get('selected')&&paging.total>0;
+ return !paging.matched&&paging.total>0;
 }
 export function materialKind(m,v){
  const name=v?.attachment?.name||m.name||'';

@@ -11,7 +11,8 @@ import {mountSettingsMotion} from './settings-motion.js';
 import {mountFlowSurfaces} from './flow-surfaces.js';
 import {mountProjectDisclosure} from './project-disclosure.js';
 import {internalActionMarkup} from './internal-actions.js';
-import {mountRefinements,internalRoute,isInspectorRoute,pressFeedback,highlightArrival} from './chapter-refinements.js';
+import {readRoute,isInspectorRoute} from './detail-navigation.js';
+import {mountRefinements,pressFeedback,highlightArrival} from './chapter-refinements.js';
 import {demoHeading,workflowIntroMarkup} from './demo-story.js';
 import {mountChapterParallax} from './chapter-parallax.js';
 import {mountDynamicScroll} from './dynamic-scroll.js';
@@ -248,7 +249,7 @@ export function mountStream(rerender,ready=true,{ticker=null,mountStory=mountCha
  navigation=mountChapterNavigation(nav,{jump:id=>{if(id==='settings'&&!location.hash.startsWith('#/settings'))settingsReturnHash=location.hash||'#/overview';const next='#/'+id;if(location.hash!==next){history.pushState(history.state,'',chapterURL(next));lastRoute=location.hash;window.dispatchEvent?.(new Event('noor:route-context'));}jump(id,true,true);},toStatic:()=>navigateDisplayMode('static')});
  const click=e=>{
   if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
-  const a=e.target.closest('[data-noor-route]'),route=internalRoute(a?.dataset.noorRoute);
+  const a=e.target.closest('[data-noor-route]'),route=readRoute(a?.dataset.noorRoute);
   if(route&&!a.matches('.reference-record-trigger')&&!isInspectorRoute(route)&&!route.q.size&&route.path.length===1&&chapters.some(([id])=>id===route.path[0])){
    e.preventDefault();e.stopPropagation();pressFeedback(a);if(route.path[0]==='settings'&&!location.hash.startsWith('#/settings'))settingsReturnHash=location.hash||'#/overview';history.pushState(history.state,'',chapterURL(route.hash));lastRoute=location.hash;window.dispatchEvent?.(new Event('noor:route-context'));jump(route.path[0],true,true);return;
   }
@@ -301,7 +302,7 @@ export function mountStream(rerender,ready=true,{ticker=null,mountStory=mountCha
   if(videoRoot!==root){stopVideos();videoRoot=root;stopVideos=mountChapterVideos(root);}
   else root.dispatchEvent?.(new Event('noor:content-update'));
   stopProjects=mountProjectDisclosure(root,(section,extra,open)=>{const top=window.scrollY+section.getBoundingClientRect().top;if(open){const next=extra.getBoundingClientRect().top;if(next>window.innerHeight-100)scrollClock.scrollTo(window.scrollY+Math.min(80,next-window.innerHeight+160),{duration:.45});}else if(window.scrollY>top+200)scrollClock.scrollTo(top+100,{duration:.5});});
-  stopRefinements=mountRefinements(root,{setContext:hash=>{const route=internalRoute(hash);interactionChapter=route.path[0];navigation.setCurrent(interactionChapter,chapters.find(([id])=>id===interactionChapter)?.[1]||'');contexts.set(route.path[0],{path:route.path,q:route.q});}});
+  stopRefinements=mountRefinements(root,{setContext:hash=>{const route=readRoute(hash);interactionChapter=route.path[0];navigation.setCurrent(interactionChapter,chapters.find(([id])=>id===interactionChapter)?.[1]||'');contexts.set(route.path[0],{path:route.path,q:route.q});}});
   nightCleanup=mountNightScenes(root,scrollClock);const stopNarrative=mountNarrativeMotion(root,id=>{
   if(root.hidden||settings.isOpen||readingControl()||entryAnchor?.active()||interactionChapter||document.documentElement.dataset.chapterJump==='true'||document.documentElement.dataset.disclosureAnimating==='true'||document.querySelector('dialog[open]'))return;
   if(id!==current){current=id;const index=chapters.findIndex(x=>x[0]===id);if(index>=0)navigation.setCurrent(id,chapters[index][1]);}

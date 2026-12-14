@@ -16,6 +16,7 @@ export function detailPresentation(route){
  if((page==='projects'&&path[1])||(page==='artifacts'&&q.get('selected'))||(page==='library'&&(q.get('selected')||q.get('view')==='files'||q.get('type')))||(page==='agents'&&(q.get('agent')||q.get('selected'))))return 'page';
  return 'chapter';
 }
+export const isInspectorRoute=route=>detailPresentation(route)==='inspector';
 export function detailIdentity(route){
  if(isWorkflowProject(route))return 'workflows/'+route.q.get('project');
  if(workflowInspectorRoute(route))return 'workflows';

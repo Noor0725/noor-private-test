@@ -43,13 +43,12 @@ function renderLibraryAtlas(d,q,paging,{e,url}){
 }
 
 function renderLibrary(d,q,ui){
- const {e,url,a,select}=ui;
  const type=q.get('type')||'',project=q.get('project')||'',keyword=q.get('q')||'';
  const paging=libraryPage(d,q),params=Object.fromEntries(Object.entries({...Object.fromEntries(q),view:'files',type,project,q:keyword,page:paging.page}).filter(([,value])=>String(value).trim()));
  const categories=q.get('view')==='categories'||!['type','project','q','page','selected'].some(key=>q.get(key))&&q.get('view')!=='files';
  delete params.selected;delete params.version;
  const categoryParams={view:'categories',category:q.get('category')||''};
- const requested=q.get('selected'),material=requested&&paging.selected?.id===requested?paging.selected:null;
+ const material=paging.matched;
  if(material)return renderMaterial(d,material,q,params,categoryParams,paging,ui);
  if(categories)return renderLibraryAtlas(d,q,paging,ui);
  return renderLibraryLoop(d,q,paging,ui);

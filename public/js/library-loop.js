@@ -1,5 +1,6 @@
 import {renderNightMarkdown} from './night-markdown.js';
 import {createVerticalLoop} from './library-loop-engine.js';
+import {libraryPage} from './library-index.js';
 import {libraryLoopItems, libraryLoopEligible} from './library-loop-view.js';
 
 // Remember the centered result by its real route when a reader goes back.
@@ -42,13 +43,14 @@ export function mountLibraryLoop(root, data, query) {
   const tabs=host.querySelector('.archive-tabs');
   const selectedTab=tabs?.querySelector('[aria-pressed="true"]');
   if(selectedTab)tabs.scrollLeft+=selectedTab.getBoundingClientRect().right-tabs.getBoundingClientRect().right;
-  if (!libraryLoopEligible(data, query)) return () => root.classList.remove('has-library-loop');
+  const page = libraryPage(data,query);
+  if (!libraryLoopEligible(data, query, page)) return () => root.classList.remove('has-library-loop');
 
   const doc = root.ownerDocument;
   const list = host.querySelector('.vloop__scrolling-container');
   const content = host.querySelector('.vloop__scrolling-content');
   const preview = host.querySelector('.vloop__cadre');
-  const items = libraryLoopItems(data, query);
+  const items = libraryLoopItems(data, query, page);
   const key = JSON.stringify([doc.documentElement.dataset.projectSource, query.get('type'), query.get('shelf'), query.get('category'), query.get('project'), query.get('q')]);
   const index = Math.max(0, items.findIndex(item => item.link === positions.get(key)));
   let request = 0;

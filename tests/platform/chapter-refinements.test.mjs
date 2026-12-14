@@ -1,14 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {internalRoute,isInspectorRoute,withModeCurtain,highlightArrival} from '../../public/js/chapter-refinements.js';
+import {readRoute,isInspectorRoute} from '../../public/js/detail-navigation.js';
+import {withModeCurtain,highlightArrival} from '../../public/js/chapter-refinements.js';
 import {dynamicAppearance} from '../../public/js/dynamic-settings.js';
 import {renderNightBusiness} from '../../public/js/night-business.js';
 
-test('only a short approval review opens the inspector',()=>{
- assert.equal(isInspectorRoute(internalRoute('#/approvals?selected=a')),true);
- for(const href of ['#/projects/ppt','#/artifacts?selected=f&version=v1','#/library?selected=m','#/agents?agent=HERMES','https://example.test/#/artifacts?selected=x','javascript:alert(1)','#/artifacts','#/activity?selected=e','#/workflows?project=p&step=inputs'])assert.equal(isInspectorRoute(internalRoute(href)),false);
- assert.equal(internalRoute('#/library?selected=m&version=v1').q.get('version'),'v1');
+test('approval reviews and legacy workflow steps use the inspector',()=>{
+ for(const href of ['#/approvals?selected=a','#/workflows?project=p&step=inputs'])assert.equal(isInspectorRoute(readRoute(href)),true);
+ for(const href of ['#/projects/ppt','#/artifacts?selected=f&version=v1','#/library?selected=m','#/agents?agent=HERMES','https://example.test/#/artifacts?selected=x','javascript:alert(1)','#/artifacts','#/activity?selected=e','#/workflows?project=p&step=rounds'])assert.equal(isInspectorRoute(readRoute(href)),false);
+ assert.equal(readRoute('#/library?selected=m&version=v1').q.get('version'),'v1');
 });
 test('collapsed event keeps the complete record available without displaying it',()=>{
  const html=renderNightBusiness({page:'activity',d:{projects:[{id:'p',name:'P'}]},q:new URLSearchParams('view=list'),list:[{id:'e1',at:'2026-11-02',projectId:'p',actor:'test',source:'sample',title:'Record',result:'Pending',detail:'FULL DETAILS <unsafe>'}],parts:{time:x=>x,rows:()=>'',filters:''}});

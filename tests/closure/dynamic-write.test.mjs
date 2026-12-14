@@ -26,10 +26,10 @@ const file=async(env,name='source.txt',bytes=new TextEncoder().encode('合成来
 import {streamMarkup,matchesStreamField} from '../../public/js/dynamic-stream.js';
 import {renderPage,overview} from '../../public/js/workflow-views.js';
 import {createDraftStore} from '../../public/js/form-drafts.js';
-globalThis.document={getElementById:()=>null,querySelectorAll:()=>[]};
+globalThis.document={documentElement:{dataset:{dynamicOnly:"true"}},getElementById:()=>null,querySelectorAll:()=>[]};
 const render=(d,section='overview',q={})=>streamMarkup(d,[section],new URLSearchParams(q),renderPage,overview);
-function validStream(html){const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]);assert.equal(ids.length,new Set(ids).size,'duplicate DOM ids');assert.equal((html.match(/class="dynamic-chapter(?:\s[^"]*)?"/g)||[]).length,9);}
-test('isolated writes render in nine chapters: edit, source, version, reviews, handoff, settings and backup',async()=>{
+function validStream(html){const ids=[...html.matchAll(/\sid="([^"]+)"/g)].map(x=>x[1]);assert.equal(ids.length,new Set(ids).size,'duplicate DOM ids');assert.deepEqual([...html.matchAll(/<section class="dynamic-chapter[^"]*" id="chapter-([^"]+)"/g)].map(m=>m[1]),['overview','projects','workflows','activity','artifacts','library','agents']);}
+test('isolated writes render the chapter stream: edit, source, version, reviews, handoff, settings and backup',async()=>{
  const {env,sql}=setup();const run=async(a,args)=>{const r=await command(env,a,args);assert.equal(r.status,200,JSON.stringify(r.value));validStream(render(r.value.data));return r.value.result;};
  try{
  const p=await run('projectCreate',project);
@@ -44,7 +44,12 @@ test('isolated writes render in nine chapters: edit, source, version, reviews, h
  const snap=(await req(env,'state')).value;assert.ok(runForProject(snap.data,p.id).currentHandoff);assert.equal(snap.data.projects[0].description,'动态隔离编辑');assert.equal(snap.data.preferences.reducedMotion,true);
  const backup=await req(env,'backup',{expectedRevision:snap.revision});assert.equal(backup.status,200);assert.equal(backup.value.data.projects[0].id,p.id);
  const ahtml=render(snap.data,'artifacts',{q:'动态隔离结果',selected:f.id,version:v.id});validStream(ahtml);assert.match(ahtml,/动态版本正文/);
- const lhtml=render(snap.data,'library',{q:'动态隔离需求',selected:m.id});validStream(lhtml);assert.match(lhtml,/name="q"[^>]*value="动态隔离需求"/);assert.match(lhtml,/name="q"[^>]*value="动态隔离结果"/);
+ const lhtml=render(snap.data,'library',{q:'动态隔离需求',selected:m.id});validStream(lhtml);assert.match(lhtml,/原始输入/);
+ for (const [chapter,keyword] of [['artifacts','动态隔离结果'],['library','动态隔离需求']]) {
+   const encoded=lhtml.match(new RegExp('id="chapter-'+chapter+'"[^>]*data-context="([^"]+)"'))[1];
+   assert.equal(new URLSearchParams(decodeURIComponent(encoded).split('?')[1]).get('q'),keyword);
+ }
+ assert.match(render(snap.data,'library',{view:'files',q:'动态隔离需求'}),/name="q"[^>]*value="动态隔离需求"/);
  }finally{sql.close();}
 });
 test('review and modal drafts are identity scoped and returned copies cannot alter stored drafts',()=>{
