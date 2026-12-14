@@ -20,11 +20,11 @@ export async function bundleChapters(output, sourceHtml) {
   builder.onLoad({filter:/.*/,namespace:'retired-ui'},()=>({contents:'export {};'}));
  }};
  const common = {bundle:true,format:'esm',platform:'browser',target:'es2022',write:false,minify:true,legalComments:'inline',plugins:[sources]};
- const module = async options => (await build({...common,...options})).outputFiles[0].contents;
+ const bundleModule = async options => (await build({...common,...options})).outputFiles[0].contents;
  const [app,motion,worker] = await Promise.all([
-  module({stdin:{contents:"import './js/cursor-trial.js';import './js/app.js';",resolveDir:sourceDir},external:['./demo-motion.js']}),
-  module({entryPoints:[path.join(sourceDir,'js/demo-motion.js')]}),
-  module({entryPoints:[path.join(sourceDir,'js/visual-cache-sw-runtime.js')]})
+  bundleModule({stdin:{contents:"import './js/cursor-trial.js';import './js/app.js';",resolveDir:sourceDir},external:['./demo-motion.js']}),
+  bundleModule({entryPoints:[path.join(sourceDir,'js/demo-motion.js')]}),
+  bundleModule({entryPoints:[path.join(sourceDir,'js/visual-cache-sw-runtime.js')]})
  ]);
  const sheets = [];
  const cssTokens = new Set();

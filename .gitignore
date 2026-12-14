@@ -56,3 +56,9 @@ yarn-error.log*
 # Content-addressed presentation copies are recreated before every build.
 /public/noor-visual/
 /public/noor-visual-sw.js
+
+# Framework shells are generated before dev, test, preview and build.
+/lib/noor/shell.mjs
+/lib/noor/shell-dynamic.mjs
+/lib/noor/shell-static.mjs
+/dist-showcase/

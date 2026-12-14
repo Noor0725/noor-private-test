@@ -1,16 +1,15 @@
 // Publish the dynamic presentation and separately authenticated text workspace; retain static source.
 import fs from 'node:fs';
 import path from 'node:path';
-import {execFileSync,spawnSync} from 'node:child_process';
+import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {build} from 'esbuild';
+import {compileShells} from './compile-shells.mjs';
 import {bundleChapters} from './bundle-chapters.mjs';
 import {retiredStaticClient} from '../public/js/showcase-dynamic-only.js';
 const output=path.resolve('dist-showcase');
 if(fs.existsSync(output))throw Error('dist-showcase already exists; do not overwrite an existing build');
-const shell=spawnSync(process.execPath,['scripts/build-shell.mjs','--public-dynamic-only'],{stdio:'inherit'});
-if(shell.status!==0)throw Error('Shell build failed');
-const {default:dynamicHtml}=await import('../lib/noor/shell-dynamic.mjs');
+const {html:{dynamic:dynamicHtml}}=compileShells({dynamicOnly:true});
 const showcaseHtml=html=>html.replace('<html ','<html data-showcase="true" ');
 fs.cpSync('public',output,{recursive:true,errorOnExist:true,force:false,filter:source=>{
  const relative=path.relative('public',source).split(path.sep).join('/');

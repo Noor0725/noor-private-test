@@ -7,12 +7,28 @@ const eslintConfig = defineConfig([
   ...nextTs,
   globalIgnores([
     "dist/**",
+    "dist-showcase/**",
+    "public/noor-visual/**",
+    "public/noor-visual-sw.js",
+    "public/**/vendor/**",
+    "vendor/**",
+    "lib/noor/shell*.mjs",
+    "qa/**",
     ".vinext/**",
     ".wrangler/**",
     ".sites-runtime/**",
     "outputs/**",
     "work/**",
   ]),
+  {
+    files: ["**/*.cjs"],
+    rules: {"@typescript-eslint/no-require-imports": "off"},
+  },
+  {
+    // DOM test doubles expose the most recent instance to their harness.
+    files: ["tests/**/*.mjs"],
+    rules: {"@typescript-eslint/no-this-alias": "off"},
+  },
   {
     files: ["components/ui/**/*.{ts,tsx}", "hooks/use-mobile.ts"],
     rules: {

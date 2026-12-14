@@ -42,4 +42,10 @@ test('built entry documents contain only their own presentation shell',async()=>
  assert.match(dyn,/boot-dynamic\.js/);assert.doesNotMatch(dyn,/data-static-css|boot-static\.js|<template id="shell-|id="project-count"|class="approval-note"/);
  assert.match(dyn,/<section class="stats" hidden><\/section>/);assert.match(dyn,/<div class="workspace-grid" hidden><\/div>/);assert.match(dyn,/id="route-view"/);
  assert.match(legacy,/boot-legacy\.js/);assert.match(legacy,/data-static-css/);assert.match(legacy,/data-dynamic-css/);assert.deepEqual(staticHashes,dynamicHashes);
+ const {createHash}=await import('node:crypto');
+ for(const html of [legacy,stat,dyn]){
+  const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+  assert.equal(scripts.length,2);
+  assert.deepEqual(scripts.map(([,js])=>"'sha256-"+createHash('sha256').update(js).digest('base64')+"'"),staticHashes);
+ }
 });
