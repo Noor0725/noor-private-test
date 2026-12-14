@@ -13,7 +13,7 @@ function getTexture(kind){
  if(!paletteCache.has(kind))paletteCache.set(kind,sourcePromise.then(original=>texture(original,kind==='champagne'?0:1)).catch(error=>{paletteCache.delete(kind);throw error;}));
  return paletteCache.get(kind);
 }
-let preference=DEFAULT,renderer=null,loading=null,fault='',saveFailed=false,focused=document.hasFocus(),nativeDrag=false,lastPoint=null,inside=false,keyboard=false,pressed=false,scrollFrame=0;
+let preference=DEFAULT,renderer=null,loading=null,fault='',saveFailed=false,focused=document.hasFocus(),nativeDrag=false,lastPoint=null,inside=false,keyboard=false,scrollFrame=0;
 try{preference=normalize(localStorage.getItem(KEY))}catch{saveFailed=true}
 const eligible=()=>preference!=='system'&&rendererPalette===preference&&renderer&&!fault&&finePointer.matches&&!reducedMotion.matches&&root.dataset.reducedMotion!=='true'&&focused&&document.hasFocus()&&!document.hidden;
 const nativeTarget=target=>!(target instanceof Element)||!!target.closest('input,textarea,select,option,dialog,iframe,object,embed,[contenteditable]:not([contenteditable=false]),[draggable=true],[data-native-cursor],:disabled,[aria-disabled=true],[aria-busy=true]');
@@ -39,7 +39,7 @@ function renderPreference(){renderPreviews();if(!eligible())deactivate();const s
 function safeFallback(){fault='动态指针暂不可用，已恢复系统指针。可切换配色后重新试用。';deactivate();renderer?.destroy();renderer=null;rendererPalette=null;renderPreference()}
 function showAtPoint(moving=false){
  if(!lastPoint||!inside||keyboard||nativeDrag||!eligible()||document.querySelector('dialog[open]')||!window.getSelection()?.isCollapsed||nativeTarget(document.elementFromPoint(lastPoint.x,lastPoint.y))){deactivate();return}
- try{if(moving)renderer.move(lastPoint.x,lastPoint.y,performance.now(),pressed);else renderer.place(lastPoint.x,lastPoint.y);root.dataset.noorCursor='vortex'}catch{safeFallback()}
+ try{if(moving)renderer.move(lastPoint.x,lastPoint.y,performance.now());else renderer.place(lastPoint.x,lastPoint.y);root.dataset.noorCursor='vortex'}catch{safeFallback()}
 }
 function queuePositionCheck(){if(!scrollFrame)scrollFrame=requestAnimationFrame(()=>{scrollFrame=0;showAtPoint()})}
 async function prepare(){
@@ -64,12 +64,12 @@ function refresh(){
  else showAtPoint();
 }
 function choose(value){preference=normalize(value);fault='';saveFailed=false;deactivate();try{localStorage.setItem(KEY,preference)}catch{saveFailed=true}refresh()}
-function remember(event){if(typeof event.buttons==='number')pressed=event.buttons!==0;lastPoint={x:event.clientX,y:event.clientY};inside=true;keyboard=false}
+function remember(event){lastPoint={x:event.clientX,y:event.clientY};inside=true;keyboard=false}
 document.addEventListener('pointermove',event=>{if(event.pointerType!=='mouse'){inside=false;lastPoint=null;deactivate();return}remember(event);showAtPoint(true)},{passive:true});
 document.addEventListener('pointerover',event=>{if(event.pointerType==='mouse'){remember(event);showAtPoint()}else{inside=false;lastPoint=null;deactivate()}},{passive:true});
 document.addEventListener('pointerout',event=>{if(!event.relatedTarget){inside=false;deactivate()}},{passive:true});
 document.addEventListener('pointerdown',event=>{if(event.pointerType!=='mouse'){inside=false;lastPoint=null;deactivate();return}remember(event);showAtPoint();if(root.dataset.noorCursor)renderer.gather()},{passive:true});
-window.addEventListener('pointerup',()=>{pressed=false;nativeDrag=false;showAtPoint()});
+window.addEventListener('pointerup',()=>{nativeDrag=false;showAtPoint()});
 window.addEventListener('pointercancel',event=>{nativeDrag=false;if(event.pointerType==='mouse')showAtPoint();else{inside=false;deactivate()}});
 document.addEventListener('dragstart',()=>{nativeDrag=true;deactivate()});document.addEventListener('dragend',()=>{nativeDrag=false;queuePositionCheck()});
 document.addEventListener('keydown',()=>{keyboard=true;deactivate()});

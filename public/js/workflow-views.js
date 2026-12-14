@@ -5,21 +5,23 @@ import {CURRENT_AGENT_ROLES, ACTIVE_AGENT_ROLES} from './agent-roles.js';
 import {projectCategory} from './business-categories.js';
 import {auditEvents} from './audit-record.js';
 import {displayModeSetting,readDisplayMode} from './display-mode.js';
-const night = readDisplayMode()==='dynamic' ? await import('./night-business.js') : {};
-const dynamicSettings = readDisplayMode()==='dynamic' ? await import('./dynamic-settings.js') : {};
-const videoSettings = readDisplayMode()==='dynamic' ? await import('./chapter-video.js') : {};
-const staticViews = readDisplayMode()==='static' ? await import('./static-business.js') : {};
-const {renderNightBusiness,renderNightMarkdown,collapseNightAgentTools}=night;
-const {chapterVideoSettingsMarkup}=videoSettings;
-import {jobs,agentJobState} from './agent-work.js';
+// Display switches navigate to a fresh document. Choose one set of renderers per document.
+const dynamicMode=readDisplayMode()==='dynamic';
+const {renderNightBusiness,renderNightMarkdown,collapseNightAgentTools}=dynamicMode ? await import('./night-business.js') : {};
+const dynamicSettings=dynamicMode ? await import('./dynamic-settings.js') : {};
+const {chapterVideoSettingsMarkup}=dynamicMode ? await import('./chapter-video.js') : {};
+const staticViews=dynamicMode ? {} : await import('./static-business.js');
+const renderWorkspacePage=dynamicMode
+ ? (await import('./night-workspace.js')).renderNightWorkspacePage
+ : (await import('./static-workspace-views.js')).renderWorkspacePage;
+import {jobs} from './agent-work.js';
 import {reviewContextCurrent} from './input-context.js';
 import {FILE_LIMIT_NOTE,fileUsage} from './local-files.js';
 import {renderAgentCards} from './agent-status.js';
-import {renderWorkspacePage} from './workspace-views.js';
-import {runForProject,projectReferences,materialVersion} from './workspace-model.js';
+import {projectReferences,materialVersion} from './workspace-model.js';
 import {themePreferences} from './theme-preferences.js';
 import {renderThemeEditor} from './theme-editor.js';
-import {AGENTS,CATEGORIES,counts,projectState,projectPhase,phaseLabel,projectPhaseCounts,currentReviews,fileState,fileVersion,approvalLabel} from './workflow-model.js';
+import {CATEGORIES,counts,projectState,projectPhase,phaseLabel,projectPhaseCounts,currentReviews,fileState,fileVersion,approvalLabel} from './workflow-model.js';
 const a=(path,label,params={},cls='outline-button')=>`<a class="${cls}" href="${e(url(path,params))}">${e(label)}</a>`;
 const empty=(text='没有符合条件的记录')=>`<div class="empty-state"><p>${e(text)}</p><small>可调整筛选，或通过页面按钮创建记录。</small></div>`;
 const badge=(text,neutral=false)=>`<span class="badge ${neutral?'neutral':''}">${e(text)}</span>`;
@@ -65,7 +67,7 @@ export function overview(d) {
  approvals:currentReviews(d).filter(x=>x.status==='pending'&&projectPhase(d,d.projects.find(p=>p.id===x.projectId))==='review').slice(0,3).map((r,i)=>`<article class="approval-card"><div class="approval-top"><span class="approval-number">${String(i+1).padStart(2,'0')}</span><h3 class="approval-title">${e(pName(d,r.projectId))} · ${e(r.kind)}</h3>${badge('待处理')}</div><p class="approval-desc">${e(r.question)}</p><div class="button-row">${a('approvals','查看材料与审批',{selected:r.id,project:r.projectId})}<small>${e(fileVersion(d,r.fileId,r.versionId).label)} · ${d.isDemo?'仅模拟':'人工审批记录'}</small></div></article>`).join('')||empty('暂无待处理审批'),
  files:d.files.slice(0,4).map(f=>`<li class="artifact-item"><a class="artifact-button" href="${url('artifacts',{selected:f.id})}"><span class="file-icon" aria-hidden="true"></span><span class="artifact-copy"><span class="artifact-name">${e(f.name)}</span><span class="artifact-meta">${e(fileVersion(d,f.id).label)} · ${e(pName(d,f.projectId))}</span></span><span class="artifact-state">${e(fileState(d,f))}</span></a></li>`).join('')||empty('暂无项目文件')};
 }
-const staticUi={e,url,a,empty,badge,select,search,head,title,time,rows,projectOptions,projectState,currentReviews,CATEGORIES,projectCategory,phaseLabel,projectPhaseCounts,filesTable,fileVersion,fileState,approvalLabel,pName,projectDetail};
+const staticUi={a,empty,select,search,head,title,time,rows,projectOptions,filesTable,pName,projectDetail};
 function projects(d,q,selectedId) {
  const category=q.get('category')?projectCategory(q.get('category')):'';
  const requested=q.get('status')||'',status=({'进行中':phaseLabel.working,'待我处理':phaseLabel.review,'已完成':phaseLabel.delivered,'已归档':phaseLabel.delivered})[requested]||requested;
@@ -77,14 +79,13 @@ function projects(d,q,selectedId) {
   if(!workflowLabels.includes(label))extraStates.set(label,(extraStates.get(label)||0)+1);
  }
  const list=d.projects.filter(p=>(!category||projectCategory(p.category)===category)&&(!status||projectState(d,p)===status||phaseLabel[projectPhase(d,p)]===status)&&`${p.name} ${p.description} ${p.owner}`.toLowerCase().includes(keyword));
- const dynamic=readDisplayMode()==='dynamic';
- const selected=dynamic?d.projects.find(p=>p.id===selectedId):list.find(p=>p.id===selectedId)||list[0];const params=Object.fromEntries(q);delete params.tab;
- if(readDisplayMode()==='dynamic')return renderNightBusiness({page:'projects',d,q,list,selected,selectedId,parts:{filters:`<form class="filters" data-filter="projects">${select('category','业务类型',[['','全部类型'],...CATEGORIES.map(x=>[x,x])],category)}${select('status','项目状态',[['','全部状态'],...Object.entries(projectPhaseCounts(d)).map(([phase,count])=>[phaseLabel[phase],phaseLabel[phase]+' · '+count]),...[...extraStates].map(([label,count])=>[label,label+' · '+count])],status)}${search(q.get('q'))}</form>`,detail:selected?projectDetail(d,selected.id,q,true):''}});
+ const selected=dynamicMode?d.projects.find(p=>p.id===selectedId):list.find(p=>p.id===selectedId)||list[0];const params=Object.fromEntries(q);delete params.tab;
+ if(dynamicMode)return renderNightBusiness({page:'projects',d,q,list,selected,selectedId,parts:{filters:`<form class="filters" data-filter="projects">${select('category','业务类型',[['','全部类型'],...CATEGORIES.map(x=>[x,x])],category)}${select('status','项目状态',[['','全部状态'],...Object.entries(projectPhaseCounts(d)).map(([phase,count])=>[phaseLabel[phase],phaseLabel[phase]+' · '+count]),...[...extraStates].map(([label,count])=>[label,label+' · '+count])],status)}${search(q.get('q'))}</form>`,detail:selected?projectDetail(d,selected.id,q,true):''}});
  return staticViews.projects({d,q,category,status,list,selected,params},staticUi);
 }
 function projectDetail(d,pid,q,embedded=false) {
  const p=d.projects.find(p=>p.id===pid);if(!p)return head('未找到项目','PROJECTS')+empty('项目可能已被删除或无权查看')+a('projects','返回项目');
- if(readDisplayMode()==='dynamic'&&(!q.has('tab')||q.get('tab')==='overview'))return projectRoundMarkup(d,p,{selected:q.get('round')});
+ if(dynamicMode&&(!q.has('tab')||q.get('tab')==='overview'))return projectRoundMarkup(d,p,{selected:q.get('round')});
  const tab=q.get('tab')||'overview',f=d.files.filter(f=>f.projectId===pid),t=d.tasks.filter(t=>t.projectId===pid),reviews=currentReviews(d,pid);
  let content='';
  const taskList=()=>`${!d.isDemo&&p.lifecycle==='active'?`<div class="personal-task-heading"><p class="subtle">${t.filter(x=>x.status==='done').length} / ${t.length} 已完成 · 人工记录</p><button class="outline-button" data-action="new-task" data-project="${pid}">＋ 新增任务</button></div>`:''}<ul class="task-list">${t.map(t=>`<li><span class="task-check ${t.status==='done'?'done':''}">${t.status==='done'?'✓':'○'}</span><span>${e(t.title)}<small>${e(t.owner)} · ${d.isDemo?'示例任务':'个人任务'}</small></span>${badge(t.status==='done'?'已完成':'待处理',true)}${!d.isDemo&&p.lifecycle==='active'?`<div class="task-actions"><button class="outline-button" data-action="edit-task" data-project="${pid}" data-task="${t.id}">编辑任务</button><button class="outline-button" data-action="task-state" data-task="${t.id}" data-status="${t.status==='done'?'todo':'done'}">${t.status==='done'?'重新打开':'标记完成'}</button></div>`:''}</li>`).join('')||empty('暂无任务；创建项目不会启动执行')}</ul>`;
@@ -100,43 +101,43 @@ function projectDetail(d,pid,q,embedded=false) {
 function approvals(d,q) {
  const status=q.get('status')||'pending',pid=q.get('project')||'',keyword=(q.get('q')||'').toLowerCase();
  const list=d.approvals.filter(r=>(status==='pending'?r.status==='pending':r.status!=='pending')&&(!pid||r.projectId===pid)&&`${pName(d,r.projectId)} ${r.kind} ${r.applicant} ${d.files.find(f=>f.id===r.fileId).name}`.toLowerCase().includes(keyword));
- const r=list.find(r=>r.id===q.get('selected'))||(readDisplayMode()==='dynamic'?undefined:list[0]);let detail=empty('请选择一条审批，或调整筛选');
+ const r=list.find(r=>r.id===q.get('selected'))||(dynamicMode?undefined:list[0]);let detail=empty('请选择一条审批，或调整筛选');
  if(r){const f=d.files.find(f=>f.id===r.fileId),v=fileVersion(d,f.id,r.versionId),tab=q.get('tab')||'preview';
- let body=tab==='changes'?`<section class="inner-panel">${title('本次修改')}<p>${e(v.summary)}</p></section>`:tab==='history'?`<ul class="history-list">${d.approvals.filter(x=>x.fileId===f.id).map(x=>`<li><strong>${e(fileVersion(d,f.id,x.versionId).label)} · ${e(x.kind)}</strong><p>${e(approvalLabel(x))} · ${e(x.comment||'暂无处理意见')}<br>${e(time(x.decidedAt||x.createdAt))}</p></li>`).join('')}</ul>`:preview(d,f,r.versionId,'output',readDisplayMode()==='dynamic');
+ let body=tab==='changes'?`<section class="inner-panel">${title('本次修改')}<p>${e(v.summary)}</p></section>`:tab==='history'?`<ul class="history-list">${d.approvals.filter(x=>x.fileId===f.id).map(x=>`<li><strong>${e(fileVersion(d,f.id,x.versionId).label)} · ${e(x.kind)}</strong><p>${e(approvalLabel(x))} · ${e(x.comment||'暂无处理意见')}<br>${e(time(x.decidedAt||x.createdAt))}</p></li>`).join('')}</ul>`:preview(d,f,r.versionId,'output',dynamicMode);
  detail=`<div class="detail-intro"><h3>${e(pName(d,r.projectId))} · ${e(r.kind)}</h3>${badge(approvalLabel(r))}</div>${projectHandoffLink(d,r.projectId,{jobId:handoffJobId(d,'approvalId',r.id)})}<p class="subtle">${e(f.name)} · ${e(v.label)} · ${e(r.applicant)}</p><p class="decision-question"><strong>这次要决定什么</strong>${e(r.question)}</p>${tabs('approvals',[['preview','材料预览'],['changes','本次修改'],['history','审批记录']],tab,{status,project:pid,selected:r.id,q:q.get('q')||''})}${r.inputSignature?`<p class="notice">审批绑定输入：${e(JSON.parse(r.inputSignature).inputs.map(ref=>{const m=d.workspace.materials.find(m=>m.id===ref.materialId);return (m?.name||ref.materialId)+' '+(m?.versions.find(v=>v.id===ref.versionId)?.label||ref.versionId);}).join('；')||'无输入引用')}。流程：${e(JSON.parse(r.inputSignature).template)}。</p>`:''}${!reviewContextCurrent(d,r)?'<p class="notice">输入来源或流程模板已变化：此记录仅保留历史，不能用于当前交接。请按当前输入重新送审。</p>':''}${body}<div class="decision-bar"><p>${d.isDemo?'仅模拟指定版本的':'仅确认指定版本的'}${e(r.kind)}，不代表发布或对外交付，不会执行 Agent。</p>${r.status==='pending'&&reviewContextCurrent(d,r)?`<label class="comment-field">修改意见（退回必填）<textarea id="review-comment" rows="2" maxlength="2000" placeholder="填写需要修改的具体内容…"></textarea></label><p id="decision-error" class="inline-error" role="alert"></p><div class="button-row"><button class="outline-button" data-decision="returned" data-review="${r.id}">退回修改</button><button class="primary-button" data-decision="confirmed" data-review="${r.id}">确认${r.kind==='内容审核'?'内容':'定版'} ${e(v.label)}</button></div>`:`<p>${e(r.comment||'此审批已处理，记录保留。')} ${a('projects/'+r.projectId,'查看项目')}</p>`}</div>`;
- if(readDisplayMode()!=='dynamic'&&themePreferences.theme('approvals').id==='black'){
+ if(!dynamicMode&&themePreferences.theme('approvals').id==='black'){
   if(f.type==='text')detail=detail.replace('固定规则：保留文件原色，不受深色主题影响。','文字采用低亮度阅读底色；打开或下载可查看原文件。');
   detail=detail.replace(`<div class="detail-intro"><h3>${e(pName(d,r.projectId))} · ${e(r.kind)}</h3>${badge(approvalLabel(r))}</div><p class="subtle">${e(f.name)} · ${e(v.label)} · ${e(r.applicant)}</p>`,`<header class="detail-intro detail-focus"><div><p class="detail-eyebrow">${e(r.kind)}</p><h3>${e(f.name)}</h3></div>${badge(approvalLabel(r))}</header><details class="detail-provenance"><summary>项目、来源与送审版本</summary>${rows([['所属项目',pName(d,r.projectId)],['送审版本',v.label],['提交人',r.applicant],['提交时间',time(r.createdAt)]])}</details>`);
  }
 
  }
- if(readDisplayMode()==='dynamic')return renderNightBusiness({page:'approvals',d,q,list,selected:r,parts:{filters:`<form class="filters" data-filter="approvals">${select('status','处理状态',[['pending','待处理 · '+d.approvals.filter(x=>x.status==='pending').length],['done','已处理 · '+d.approvals.filter(x=>x.status!=='pending').length]],status)}${select('project','项目',projectOptions(d),pid)}${search(q.get('q'))}</form>`,detail}});
+ if(dynamicMode)return renderNightBusiness({page:'approvals',d,q,list,selected:r,parts:{filters:`<form class="filters" data-filter="approvals">${select('status','处理状态',[['pending','待处理 · '+d.approvals.filter(x=>x.status==='pending').length],['done','已处理 · '+d.approvals.filter(x=>x.status!=='pending').length]],status)}${select('project','项目',projectOptions(d),pid)}${search(q.get('q'))}</form>`,detail}});
  return staticViews.approvals({d,q,status,pid,list,r,detail},staticUi);
 }
 function filesTable(d,files,params={}) {
  return `<div class="local-table-scroll"><table class="files-table"><thead><tr><th>文件名</th><th>所属项目</th><th>版本</th><th>状态</th><th>更新时间</th></tr></thead><tbody>${files.map(f=>`<tr class="${params.selected===f.id?'selected-row':''}"><td><a href="${e(url('artifacts',{...params,selected:f.id}))}">${e(f.name)}</a></td><td>${e(pName(d,f.projectId))}</td><td>${e(fileVersion(d,f.id).label)}</td><td>${badge(fileState(d,f))}</td><td>${e(time(fileVersion(d,f.id).at))}</td></tr>`).join('')||'<tr><td colspan="5">暂无符合条件的文件</td></tr>'}</tbody></table></div>`;
 }
 function artifacts(d,q) {
- if(readDisplayMode()==='dynamic'&&!q.get('selected'))return renderNightBusiness({page:'artifacts',d,q});
+ if(dynamicMode&&!q.get('selected'))return renderNightBusiness({page:'artifacts',d,q});
  const pid=q.get('project')||'',type=q.get('type')||'',status=q.get('status')||'',keyword=(q.get('q')||'').toLowerCase();
  const list=d.files.filter(f=>(!pid||f.projectId===pid)&&(!type||f.type===type)&&(!status||fileState(d,f)===status)&&`${f.name} ${pName(d,f.projectId)}`.toLowerCase().includes(keyword));
- const f=list.find(f=>f.id===q.get('selected'))||(readDisplayMode()==='dynamic'?undefined:list[0]),params={project:pid,type,status,q:q.get('q')||'',...(readDisplayMode()==='dynamic'&&q.get('expanded')?{expanded:q.get('expanded')}:{})};let detail=empty('请选择文件');
+ const f=list.find(f=>f.id===q.get('selected'))||(dynamicMode?undefined:list[0]),params={project:pid,type,status,q:q.get('q')||'',...(dynamicMode&&q.get('expanded')?{expanded:q.get('expanded')}:{})};let detail=empty('请选择文件');
  if(f){const v=fileVersion(d,f.id,q.get('version'))||fileVersion(d,f.id);
- detail=`<div class="detail-intro"><h3>${e(f.name)}</h3>${badge(fileState(d,f,v.id))}</div>${projectHandoffLink(d,f.projectId,{jobId:handoffJobId(d,'fileId',f.id)})}${rows([['所属项目',pName(d,f.projectId)],['当前版本',fileVersion(d,f.id).label],['正在查看',v.label+(v.id===f.currentVersionId?' · 当前':' · 历史只读')]])}${preview(d,f,v.id,'output',readDisplayMode()==='dynamic')}<section class="inner-panel">${title('修改摘要')}<p>${e(v.summary)}</p></section><section>${title('线性版本历史',f.versions.length+' 个版本')}<ol class="history-list">${[...f.versions].reverse().map(vv=>`<li><a href="${e(url('artifacts',{...params,selected:f.id,version:vv.id}))}">${e(vv.label)}${vv.id===f.currentVersionId?' · 当前':''}</a><small>${e(time(vv.at))}</small><p>${e(vv.summary)}</p></li>`).join('')}</ol></section><div class="button-row artifact-actions">${f.type==='text'&&v.id===f.currentVersionId&&d.projects.find(p=>p.id===f.projectId).lifecycle==='active'?`<button class="outline-button" data-action="new-version" data-file="${f.id}">${d.isDemo?'创建文字材料新版本（演示）':'创建文字新版本'}</button>${!d.isDemo&&['内容审核','初稿定版'].some(kind=>!d.approvals.some(a=>a.fileId===f.id&&a.versionId===v.id&&a.kind===kind&&reviewContextCurrent(d,a)))?`<button class="primary-button" data-action="submit-version" data-file="${f.id}" data-version="${v.id}">送审 ${e(v.label)}</button>`:''}`:''}</div>${!d.isDemo?'<p class="notice">保存版本不会自动送审；退回后请创建修改版本，再主动送审。旧批准不适用于新版本。</p>':''}<p class="preview-note">历史查看和下载不会覆盖当前版本。文件随项目归档。</p>`;
+ detail=`<div class="detail-intro"><h3>${e(f.name)}</h3>${badge(fileState(d,f,v.id))}</div>${projectHandoffLink(d,f.projectId,{jobId:handoffJobId(d,'fileId',f.id)})}${rows([['所属项目',pName(d,f.projectId)],['当前版本',fileVersion(d,f.id).label],['正在查看',v.label+(v.id===f.currentVersionId?' · 当前':' · 历史只读')]])}${preview(d,f,v.id,'output',dynamicMode)}<section class="inner-panel">${title('修改摘要')}<p>${e(v.summary)}</p></section><section>${title('线性版本历史',f.versions.length+' 个版本')}<ol class="history-list">${[...f.versions].reverse().map(vv=>`<li><a href="${e(url('artifacts',{...params,selected:f.id,version:vv.id}))}">${e(vv.label)}${vv.id===f.currentVersionId?' · 当前':''}</a><small>${e(time(vv.at))}</small><p>${e(vv.summary)}</p></li>`).join('')}</ol></section><div class="button-row artifact-actions">${f.type==='text'&&v.id===f.currentVersionId&&d.projects.find(p=>p.id===f.projectId).lifecycle==='active'?`<button class="outline-button" data-action="new-version" data-file="${f.id}">${d.isDemo?'创建文字材料新版本（演示）':'创建文字新版本'}</button>${!d.isDemo&&['内容审核','初稿定版'].some(kind=>!d.approvals.some(a=>a.fileId===f.id&&a.versionId===v.id&&a.kind===kind&&reviewContextCurrent(d,a)))?`<button class="primary-button" data-action="submit-version" data-file="${f.id}" data-version="${v.id}">送审 ${e(v.label)}</button>`:''}`:''}</div>${!d.isDemo?'<p class="notice">保存版本不会自动送审；退回后请创建修改版本，再主动送审。旧批准不适用于新版本。</p>':''}<p class="preview-note">历史查看和下载不会覆盖当前版本。文件随项目归档。</p>`;
  detail=detail.replace('<p class="preview-note">固定规则：保留文件原色，不受深色主题影响。</p>','');
  if(q.get('version')&&!fileVersion(d,f.id,q.get('version')))detail='<p class="notice" role="status">请求的产物版本不存在，当前显示最新版本；请核对后再打开、下载或送审。</p>'+detail;
- if(readDisplayMode()!=='dynamic'&&themePreferences.theme('artifacts').id==='black'){
+ if(!dynamicMode&&themePreferences.theme('artifacts').id==='black'){
   if(f.type==='text')detail=detail.replace('固定规则：保留文件原色，不受深色主题影响。','文字采用低亮度阅读底色；打开或下载可查看原文件。');
   detail=detail.replace('class="detail-intro"','class="detail-intro detail-focus"').replace(rows([['所属项目',pName(d,f.projectId)],['当前版本',fileVersion(d,f.id).label],['正在查看',v.label+(v.id===f.currentVersionId?' · 当前':' · 历史只读')]]),`<p class="detail-eyebrow">${e(pName(d,f.projectId))} · ${e(v.label)}${v.id===f.currentVersionId?'':' · 历史只读'}</p>`);
   detail=detail.replace(`<section>${title('线性版本历史',f.versions.length+' 个版本')}`,`<details class="detail-provenance"><summary>来源与版本记录 · ${f.versions.length} 个版本</summary>${rows([['所属项目',pName(d,f.projectId)],['更新时间',time(v.at)],...(v.id!==f.currentVersionId?[['当前版本',fileVersion(d,f.id).label]]:[])])}`).replace('</ol></section>','</ol></details>');
  }
 
  }
- if(readDisplayMode()==='dynamic')return renderNightBusiness({page:'artifacts',d,q,selected:f,parts:{detail}});
+ if(dynamicMode)return renderNightBusiness({page:'artifacts',d,q,selected:f,parts:{detail}});
  return staticViews.artifacts({d,q,pid,type,status,list,f,params,detail},staticUi);
 }
 function agents(d,q) {
- const cards=renderAgentCards(d,q,{editorial:readDisplayMode()==='dynamic'});return head('智能体','AGENTS / TASK HANDOFF')+(readDisplayMode()==='dynamic'?collapseNightAgentTools(cards):cards);
+ const cards=renderAgentCards(d,q);return head('智能体','AGENTS / TASK HANDOFF')+(dynamicMode?collapseNightAgentTools(cards):cards);
 }
 
 function activity(d,q) {
@@ -145,14 +146,14 @@ function activity(d,q) {
  const list=events.filter(x=>(!pid||x.projectId===pid)&&(!type||x.type===type)&&(!actor||x.actor===actor)&&(!source||x.source===source)&&(!start||dateKey(x.at)>=start)&&(!end||dateKey(x.at)<=end)&&`${x.title} ${x.detail} ${pName(d,x.projectId)} ${x.actor}`.toLowerCase().includes(keyword));
  const selected=list.find(x=>x.id===q.get('selected')||x.eventIds?.includes(q.get('selected')));
  if(selected&&selected.id!==q.get('selected')){q=new URLSearchParams(q);q.set('selected',selected.id);}
- if(readDisplayMode()==='dynamic')return renderNightBusiness({page:'activity',d,q,list,total:events.length,parts:{time,rows,filters:`<form class="filters" data-filter="activity">${search(q.get('q'))}${select('project','项目',projectOptions(d),pid)}${select('type','类型',[['','全部类型'],...['项目','任务','审批','文件','项目产物','资料','工作流','交接'].map(x=>[x,x])],type)}${select('actor','执行者',[['','全部执行者'],...[...new Set(events.map(x=>x.actor))].map(x=>[x,x])],actor)}${select('source','来源',d.isDemo?[['','全部来源'],['sample','固定示例'],['demo','本地演示操作']]:[['','全部来源'],['personal','个人工作区操作']],source)}<label class="filter-field"><span>开始日期</span><input type="date" name="start" value="${e(start)}"></label><label class="filter-field"><span>结束日期</span><input type="date" name="end" value="${e(end)}"></label></form>`}});
+ if(dynamicMode)return renderNightBusiness({page:'activity',d,q,list,total:events.length,parts:{time,rows,filters:`<form class="filters" data-filter="activity">${search(q.get('q'))}${select('project','项目',projectOptions(d),pid)}${select('type','类型',[['','全部类型'],...['项目','任务','审批','文件','项目产物','资料','工作流','交接'].map(x=>[x,x])],type)}${select('actor','执行者',[['','全部执行者'],...[...new Set(events.map(x=>x.actor))].map(x=>[x,x])],actor)}${select('source','来源',d.isDemo?[['','全部来源'],['sample','固定示例'],['demo','本地演示操作']]:[['','全部来源'],['personal','个人工作区操作']],source)}<label class="filter-field"><span>开始日期</span><input type="date" name="start" value="${e(start)}"></label><label class="filter-field"><span>结束日期</span><input type="date" name="end" value="${e(end)}"></label></form>`}});
  const x=list.find(x=>x.id===q.get('selected'))||list[0],params=Object.fromEntries(q);delete params.selected;
  return staticViews.activity({d,q,pid,type,actor,source,start,end,list,x,params},staticUi);
 }
 function settings(d,q,mode,sharedCloud) {
  const section=q.get('section')||'appearance';const groups=[['appearance','外观显示'],['workspace','工作区'],['connections','工具连接'],['notifications','通知'],['data','数据与备份']];let body='';
- if(section==='appearance'&&readDisplayMode()==='dynamic')body=dynamicSettings.dynamicAppearance(d);
- else if(section==='appearance')body=title('外观显示')+displayModeSetting()+(readDisplayMode()==='dynamic'?chapterVideoSettingsMarkup():'')+`<div class="setting-row cursor-setting"><div class="cursor-copy"><label for="cursor-style"><strong>网页指针</strong></label><p id="cursor-description">低饱和彩色为默认，也可切换冷银 × 香槟金或系统指针。两款漩涡沿用同一套动效：移动有细颗粒拖尾，停下约 0.4 秒回到静止形态，点击播放 1.5 秒的展开和聚合。</p><p id="cursor-status" role="status">正在载入指针配色；准备完成前使用系统指针。</p></div><div class="cursor-controls"><select id="cursor-style" aria-describedby="cursor-description cursor-status"><option value="color" selected>低饱和彩色（默认）</option><option value="champagne">冷银 × 香槟金</option><option value="system">系统指针</option></select><button type="button" class="outline-button" id="cursor-reset">恢复系统指针</button></div></div>${renderThemeEditor()}<div class="setting-row"><div><strong>字体</strong><p>正文与数字使用 JetBrains Mono，章节英文主标题与三个智能体名称保留 Cosmic Solace。</p></div><span>沿用当前</span></div><label class="setting-row"><span><strong>显示密度</strong><small>即时保存到当前工作区</small></span><select id="density"><option value="standard" ${d.preferences.density==='standard'?'selected':''}>标准</option><option value="compact" ${d.preferences.density==='compact'?'selected':''}>紧凑</option></select></label><label class="setting-row"><span><strong>减少动态效果</strong><small>关闭动画与平滑滚动</small></span><input id="reduced-motion" type="checkbox" ${d.preferences.reducedMotion?'checked':''}></label><div class="setting-row"><div><strong>文件原色</strong><p>固定保留，不提供关闭开关。</p></div>${badge('始终开启',true)}</div>`;
+ if(section==='appearance'&&dynamicMode)body=dynamicSettings.dynamicAppearance(d);
+ else if(section==='appearance')body=title('外观显示')+displayModeSetting()+(dynamicMode?chapterVideoSettingsMarkup():'')+`<div class="setting-row cursor-setting"><div class="cursor-copy"><label for="cursor-style"><strong>网页指针</strong></label><p id="cursor-description">低饱和彩色为默认，也可切换冷银 × 香槟金或系统指针。两款漩涡沿用同一套动效：移动有细颗粒拖尾，停下约 0.4 秒回到静止形态，点击播放 1.5 秒的展开和聚合。</p><p id="cursor-status" role="status">正在载入指针配色；准备完成前使用系统指针。</p></div><div class="cursor-controls"><select id="cursor-style" aria-describedby="cursor-description cursor-status"><option value="color" selected>低饱和彩色（默认）</option><option value="champagne">冷银 × 香槟金</option><option value="system">系统指针</option></select><button type="button" class="outline-button" id="cursor-reset">恢复系统指针</button></div></div>${renderThemeEditor()}<div class="setting-row"><div><strong>字体</strong><p>正文与数字使用 JetBrains Mono，章节英文主标题与三个智能体名称保留 Cosmic Solace。</p></div><span>沿用当前</span></div><label class="setting-row"><span><strong>显示密度</strong><small>即时保存到当前工作区</small></span><select id="density"><option value="standard" ${d.preferences.density==='standard'?'selected':''}>标准</option><option value="compact" ${d.preferences.density==='compact'?'selected':''}>紧凑</option></select></label><label class="setting-row"><span><strong>减少动态效果</strong><small>关闭动画与平滑滚动</small></span><input id="reduced-motion" type="checkbox" ${d.preferences.reducedMotion?'checked':''}></label><div class="setting-row"><div><strong>文件原色</strong><p>固定保留，不提供关闭开关。</p></div>${badge('始终开启',true)}</div>`;
  else if(section==='workspace'&&sharedCloud)body=title('工作区')+rows([['当前视图','共享云端'],['云端访问','打开业务站即可读写同一份云端记录']]);
  else if(section==='workspace')body=title('工作区')+rows([['数据来源',globalThis.document?.documentElement.dataset.projectSource==='local'?'这台 Mac 的本地记录':'云端记录']]);
  else if(section==='connections')body=title('工具连接')+CURRENT_AGENT_ROLES.map(({id:x,role,roleOnly})=>`<div class="setting-row"><div><strong class="latin">${x}</strong><p>${roleOnly?role+' · 由 HERMES / CODEX 监督，不提供连接或自动调度':'任务登记与最近提交记录'}</p></div>${a('agents','查看详情',{agent:x})}</div>`).join('')+'<p class="notice">最近提交记录不代表当前在线或持续连接。请在详情核对来源时间、接收时间、过期提示与证据；浏览器自报未经核验，来源签名也不等于已独立核验 Agent 身份。持续自动执行尚未配置。</p>';

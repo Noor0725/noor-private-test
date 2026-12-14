@@ -8,7 +8,7 @@ export class VortexRenderer {
  constructor(image,onError){
   this.image=image;this.onError=onError;this.size=39.2;this.side=160;this.height=this.size*image.naturalHeight/image.naturalWidth;
   this.x=0;this.y=0;this.open=0;this.target=0;this.raf=0;this.last=0;this.lastMove=0;this.gatherUntil=0;this.previous=null;this.visible=false;
-  this.tiltX=0;this.tiltY=0;this.aimX=0;this.aimY=0;this.phase=0;this.travel=0;this.movementSince=0;this.pressed=false;
+  this.tiltX=0;this.tiltY=0;this.aimX=0;this.aimY=0;this.phase=0;this.travel=0;
   this.returning=null;this.resting=null;this.trail=[];this.trailStep=0;
   this.layer=document.createElement('div');this.layer.id='noor-vortex-layer';this.layer.setAttribute('aria-hidden','true');this.layer.hidden=true;
   this.body=document.createElement('canvas');this.layer.append(this.body);this.ctx=this.body.getContext('2d');
@@ -36,12 +36,10 @@ export class VortexRenderer {
  }
  resize(){this.dpr=Math.min(devicePixelRatio||1,2);this.body.width=this.body.height=Math.round(this.side*this.dpr);if(this.visible)this.paint()}
  place(x,y){this.x=x;this.y=y;if(!this.visible){this.open=this.target=this.travel=0;this.returning=this.resting=null;this.trail=[];this.previous=null;this.visible=true;this.layer.hidden=false}this.paint()}
- move(x,y,time,pressed=false){
-  this.pressed=pressed;
+ move(x,y,time){
   const p=this.previous;this.place(x,y);
   if(p){const distance=Math.hypot(x-p.x,y-p.y),dt=Math.max((time-p.time)/1000,1/240);if(distance>.1){
    const resuming=!!this.returning||!!this.resting||time-this.lastMove>100||this.open===0;
-   if(time-this.lastMove>140)this.movementSince=time;
    this.gatherUntil=0;this.returning=this.resting=null;
    if(resuming)this.open=this.travel=1;
    this.target=Math.min(1,.65+distance/dt/1000);this.lastMove=time;this.aimX=Math.max(-1,Math.min(1,(y-p.y)/dt/600));this.aimY=Math.max(-1,Math.min(1,(x-p.x)/dt/600));
@@ -65,7 +63,7 @@ export class VortexRenderer {
  wake(){if(this.visible&&!this.raf){this.last=0;this.raf=requestAnimationFrame(t=>this.tick(t));this.layer.dataset.animating='true'}}
  tick(now){this.raf=0;if(!this.visible)return;try{
   const dt=Math.min(this.last?(now-this.last)/1000:1/60,.04);this.last=now;
-  const movement=travelState(now,this.lastMove,this.movementSince,this.gatherUntil,this.pressed);
+  const movement=travelState(now,this.lastMove,this.gatherUntil);
   if(!movement.active){
    this.target=0;
    // Directly flatten the travelling image; only a click unfolds particle volume.

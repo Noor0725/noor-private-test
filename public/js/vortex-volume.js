@@ -29,7 +29,7 @@ export function projectTravelPoint(x, y, height, amount, tiltX, tiltY, phase) {
  const scale=120/(120-z);
  return {x:x+(rx*scale-x)*amount,y:y+(ry*scale-y)*amount,z:z*amount};
 }
-export function travelState(now,lastMove,movementSince,gatherUntil,pressed=false) {
+export function travelState(now,lastMove,gatherUntil) {
  const active=now-lastMove<=100 && now>=gatherUntil;
  // Movement goes straight to the travelling shape, without a formation phase.
  return {active,travel:active};

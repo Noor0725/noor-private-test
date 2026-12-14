@@ -25,7 +25,7 @@ export function agentEntryRecords(d){
 }
 export function latestEntryRecord(records,agent){return records.filter(r=>r.agent===agent).sort((a,b)=>(validTime(b.observedAt)?Date.parse(b.observedAt):0)-(validTime(a.observedAt)?Date.parse(a.observedAt):0)||(validTime(b.updatedAt)?Date.parse(b.updatedAt):0)-(validTime(a.updatedAt)?Date.parse(a.updatedAt):0))[0];}
 export function renderEntrySummary(r){return r?`<span class="agent-entry-status">${e(r.status)}</span><strong class="agent-entry-task">${r.identifier&&readDisplayMode()==='dynamic'?identifierMarkup(r.identifier):e(r.title)}</strong>${r.summary?`<span class="agent-entry-description">${e(r.summary.slice(0,140))}</span>`:''}<span class="agent-entry-time">更新时间 ${e(validTime(r.updatedAt)?time(r.updatedAt):validTime(r.observedAt)?time(r.observedAt):'未记录')}</span><span class="agent-entry-provenance">${e(r.source)}${r.stale?' · 历史记录，已过时':''}</span>`:'<span class="agent-entry-status">暂无上报</span><span class="agent-entry-task">暂无任务记录</span><span class="agent-entry-time">更新时间 —</span>';}
-export function renderAgentCards(d,q=new URLSearchParams(),{editorial=false}={}){
+export function renderAgentCards(d,q=new URLSearchParams()){
  if(q.get('agent')==='GENSPARK'){q=new URLSearchParams(q);q.delete('agent');}
  const selected=jobs(d).find(job=>job.id===q.get('selected'));
  const uploading=uploadAgentRole(q.get('agent')||selected?.agent);

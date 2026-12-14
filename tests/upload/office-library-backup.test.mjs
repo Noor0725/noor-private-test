@@ -1,12 +1,10 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {setup,req,part,fill,sha,id,M} from './harness.mjs';
+import {setup,req,fill,sha,id} from './harness.mjs';
 import {validateFileBytes} from '../../public/js/local-files.js';
-import {multipartUpload} from '../../public/js/multipart-client.js';
 import {exportManifest,importManifest} from '../../lib/noor/manifest-offline.mjs';
 import {emptyPersonalWorkspace} from '../../public/js/personal-workspace.js';
 import {saveFileSource} from '../../public/js/workspace-model.js';
 import {libraryPage,libraryIndex} from '../../public/js/library-index.js';
-import {fetcher} from './harness.mjs';
 import {downloadBackup} from '../../public/js/cloud-client.js';
 const restricted=(env,name,b,u=id())=>req(env,'uploads/start',{uploadId:u,name,mime:'application/octet-stream',size:b.length,restricted:true});
 // Deliberately opaque ZIP-marker samples. Tests prove storage policy, not Office validity.

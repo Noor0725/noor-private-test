@@ -23,7 +23,7 @@ const sameOriginTextWrite=(request,origin)=>request.method==='POST'
  &&request.headers.get('origin')===origin
  &&request.headers.get('sec-fetch-site')!=='cross-site'
  &&request.headers.get('x-noor-request')==='1';
-export default {
+const showcase = {
  async fetch(request,env,ctx) {
   const url=new URL(request.url),path=url.pathname;
   const shared=url.origin===BUSINESS_ORIGIN;
@@ -140,3 +140,4 @@ export default {
   return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
  }
 };
+export default showcase;

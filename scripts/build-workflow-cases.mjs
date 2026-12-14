@@ -191,6 +191,7 @@ inject('  return {\n    addDelta:',`  return {
       schedule();
     },
     addDelta:`);
+inject('textureCache.forEach((t, src) => {','textureCache.forEach((t) => {');
 inject('      io.disconnect();',`      io.disconnect();
       document.removeEventListener('visibilitychange', wake);`);
 
@@ -210,7 +211,7 @@ await build({stdin:{contents:source,resolveDir:dir,sourcefile:'engine-native.ts'
  name:'workflow-real-projects-only',setup(bundler){bundler.onLoad({filter:/\/shaders\.ts$/},()=>({contents:fs.readFileSync('src/workflow/shaders.ts','utf8'),loader:'ts'}));bundler.onLoad({filter:/\/data\.ts$/},args=>({
   // Keep the supplied data.ts on disk, including all animation parameters.
   // Exclude its unrelated demo-project factory from the shipped application.
-  contents:fs.readFileSync(args.path,'utf8').replace('export const PROJECTS: Project[] = [1, 2, 3, 4, 5, 6, 7].map(look);','export const PROJECTS: Project[] = [];').replace('const LOOK_VIDEOS = Array.from({ length: 7 }, (_, i) => `/video/h-${i + 1}.mp4`);','const LOOK_VIDEOS: string[] = [];'),loader:'ts',
+  contents:fs.readFileSync(args.path,'utf8').replace('export const PROJECT_COUNT = PROJECTS.length;', 'export const PROJECT_COUNT = 0;').replace('export const PROJECTS: Project[] = [1, 2, 3, 4, 5, 6, 7].map(look);','export const PROJECTS: Project[] = [];').replace('const LOOK_VIDEOS = Array.from({ length: 7 }, (_, i) => `/video/h-${i + 1}.mp4`);','const LOOK_VIDEOS: string[] = [];'),loader:'ts',
  }));},
 }]});
 // Small photographic inputs for the blur, in the same order as the stage pool.

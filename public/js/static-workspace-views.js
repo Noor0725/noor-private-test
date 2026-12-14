@@ -8,7 +8,7 @@ export function renderWorkspacePage(d,path,q,ui){
  const sourcePreview=(m,vid)=>preview(d,m,vid,'library');
  const sourceLink=(r)=>{const m=w.materials.find(m=>m.id===r.materialId),v=materialVersion(d,r.materialId,r.versionId);return `<li><a href="${e(url('library',{selected:r.materialId,version:r.versionId}))}"><strong>${e(m?.name||'未找到材料')}</strong><small>${e(v?.label||'版本缺失')} · ${e(m?.source)}</small></a>${m?.currentVersionId!==r.versionId?badge('有更新版本',true):''}</li>`;};
  if(path[0]==='library'){
-  const type=q.get('type')||'',pid=q.get('project')||'',keyword=(q.get('q')||'').trim().toLowerCase();
+  const type=q.get('type')||'',pid=q.get('project')||'';
   const paging=libraryPage(d,q),index=paging.index,list=paging.items,m=paging.selected,params={type,project:pid,q:q.get('q')||'',page:paging.page};
   let detail=empty('请选择输入材料');
   if(m){

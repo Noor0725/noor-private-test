@@ -1,4 +1,4 @@
-import {hasInputBinding,reviewContextCurrent} from './input-context.js';
+import {reviewContextCurrent} from './input-context.js';
 import {validateWorkspace} from './workspace-model.js';
 import {isSupportedProjectCategory} from './business-categories.js';
 import {paperFinalReduction,paperReductionLabels} from './paper-reduction.js';

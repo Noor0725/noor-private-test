@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {setup,req,id,pdf,sha,start,fill} from '../upload/harness.mjs';
+import {setup,req,id,pdf,sha,start} from '../upload/harness.mjs';
 import {handlePublicNoor,PUBLIC_WORKSPACE_OWNER as owner} from '../../lib/noor/public-access.mjs';
 const origin='https://local.test';
 async function pub(env,p,body={},headers={},method='POST'){const raw=body instanceof Uint8Array;const r=await handlePublicNoor(new Request(origin+'/api/noor/public/'+p,{method,headers:{Origin:origin,'X-Noor-Request':'1','Content-Type':raw?'text/plain':'application/json',...headers},...(!['GET','HEAD'].includes(method)?{body:raw?body:JSON.stringify(body)}:{})}),env,null);return {r,status:r.status,b:await r.json()};}

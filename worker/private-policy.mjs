@@ -1,13 +1,7 @@
 import {projectPathHash} from '../public/js/project-route.js';
 // Owner-only, text-only synthetic preview policy. No Sites-injected identity is trusted.
-const allowed=new Set(['projectCreate','agentRegister','agentUpdate','agentRetry','sourceCreate','agentAttach','agentDeliver','reviewDecide']);
 const noStore={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'};
 const deny=(status,error)=>Response.json({error},{status,headers:noStore});
-async function boundedAction(request){
- const reader=request.clone().body?.getReader();if(!reader)throw Error('empty');let size=0,parts=[];
- try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>131072)throw Error('too_large');parts.push(value)}}finally{reader.releaseLock()}
- const bytes=new Uint8Array(size);let p=0;for(const b of parts){bytes.set(b,p);p+=b.length}return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
-}
 export async function privateFetch(request,env,ctx,{appFetch,handleNoor}){
  const email=typeof env.NOOR_OWNER_EMAIL==='string'?env.NOOR_OWNER_EMAIL.trim().toLowerCase():'';
  if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return deny(503,'private_owner_not_configured');

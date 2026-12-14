@@ -88,5 +88,5 @@ export async function openAttachment(doc,file,opener,client){
    media=node('iframe');media.title=file.name;media.referrerPolicy='no-referrer';
   }
   media.addEventListener('error',unavailable,{once:true});media.src=src;content.replaceChildren(media);
- }catch(error){if(modal.open&&!controller.signal.aborted)unavailable();}
+ }catch{if(modal.open&&!controller.signal.aborted)unavailable();}
 }

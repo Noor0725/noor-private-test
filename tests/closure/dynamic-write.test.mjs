@@ -1,6 +1,5 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import fs from 'node:fs';import zlib from 'node:zlib';
+import test from 'node:test';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import fs from 'node:fs';
 import {handleNoor} from '../../lib/noor/service.mjs';
-import {emptyPersonalWorkspace} from '../../public/js/personal-workspace.js';
 import {runForProject} from '../../public/js/workspace-model.js';
 const migration=fs.readFileSync(new URL('../../drizzle/0000_pretty_punisher.sql',import.meta.url),'utf8');
 function setup(){
@@ -21,8 +20,6 @@ const origin='https://noor.example';const id=()=>crypto.randomUUID();
 async function req(env,path,body,owner='a',extra={}){const request=new Request(origin+'/api/noor/'+path,{method:body===undefined?'GET':'POST',headers:{origin,'Content-Type':'application/json','X-Noor-Request':'1',...extra.headers},...(body===undefined?{}:{body:JSON.stringify(body)}),...extra});const response=await handleNoor(request,env,owner);let value;try{value=await response.clone().json();}catch{value=new Uint8Array(await response.clone().arrayBuffer());}return {status:response.status,value,response};}
 async function command(env,action,args={},revision,operationId=id(),owner='a'){if(revision===undefined)revision=(await req(env,'state',undefined,owner)).value.revision;return req(env,'command',{action,args,expectedRevision:revision,operationId},owner);}
 const project={name:'合成项目',category:'软件开发',owner:'本人'};
-const file=async(env,name='source.txt',bytes=new TextEncoder().encode('合成来源'),owner='a',uploadId=id())=>req(env,'files',undefined,owner,{method:'POST',headers:{origin,'X-Noor-Request':'1','X-Upload-Id':uploadId,'X-File-Name':encodeURIComponent(name),'Content-Type':name.endsWith('.png')?'image/png':'text/plain'},body:bytes});
-
 import {streamMarkup,matchesStreamField} from '../../public/js/dynamic-stream.js';
 import {renderPage,overview} from '../../public/js/workflow-views.js';
 import {createDraftStore} from '../../public/js/form-drafts.js';

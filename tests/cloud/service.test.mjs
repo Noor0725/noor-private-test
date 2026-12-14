@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import fs from 'node:fs';import zlib from 'node:zlib';
+import test from 'node:test';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import fs from 'node:fs';
 import {handleNoor} from '../../lib/noor/service.mjs';
 import {emptyPersonalWorkspace} from '../../public/js/personal-workspace.js';
 import {runForProject} from '../../public/js/workspace-model.js';

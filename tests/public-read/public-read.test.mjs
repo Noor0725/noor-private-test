@@ -1,6 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import fs from 'node:fs';
 import {handlePublicNoor,PUBLIC_WORKSPACE_OWNER as owner} from '../../lib/noor/public-access.mjs';
-import {handleNoor} from '../../lib/noor/service.mjs';
 import {handleSourceStatus} from '../../lib/status/service.mjs';
 import {emptyPersonalWorkspace} from '../../public/js/personal-workspace.js';
 const origin='https://synthetic.invalid';

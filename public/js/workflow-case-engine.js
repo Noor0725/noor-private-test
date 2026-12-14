@@ -1,6 +1,4 @@
 // vendor/case-transitions/data.ts
-var PROJECTS = [];
-var PROJECT_COUNT = PROJECTS.length;
 var SLIDER = {
   fov: 35,
   posZ: -3,
@@ -500,8 +498,8 @@ function releaseGalleryVideo(draw) {
   draw.video = void 0;
 }
 function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCaseFrame, nativeTrack, mountGlass, initialProgress = 0, planeHeight, planeWidth, skipEntry, onSnap, onMotion, onError }) {
-  const PROJECT_COUNT3 = projects.length;
-  const PROJECTS3 = projects;
+  const PROJECT_COUNT2 = projects.length;
+  const PROJECTS2 = projects;
   const gl = canvas.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true, depth: true }) || canvas.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: true, depth: true });
   if (!gl) throw new Error("WebGL not supported");
   gl.enable(gl.BLEND);
@@ -617,7 +615,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
   const clipY = (px) => mapRange(px / vh * -1 * 2 + 1, -1, 1, -vs.height * 0.5, vs.height * 0.5);
   const clipW = (px) => px / vw * vs.width;
   const clipH = (px) => px / vh * vs.height;
-  const maxScroll = () => PROJECT_COUNT3 * (planePx + vh * SLIDER.spacingRatio);
+  const maxScroll = () => PROJECT_COUNT2 * (planePx + vh * SLIDER.spacingRatio);
   const rebuildGrid = () => {
     const cw = clipW(planeWide);
     const ch = clipH(planePx);
@@ -671,7 +669,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
   const layout = (notify = true) => {
     const spacing = vh * SLIDER.spacingRatio;
     const step = planePx + spacing;
-    const loop = PROJECT_COUNT3 * step;
+    const loop = PROJECT_COUNT2 * step;
     const x = vw * 0.5 - planeWide * 0.5;
     const origin = vh * 0.5 + step * 0.5 + spacing * 0.5;
     const frames = [];
@@ -771,7 +769,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
     const spacing = vh * SLIDER.spacingRatio;
     const step = planePx + spacing;
     const origin = vh * 0.5 + step * 0.5 + spacing * 0.5;
-    const loop = PROJECT_COUNT3 * step;
+    const loop = PROJECT_COUNT2 * step;
     return {
       x: vw * 0.5 - planeWide * 0.5,
       y: wrap(origin - outputY + step * index, loop) - step
@@ -1113,9 +1111,9 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
     velX = 0;
     velY = 0;
     releaseGalleryDraws();
-    caseLayoutCache = casePageLayout(vw, vh, PROJECTS3[index]?.gallery ?? []);
+    caseLayoutCache = casePageLayout(vw, vh, PROJECTS2[index]?.gallery ?? []);
     const token = ++galleryToken;
-    const gallery = PROJECTS3[index]?.gallery ?? [];
+    const gallery = PROJECTS2[index]?.gallery ?? [];
     Promise.all(
       gallery.map(
         (image) => image.kind === "video" ? loadVideoTexture(gl, image.src).then(({ texture, video }) => ({ texture, video, image })) : ensureTexture(image.src).then((texture) => ({
@@ -1195,7 +1193,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
   };
   const layoutCase = (dt) => {
     if (!caseActive || openIndex === null) return;
-    const project = PROJECTS3[openIndex];
+    const project = PROJECTS2[openIndex];
     const page = casePageLayout(vw, vh, project?.gallery ?? []);
     caseLayoutCache = page;
     const maxY = Math.max(page.maxY, 1);
@@ -1205,7 +1203,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
     if (Math.abs(caseVirtualY - caseOutputY) < SLIDER.lerpPrecision) caseOutputY = caseVirtualY;
     const y = caseOutputY;
     const nxt = nxtProgress(y, page.nextY, vh);
-    const nextIndex = wrap(openIndex + 1, PROJECT_COUNT3);
+    const nextIndex = wrap(openIndex + 1, PROJECT_COUNT2);
     const curlK = CASE.curlDamping * Math.min(dt * CASE.curlDt, 1);
     applyItem(openIndex, (mesh) => {
       mesh.hide = y > vh * 1.2 ? 1 : 0;
@@ -1415,7 +1413,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
     mouseClip.y = clipY(mouseOut.y);
     if (nativeTrack && progressSnapAt && now >= progressSnapAt && !locked) {
       progressSnapAt = 0;
-      targetProgress = clamp(Math.round(targetProgress), 0, PROJECT_COUNT3 - 1);
+      targetProgress = clamp(Math.round(targetProgress), 0, PROJECT_COUNT2 - 1);
       virtualY = targetProgress * (planePx + vh * SLIDER.spacingRatio);
       velX = velY = 0;
       onSnap?.(targetProgress);
@@ -1436,7 +1434,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
       const drawCase = caseActive || caseLeaving && openPhase === "closing";
       if (drawCase) gl.disable(gl.DEPTH_TEST);
       const time = now / 1e3;
-      const nextIndex = openIndex !== null ? wrap(openIndex + 1, PROJECT_COUNT3) : -1;
+      const nextIndex = openIndex !== null ? wrap(openIndex + 1, PROJECT_COUNT2) : -1;
       const drawList = items.flatMap(
         (item, i) => item.sides.map((mesh) => ({ mesh, texture: item.textures[0], z: mesh.model[14], i }))
       );
@@ -1548,7 +1546,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
     },
     setProgress: (value, snap = true) => {
       if (navigationHeld) return;
-      targetProgress = clamp(value, 0, PROJECT_COUNT3 - 1);
+      targetProgress = clamp(value, 0, PROJECT_COUNT2 - 1);
       if (!locked) virtualY = targetProgress * (planePx + vh * SLIDER.spacingRatio);
       progressSnapAt = snap ? performance.now() + 180 : 0;
       if (sleeping) {
@@ -1557,7 +1555,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
       }
     },
     settleAt: (index) => {
-      targetProgress = clamp(index, 0, PROJECT_COUNT3 - 1);
+      targetProgress = clamp(index, 0, PROJECT_COUNT2 - 1);
       progressSnapAt = snapAt = 0;
       velX = velY = 0;
       entry = 1;
@@ -1598,7 +1596,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
         return;
       }
       if (locked || openPhase !== "idle") return;
-      const next = wrap(focused + dir, PROJECT_COUNT3);
+      const next = wrap(focused + dir, PROJECT_COUNT2);
       const spacing = vh * SLIDER.spacingRatio;
       const step = planePx + spacing;
       virtualY += dir * step;
@@ -1616,7 +1614,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
       applySize(width, height);
       if (sleeping) schedule();
       if (openIndex !== null && openPhase === "open" && caseActive) {
-        caseLayoutCache = casePageLayout(vw, vh, PROJECTS3[openIndex]?.gallery ?? []);
+        caseLayoutCache = casePageLayout(vw, vh, PROJECTS2[openIndex]?.gallery ?? []);
       } else if (openIndex !== null && (openPhase === "open" || openPhase === "opening")) {
         const zoom = zoomTarget(openIndex);
         applyItem(openIndex, (mesh) => {
@@ -1638,7 +1636,7 @@ function createSlider(canvas, { projects, onFrame, onReady, onOpenChange, onCase
       document.removeEventListener("visibilitychange", wake);
       releaseGalleryDraws();
       items.forEach((item) => item.textures.forEach((t) => gl.deleteTexture(t)));
-      textureCache.forEach((t, src) => {
+      textureCache.forEach((t) => {
         if (items.some((item) => item.textures.includes(t))) return;
         gl.deleteTexture(t);
       });

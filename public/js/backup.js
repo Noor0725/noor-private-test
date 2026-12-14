@@ -2,7 +2,7 @@ import {strictPersonal,keys,walk} from './personal-schema.js';
 export {strictPersonal} from './personal-schema.js';
 import {WorkflowError} from './workflow-model.js';
 export const PERSONAL_STORAGE_KEY='noor.personal.workspace.v2';
-import {byteLength,MAX_WORKSPACE_BYTES,validateLocalCapacity,decodeBytes,attachmentFromBytes} from './local-files.js';
+import {byteLength,MAX_WORKSPACE_BYTES} from './local-files.js';
 const ensure=(v,m)=>{if(!v)throw Error(m);};
 export function backupSummary(d){return {agentReports:(d.agentWork?.jobs||[]).reduce((n,j)=>n+(j.reports?.length||0),0),agentJobs:d.agentWork?.jobs.length||0,projects:d.projects.length,tasks:d.tasks.length,outputs:d.files.length,outputVersions:d.files.reduce((n,f)=>n+f.versions.length,0),materials:d.workspace.materials.length,sourceVersions:d.workspace.materials.reduce((n,m)=>n+m.versions.length,0),embeddedFiles:d.workspace.materials.flatMap(m=>m.versions).filter(v=>v.attachment).length,references:d.workspace.references.length,approvals:d.approvals.length,activities:d.activities.length,handoffs:d.workspace.handoffs.length};}
 export function makeBackup(d,at=new Date().toISOString()){strictPersonal(d);const text=JSON.stringify({format:'noor-personal-backup',version:2,createdAt:at,data:d});ensure(byteLength(text)<=MAX_WORKSPACE_BYTES,'备份超过 2 MiB 上限');return text;}

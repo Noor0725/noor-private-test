@@ -1,5 +1,5 @@
 import {validatePersonalWorkspace} from './personal-schema.js';
-import {emptyPersonalWorkspace,createPersonalProject,editPersonalProject} from './personal-workspace.js';
+import {createPersonalProject,editPersonalProject} from './personal-workspace.js';
 export const DISK_NOTICE='项目与选中的附件保存到这台 Mac 的 NOOR 本地工作区。不会上传到公开网站。';
 async function request(method='GET',body,signal){
  const response=await fetch('/local-api/workspace',{method,signal,credentials:'same-origin',cache:'no-store',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
