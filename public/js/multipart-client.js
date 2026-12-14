@@ -1,5 +1,4 @@
-import {restrictedOffice,RESTRICTED_MIME} from './local-files.js';
-export const PART_BYTES=5*1024*1024;
+import {restrictedOffice,RESTRICTED_MIME,PART_BYTES,MAX_MULTIPART_FILE_BYTES} from './local-files.js';
 class PartError extends Error{constructor(status,message){super(message);this.status=status;}}
 const digest=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -14,7 +13,7 @@ async function call(path,body,{signal,headers={},fetcher=fetch,retry=2}={}){
 export async function multipartUpload(file,uploadId,{concurrency=1,signal,onProgress=()=>{},fetcher=fetch}={}){
  if(![1,2].includes(concurrency))throw Error('分片并发仅支持 1 或 2');
  const restricted=restrictedOffice(file?.name);
- if(!file||file.size<1||file.size>50*1024*1024||(!restricted&&(!/^.+\.pdf$/i.test(file.name)||!['','application/pdf'].includes(file.type))))throw Error('分片候选支持不超过 50 MiB 的 PDF / 受限 PPTX / DOCX');
+ if(!file||file.size<1||file.size>MAX_MULTIPART_FILE_BYTES||(!restricted&&(!/^.+\.pdf$/i.test(file.name)||!['','application/pdf'].includes(file.type))))throw Error('分片候选支持不超过 50 MiB 的 PDF / 受限 PPTX / DOCX');
  let started=false,completed=false,next=0,done=0,failure;
  const control=new AbortController(),abort=()=>control.abort(signal.reason||new DOMException('已取消','AbortError'));
  if(signal?.aborted)abort();else signal?.addEventListener('abort',abort,{once:true});

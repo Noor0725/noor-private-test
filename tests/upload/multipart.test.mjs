@@ -22,3 +22,17 @@ test('owner cannot attach another owner ready multipart file',async()=>{const {e
 test('candidate total quota remains usable for small files after a large attachment',async()=>{const {env,sql}=setup();sql.prepare("INSERT INTO noor_files VALUES(?,?,?,?,?,?,?,?,?,?)").run('a','f_'+id(),'synthetic-existing','existing.pdf','application/pdf',20*M,'a'.repeat(64),null,'ready',new Date().toISOString());const bytes=new TextEncoder().encode('合成文字');const r=await req(env,'files',bytes,'a',{'Content-Type':'text/plain','X-Upload-Id':id(),'X-File-Name':'small.txt'});assert.equal(r.status,200);});
 
 test('cancel arriving before delayed start leaves an owner tombstone and no capacity leak',async()=>{const {env,sql}=setup(),u=id();assert.equal((await cancel(env,u)).status,200);assert.equal((await start(env,M,u)).status,409);assert.equal(sql.prepare('SELECT COUNT(*) n FROM noor_files').get().n,0);assert.equal((await start(env,M,u,'b')).status,200);});
+
+test('state, upload negotiation and browser rejection agree on the multipart wire limits',async()=>{
+ const {env,sql}=setup();
+ try{
+  const {limits}= (await req(env,'state')).value;
+  assert.deepEqual(limits,{fileBytes:5*M,filesBytes:100*M,recordBytes:M,multipartFileBytes:50*M,multipartPartBytes:5*M});
+  assert.equal((await start(env,limits.multipartFileBytes)).value.partBytes,limits.multipartPartBytes);
+  assert.equal((await start(env,limits.multipartFileBytes+1)).status,413);
+  let calls=0;
+  const file={name:'too-large.pdf',type:'application/pdf',size:limits.multipartFileBytes+1};
+  await assert.rejects(multipartUpload(file,id(),{fetcher:()=>{calls++;}}),/50 MiB/);
+  assert.equal(calls,0);
+ } finally {sql.close();}
+});

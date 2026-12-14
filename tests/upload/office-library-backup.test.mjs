@@ -1,3 +1,5 @@
+import {MANIFEST_MAGIC} from '../../public/js/manifest-format.js';
+import {parseManifestFile} from '../../public/js/manifest-client.js';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {setup,req,fill,sha,id} from './harness.mjs';
 import {validateFileBytes} from '../../public/js/local-files.js';
@@ -20,3 +22,20 @@ function sink(){return {committed:false,aborted:false,bytes:0,async begin(){},as
 test('stream manifest roundtrip with opaque file and original references',async()=>{const {data,bytes,packed}=await makeBackup(),s=sink();assert.deepEqual(await importManifest(source(packed),s),data);assert.equal(s.bytes,bytes.length);assert.equal(s.committed,true);assert.equal(s.aborted,false);});
 test('stream backup corruption, truncation, trailing bytes never commit staging',async()=>{const {packed}=await makeBackup();const changed=Buffer.from(packed);changed[changed.length-1]^=1;for(const b of [changed,packed.subarray(0,packed.length-1),Buffer.concat([packed,Buffer.from([1])])]){const s=sink();await assert.rejects(importManifest(source(b),s));assert.equal(s.committed,false);assert.equal(s.aborted,true);}});
 test('legacy full backup refuses restricted or large file before downloading any file',async()=>{const {data}=await makeBackup();const old=globalThis.fetch;let calls=0;globalThis.fetch=async()=>{calls++;return Response.json({data,receiptId:id(),revision:1});};try{await assert.rejects(downloadBackup(1),/旧完整备份/);assert.equal(calls,1);}finally{globalThis.fetch=old;}});
+
+test('browser preview accepts reordered keys while offline staging preserves the exact v2 index',async()=>{
+ const {packed}=await makeBackup();
+ const offset=Buffer.byteLength(MANIFEST_MAGIC);
+ const length=packed.readUInt32BE(offset);
+ const start=offset+4;
+ const value=JSON.parse(packed.subarray(start,start+length).toString());
+ value.files[0]=Object.fromEntries(Object.entries(value.files[0]).reverse());
+ const reordered=Buffer.from(JSON.stringify(value));
+ assert.equal(reordered.length,length);
+ const file=Buffer.concat([packed.subarray(0,start),reordered,packed.subarray(start+length)]);
+ const staged=sink();
+ await assert.rejects(importManifest(source(file),staged),/文件关系/);
+ assert.equal(staged.aborted,true);
+ assert.equal(staged.committed,false);
+ assert.deepEqual((await parseManifestFile(new File([file],'reordered.noor2'))).files,value.files);
+});
