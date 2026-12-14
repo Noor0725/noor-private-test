@@ -2,7 +2,6 @@
 @media (min-width:1000px) and (min-height:700px) and (pointer:fine) {
  :root[data-display-mode=dynamic] #route-view #chapter-overview :is(.narrative-now,.narrative-opening-note){position:absolute;z-index:3}
 }
-#detail-dialog.noor-inspector .library-inspector-upload:not(:disabled){opacity:1;cursor:pointer;border:1px solid currentColor;border-radius:10px}
 :root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-tools{justify-content:space-between}
 
 /* Let the existing library scene continue behind all three transparent entries. */

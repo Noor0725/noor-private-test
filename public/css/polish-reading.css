@@ -107,7 +107,6 @@
 :root[data-display-mode=dynamic] :is(#route-view #chapter-library,#detail-page) .night-library-action-list{background:var(--reading-ground);border-color:var(--line);color:var(--text)}
 :root[data-display-mode=dynamic] :is(#route-view #chapter-library,#detail-page) .library-catalog-page :is(a,button,summary,input,select):focus-visible{outline:2px solid var(--accent);outline-offset:5px}
 /* Content controls retain their full hit area after the entry arrow is removed. */
-:root[data-display-mode=dynamic] .night-workspace.library-inspector-list .night-file-row{grid-template-columns:minmax(0,1fr) minmax(90px,150px)}
 /* Routed details keep the shared reading typography. Do not replace the
    existing document, code, form or operational font families here. */
 :root[data-display-mode=dynamic] #detail-page{box-sizing:border-box;--flow-ink:var(--text);--flow-surface:#121415;--flow-pill:#1a1c1d;--flow-hover:#212426}
@@ -115,7 +114,6 @@
 #detail-dialog:is(.noor-inspector,.noor-snap-dialog){box-sizing:border-box;--flow-ink:var(--text,#eae8e2)}
 
 @media(max-width:767px){
- :root[data-display-mode=dynamic] .night-workspace.library-inspector-list .night-file-row{grid-template-columns:minmax(0,1fr)}
  :root[data-display-mode=dynamic] #route-view #chapter-library .editorial-heading{grid-template-columns:minmax(0,1fr) 92px;gap:20px;margin-bottom:30px}
  :root[data-display-mode=dynamic] #route-view #chapter-library .demo-eyebrow{font-size:9px;gap:14px}
  :root[data-display-mode=dynamic] #route-view #chapter-library .demo-eyebrow>span:last-child{display:none}

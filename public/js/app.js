@@ -18,7 +18,6 @@ import {isFileDetailRoute,restoreFileDisclosures} from './file-detail-origin.js'
 import {workflowProjectHref} from './project-route.js';
 import {applyRoundPalette,mountRoundScene,projectScenePalette} from './round-scene.js';
 import {cacheProjectEntry,projectEntryId,projectEntryKey,readProjectEntry,validProjectPalette} from './project-entry.js';
-import {quickActionsMarkup,mountQuickActions} from './quick-actions.js';
 import {readDisplayMode,navigateDisplayMode,publicDynamicOnly} from './display-mode.js';
 import {mountDisplayMode} from './display-mode.js';
 import {parseManifestFile,requestStreamBackup} from './manifest-client.js';
@@ -167,7 +166,6 @@ const prepareEnvelope=mountLetterLinks(document,()=>state.hasLoaded&&!state.erro
 let cleanupDetailVideos=()=>{};
 let cleanupRoundScene=()=>{};
 let detailRead=null;
-let cleanupQuickActions=()=>{};
 let cleanupLibraryLoop=()=>{};
 let cleanupArtifactPreview=()=>{},fileDetailMarkup='';
 let renderGeneration=0,lastPath='',decisionBusyUntil=0,lastDecisionId=null;
@@ -257,7 +255,7 @@ function show(title,body,opener=document.activeElement,{animate=true,formDrawer=
  dialog.dataset.workspaceScope=state.scope;
  if(stream)applyDrawerTheme(dialog,opener,route().path[0]);
  state.opener=opener;state.openerSelector=opener?.id?'#'+CSS.escape(opener.id):opener?.dataset.action?`[data-action="${CSS.escape(opener.dataset.action)}"]`:null;
- $('#detail-title').textContent=title;$('#detail-content').innerHTML=stream?internalActionMarkup(body):body;const upload=dialog.querySelector('.library-inspector-upload');if(upload)$('#detail-title').append(upload);dialog.querySelector('.dialog-eyebrow').textContent=dialog.dataset.inspectorPage==='library'?'NOOR / 资料库':state.scope==='local'?'NOOR / 本机工作区':state.scope==='personal'?'NOOR':'NOOR';const form=dialog.querySelector('form');if(form&&!form.dataset.filter){const saved=drafts.read(form.id,form.dataset);if(saved){for(const [name,value] of Object.entries(saved)){const input=form.elements.namedItem(name);if(input&&input.type!=='file')input.value=value;}const note=document.createElement('p');note.className='notice';note.textContent='已恢复当前页面会话的文字草稿；文件请重新选择。';form.prepend(note);}const note=document.createElement('p');note.className='subtle';note.textContent='失败后保留输入；关闭可在本页重新打开恢复草稿。刷新或关闭网页前请保存。';if(!formDrawer)form.append(note);}const review=dialog.querySelector('[data-review]'),comment=dialog.querySelector('#review-comment');if(review&&comment)comment.value=drafts.read('review-comment',{aid:review.dataset.review})?.comment||'';applyWriteLock(dialog);dialog.showModal();if(animate){revealDialog(dialog);dialog.querySelector('.close-button').focus();}else cancelDialogMotion(dialog);
+ $('#detail-title').textContent=title;$('#detail-content').innerHTML=stream?internalActionMarkup(body):body;dialog.querySelector('.dialog-eyebrow').textContent=dialog.dataset.inspectorPage==='library'?'NOOR / 资料库':state.scope==='local'?'NOOR / 本机工作区':state.scope==='personal'?'NOOR':'NOOR';const form=dialog.querySelector('form');if(form&&!form.dataset.filter){const saved=drafts.read(form.id,form.dataset);if(saved){for(const [name,value] of Object.entries(saved)){const input=form.elements.namedItem(name);if(input&&input.type!=='file')input.value=value;}const note=document.createElement('p');note.className='notice';note.textContent='已恢复当前页面会话的文字草稿；文件请重新选择。';form.prepend(note);}const note=document.createElement('p');note.className='subtle';note.textContent='失败后保留输入；关闭可在本页重新打开恢复草稿。刷新或关闭网页前请保存。';if(!formDrawer)form.append(note);}const review=dialog.querySelector('[data-review]'),comment=dialog.querySelector('#review-comment');if(review&&comment)comment.value=drafts.read('review-comment',{aid:review.dataset.review})?.comment||'';applyWriteLock(dialog);dialog.showModal();if(animate){revealDialog(dialog);dialog.querySelector('.close-button').focus();}else cancelDialogMotion(dialog);
 }
 const ownerActions=new Set(['local-project-import','hermes-run','new-project','edit-project','new-task','edit-task','task-state','new-artifact','submit-version','new-source','file-source','source-version','link-material','handoff','new-version','import-backup','download-before-restore','apply-restore','reclaim-uploads','agent-report','agent-link','agent-register','agent-update','agent-retry','agent-attach','agent-deliver','agent-upload']);
 function writeLocked(){return state.loading||!state.hasLoaded||Boolean(state.error);}
@@ -628,7 +626,6 @@ function renderView({readerChange=false,returningProject=false,photo,chapterRetu
  if(state.scope==='local'&&state.hasLoaded){const safe=localProjectRoute(state.data,route());if(safe.hash!==(location.hash||'#/overview')){resetProjectSourceContexts(stream);replaceProjectLocation(safe.hash);}}
  cleanupDetailVideos();cleanupDetailVideos=()=>{};
  cleanupRoundScene();cleanupRoundScene=()=>{};
- const quickActionsFocused=$('#workspace-scope-bar').contains(document.activeElement);cleanupQuickActions();
  const {path,q}=route(),section=path[0],isOverview=section==='overview',streaming=readDisplayMode()==='dynamic';
  const fileDetail=isFileDetailRoute({path,q});
  if(!fileDetail&&fileDetailMarkup){cleanupArtifactPreview();cleanupArtifactPreview=()=>{};fileDetailMarkup='';}
@@ -639,9 +636,6 @@ function renderView({readerChange=false,returningProject=false,photo,chapterRetu
  const pageTheme=applyPageTheme(section);
  document.documentElement.dataset.projectSource=state.scope;
  document.title=document.title.replace(/ — (?:个人工作区|我的本地项目)$/,'')+(state.scope==='local'?' — 我的本地项目':'');
- $('#workspace-scope-bar').innerHTML=quickActionsMarkup(state.loading);
- cleanupQuickActions=mountQuickActions($('#workspace-scope-bar'));
- if(quickActionsFocused)$('#workspace-scope-bar [data-quick-toggle]')?.focus({preventScroll:true});
  $('.dialog-eyebrow').textContent=state.scope==='local'?'NOOR / 我的本地项目':'NOOR';
 
  const boundary=document.querySelector('#workspace>footer>span:last-child');
@@ -660,7 +654,10 @@ function renderView({readerChange=false,returningProject=false,photo,chapterRetu
  if(isOverview&&!streaming){$('[data-stat=running] .stat-name').textContent='任务登记';$('[data-stat=running] .micro').textContent='TASK RECORDS';const view=overview(d);for(const [id,v] of Object.entries({'stat-running':jobs(d).length,'stat-blocked':c.blocked,'stat-artifacts':c.files,'artifact-heading-count':c.files}))$('#'+id).textContent=v;for(const [id,v] of Object.entries({'project-rows':view.projects,'agent-list':view.agents,'activity-list':view.activity,'artifact-list':view.files}))$('#'+id).innerHTML=v;}
  else if(!streaming&&!fullPage)$('#route-view').innerHTML=state.loading&&!state.hasLoaded?`<div class="page-heading"><div><h2 id="page-title" tabindex="-1">${e(pageTheme.label)}</h2></div></div>`:renderPage(d,path,q,state.mode);
  if(state.loading&&!state.hasLoaded&&isOverview&&!streaming){$('#project-rows').innerHTML='<tr><td colspan="5">正在读取已保存项目…</td></tr>';for(const id of ['agent-list','activity-list','approval-list','artifact-list'])$('#'+id).replaceChildren();}
- if(state.loading){$('#workspace-scope-bar p').textContent=state.hasLoaded?'正在刷新，显示上次读取的记录…':'';$('#workspace-scope-bar p').hidden=!state.hasLoaded;if(!state.hasLoaded)document.querySelectorAll('.stat-value,.nav-count,#approval-heading-count,#artifact-heading-count').forEach(x=>x.textContent='—');}
+ const scopeStatus=$('#workspace-scope-bar p');
+ scopeStatus.hidden=!(state.loading&&state.hasLoaded);
+ scopeStatus.textContent=scopeStatus.hidden?'':'正在刷新，显示上次读取的记录…';
+ if(state.loading&&!state.hasLoaded){document.querySelectorAll('.stat-value,.nav-count,#approval-heading-count,#artifact-heading-count').forEach(x=>x.textContent='—');}
  const banner=$('#data-status');banner.hidden=state.loading||!state.error;
  banner.innerHTML=state.loading?(state.hasLoaded?'正在刷新，显示上次读取的记录…':'正在读取工作区…'):state.error?`${state.hasLoaded?`刷新失败，显示 ${e(readTime(state.lastReadAt))} 读取的记录。修改已暂停。 `:''}${e(state.error)} <button class="outline-button" data-action="retry">重新加载</button>`:'';
  if(!state.hasLoaded&&!state.loading&&state.error)document.querySelectorAll('.stat-value').forEach(x=>x.textContent='—');

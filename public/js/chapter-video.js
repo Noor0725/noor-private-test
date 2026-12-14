@@ -44,9 +44,9 @@ export function writeChapterVideoPreferences(value, storage) {
  target.setItem(CHAPTER_VIDEO_PREFERENCE_KEY, JSON.stringify(next));
  return next;
 }
-export function chapterVideoSettingsMarkup() {
+export function chapterVideoSettingsMarkup({compact=false}={}) {
  const preferences = readChapterVideoPreferences();
- return `<div class="setting-row chapter-video-settings" data-chapter-video-settings><div><strong>影像播放</strong><p>仅本浏览器保存。影像可见时静音播放，离开画面即暂停。点击画面或用回车、空格播放与暂停。</p><p data-chapter-videos-status role="status" hidden></p></div><div class="button-row"><button type="button" class="outline-button" data-chapter-videos-pause aria-pressed="${preferences.paused}">${preferences.paused ? '恢复自动播放' : '暂停全部影像'}</button></div></div>`;
+ return `<div class="setting-row chapter-video-settings" data-chapter-video-settings><div><strong>影像播放</strong>${compact?'':'<p>仅本浏览器保存。影像可见时静音播放，离开画面即暂停。点击画面或用回车、空格播放与暂停。</p>'}<p data-chapter-videos-status role="status" hidden></p></div><div class="button-row"><button type="button" class="outline-button" data-chapter-videos-pause aria-pressed="${preferences.paused}">${preferences.paused ? '恢复自动播放' : '暂停全部影像'}</button></div></div>`;
 }
 const mediaFailure = code => Object.assign(new Error(code), {code});
 const abortFailure = () => new DOMException('Media loading cancelled', 'AbortError');

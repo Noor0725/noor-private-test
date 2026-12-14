@@ -96,8 +96,7 @@
 :root[data-display-mode=dynamic] .demo-chapter .settings-split>.page-panel {padding:20px 0;background:#15231fbb}
 :root[data-display-mode=dynamic] .demo-chapter .setting-row {padding:20px 16px}
 :root[data-display-mode=dynamic] .demo-chapter .night-tools-content {background:var(--night-bg)}
-:root[data-display-mode=dynamic] .stream-nav>.stream-nav-toggle,
-:root[data-display-mode=dynamic] #workspace-scope-bar .quick-actions-toggle {background:#0b0e11bd;border:1px solid #ffffff25;border-radius:50%;color:#eee;mix-blend-mode:normal}
+:root[data-display-mode=dynamic] .stream-nav>.stream-nav-toggle {background:#0b0e11bd;border:1px solid #ffffff25;border-radius:50%;color:#eee;mix-blend-mode:normal}
 @media(max-width:1000px){
  :root[data-display-mode=dynamic] .demo-chapter .night-file-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
  :root[data-display-mode=dynamic] .demo-chapter .night-workflow-line{grid-template-columns:repeat(3,minmax(0,1fr))}

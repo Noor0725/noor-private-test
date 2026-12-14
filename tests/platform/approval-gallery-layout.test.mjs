@@ -1,34 +1,70 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import postcss from 'postcss';
-import {demoHeading} from '../../public/js/demo-story.js';
-import {assertOriginalVideo} from './fixtures/selected-media.mjs';
-const css=fs.readFileSync(new URL('../../public/css/xdr-light.css',import.meta.url),'utf8');
-const root=postcss.parse(css),scope=':root[data-display-mode=dynamic] #route-view ';
-function base(s){const r=root.nodes.find(n=>n.type==='rule'&&n.selector===scope+s);assert.ok(r,s);return Object.fromEntries(r.nodes.filter(n=>n.type==='decl').map(d=>[d.prop,d.value]));}
+import { legacyApprovalLetter, projectLetterHref } from '../../public/js/project-handoff.js';
+import { renderNightBusiness } from '../../public/js/night-business.js';
+import { emptyPersonalWorkspace } from '../../public/js/personal-workspace.js';
 
-test('approval introduction contains one original film and an accessible visible chapter title',()=>{
- const html=demoHeading('approvals',2);assertOriginalVideo(html,'approvals');
- assert.equal((html.match(/<video\b/g)||[]).length,1);assert.equal((html.match(/class="editorial-film"/g)||[]).length,1);
- assert.match(html,/<h2 id="stream-title-approvals" tabindex="-1">待我审批<\/h2>/);
- assert.doesNotMatch(html,/study-primary|study-secondary|study-tertiary|study-gallery|assets\/study-media/);
- assert.equal(base('.editorial-heading h2').position,'static');assert.equal(base('.editorial-heading h2')['clip-path'],'none');
+for (const [status, filter] of [
+  ['pending', 'pending_review'],
+  ['done', 'done'],
+  ['all', 'all'],
+])
+  test('legacy approval links preserve the project, search and ' + status + ' scope in Connect', () => {
+    const query = new URLSearchParams({ selected: 'review-1', project: 'p1', q: '校对 & 定稿?', status });
+    const link = legacyApprovalLetter('#/approvals?' + query, 'business.ethansilas.com');
+    const target = new URL(link, 'https://business.ethansilas.com');
+    assert.equal(target.pathname, '/connect/');
+    assert.deepEqual(Object.fromEntries(target.searchParams), {
+      projectId: 'p1',
+      approvalId: 'review-1',
+      q: '校对 & 定稿?',
+      filter,
+    });
+    assert.equal(legacyApprovalLetter('#/projects/p1'), null);
+    assert.equal(legacyApprovalLetter('https://example.invalid/#/approvals'), null);
+  });
+
+test('a review opened from another project carries the original tabs and round for return', (t) => {
+  const before = Object.getOwnPropertyDescriptor(globalThis, 'location');
+  t.after(() => {
+    if (before) Object.defineProperty(globalThis, 'location', before);
+    else delete globalThis.location;
+  });
+  globalThis.location = { origin: 'https://business.ethansilas.com' };
+  const link = projectLetterHref(
+    '/connect/?projectId=p2&approvalId=r1',
+    'p1',
+    new URLSearchParams('round=2&tab=files')
+  );
+  const target = new URL(link, location.origin);
+  assert.deepEqual(Object.fromEntries(target.searchParams), {
+    projectId: 'p2',
+    approvalId: 'r1',
+    from: 'project',
+    fromProject: 'p1',
+    projectQuery: 'round=2&tab=files',
+  });
 });
-test('approval header and media reserve their natural height above the business list',()=>{
- assert.equal(base('.editorial-heading').height,'auto');assert.equal(base('.editorial-heading')['min-height'],'0');
- assert.equal(base('.editorial-film').position,'relative');assert.equal(base('.editorial-film>.chapter-video').position,'relative');
- const media=base('.editorial-film :is(.chapter-video-stage,video)');assert.equal(media.height,'auto');assert.equal(media.position,'relative');
- assert.equal(media['object-fit'],'contain');assert.equal(media.transform,'none');
- assert.equal(base('.dynamic-chapter>.stream-chapter-body').position,'relative');
-});
-test('approval media uses the same rectangular containment at desktop and mobile widths',()=>{
- assert.equal(base('.editorial-film')['border-radius'],'0');
- assert.equal(base('.editorial-film :is(.chapter-video-stage,video)')['clip-path'],'none');
- for(const rule of root.nodes.filter(n=>n.type==='atrule'&&n.name==='media'))rule.walkRules(r=>{
-  if(!r.selector.includes('.editorial-film'))return;
-  r.walkDecls(d=>{if(d.prop==='object-fit')assert.equal(d.value,'contain');if(d.prop==='clip-path')assert.equal(d.value,'none');if(d.prop==='position')assert.notEqual(d.value,'absolute');});
- });
- const mobile=root.nodes.find(n=>n.type==='atrule'&&n.params==='(max-width:767px)');assert.ok(mobile);
- assert.match(mobile.toString(),/editorial-heading \.demo-title[^}]*grid-template-columns:1fr/);
+
+test('review queue includes text handoffs by state without leaking them into a project filter', () => {
+  const d = emptyPersonalWorkspace();
+  d.textQueue = [
+    { title: '待审 <新稿>', status: 'pending_review', href: '/connect/?jobId=a' },
+    { title: '定稿', status: 'confirmed', href: '/connect/?jobId=b' },
+  ];
+  const render = (query) =>
+    renderNightBusiness({
+      page: 'approvals',
+      d,
+      q: new URLSearchParams(query),
+      list: [],
+      parts: { filters: '' },
+    });
+  assert.match(render(''), /待审 &lt;新稿&gt;/);
+  assert.doesNotMatch(render(''), /jobId=b|<新稿>/);
+  assert.match(render('status=done'), /jobId=b/);
+  assert.doesNotMatch(render('project=p1'), /jobId=/);
+  assert.doesNotMatch(render('q=缺失'), /jobId=/);
+  d.textQueue = null;
+  assert.match(render(''), /role="status"[^>]*>[\s\S]*data-action="retry"/);
 });

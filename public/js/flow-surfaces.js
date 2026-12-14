@@ -1,7 +1,7 @@
 import {mountXdrSurfaceLight} from './xdr-surface-light.js';
 // Presentation only: keep each original control as the outer element so its
 // identity, ARIA, event handlers and delegated routing remain intact.
-const PILL_SELECTOR = '.badge,.night-project-status,.night-review-state,.night-file-ledger-row>[data-label="状态"],.night-step>strong,.night-step-state:not(.night-step-state-visually-hidden),.library-type-pill,.workflow-token,.workflow-word,.filter-pill';
+const PILL_SELECTOR = '.badge,.night-project-status,.night-review-state,.night-file-ledger-row>[data-label="状态"],.night-step>strong,.night-step-state:not(.night-step-state-visually-hidden),.workflow-token,.workflow-word,.filter-pill';
 const SCOPE_SELECTOR = '.dynamic-chapter,#detail-dialog';
 export function mountFlowSurfaces(root=document){
  const doc=root.ownerDocument||root;

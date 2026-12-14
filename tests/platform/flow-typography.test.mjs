@@ -1,48 +1,55 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-const read=p=>fs.readFileSync(new URL('../../'+p,import.meta.url),'utf8');
-test('primary pages use the original Cosmic face, including controls and identifiers, with explicit child-page boundaries',()=>{
- const base=read('public/css/type-unification.css'),css=read('public/css/xdr-light.css');
- // Existing readable fallbacks remain intact. The original font has no CJK glyphs.
- for(const name of ['bodyCJK','headingCJK','numeric','displayLatin']){
-  const family=base.match(new RegExp('--'+name+':([^;]+);'))?.[1];assert.ok(family);assert.doesNotMatch(family,/Cosmic/i);
- }
- const scope=css.slice(css.indexOf('/* The owner requested'));
- assert.match(scope,/#route-view \.dynamic-chapter :not\(:where\(/);
- assert.match(scope,/font-family:"Cosmic Solace",var\(--main-cjk,var\(--bodyCJK\)\)!important/);
- for(const boundary of ['#detail-dialog','.night-detail-view','.night-review-detail','.night-file-detail','.night-material-view','.agent-work','.night-library-list','.night-event-body','.night-disclosure-body','.settings-split>.page-panel'])assert.ok(scope.includes(boundary),boundary);
- const excluded=scope.slice(scope.indexOf(':not(:where('),scope.indexOf(')){'));
- for(const primary of ['.night-project-row','.night-review-row','.night-file-ledger-row','button','input'])assert.ok(!excluded.includes(primary),`${primary} remains in the owner's main-page font scope`);
- assert.match(read('public/js/study-layout.js'),/demo-english chapter-display-title/);
- assert.match(read('public/js/editorial-opening.js'),/editorial-wordmark chapter-display-title/);
- assert.match(css,/#detail-page\{[^}]*font-family:var\(--bodyCJK\)/);
+const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
+import { editorialOpening } from '../../public/js/editorial-opening.js';
+test('the UI, identifiers and Chinese labels use readable tokens, separate from hero lettering', () => {
+  const base = read('public/css/type-unification.css');
+  assert.match(base, /--font-ui:'JetBrains Mono'[^;]*'PingFang SC'[^;]*sans-serif/);
+  for (const name of ['bodyCJK', 'headingCJK', 'numeric', 'displayLatin']) {
+    assert.ok(base.includes('--' + name + ':var(--font-ui)'));
+  }
+  assert.match(base, /html,body,button,input,textarea,select,option,optgroup\{font-family:var\(--font-ui\)/);
+  assert.match(base, /\.chapter-hero-title[^{]*\{\s*font-family:'Cosmic Solace'/);
+  assert.match(base, /font-variant-numeric:tabular-nums/);
 });
-test('chapters avoid legacy viewport heights, with a stable compact opening for browser toolbars',()=>{
- for(const name of fs.readdirSync(new URL('../../public/css/',import.meta.url)).filter(x=>x.endsWith('.css'))){
-  const css=read('public/css/'+name);
-  if(name==='business-mobile-opening.css'){
-   // iOS browser chrome must not resize an already-scrolling sticky stage.
-   // The new compact-only layer deliberately uses the small viewport and
-   // falls back to normal flow for short touch windows.
-   assert.doesNotMatch(css,/\b100(?:l)?vh\b/,name);
-   assert.match(css,/@media \(max-width:999px\), \(max-height:699px\), \(pointer:coarse\)/);
-   assert.match(css,/height:100svh/);
-   assert.match(css,/@media \(max-height:620px\) and \(pointer:coarse\)/);
-  }else assert.doesNotMatch(css,/\b100(?:s|l)?vh\b/,name);
- }
+test('compact opening reserves a stable viewport and safe area, and releases short screens', () => {
+  const css = read('public/css/business-mobile-opening.css');
+  assert.doesNotMatch(css, /\b100(?:l)?vh\b/);
+  assert.match(css, /@media \(max-width:999px\), \(max-height:699px\), \(pointer:coarse\)/);
+  assert.match(css, /height:100svh/);
+  assert.match(css, /env\(safe-area-inset-bottom/);
+  assert.match(css, /@media \(max-height:620px\) and \(pointer:coarse\)/);
 });
-test('overview summary remains open, with complete authored lines and unboxed reading surfaces',()=>{
- const stream=read('public/js/dynamic-stream.js'),css=read('public/css/xdr-light.css'),shell=read('noor-shell.html');
- assert.match(stream,/<details class="night-overview-disclosure" open>/);
- assert.match(stream,/一起<em>工作，<\/em>/);
- assert.equal((stream.match(/<span data-statement-line>/g)||[]).length,3);
- assert.match(css,/\.narrative-collage>\.panel\{[^}]*border:0;[^}]*border-radius:0;[^}]*background:none/);
- assert.doesNotMatch(shell,/data-dynamic-css="css\/flow-surfaces\.css"/);
+test('the opening distinguishes an unread count from zero and preserves each status link', () => {
+  const waiting = editorialOpening(),
+    ready = editorialOpening({ pending: 0, inProgress: 17 });
+  assert.ok(waiting.includes('data-opening-count="pending">—'));
+  assert.ok(ready.includes('data-opening-count="pending">0'));
+  assert.ok(ready.includes('data-opening-count="in-progress">17'));
+  const labels = [...ready.matchAll(/href="#\/projects\?([^"]+)"/g)].map((m) =>
+    new URLSearchParams(m[1]).get('status')
+  );
+  assert.deepEqual(labels, ['待我审批', '协作中']);
+  assert.match(ready, /opening-type-loop/);
+  assert.match(ready, /data-action="open-control"/);
 });
-test('settings uses the shared complete-URL navigator and both motion lifecycles are cleaned up',()=>{
- assert.match(read('public/js/app.js'),/function go\(path,params=\{\}\)\{navigation\.navigate\(url\(path,params\)\);\}/);
- const stream=read('public/js/dynamic-stream.js');
- assert.match(stream,/mountSettingsMotion\(root\)/);assert.match(stream,/mountFlowSurfaces\(document\)/);
- assert.match(stream,/dispose=\(\)=>\{settings\.dispose\(\);stopFlowSurfaces\(\);stopSettingsMotion\(\)/);
+test('one persistent live region carries the refresh state through route replacement', () => {
+  const html = read('noor-shell.html');
+  assert.equal((html.match(/id="workspace-scope-bar"/g) || []).length, 1);
+  assert.match(html, /id="workspace-scope-bar"[^>]*><p role="status" aria-live="polite" hidden>/);
+  assert.doesNotMatch(html, /data-quick-toggle|quick-actions-menu/);
+});
+test('stream disposal releases the settings, surface and timeline mounts', () => {
+  const stream = read('public/js/dynamic-stream.js');
+  const disposal = stream.slice(stream.indexOf('dispose=(options)=>'));
+  for (const [release, mount] of [
+    ['stopSettingsMotion', 'mountSettingsMotion'],
+    ['stopFlowSurfaces', 'mountFlowSurfaces'],
+    ['stopActivityTimeline', 'mountActivityTimeline'],
+  ]) {
+    assert.ok(stream.includes(release + '=' + mount + '('));
+    assert.ok(disposal.includes(release + '()'));
+  }
+  assert.ok(disposal.includes('settings.dispose()'));
 });

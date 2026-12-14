@@ -45,11 +45,14 @@ test('artifact collection keeps older deliverables and existing version-detail r
  assert.match(html,/历史交付 · 未分轮/);assert.match(html,/data-download="f8" data-version="v8"/);
  const detail=renderNightBusiness({...opts,selected:files[8]});assert.match(detail,/existing-detail/);assert.match(detail,/#\/artifacts\?project=p&amp;q=keep/);
 });
-test('dynamic appearance exposes three core cards and nine editable styles in a closed advanced disclosure',()=>{
+test('appearance keeps the controls for density, cursor, motion and a single playback toggle',()=>{
  const html=dynamicAppearance({preferences:{density:'standard',reducedMotion:false}});
  assert.equal((html.match(/class="dynamic-setting-card"/g)||[]).length,3);
- assert.match(html,/<details class="dynamic-advanced-settings">/);assert.doesNotMatch(html,/<details[^>]+\bopen\b/);
- assert.equal((html.match(/data-page-theme=/g)||[]).length,9);
- for(const id of ['density','reduced-motion','cursor-style','cursor-reset','display-mode'])assert.ok(html.includes('id="'+id+'"'),id);
- for(const action of ['theme-save','theme-cancel','theme-defaults'])assert.ok(html.includes('data-action="'+action+'"'));
+ for(const id of ['density','reduced-motion','cursor-style']){
+  assert.equal(html.split('id="'+id+'"').length,2);
+  assert.ok(html.includes('data-setting-choice="'+id+'"'));
+ }
+ assert.equal((html.match(/data-chapter-videos-pause/g)||[]).length,1);
+ assert.equal((html.match(/data-display-choice=/g)||[]).length,2);
+ assert.doesNotMatch(html,/data-page-theme=|dynamic-advanced-settings/);
 });

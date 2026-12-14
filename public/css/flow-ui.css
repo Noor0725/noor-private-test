@@ -29,24 +29,11 @@
 #detail-dialog[data-theme=activity]{--flow-surface:#19303d;--flow-pill:#203c4a}
 #detail-dialog[data-theme=settings]{--flow-surface:#26362e;--flow-pill:#2d4637}
 #detail-dialog:is(.noor-inspector,.noor-snap-dialog)::backdrop{background:rgba(3,5,9,.45)}
-#detail-dialog:is(.noor-inspector,.noor-snap-dialog) :is(.close-button,.library-inspector-upload),
-:root[data-display-mode=dynamic] #route-view .night-library-action-toggle{
+#detail-dialog:is(.noor-inspector,.noor-snap-dialog) .close-button,:root[data-display-mode=dynamic] #route-view .night-library-action-toggle{
  display:inline-grid;place-items:center;flex:0 0 40px;box-sizing:border-box;width:40px;height:40px;min-width:40px;min-height:40px;padding:0;border:1px solid #ffffff26;border-radius:12px;background:#ffffff0d;box-shadow:none;color:var(--flow-ink);line-height:1;
 }
 #detail-dialog:is(.noor-inspector,.noor-snap-dialog) .close-button{font-size:26px}
 #detail-dialog:is(.noor-inspector,.noor-snap-dialog) .close-button:is(:hover,:focus-visible){background:#ffffff18;color:var(--flow-ink)!important}
-#detail-dialog:is(.noor-inspector,.noor-snap-dialog) .library-inspector-upload:disabled{opacity:.4;cursor:not-allowed}
-#detail-dialog.noor-inspector .library-inspector-search{display:flex;align-items:center;gap:12px;box-sizing:border-box;width:100%;min-height:48px;padding:12px 16px;border:1px solid #ffffff1a;border-radius:12px;background:#ffffff08;box-shadow:none}
-#detail-dialog.noor-inspector .library-inspector-search:focus-within{border-color:#f7f4eb80;outline:2px solid #f7f4eb33;outline-offset:2px}
-#detail-dialog.noor-inspector .library-inspector-search input{flex:1;min-width:0;width:100%;padding:0;border:0;border-radius:0;outline:0;background:transparent;box-shadow:none;color:var(--flow-ink)}
-#detail-dialog.noor-inspector .library-inspector-search input::placeholder{color:#eae6df99}
-#detail-dialog.noor-inspector .library-type-pills{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:0;border:0;background:transparent}
-#detail-dialog.noor-inspector .library-type-pill{min-height:36px;padding:7px 10px;border:1px solid #ffffff26;border-radius:9999px;background:var(--flow-pill);color:#f7f4eb;box-shadow:none}
-#detail-dialog.noor-inspector .library-type-pill[aria-pressed=true]{outline:2px solid #f7f4eb;outline-offset:2px}
-#detail-dialog.noor-inspector .library-project-picker summary{min-height:36px;padding:7px 12px;border:1px solid #ffffff1a;border-radius:12px;background:#ffffff0d;box-shadow:none}
-#detail-dialog.noor-inspector .library-project-popover{padding:8px;border:1px solid #ffffff24;border-radius:12px;background:var(--flow-surface);box-shadow:none;backdrop-filter:none}
-#detail-dialog.noor-inspector .library-project-option{border-radius:12px;color:var(--flow-ink)}
-#detail-dialog.noor-inspector .library-project-option:is(:hover,:focus-visible,[aria-pressed=true]){background:#ffffff12;outline-offset:1px}
 
 :root[data-display-mode=dynamic] #route-view .dynamic-chapter:not(.stream-layout-workflows) :is(.night-project-row,.night-review-row,.night-file-ledger-row,.night-event-trigger),
 #detail-dialog:is(.noor-inspector,.noor-snap-dialog) .night-workspace .night-file-row{
@@ -63,15 +50,10 @@
 :root[data-display-mode=dynamic] #route-view :is(.night-action-arrow,.night-file-arrow,.night-portal-arrow),
 #detail-dialog:is(.noor-inspector,.noor-snap-dialog) .night-workspace .night-file-arrow{display:inline-grid;place-items:center;flex:0 0 36px;box-sizing:border-box;width:36px;height:36px;min-width:36px;padding:0;border:1px solid #ffffff1a;border-radius:12px;background:#ffffff0d;box-shadow:none;color:var(--flow-ink)!important}
 :root[data-display-mode=dynamic] #route-view [data-projects-toggle],
-:root[data-display-mode=dynamic] #route-view .night-library-footer .text-link,
-#detail-dialog:is(.noor-inspector,.noor-snap-dialog) :is(.library-page-button,.library-list-complete){min-height:38px;padding:8px 16px;border:1px solid #ffffff26;border-radius:12px;background:#ffffff0d;box-shadow:none;color:var(--flow-ink)}
-#detail-dialog .library-inspector-footer{display:flex;justify-content:flex-end;margin-top:20px;padding-top:16px;border-top:1px solid #ffffff1a}
-#detail-dialog .library-list-complete{min-height:0!important;font-size:12px;line-height:1.5}
+:root[data-display-mode=dynamic] #route-view .night-library-footer .text-link{min-height:38px;padding:8px 16px;border:1px solid #ffffff26;border-radius:12px;background:#ffffff0d;box-shadow:none;color:var(--flow-ink)}
 :root[data-display-mode=dynamic] #route-view .dynamic-chapter:not(.stream-layout-workflows) .night-event{border:0}
 @media(max-width:767px){
  #detail-dialog:is(.noor-inspector,.noor-snap-dialog){padding:22px 18px;border-radius:14px}
- #detail-dialog.noor-inspector .library-type-pills{width:100%;box-sizing:border-box}
- #detail-dialog.noor-inspector .library-type-pill{flex:1 0 auto;justify-content:center}
  :root[data-display-mode=dynamic] #route-view .dynamic-chapter:not(.stream-layout-workflows)>.stream-chapter-body>.night-business{padding:12px}
  #detail-dialog.noor-inspector .night-file-row{gap:12px;grid-template-columns:minmax(0,1fr) 36px}
 }

@@ -49,9 +49,9 @@ test('floating native dialog stays 16px offshore with no CSS display rule that c
 test('Flow CSS contains only component styling, no font, media-source or automatic-opening behavior',()=>{
  assert.doesNotMatch(cssText,/@font-face|https?:|DOMContentLoaded|showModal\(|\.workflow-gallery|\.workflow-scene/);
  css.walkDecls(d=>{assert.notEqual(d.prop,'font-family');if(d.prop==='animation-timing-function'||d.prop==='transition')assert.doesNotMatch(d.value,/1\.56/);});
- const search=[];css.walkRules(rule=>{if(rule.selector==='#detail-dialog.noor-inspector .library-inspector-search')search.push(declarations(rule));});
- assert.equal(search[0]['border-radius'],'12px');assert.equal(search[0].background,'#ffffff08');
- assert.equal(search[0]['box-shadow'],'none');
+ assert.doesNotMatch(cssText,/library-inspector-|library-type-pill|library-project-picker/);
+ const close=ruleDeclarations(css,'#detail-dialog:is(.noor-inspector,.noor-snap-dialog) .close-button');
+ assert.equal(close['font-size'],'26px');
 });
 
 test('existing clip/reveal choreography retains zero overshoot and settles in 520ms',()=>{

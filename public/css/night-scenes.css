@@ -174,9 +174,6 @@
 /* AFTERLAND exists once, at its real frame ratio. Files continue on its dark ground. */
 :root[data-display-mode=dynamic] .stream-layout-artifacts[data-night-layout]>.stream-chapter-body::before{background:linear-gradient(180deg,#181c25,#10151c 72%)}
 :root[data-display-mode=dynamic] .night-scene-collection .night-scene-rule{display:none}
-:root[data-display-mode=dynamic] #workspace-scope-bar .quick-actions-toggle{width:44px;min-width:44px;height:44px;padding:10px;border:0;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none;color:#eef1eb;mix-blend-mode:difference}
-:root[data-display-mode=dynamic] #workspace-scope-bar .quick-actions-toggle>span:last-child{display:none}
-:root[data-display-mode=dynamic] #workspace-scope-bar .quick-actions-plus{font-family:var(--bodyCJK);font-size:25px;font-weight:300}
 @media(max-width:650px){
  :root[data-display-mode=dynamic] .night-scene-collection .night-scene-sticky{height:88svh;min-height:540px}
  :root[data-display-mode=dynamic] .night-scene-collection .night-scene-copy{bottom:9%;max-width:none}
