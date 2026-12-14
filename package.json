@@ -11,7 +11,7 @@
     "build": "npm run build:shell && node scripts/run-framework.mjs build",
     "build:showcase": "node scripts/restore-transfer-assets.mjs && node scripts/build-showcase.mjs",
     "start": "node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js dev --config dist/server/wrangler.json --local --persist-to .wrangler/state --ip 127.0.0.1 --inspector-port 0",
-    "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
+    "lint": "eslint . --max-warnings=0 --ignore-pattern dist --ignore-pattern .next",
     "db:generate": "drizzle-kit generate",
     "test": "node --test src/test/*.test.js tests/cloud/*.test.mjs tests/upload/*.test.mjs tests/status/*.test.mjs tests/maintenance/*.test.mjs tests/closure/*.test.mjs tests/platform/*.test.mjs tests/cloudflare/*.test.mjs tests/codex-once/*.test.mjs tests/machine/*.test.mjs tests/public-add/*.test.mjs tests/public-read/*.test.mjs",
     "preview:local": "node scripts/local-closure-server.mjs",
