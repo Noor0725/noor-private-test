@@ -3,13 +3,6 @@ import {linkMaterial} from './workspace-model.js';
 import {registerTextArtifact,savePersonalVersion,submitVersion} from './personal-workspace.js';
 import {reviewContextCurrent} from './input-context.js';
 import {validAgentSpec} from './agent-spec.js';
-export const AGENT_COMMAND_FIELDS={
- agentReport:['agent','projectId','title','externalTaskId','taskUrl','reportId','status','observedAt','summary','materialId','versionId'],
- agentRegister:['agent','projectId','title','externalTaskId','provenance','note','taskUrl'],agentLink:['jobId','taskUrl'],
- agentUpdate:['jobId','status','reason','observedAt'],agentRetry:['jobId','note'],
- agentAttach:['jobId','materialId','versionId'],agentUpload:['jobId','fileId','name','source','summary'],
- agentDeliver:['jobId','name','content','summary','kind','question']
-};
 const ensure=(v,m)=>{if(!v)throw Object.assign(new WorkflowError(m),{name:'WorkflowError'});};
 const text=(v,label,n,required=true)=>{ensure(typeof v==='string'&&v.trim().length<=n&&(!required||v.trim().length),`请填写${label}（最多 ${n} 字）`);return v.trim();};
 const date=v=>typeof v==='string'&&Number.isFinite(Date.parse(v));
