@@ -1,3 +1,4 @@
+import {currentReviews} from './input-context.js';
 import {escapeHtml as esc,routeHref as link} from './markup.js';
 import {isFailureReport} from './upload-contract.js';
 import {projectRounds,roundResults,roundName} from './project-rounds.js';
@@ -9,7 +10,7 @@ import {letterUrl} from './project-handoff.js';
 import {ACTIVE_AGENT_ROLES,uploadAgentRole} from './agent-roles.js';
 import {agentParticipation,agentParticipationLabel} from './agent-participation.js';
 import {auditEvents} from './audit-record.js';
-import {currentReviews,phaseLabel,projectPhase,projectPhaseCounts} from './workflow-model.js';
+import {phaseLabel,projectPhase,projectPhaseCounts} from './workflow-model.js';
 import {projectUrl} from './project-route.js';
 export const readTime=at=>{const d=new Date(at);return Number.isNaN(d.getTime())?'—':new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(d);};
 const norm=s=>String(s||'').toLowerCase().replace(/[\s_-]+/g,'');

@@ -38,12 +38,18 @@ export function agentRetry(d,{jobId,note},now,uid){
  const j=currentJob(d,jobId);ensure(j.provenance!=='self_report','自报任务请在原应用处理，再提交新的上报事件');ensure(['blocked','returned','outdated'].includes(agentJobState(d,j).key),'只有受阻、退回或版本失效的任务可登记重试');
  const reason=text(note,'重试说明',2000);j.attempt++;j.status='registered';j.reason=reason;j.updatedAt=now;j.observedAt=now;event(d,j,'登记下一次尝试',`第 ${j.attempt} 次；${reason}。未重发外部请求。`,now,uid);return j;
 }
+function bindJobInput(d,j,materialId,versionId,now,uid){
+ const projectId=j.projectId;
+ const linked=d.workspace.references.some(r=>r.projectId===projectId&&r.materialId===materialId&&r.versionId===versionId);
+ if(!linked)linkMaterial(d,{projectId,materialId,versionId},now,uid+'-reference');
+ j.inputs=j.inputs.filter(r=>r.materialId!==materialId);
+ j.inputs.push({materialId,versionId});
+}
 export function agentAttach(d,{jobId,materialId,versionId},now,uid){
  const j=currentJob(d,jobId);ensure(!['review','approved'].includes(agentJobState(d,j).key),'当前版本已交审核，请先处理审批');
  const m=d.workspace.materials.find(m=>m.id===materialId);ensure(m&&m.versions.some(v=>v.id===versionId),'资料或版本不存在');
  ensure(!j.inputs.some(r=>r.materialId===materialId&&r.versionId===versionId),'该资料版本已关联此任务');
- if(!d.workspace.references.some(r=>r.projectId===j.projectId&&r.materialId===materialId&&r.versionId===versionId))linkMaterial(d,{projectId:j.projectId,materialId,versionId},now,uid+'-reference');
- j.inputs=j.inputs.filter(r=>r.materialId!==materialId);j.inputs.push({materialId,versionId});j.updatedAt=now;
+ bindJobInput(d,j,materialId,versionId,now,uid);j.updatedAt=now;
  event(d,j,'关联任务资料',`${m.name} 的指定版本已同时引用到所属项目。`,now,uid);return j;
 }
 export function agentDeliver(d,input,now,uid){
@@ -91,7 +97,7 @@ export function agentReport(d,input,now,uid){
  if(!j){j={id:uid,projectId:input.projectId,agent:input.agent,title,externalTaskId,taskUrl,provenance:'self_report',note:'通过已登录会话提交的 Agent 自报，未经独立核验。登录身份只证明提交账户，不证明 Agent 身份。',status:'registered',reason:'',attempt:1,createdAt:now,updatedAt:now,observedAt,inputs:[],deliveries:[],reports:[]};d.agentWork??={schema:1,jobs:[]};d.agentWork.jobs.push(j);}
  j.reports??=[];ensure(j.reports.length<500,'此任务上报已达 500 条，请先备份');
  const prior=latestReport(j);const newest=!prior||Date.parse(observedAt)>=Date.parse(prior.observedAt);
- if(newest&&materialId){if(!d.workspace.references.some(r=>r.projectId===j.projectId&&r.materialId===materialId&&r.versionId===versionId))linkMaterial(d,{projectId:j.projectId,materialId,versionId},now,uid+'-reference');j.inputs=j.inputs.filter(r=>r.materialId!==materialId);j.inputs.push({materialId,versionId});}
+ if(newest&&materialId)bindJobInput(d,j,materialId,versionId,now,uid);
  j.reports.push({...payload,receivedAt:now});const latest=latestReport(j);j.observedAt=latest.observedAt;j.title=latest.title;j.taskUrl=latest.taskUrl;j.updatedAt=now;
  event(d,j,'收到 Agent 自报',`事件 ${reportId} · 自报${REPORT_STATES[input.status]}\n发生于 ${observedAt}；收到于 ${now}\n${summary}${latest.reportId!==reportId?'\n这是较早的事件，仅保留历史，不替换最新状态。':''}`,now,uid);return j;
 }

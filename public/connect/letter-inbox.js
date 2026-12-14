@@ -1,5 +1,4 @@
 import {composeLetterState} from '../js/letter-state.js';
-export {workspaceLetters,composeLetterState,letterStatusGroup,selectLetters} from '../js/letter-state.js';
 const workspaceError=()=>Error('工作区回执不完整，请刷新后重试。');
 
 export function cloudLetters(client){

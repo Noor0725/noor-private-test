@@ -1,13 +1,7 @@
 import {validateAttachment} from './local-files.js';
-import {hasInputBinding,reviewContextCurrent,outdatedInputs,invalidateInputReviews} from './input-context.js';
+import {hasInputBinding,currentReviews,TEMPLATES,defaultTemplate,outdatedInputs,invalidateInputReviews} from './input-context.js';
 // Inputs, template selection and manual handoff receipts extend the v3 demo data.
 // Run status is derived from the existing output versions and approvals, never copied.
-export const TEMPLATES = Object.freeze([
-  {id:'lesson',name:'精品课 · 双重审核',categories:['精品课'],description:'整理输入材料，分别确认内容与课程初稿。'},
-  {id:'presentation',name:'PPT · 内容到初稿',categories:['PPT'],description:'先审核内容范围，再验收演示初稿。'},
-  {id:'document',name:'文档 · 整理与校对',categories:['论文','文案'],description:'整理引用和结构；内容与格式初稿都保留人工节点。'},
-  {id:'personal',name:'个人项目 · 人工确认',categories:['个人项目','软件开发'],description:'核对需求和当前版本，由本人决定下一步。'}
-]);
 export const STEPS = Object.freeze([
   {id:'inputs',name:'输入材料',actor:'本人',description:'从资料库引用具体来源版本。输入材料可被多个项目引用。'},
   {id:'content',name:'内容整理',actor:'按项目分工',description:'准备可审核的内容版本。当前仅展示本地文件，无 Agent 执行。'},
@@ -67,8 +61,8 @@ export const materialVersion=(d,mid,vid)=>{const m=d.workspace?.materials.find(m
 export const projectReferences=(d,pid)=>(d.workspace?.references||[]).filter(r=>r.projectId===pid);
 export function runForProject(d,pid){
   const project=d.projects.find(p=>p.id===pid);if(!project)return null;
-  const template=TEMPLATES.find(t=>t.id===d.workspace?.plans.find(p=>p.projectId===pid)?.templateId)||TEMPLATES.find(t=>t.categories.includes(project.category))||TEMPLATES[3];
-  const files=d.files.filter(f=>f.projectId===pid),reviews=d.approvals.filter(a=>a.projectId===pid&&files.some(f=>f.id===a.fileId&&f.currentVersionId===a.versionId)&&reviewContextCurrent(d,a));
+  const template=TEMPLATES.find(t=>t.id===d.workspace?.plans.find(p=>p.projectId===pid)?.templateId)||defaultTemplate(project.category);
+  const files=d.files.filter(f=>f.projectId===pid),reviews=currentReviews(d,pid);
   const content=reviews.filter(a=>a.kind==='内容审核'),draft=reviews.filter(a=>a.kind==='初稿定版'),references=projectReferences(d,pid);
   const reviewState=list=>!list.length?'待准备':list.some(a=>a.status==='returned')?'待修改':list.some(a=>a.status!=='confirmed')?'待人工审核':'已确认';
   const outdated=outdatedInputs(d,pid);

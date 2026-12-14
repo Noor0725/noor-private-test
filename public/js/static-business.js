@@ -1,7 +1,7 @@
+import {currentReviews} from './input-context.js';
 import { escapeHtml as e, routeHref as url } from './markup.js';
 import { CATEGORIES, projectCategory } from './business-categories.js';
 import {
-  currentReviews,
   phaseLabel,
   projectPhaseCounts,
   fileVersion,

@@ -15,13 +15,13 @@ const renderWorkspacePage=dynamicMode
  ? (await import('./night-workspace.js')).renderNightWorkspacePage
  : (await import('./static-workspace-views.js')).renderWorkspacePage;
 import {jobs} from './agent-work.js';
-import {reviewContextCurrent} from './input-context.js';
+import {reviewContextCurrent,currentReviews,availableReviewKinds} from './input-context.js';
 import {FILE_LIMIT_NOTE,fileUsage} from './local-files.js';
 import {renderAgentCards} from './agent-status.js';
 import {projectReferences,materialVersion} from './workspace-model.js';
 import {themePreferences} from './theme-preferences.js';
 import {renderThemeEditor} from './theme-editor.js';
-import {CATEGORIES,counts,projectState,projectPhase,phaseLabel,projectPhaseCounts,currentReviews,fileState,fileVersion,approvalLabel} from './workflow-model.js';
+import {CATEGORIES,counts,projectState,projectPhase,phaseLabel,projectPhaseCounts,fileState,fileVersion,approvalLabel} from './workflow-model.js';
 const a=(path,label,params={},cls='outline-button')=>`<a class="${cls}" href="${e(url(path,params))}">${e(label)}</a>`;
 const empty=(text='没有符合条件的记录')=>`<div class="empty-state"><p>${e(text)}</p><small>可调整筛选，或通过页面按钮创建记录。</small></div>`;
 const badge=(text,neutral=false)=>`<span class="badge ${neutral?'neutral':''}">${e(text)}</span>`;
@@ -123,7 +123,7 @@ function artifacts(d,q) {
  const list=d.files.filter(f=>(!pid||f.projectId===pid)&&(!type||f.type===type)&&(!status||fileState(d,f)===status)&&`${f.name} ${pName(d,f.projectId)}`.toLowerCase().includes(keyword));
  const f=list.find(f=>f.id===q.get('selected'))||(dynamicMode?undefined:list[0]),params={project:pid,type,status,q:q.get('q')||'',...(dynamicMode&&q.get('expanded')?{expanded:q.get('expanded')}:{})};let detail=empty('请选择文件');
  if(f){const v=fileVersion(d,f.id,q.get('version'))||fileVersion(d,f.id);
- detail=`<div class="detail-intro"><h3>${e(f.name)}</h3>${badge(fileState(d,f,v.id))}</div>${projectHandoffLink(d,f.projectId,{jobId:handoffJobId(d,'fileId',f.id)})}${rows([['所属项目',pName(d,f.projectId)],['当前版本',fileVersion(d,f.id).label],['正在查看',v.label+(v.id===f.currentVersionId?' · 当前':' · 历史只读')]])}${preview(d,f,v.id,'output',dynamicMode)}<section class="inner-panel">${title('修改摘要')}<p>${e(v.summary)}</p></section><section>${title('线性版本历史',f.versions.length+' 个版本')}<ol class="history-list">${[...f.versions].reverse().map(vv=>`<li><a href="${e(url('artifacts',{...params,selected:f.id,version:vv.id}))}">${e(vv.label)}${vv.id===f.currentVersionId?' · 当前':''}</a><small>${e(time(vv.at))}</small><p>${e(vv.summary)}</p></li>`).join('')}</ol></section><div class="button-row artifact-actions">${f.type==='text'&&v.id===f.currentVersionId&&d.projects.find(p=>p.id===f.projectId).lifecycle==='active'?`<button class="outline-button" data-action="new-version" data-file="${f.id}">${d.isDemo?'创建文字材料新版本（演示）':'创建文字新版本'}</button>${!d.isDemo&&['内容审核','初稿定版'].some(kind=>!d.approvals.some(a=>a.fileId===f.id&&a.versionId===v.id&&a.kind===kind&&reviewContextCurrent(d,a)))?`<button class="primary-button" data-action="submit-version" data-file="${f.id}" data-version="${v.id}">送审 ${e(v.label)}</button>`:''}`:''}</div>${!d.isDemo?'<p class="notice">保存版本不会自动送审；退回后请创建修改版本，再主动送审。旧批准不适用于新版本。</p>':''}<p class="preview-note">历史查看和下载不会覆盖当前版本。文件随项目归档。</p>`;
+ detail=`<div class="detail-intro"><h3>${e(f.name)}</h3>${badge(fileState(d,f,v.id))}</div>${projectHandoffLink(d,f.projectId,{jobId:handoffJobId(d,'fileId',f.id)})}${rows([['所属项目',pName(d,f.projectId)],['当前版本',fileVersion(d,f.id).label],['正在查看',v.label+(v.id===f.currentVersionId?' · 当前':' · 历史只读')]])}${preview(d,f,v.id,'output',dynamicMode)}<section class="inner-panel">${title('修改摘要')}<p>${e(v.summary)}</p></section><section>${title('线性版本历史',f.versions.length+' 个版本')}<ol class="history-list">${[...f.versions].reverse().map(vv=>`<li><a href="${e(url('artifacts',{...params,selected:f.id,version:vv.id}))}">${e(vv.label)}${vv.id===f.currentVersionId?' · 当前':''}</a><small>${e(time(vv.at))}</small><p>${e(vv.summary)}</p></li>`).join('')}</ol></section><div class="button-row artifact-actions">${f.type==='text'&&v.id===f.currentVersionId&&d.projects.find(p=>p.id===f.projectId).lifecycle==='active'?`<button class="outline-button" data-action="new-version" data-file="${f.id}">${d.isDemo?'创建文字材料新版本（演示）':'创建文字新版本'}</button>${!d.isDemo&&availableReviewKinds(d,f.id,v.id).length>0?`<button class="primary-button" data-action="submit-version" data-file="${f.id}" data-version="${v.id}">送审 ${e(v.label)}</button>`:''}`:''}</div>${!d.isDemo?'<p class="notice">保存版本不会自动送审；退回后请创建修改版本，再主动送审。旧批准不适用于新版本。</p>':''}<p class="preview-note">历史查看和下载不会覆盖当前版本。文件随项目归档。</p>`;
  detail=detail.replace('<p class="preview-note">固定规则：保留文件原色，不受深色主题影响。</p>','');
  if(q.get('version')&&!fileVersion(d,f.id,q.get('version')))detail='<p class="notice" role="status">请求的产物版本不存在，当前显示最新版本；请核对后再打开、下载或送审。</p>'+detail;
  if(!dynamicMode&&themePreferences.theme('artifacts').id==='black'){

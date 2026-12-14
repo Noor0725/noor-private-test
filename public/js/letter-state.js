@@ -104,6 +104,7 @@ export function selectLetters(letters,filter='all',q=''){
  });
 }
 
+export const newestLetterFirst=(a,b)=>String(b.at||b.createdAt||'').localeCompare(String(a.at||a.createdAt||''));
 export function composeLetterState(business,general,projectId=null){
  if(!Number.isSafeInteger(business?.revision)||business.revision<0)throw workspaceError();
  const data=business.data,projectRows=workspaceLetters(data,projectId);
@@ -113,7 +114,7 @@ export function composeLetterState(business,general,projectId=null){
  const projectNames=new Map(data.projects.map(p=>[p.id,p.name]));
  const jobs=projectRows.map(job=>({...job,revision:business.revision,projectName:projectNames.get(job.projectId)}));
  if(!projectId)jobs.push(...general.jobs.map(job=>({...job,source:'task',projectId:null,revision:general.revision})));
- jobs.sort((a,b)=>String(b.at||b.createdAt||'').localeCompare(String(a.at||a.createdAt||'')));
+ jobs.sort(newestLetterFirst);
  return {revision:projectId?business.revision:general.revision,project,projects:data.projects.map(({id,name})=>({id,name})),jobs,
   readOnly:business.publicReadOnly===true||business.maintenanceReadOnly===true,canCompose:!project||project.lifecycle==='active'&&!data.projectRounds?.some(record=>record.projectId===project.id)};
 }

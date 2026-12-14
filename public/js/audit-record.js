@@ -1,5 +1,6 @@
+import {currentReviews} from './input-context.js';
 import {escapeHtml as escape} from './markup.js';
-import {fileVersion, currentReviews, phaseLabel, projectPhase, projectPhaseCounts} from './workflow-model.js';
+import {fileVersion, phaseLabel, projectPhase, projectPhaseCounts} from './workflow-model.js';
 import {agentName} from './upload-contract.js';
 import {projectRounds,roundName,roundResults,resultFormat} from './project-rounds.js';
 import {letterUrl} from './project-handoff.js';

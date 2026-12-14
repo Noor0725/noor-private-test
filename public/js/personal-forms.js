@@ -1,4 +1,4 @@
-import {reviewContextCurrent} from './input-context.js';
+import {availableReviewKinds} from './input-context.js';
 import {escapeHtml as e} from './markup.js';
 import {fileVersion} from './workflow-model.js';
 import {projectCategoryOptions} from './business-categories.js';
@@ -25,5 +25,5 @@ export function personalProjectForm(project){
 export function taskForm(pid,t){return `<form id="personal-task-form" data-project="${e(pid)}" ${t?`data-task="${e(t.id)}"`:''}>${field('任务名称','title',t?.title,200,true)}${field('任务负责人','owner',t?.owner||'本人',80)}<label>任务状态<select name="status"><option value="todo" ${t?.status!=='done'?'selected':''}>待处理</option><option value="done" ${t?.status==='done'?'selected':''}>已完成</option></select></label><p class="notice">任务由你手动记录和完成，不会触发自动执行。</p>${actions(t?'保存任务修改':'新增任务')}</form>`;}
 export function artifactForm(d,pid){return `<form id="personal-artifact-form"><label>所属项目<select name="projectId" required>${d.projects.filter(p=>p.lifecycle==='active').map(p=>`<option value="${e(p.id)}" ${p.id===pid?'selected':''}>${e(p.name)}</option>`).join('')}</select></label>${field('产物名称','name','',160,true)}${area('文字正文','content','',30000,true,8)}${area('版本说明','summary','首次登记',1000,true,2)}<p class="notice">保存为 v1.0，状态为“未送审”。登记不会自动进入审批队列，也不会发送给 AI。</p>${actions('登记文字产物')}</form>`;}
 export function submitForm(d,fileId,versionId){const f=d.files.find(f=>f.id===fileId),v=fileVersion(d,fileId,versionId);if(!f||!v)return '';
- const kinds=['内容审核','初稿定版'].filter(kind=>!d.approvals.some(a=>a.fileId===fileId&&a.versionId===versionId&&a.kind===kind&&reviewContextCurrent(d,a)));
+ const kinds=availableReviewKinds(d,fileId,versionId);
  return `<form id="personal-review-form" data-file="${e(fileId)}" data-version="${e(versionId)}"><p><strong>${e(f.name)} · ${e(v.label)}</strong></p><p class="notice">绑定当前输入：${e(d.workspace.references.filter(r=>r.projectId===f.projectId).map(r=>{const m=d.workspace.materials.find(m=>m.id===r.materialId);return m.name+' '+m.versions.find(v=>v.id===r.versionId).label;}).join('；')||'无输入引用')}。来源或流程模板变化后须重新送审。</p><p class="notice">本次只提交这个版本。通过审批不会执行 Agent、发送文件或发布网站。</p><label>审批类型<select name="kind" required>${kinds.map(k=>`<option>${k}</option>`).join('')}</select></label>${area('本次审批要求','question','请核对本版本是否符合项目目标与验收标准。',2000,true)}${actions('提交此版本审批')}</form>`;}

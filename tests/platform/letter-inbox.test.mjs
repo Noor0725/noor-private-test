@@ -5,7 +5,8 @@ import {openSqlite} from '../../lib/status/sqlite-db.mjs';
 import {CONNECT_AUTH_SCHEMA} from '../../lib/noor/connect-auth.mjs';
 import {CONNECT_TEXT_SCHEMA} from '../../lib/noor/connect-text.mjs';
 import {createApiClient} from '../../public/connect/connect.js';
-import {cloudLetters,selectLetters} from '../../public/connect/letter-inbox.js';
+import {cloudLetters} from '../../public/connect/letter-inbox.js';
+import {selectLetters} from '../../public/js/letter-state.js';
 import worker from '../../worker/showcase.mjs';
 
 test('one inbox keeps immutable project reviews, scoped jobs and public handoffs on their owning revisions',async t=>{

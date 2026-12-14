@@ -2,7 +2,7 @@ import {createDiskProjectStore} from '../js/local-disk-store.js';
 import {localLetterResultId,saveTextTask,textFileForTask} from '../js/local-text-tasks.js';
 import {registerTextArtifact,saveTask,submitVersion} from '../js/personal-workspace.js';
 import {decide} from '../js/workflow-model.js';
-import {workspaceLetters} from './letter-inbox.js';
+import {workspaceLetters,newestLetterFirst} from '../js/letter-state.js';
 
 function conflict(message){
  return Object.assign(new Error(message),{status:409});
@@ -33,7 +33,7 @@ export function localLetterState({data,revision},projectId){
  }
  const all=[...letters,...jobs.filter(job=>!usedReviews.has(job.review?.id))]
   .map(job=>({...job,revision,projectName:names.get(job.projectId)}))
-  .sort((a,b)=>String(b.at||b.createdAt||'').localeCompare(String(a.at||a.createdAt||'')));
+  .sort(newestLetterFirst);
  return {revision,jobs:all,
   project,projects:data.projects.map(({id,name,lifecycle})=>({id,name,lifecycle})),canCompose:!!activeProject(data,projectId)};
 }

@@ -1,5 +1,6 @@
 import {libraryPage} from './library-index.js';
-import {TEMPLATES,STEPS,materialVersion,runForProject} from './workspace-model.js';
+import {TEMPLATES} from './input-context.js';
+import {STEPS,materialVersion,runForProject} from './workspace-model.js';
 
 export function renderWorkspacePage(d,path,q,ui){
  const {e,url,a,empty,badge,select,search,head,title,time,rows,tabs,preview}=ui;

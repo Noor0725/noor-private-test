@@ -1,4 +1,4 @@
-import {hasInputBinding,inputSignature,reviewContextCurrent,outdatedInputs} from './input-context.js';
+import {hasInputBinding,inputSignature,REVIEW_KINDS,availableReviewKinds,outdatedInputs} from './input-context.js';
 import {emptyWorkspace} from './workspace-model.js';
 import {WorkflowError,createProject,addEvent,publishTextVersion} from './workflow-model.js';
 import {isSupportedProjectCategory} from './business-categories.js';
@@ -40,8 +40,8 @@ export function savePersonalVersion(d,fileId,content,summary,now,id){
 }
 export function submitVersion(d,{fileId,versionId,kind,question},now,id){
  requirePersonal(d);const f=d.files.find(f=>f.id===fileId);ensure(f,'产物不存在');editable(d,f.projectId);unique(d,id);
- ensure(f.currentVersionId===versionId,'只能送审当前版本；旧版本保留只读');ensure(['内容审核','初稿定版'].includes(kind),'请选择审批类型');
- const v=f.versions.find(v=>v.id===versionId);ensure(v,'版本不存在');ensure(!d.approvals.some(a=>a.fileId===fileId&&a.versionId===versionId&&a.kind===kind&&reviewContextCurrent(d,a)),'此版本已提交过该类审批；退回后请保存修改版本再送审');
+ ensure(f.currentVersionId===versionId,'只能送审当前版本；旧版本保留只读');ensure(REVIEW_KINDS.includes(kind),'请选择审批类型');
+ const v=f.versions.find(v=>v.id===versionId);ensure(v,'版本不存在');ensure(availableReviewKinds(d,fileId,versionId).includes(kind),'此版本已提交过该类审批；退回后请保存修改版本再送审');
  ensure(!outdatedInputs(d,f.projectId),'来源已有新版，请先更新项目引用再送审');
  const review={...(hasInputBinding(d)?{inputSignature:inputSignature(d,f.projectId)}:{}),id,projectId:f.projectId,fileId,versionId,kind,required:true,applicant:'本人',question:string(question,'本次审批要求',2000),status:'pending',createdAt:now};d.approvals.push(review);
  addEvent(d,{projectId:f.projectId,fileId,versionId,approvalId:id,title:'主动送审 · '+kind,type:'审批',result:'待处理',detail:`${f.name} ${v.label}；${review.question}。仅本地人工审批，不发送给 AI 或外部服务。`},now,id+'-event');return review;

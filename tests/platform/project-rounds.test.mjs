@@ -4,7 +4,7 @@ import test from 'node:test';
 import {setup} from '../upload/harness.mjs';
 import worker,{BUSINESS_OWNER_ID} from '../../worker/showcase.mjs';
 import {machineWorkspace} from '../../lib/noor/service.mjs';
-import {workspaceLetters} from '../../public/connect/letter-inbox.js';
+import {workspaceLetters} from '../../public/js/letter-state.js';
 import {projectPhase} from '../../public/js/project-rounds.js';
 import {projectRoundMarkup} from '../../public/js/project-round-view.js';
 

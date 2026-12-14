@@ -1,4 +1,4 @@
-import {reviewContextCurrent} from './input-context.js';
+import {reviewContextCurrent,currentReviews,REVIEW_KINDS} from './input-context.js';
 import {validateWorkspace} from './workspace-model.js';
 import {isSupportedProjectCategory} from './business-categories.js';
 import {paperFinalReduction,paperReductionLabels} from './paper-reduction.js';
@@ -42,7 +42,7 @@ export function validateWorkflow(d) {
   d.approvals.forEach(a=>{
     const f=d.files.find(f=>f.id===a.fileId);
     ok(f && f.projectId===a.projectId && f.versions.some(v=>v.id===a.versionId),'approval.version relation');
-    ok(['内容审核','初稿定版'].includes(a.kind),'approval.kind');
+    ok(REVIEW_KINDS.includes(a.kind),'approval.kind');
     ok(['pending','confirmed','returned','superseded'].includes(a.status),'approval.status');
     ok(typeof a.required==='boolean','approval.required');ok(date(a.createdAt),'approval.createdAt');if(a.decidedAt)ok(date(a.decidedAt),'approval.decidedAt');
     if(a.status==='returned') ok(text(a.comment),'approval.return comment');
@@ -53,7 +53,6 @@ export function validateWorkflow(d) {
   return d;
 }
 export const fileVersion = (d,fileId,versionId) => {const f=d.files.find(f=>f.id===fileId);return f?.versions.find(v=>v.id===(versionId||f.currentVersionId));};
-export const currentReviews = (d,projectId) => d.approvals.filter(a=>(!projectId||a.projectId===projectId)&&d.files.some(f=>f.id===a.fileId&&f.currentVersionId===a.versionId)&&reviewContextCurrent(d,a));
 export const phaseLabel = Object.freeze({working:'协作中',review:'待我审批',delivered:'已交付'});
 export function projectPhase(d,project){
  const record=d.projectRounds?.find(item=>item.projectId===project.id);
