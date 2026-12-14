@@ -6,7 +6,7 @@ import {createHash} from 'node:crypto';
 import {build} from 'esbuild';
 import {compileShells} from './compile-shells.mjs';
 import {bundleChapters} from './bundle-chapters.mjs';
-import {retiredStaticClient} from '../public/js/showcase-dynamic-only.js';
+import {retiredStaticClient} from '../lib/noor/showcase-dynamic-only.mjs';
 const output=path.resolve('dist-showcase');
 if(fs.existsSync(output))throw Error('dist-showcase already exists; do not overwrite an existing build');
 const {html:{dynamic:dynamicHtml}}=compileShells({dynamicOnly:true});

@@ -9,7 +9,7 @@ import {handleActivity,handleUpload} from '../lib/noor/agent-upload.mjs';
 import {handleConnectText} from '../lib/noor/connect-text.mjs';
 import {handleNoor} from '../lib/noor/service.mjs';
 import {kickCloudReduction} from '../lib/noor/cloud-reduction.mjs';
-import {retiredStaticEntry,retiredStaticClient} from '../public/js/showcase-dynamic-only.js';
+import {retiredStaticEntry,retiredStaticClient} from '../lib/noor/showcase-dynamic-only.mjs';
 // Text handoffs and business projects use separate workspace rows. The text
 // workspace keeps its existing owner key and can read its historical project.
 import {BUSINESS_OWNER_ID} from '../lib/noor/upload-workspace.mjs';

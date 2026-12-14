@@ -17,7 +17,7 @@ The latest signature request preserves the original bitmap and exact reveal path
 
 ## Preserved activity list
 
-`public/js/legacy/night-business-list.js` and `public/css/legacy/night-business-list.css` preserve the prior functional presentation. `#/activity?view=list` invokes it, including filters, three-item preview, remaining-record drawer, expanded records and raw JSON. The default activity page uses the new cards. The original list regression suite runs against this preserved module.
+`public/js/legacy/night-business-list.js` uses the shared `public/css/night-business.css` stylesheet. `#/activity?view=list` invokes it, including filters, three-item preview, remaining-record drawer, expanded records and raw JSON. The default activity page uses the new cards. The original list regression suite runs against this preserved module.
 
 ## Tests and build
 

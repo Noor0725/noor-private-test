@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
-import {retiredStaticClient} from '../public/js/showcase-dynamic-only.js';
+import {retiredStaticClient} from '../lib/noor/showcase-dynamic-only.mjs';
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const mime=file=>({js:'text/javascript',mjs:'text/javascript',css:'text/css',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',svg:'image/svg+xml',webp:'image/webp',gif:'image/gif',avif:'image/avif',mp4:'video/mp4',otf:'font/otf',ttf:'font/ttf',woff:'font/woff',woff2:'font/woff2'})[file.split('.').at(-1).toLowerCase()];
 function files(directory){return fs.existsSync(directory)?fs.readdirSync(directory,{withFileTypes:true}).flatMap(e=>e.isDirectory()?files(path.join(directory,e.name)):[path.join(directory,e.name)]):[];}
