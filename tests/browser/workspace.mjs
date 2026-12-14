@@ -1,4 +1,4 @@
-import { chromium } from 'playwright-core';
+import { launchBrowser, workflowOpened } from './preview.cjs';
 import { readFileSync } from 'node:fs';
 import { resolve, extname, sep } from 'node:path';
 import assert from 'node:assert/strict';
@@ -120,12 +120,7 @@ async function intercept(route) {
     await route.abort().catch(() => {});
   }
 }
-const executablePath =
-  process.env.CHROME_BIN ||
-  (process.platform === 'darwin'
-    ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-    : undefined);
-const browser = await chromium.launch({ executablePath, headless: true });
+const browser = await launchBrowser('chromium');
 try {
   for (const [width, height, isMobile, motion] of [
     [1512, 982, false, 'reduce'],
@@ -196,9 +191,7 @@ try {
       if (isMobile) assert.ok(Math.abs(geometry.still.width / geometry.still.height - 16 / 9) < 0.02);
       assert.ok(!geometry.font.includes('Cosmic'));
       await open('#/workflows?project=' + a.id, '#workflow-case-dialog[open]');
-      await page
-        .locator('#workflow-case-dialog[data-phase=open] #workflow-case-title')
-        .waitFor({ state: 'attached' });
+      await page.waitForFunction(workflowOpened);
       assert.equal(
         (await page.locator('#workflow-case-dialog #workflow-case-title').textContent()).trim(),
         '城市街巷影像'

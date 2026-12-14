@@ -1,8 +1,6 @@
 // Read-only browser regression against a populated showcase or preview.
 const assert = require('node:assert/strict');
-const {chromium, webkit} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const base = new URL(process.env.PREVIEW_URL || 'http://127.0.0.1:4173/');
-const engine = process.env.BROWSER || 'chromium';
+const {base,engine,launchBrowser,chapterRestored}=require('../tests/browser/preview.cjs');
 
 // Read computed compositor masks while the transition is running. A route
 // change, or an animation name without a moving edge, is insufficient.
@@ -51,7 +49,7 @@ async function checkArchive(page, phone) {
   const before = await page.evaluate(() => window.lastPressY);
   const back = page.locator('#detail-page .archive-back');
   if (phone) await back.tap(); else await back.click();
-  await page.waitForFunction(() => !document.documentElement.dataset.detailPage && !document.documentElement.dataset.pageTransition);
+  await page.waitForFunction(chapterRestored);
   await page.waitForTimeout(800);
   assert.ok(Math.abs((await page.evaluate(() => scrollY))-before) < 1, 'Library return moved the atlas');
   await verifyCurtain(page, 'Library');
@@ -117,7 +115,7 @@ async function checkSize(browser, width) {
         assert.ok(Math.abs(note.gap-2) < .5); assert.equal(note.font,'12px');
       }
       await page.locator('.round-back').click();
-      await page.waitForFunction(() => !document.documentElement.dataset.detailPage && !document.documentElement.dataset.pageTransition);
+      await page.waitForFunction(chapterRestored);
       await page.waitForTimeout(800); // Include delayed focus, font and image restoration.
       assert.ok(Math.abs((await page.evaluate(() => scrollY))-before) < 1, 'Project return moved the list');
     }
@@ -130,10 +128,7 @@ async function checkSize(browser, width) {
 }
 
 (async () => {
-  const browser = await ({chromium,webkit}[engine]).launch({
-    executablePath: process.env.BROWSER_EXECUTABLE || undefined,
-    channel: process.env.BROWSER_CHANNEL || undefined,
-  });
+  const browser = await launchBrowser();
   try { for (const width of [1440,390]) await checkSize(browser,width); }
   finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode=1; });

@@ -1,13 +1,12 @@
 // Optional browser acceptance runner. Supply an installed Playwright/browser.
-const {chromium,webkit}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const {base,engine,launchBrowser}=require('../tests/browser/preview.cjs');
 const fs=require('node:fs');
 const assert=require('node:assert/strict');
-const base=process.env.PREVIEW_URL||'http://127.0.0.1:4173/';
 const dir=process.env.EVIDENCE_DIR||'qa/project-background-transform';
-const safari=process.env.BROWSER==='webkit';
+const safari=engine==='webkit';
 fs.mkdirSync(dir,{recursive:true});
 (async()=>{
- const browser=await (safari?webkit:chromium).launch({executablePath:process.env.BROWSER_EXECUTABLE||undefined});
+ const browser=await launchBrowser(safari?'webkit':'chromium');
  const result={base,engine:safari?'WebKit':'Chromium',checks:[],errors:[],sizes:[]};
  for(const mobile of (safari?[true]:[false,true])){
   const width=mobile?390:1440,height=mobile?844:900;

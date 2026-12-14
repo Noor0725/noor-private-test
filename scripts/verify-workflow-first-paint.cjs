@@ -3,6 +3,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 
+const {base,launchBrowser,alignTrack,workflowOpened}=require('../tests/browser/preview.cjs');
+
 async function checkFirstPaint(page, url, output) {
   const held = new Map();
   for (const file of ['bg-01.webp','bg-02.webp']) {
@@ -64,7 +66,7 @@ async function checkFirstPaint(page, url, output) {
     await page.goto(new URL('#/workflows',url).href,{waitUntil:'domcontentloaded'});
     const chapter=page.locator('#chapter-workflows'),cards=chapter.locator('[data-workflow-card]');
     await cards.first().waitFor({state:'attached'});
-    await chapter.locator('.workflow-cases-space').evaluate(n=>scrollBy({top:n.getBoundingClientRect().top+.5,behavior:'instant'}));
+    await chapter.locator('.workflow-cases-space').evaluate(alignTrack);
     await page.mouse.move(6,90);
     await Promise.race([Promise.all([...held.values()].map(h=>h.requested)),new Promise((_,reject)=>{const t=setTimeout(()=>reject(Error('Missing catalog requests')),25000);t.unref();})]);
     const settled=i=>page.waitForFunction(i=>{
@@ -137,7 +139,7 @@ async function checkStaticGlass(page, url, output) {
     assert.ok(surface.ready && surface.plate && surface.active===i && Math.abs(surface.viewport-page.viewportSize().height)<=2,JSON.stringify({...surface,plate:Boolean(surface.plate)}));
     assert.equal(surface.fill,'rgba(24, 19, 16, 0.56)');assert.equal(surface.border,'rgba(255, 240, 228, 0.16)');
     await card.locator('.workflow-current-link').click();
-    await page.waitForFunction(()=>document.querySelector('#workflow-case-dialog[open]')?.dataset.phase==='open');
+    await page.waitForFunction(workflowOpened);
     const detail=await page.locator('#workflow-case-dialog').evaluate(d=>({
       plate:d.querySelector('.workflow-panel-photo canvas')?.toDataURL(),photo:d.querySelector('.round-scene>img').currentSrc,
       surfaces:[...d.querySelectorAll('.round-overview,.round-panel,.round-disclosures')].map(n=>[getComputedStyle(n).backgroundColor,getComputedStyle(n).borderTopColor])
@@ -156,14 +158,13 @@ async function checkStaticGlass(page, url, output) {
 module.exports={checkFirstPaint,checkStaticGlass};
 
 if(require.main===module){
-  const browsers=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   (async()=>{
-    const browser=await browsers[process.env.BROWSER||'chromium'].launch({channel:process.env.BROWSER_CHANNEL||undefined,executablePath:process.env.BROWSER_EXECUTABLE||undefined});
+    const browser=await launchBrowser();
     try{
       for(const [width,height] of [[1440,900],[390,844]]){
         const context=await browser.newContext({viewport:{width,height},hasTouch:width===390,isMobile:width===390,deviceScaleFactor:2,serviceWorkers:'block'});
         try {
-          const base=process.env.PREVIEW_URL||'http://localhost:4173/',output=path.join(process.env.QA_OUTPUT||'artifacts/workflow',String(width));
+          const output=path.join(process.env.QA_OUTPUT||'artifacts/workflow',String(width));
           console.log(await checkFirstPaint(await context.newPage(),base,output));
           console.log(await checkStaticGlass(await context.newPage(),base,output));
         } finally{await context.close();}

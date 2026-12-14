@@ -1,6 +1,8 @@
 // Exercise the actual modal mounted by the workflow rail, including touch input.
 const assert = require('node:assert/strict');
 
+const {base,launchBrowser,alignTrack,workflowOpened,workflowReturned}=require('../tests/browser/preview.cjs');
+
 function sampleWorkflow() {
   const frames = [];
   const dialog = document.getElementById('workflow-case-dialog');
@@ -36,7 +38,7 @@ async function checkWorkflow(page, url, {touch, reduced = false}) {
     await page.mouse.move(40,120);
     await page.mouse.wheel(0,2);
   }
-  await track.evaluate(n => scrollBy({top:n.getBoundingClientRect().top+.5,behavior:'instant'}));
+  await track.evaluate(alignTrack);
   if (reduced) {
     await page.waitForFunction(() => document.querySelector('#chapter-workflows').dataset.workflowMotion === 'static');
   } else {
@@ -64,11 +66,11 @@ async function checkWorkflow(page, url, {touch, reduced = false}) {
   assert.equal(hitProject,pick,'The input point must hit the visible card');
   await page.evaluate(sampleWorkflow);
   if (touch) await page.touchscreen.tap(x,y); else await page.mouse.click(x,y);
-  await page.waitForFunction(() => document.querySelector('#workflow-case-dialog[open]')?.dataset.phase === 'open');
+  await page.waitForFunction(workflowOpened);
   assert.equal(await page.evaluate(() => new URLSearchParams(location.hash.split('?')[1]).get('project')),pick);
   const close = page.locator('#workflow-case-dialog .workflow-dial');
   if (touch) await close.tap(); else await close.click();
-  await page.waitForFunction(() => !document.querySelector('#workflow-case-dialog[open]') && location.hash==='#/workflows');
+  await page.waitForFunction(workflowReturned);
   const frames = await page.evaluate(() => window.stopWorkflowSample());
   for (const keyboard of [false,true]) {
     await page.evaluate(({keyboard}) => {
@@ -89,10 +91,10 @@ async function checkWorkflow(page, url, {touch, reduced = false}) {
     const press = await page.evaluate(() => window.returnInput);
     assert.deepEqual(press,{blocked:true,held:true,idle:true,y:viewport.y},
       'A fresh press must land on the returned card while its wheel and touch tail is still contained');
-    await page.waitForFunction(() => document.querySelector('#workflow-case-dialog[open]')?.dataset.phase==='open');
+    await page.waitForFunction(workflowOpened);
     assert.equal(await page.evaluate(() => new URLSearchParams(location.hash.split('?')[1]).get('project')),pick);
     await page.keyboard.press('Escape');
-    await page.waitForFunction(() => !document.querySelector('#workflow-case-dialog[open]') && location.hash==='#/workflows');
+    await page.waitForFunction(workflowReturned);
   }
   await page.waitForTimeout(500);
   assert.equal(await page.evaluate(() => scrollY), viewport.y, 'Exact workflow entry position after return');
@@ -121,13 +123,8 @@ async function checkWorkflow(page, url, {touch, reduced = false}) {
 
 module.exports = {checkWorkflow};
 if (require.main === module) {
-  const browsers = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
-  const engine = process.env.BROWSER || 'chromium';
-  const base = process.env.PREVIEW_URL || 'http://127.0.0.1:4173/';
   (async() => {
-    const browser = await browsers[engine].launch({
-      channel:process.env.BROWSER_CHANNEL || undefined,executablePath:process.env.BROWSER_EXECUTABLE || undefined,
-    });
+    const browser = await launchBrowser();
     try {
       for (const [width,height] of [[1440,900],[390,844]]) {
         for (const reduced of [false,true]) {

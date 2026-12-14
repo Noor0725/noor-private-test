@@ -1,14 +1,13 @@
 // Geometry acceptance for the project-only layout. No workspace data is written.
-const {chromium,webkit}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const {base,engine,launchBrowser}=require('../tests/browser/preview.cjs');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const base=process.env.PREVIEW_URL||'http://127.0.0.1:4173/';
 const dir=process.env.EVIDENCE_DIR||'qa/project-background-transform';
-const safari=process.env.BROWSER==='webkit';
+const safari=engine==='webkit';
 const baseline=JSON.parse(fs.readFileSync(require('node:path').join(__dirname,`../docs/project-background-transform/layout/layout-${safari?'webkit':'chromium'}.json`),'utf8'));
 const close=(actual,expected,label)=>assert(Math.abs(actual-expected)<1,`${label}: ${actual} != ${expected}`);
 (async()=>{
- const browser=await(safari?webkit:chromium).launch({executablePath:process.env.BROWSER_EXECUTABLE||undefined});
+ const browser=await launchBrowser(safari?'webkit':'chromium');
  const result={base,engine:safari?'WebKit':'Chromium',cases:[],errors:[]};
  for(const width of(safari?[390]:[1440,390])){
   const mobile=width===390,context=await browser.newContext({viewport:{width,height:mobile?844:900},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1});
