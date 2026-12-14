@@ -1,3 +1,4 @@
+import {escapeHtml,routeHref} from './markup.js';
 import {shelves} from './source-archive.js';
 import {libraryPage} from './library-index.js';
 
@@ -5,6 +6,15 @@ const names={text:'文字资料',image:'图片素材',pdf:'PDF',restricted:'文�
 const covers=new Map();
 export function libraryLoopEligible(d,q,paging=libraryPage(d,q)){
  return !paging.matched&&paging.total>0;
+}
+export function materialHistory(material,selectedId,params){
+ const items=[...material.versions].reverse().map(version=>{
+  const current=version.id===selectedId?'aria-current="true"':'';
+  const href=routeHref('library',{...params,selected:material.id,version:version.id});
+  const latest=version.id===material.currentVersionId?' · 最新':'';
+  return `<li><a ${current} href="${escapeHtml(href)}">${escapeHtml(version.label)}${latest}</a><p>${escapeHtml(version.summary)}</p></li>`;
+ });
+ return `<ol class="history-list">${items.join('')}</ol>`;
 }
 export function materialKind(m,v){
  const name=v?.attachment?.name||m.name||'';

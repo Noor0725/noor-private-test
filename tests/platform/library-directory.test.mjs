@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { emptyPersonalWorkspace } from '../../public/js/personal-workspace.js';
-import { libraryLoopItems, libraryLoopEligible } from '../../public/js/library-loop-view.js';
+import { libraryLoopItems, libraryLoopEligible, materialHistory } from '../../public/js/library-loop-view.js';
 import { renderNightWorkspacePage } from '../../public/js/night-workspace.js';
 const e = (value) =>
   String(value ?? '').replace(
@@ -165,4 +165,14 @@ test('empty shelves, missing selections and filtered misses preserve the underly
   assert.ok(libraryLoopEligible(data, query));
   assert.equal(results(data, query).length, 4);
   assert.match(render(data, 'view=files&q=不存在的词'), /暂无符合条件的资料/);
+});
+
+test('source history distinguishes selected from latest and preserves the shelf and filter',()=>{
+ const versions=[{id:'v1',label:'<旧>',summary:'a & b'},{id:'v2',label:'新版',summary:'已修订'}];
+ const history=materialHistory({id:'m&1',currentVersionId:'v2',versions},'v1',{shelf:'incoming',q:'x y'});
+ assert.equal(versions[0].id,'v1');
+ assert.equal((history.match(/aria-current="true"/g)||[]).length,1);
+ assert.ok(history.indexOf('新版 · 最新')<history.indexOf('&lt;旧&gt;'));
+ assert.ok(history.includes('aria-current="true" href="#/library?shelf=incoming&amp;q=x+y&amp;selected=m%261&amp;version=v1"'));
+ assert.ok(history.includes('a &amp; b'));
 });
