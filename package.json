@@ -24,7 +24,8 @@
     "predev": "npm run build:shell",
     "prepreview:local": "npm run build:shell",
     "test:showcase": "node --test tests/showcase/*.test.mjs",
-    "typecheck": "npm run build:shell && tsc --noEmit --incremental false"
+    "typecheck": "npm run build:shell && tsc --noEmit --incremental false",
+    "architecture": "node scripts/architecture.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
