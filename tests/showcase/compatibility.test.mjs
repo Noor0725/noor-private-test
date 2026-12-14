@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync, readdirSync } from 'node:fs';
+import test from 'node:test';
+
+test('compatibility registry accounts for every archive and ignores unrelated local snapshots', () => {
+  const { visual, pages } = JSON.parse(readFileSync('scripts/compat/releases.json', 'utf8'));
+  const archives = [...Object.keys(visual), ...Object.keys(pages)].map((k) => k + '.tar.gz');
+  assert.deepEqual(
+    archives.sort(),
+    readdirSync('scripts/compat')
+      .filter((f) => f.endsWith('.tar.gz'))
+      .sort()
+  );
+  const dir = 'dist-showcase/noor-visual/';
+  const releases = readdirSync(dir);
+  for (const id of Object.keys(visual)) assert.ok(releases.includes(id), id);
+  const current = releases.filter((id) => !visual[id] && !pages['pages-' + id]);
+  assert.equal(current.length, 2, 'one source release and one runtime bundle');
+  assert.deepEqual(
+    current.map((id) => !!JSON.parse(readFileSync(dir + id + '/manifest.json', 'utf8')).runtimeShell).sort(),
+    [false, true]
+  );
+});
+
+test('the last published workspace and its lazy letter imports remain byte compatible', () => {
+  const expected = {
+    'noor-visual/a3c0a0f624d7406413655083/cache-runtime.js':
+      'eb17e17f26d2a8bf9941a491811760dc4df88f01ecab83d41fc52bedebb08221',
+    'noor-visual/a3c0a0f624d7406413655083/chapter-fonts.css':
+      '20cb7aceb3f136e46a59ec0154de686fb4506c487b73729a5ade19fe2b49baaa',
+    'noor-visual/a3c0a0f624d7406413655083/demo-motion.js':
+      'e34d981d657f250c9d15cdddb36c1343ea664d5b069e442f6e77a235c33de43a',
+    'noor-visual/a3c0a0f624d7406413655083/manifest.json':
+      '1ad83db95e81261bd6e1132dcc1126e6b2805e46e3f2459c91d0af74e716ea52',
+    'noor-visual/a3c0a0f624d7406413655083/workspace.css':
+      '499a9f29d080b473343da105e24b7e7f03e6123f04e15307d0f719f55a18c97d',
+    'noor-visual/a3c0a0f624d7406413655083/workspace.js':
+      '4ee7f29b7585cb9206029fd521afc244a65573cb5c4bef1b68ea6545bbdac24b',
+    'connect/bundles/chunk-CLBTPHXY.js': 'a930f21e17ddb261b4b2620bbddb4804b134a9b458945e894fa5b44f7e551af5',
+    'connect/bundles/chunk-K7VNH5JB.js': 'f5f9b3d79c2ae45d1489afcd0d0e83c4519199fd3e2dd0fb04532e1eeb398a96',
+    'connect/bundles/chunk-NYZHJEZF.js': 'f795ded712bf641bea17d56b017ccf6d58f965655cffe56850cf8874430acb40',
+    'connect/bundles/chunk-TZ7XS5IL.js': '6ad7e513986a1ef5587cf78f52beef224cd43e6c7751e28417155ab87fe32868',
+    'connect/bundles/connect-FKJQYQZH.js': 'd3f29699eb6e39dccdf2de8e07a4a178639f252dd7f90f71923ec3f443eef28e',
+    'connect/bundles/cover-DS4FPKXR.js': '89379a83cf59ac1f8a62e96dfff4dee7843c71b2a9b82bcd84b8fa6055e51c47',
+  };
+  for (const [file, digest] of Object.entries(expected)) {
+    const bytes = readFileSync('dist-showcase/' + file);
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), digest, file);
+  }
+});

@@ -40,5 +40,5 @@ export function compileShells({dynamicOnly=false}={}) {
  };
  const hashes=scripts.map(s=>"'sha256-"+createHash('sha256').update(s).digest('base64')+"'");
  const modes = dynamicOnly ? ['dynamic'] : ['legacy', 'static', 'dynamic'];
- return {hashes, html: Object.fromEntries(modes.map(mode => [mode, makeShell(mode)]))};
+ return {sourceRelease:visual.release,hashes, html: Object.fromEntries(modes.map(mode => [mode, makeShell(mode)]))};
 }
