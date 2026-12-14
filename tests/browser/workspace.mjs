@@ -1,0 +1,243 @@
+import { chromium } from 'playwright-core';
+import { readFileSync } from 'node:fs';
+import { resolve, extname, sep } from 'node:path';
+import assert from 'node:assert/strict';
+import { setup } from '../../tests/upload/harness.mjs';
+import worker from '../../dist-showcase/_worker.js';
+import { CONNECT_TEXT_SCHEMA } from '../../lib/noor/connect-text.mjs';
+import { BUSINESS_ORIGIN as origin } from '../../lib/noor/connect-auth.mjs';
+
+// Exercise the built Worker, assets, CSP and a fresh in-memory DB. No route can fall through to the network.
+const { env, sql } = setup();
+sql.exec(CONNECT_TEXT_SCHEMA + readFileSync('drizzle/0101_agent_uploads.sql', 'utf8'));
+// The upload feed batches SELECTs. The mutation harness batches INSERT/UPDATE statements.
+env.NOOR_DB = {
+  prepare: env.DB.prepare,
+  batch: (queries) => Promise.all(queries.map((query) => query.all())),
+};
+env.NOOR_UPLOADS = env.BUCKET;
+const root = resolve('dist-showcase');
+const mime = {
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.html': 'text/html',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.json': 'application/json',
+  '.mp4': 'video/mp4',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
+  '.otf': 'font/otf',
+};
+const csp = readFileSync(root + '/_headers', 'utf8').match(/^  Content-Security-Policy: (.+)$/m)[1];
+env.ASSETS = {
+  fetch(request) {
+    const path = decodeURIComponent(new URL(request.url).pathname);
+    const file = resolve(root, '.' + (path.endsWith('/') ? path + 'index.html' : path));
+    if (!file.startsWith(root + sep)) return new Response(null, { status: 400 });
+    let body;
+    try {
+      body = readFileSync(file);
+    } catch {
+      return new Response(null, { status: 404 });
+    }
+    const headers = { 'Content-Type': mime[extname(file)] || 'application/octet-stream' };
+    if (file === root + '/index.html') headers['Content-Security-Policy'] = csp;
+    return new Response(body, { headers });
+  },
+};
+let revision = 0;
+async function command(action, args) {
+  const body = JSON.stringify({ action, args, operationId: crypto.randomUUID(), expectedRevision: revision });
+  const response = await worker.fetch(
+    new Request(origin + '/api/noor/command', {
+      method: 'POST',
+      headers: { origin, 'Content-Type': 'application/json', 'X-Noor-Request': '1' },
+      body,
+    }),
+    env
+  );
+  const payload = await response.json();
+  assert.equal(response.status, 200, JSON.stringify(payload.error));
+  revision = payload.revision;
+  return payload.result;
+}
+const a = await command('projectCreate', {
+  name: '城市街巷影像',
+  category: '视频制作',
+  description: '片尾字幕对照',
+  owner: '本人',
+});
+const b = await command('projectCreate', {
+  name: '课程图册',
+  category: '课程作业',
+  description: '课件校对',
+  owner: '本人',
+});
+const material = await command('sourceCreate', {
+  name: '资料甲.md',
+  source: '样本',
+  content: '## 画面\n原始正文',
+});
+await command('referenceSave', {
+  projectId: a.id,
+  materialId: material.id,
+  versionId: material.currentVersionId,
+});
+const output = await command('artifactCreate', {
+  projectId: b.id,
+  name: '版本记录.md',
+  content: '版本正文',
+  summary: '初稿',
+});
+const errors = [];
+async function intercept(route) {
+  const r = route.request(),
+    url = new URL(r.url());
+  if (url.origin !== origin) return route.abort();
+  try {
+    if (!['GET', 'HEAD'].includes(r.method()))
+      throw Error('Unexpected browser write: ' + r.method() + ' ' + url.pathname);
+    const res = await worker.fetch(
+      new Request(r.url(), {
+        method: r.method(),
+        headers: r.headers(),
+        body: r.postDataBuffer() || undefined,
+      }),
+      env
+    );
+    if (res.status >= 400 && url.pathname !== '/favicon.ico') errors.push([res.status, url.pathname]);
+    await route.fulfill({
+      status: res.status,
+      headers: Object.fromEntries(res.headers),
+      body: Buffer.from(await res.arrayBuffer()),
+    });
+  } catch (err) {
+    if (!/closed|aborted|handled|canceled|cancelled/i.test(err.message)) errors.push(err.message);
+    await route.abort().catch(() => {});
+  }
+}
+const executablePath =
+  process.env.CHROME_BIN ||
+  (process.platform === 'darwin'
+    ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+    : undefined);
+const browser = await chromium.launch({ executablePath, headless: true });
+try {
+  for (const [width, height, isMobile, motion] of [
+    [1512, 982, false, 'reduce'],
+    [390, 844, true, 'reduce'],
+    [1366, 768, false, 'no-preference'],
+  ]) {
+    const context = await browser.newContext({
+      viewport: { width, height },
+      isMobile,
+      hasTouch: isMobile,
+      serviceWorkers: 'block',
+      reducedMotion: motion,
+    });
+    await context.route('**/*', intercept);
+    const page = await context.newPage();
+    page.setDefaultTimeout(15000);
+    page.on('pageerror', (e) => errors.push(e.stack?.slice(0, 380) || e.message));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error' && !/Failed to load resource/.test(msg.text()))
+        errors.push(msg.text().slice(0, 220));
+    });
+    const open = async (hash, selector) => {
+      await page.goto(origin + '/' + hash, { waitUntil: 'domcontentloaded' });
+      await page.locator(selector).first().waitFor({ state: 'attached' });
+      await page.evaluate(() => document.fonts.ready);
+      assert.ok(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+        'horizontal overflow at ' + width + ' ' + hash.split('?')[0]
+      );
+    };
+    try {
+      await open('#/overview', '[data-workflow-card]');
+      const chapterIds = await page
+        .locator('#route-view section.dynamic-chapter')
+        .evaluateAll((nodes) => nodes.map((n) => n.dataset.chapter));
+      assert.deepEqual(chapterIds, [
+        'overview',
+        'projects',
+        'workflows',
+        'activity',
+        'artifacts',
+        'library',
+        'agents',
+      ]);
+      assert.equal(await page.locator('[data-workflow-card]').count(), 2);
+      assert.equal(await page.locator('[data-bg-project]').count(), 2);
+      assert.equal(await page.locator('#chapter-activity .activity-selected-still img').count(), 1);
+      assert.equal(await page.locator('#chapter-artifacts .study-gallery img').count(), 2);
+      assert.equal(await page.locator('#chapter-agents [data-agent-entry]').count(), 8);
+      const geometry = await page.evaluate(() => {
+        const rect = (selector) => document.querySelector(selector).getBoundingClientRect();
+        return {
+          sizes: [...document.querySelectorAll('#route-view section.dynamic-chapter')].map(
+            (n) => n.getBoundingClientRect().width
+          ),
+          intro: rect('.workflow-intro').bottom,
+          rail: rect('.workflow-cases-space').top,
+          still: rect('#chapter-activity .activity-selected-still img').toJSON(),
+          status: document.querySelector('#workspace-scope-bar [role=status]').hidden,
+          font: getComputedStyle(document.querySelector('.workflow-card-steps li span:last-child'))
+            .fontFamily,
+        };
+      });
+      assert.ok(geometry.status);
+      assert.ok(geometry.sizes.every((size) => size > 0 && size <= width + 1));
+      assert.ok(geometry.rail >= geometry.intro - 1);
+      assert.ok(geometry.still.width > 0 && geometry.still.height > 0);
+      if (isMobile) assert.ok(Math.abs(geometry.still.width / geometry.still.height - 16 / 9) < 0.02);
+      assert.ok(!geometry.font.includes('Cosmic'));
+      await open('#/workflows?project=' + a.id, '#workflow-case-dialog[open]');
+      await page
+        .locator('#workflow-case-dialog[data-phase=open] #workflow-case-title')
+        .waitFor({ state: 'attached' });
+      assert.equal(
+        (await page.locator('#workflow-case-dialog #workflow-case-title').textContent()).trim(),
+        '城市街巷影像'
+      );
+      await page.keyboard.press('Escape');
+      await page.locator('#workflow-case-dialog[open]').waitFor({ state: 'detached' });
+      await open('#/projects/' + b.id, '#detail-page .round-project');
+      assert.ok((await page.locator('#detail-page .round-heading').textContent()).includes('课程图册'));
+      await open('#/library?view=files&shelf=incoming', '#library-loop-list');
+      const box = page.locator('#library-loop-list');
+      assert.equal(await box.getAttribute('tabindex'), '0');
+      await box.getByText('资料甲', { exact: false }).first().waitFor({ state: 'attached' });
+      assert.ok(await box.evaluate((el) => el.clientHeight > 0 && el.clientWidth > 0));
+      await open(
+        '#/library?selected=' + material.id + '&version=' + material.currentVersionId,
+        '#detail-page .night-material-view'
+      );
+      await page
+        .locator('#detail-page')
+        .getByText('原始正文', { exact: false })
+        .first()
+        .waitFor({ state: 'attached' });
+      await open('#/artifacts?selected=' + output.id + '&version=' + output.currentVersionId, '#detail-page');
+      await page
+        .locator('#detail-page')
+        .getByText('版本正文', { exact: false })
+        .first()
+        .waitFor({ state: 'attached' });
+      await open('#/agents?agent=CODEX', '#detail-page [data-agent-detail=CODEX]');
+      await open('#/settings', '#chapter-settings:not([hidden])');
+      assert.equal(await page.locator('#chapter-settings .dynamic-setting-card').count(), 3);
+      console.log('Passed workspace routes and layout at ' + width + '×' + height + ' (' + motion + ')');
+    } finally {
+      await context.close();
+    }
+  }
+} finally {
+  await browser.close();
+  sql.close();
+  if (errors.length) console.error(errors.slice(0, 8));
+}
+assert.deepEqual(errors, []);
