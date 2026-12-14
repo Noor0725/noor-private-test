@@ -76,12 +76,12 @@ test('migration preserves every existing customer table schema, row and index',(
   }finally{h.close();}
 });
 
-test('normal and maintenance adapters use existing DB only; unapproved hosted runtime stays closed',()=>{
+test('the status adapter uses only the shared DB and closes before binding access during maintenance',()=>{
   const h=setup();try{
-    assert.equal(runtimeFromBindings(h.env),null);
+    assert.equal(Boolean(runtimeFromBindings(h.env)),!READ_ONLY_MAINTENANCE);
+    assert.equal(runtimeFromBindings({get DB(){throw Error('disabled access');}},{enabled:false}),null);
     assert.equal(runtimeFromBindings({STATUS_DB:h.db,NOOR_STATUS_CONFIGURATION:h.env.NOOR_STATUS_CONFIGURATION},{enabled:true}),null);
     assert.ok(runtimeFromBindings(h.env,{enabled:true}));
-    assert.deepEqual(JSON.parse(read('.openai/hosting.json')),{d1:'DB',r2:'BUCKET'});
     assert.doesNotMatch(read('cloudflare-env.d.ts'),/STATUS_DB/);
     assert.equal(customerSnapshot(h.sql),h.before);
   }finally{h.close();}

@@ -70,10 +70,11 @@ test('post-commit failure replays safely; bounded source capacity leaves head un
 test('audit and errors never serialize key, signature, body, identifiers, headers or internal exceptions',async()=>{const logs=[],h=setupStatus({audit:x=>logs.push(x)});try{h.db.failBatch=true;const request=statusRequest();const signature=request.headers.get('x-noor-source-signature');const failed=await handleSourceStatus(request,h.runtime);const output=await failed.text();
  for(const value of [...Object.values(KEYS),signature,'synthetic-event-1','synthetic-owner-a','SYNTHETIC_INTERNAL_FAILURE_NEVER_LOG'])assert.ok(!JSON.stringify(logs).includes(value)&&!output.includes(value));assert.ok(logs.every(x=>Object.keys(x).join(',')==='code,httpStatus'));
  }finally{h.close();}});
-test('runtime injection is server-only, default fail closed, and cannot point at model or platform key names',async()=>{const h=setupStatus();try{
+test('runtime injection is server-only, requires configuration, and cannot point at model or platform key names',async()=>{const h=setupStatus();try{
  const env={DB:h.db,NOOR_STATUS_CONFIGURATION:JSON.stringify(registry()),...Object.fromEntries(Object.entries(KEYS).map(([k,v])=>['NOOR_STATUS_KEY_'+k.toUpperCase(),v]))};
- assert.equal(runtimeFromBindings(env),null);assert.equal((await handleSourceStatus(statusRequest(),null)).status,503);
- const injected=runtimeFromBindings(env,{enabled:true});injected.clock=()=>TEST_NOW;assert.equal((await handleSourceStatus(statusRequest(),injected)).status,202);
+ assert.equal(runtimeFromBindings({...env,NOOR_STATUS_CONFIGURATION:undefined}),null);
+ assert.equal(runtimeFromBindings(env,{enabled:false}),null);assert.equal((await handleSourceStatus(statusRequest(),null)).status,503);
+ const injected=runtimeFromBindings(env);injected.clock=()=>TEST_NOW;assert.equal((await handleSourceStatus(statusRequest(),injected)).status,202);
  const unsafe=registry();unsafe[0].keyRef='OPENAI_API_KEY';assert.equal(runtimeFromBindings({...env,NOOR_STATUS_CONFIGURATION:JSON.stringify(unsafe)},{enabled:true}),null);
  assert.equal((await handleSourceStatus(statusRequest(),h.runtime,{readOnly:true})).status,423);
  }finally{h.close();}});

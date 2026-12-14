@@ -1,3 +1,4 @@
+import {READ_ONLY_MAINTENANCE} from '../lib/noor/write-policy.mjs';
 import {UPLOAD_ROOT} from '../public/js/upload-contract.js';
 import {serveOfficeLink} from '../lib/noor/letter-preview.mjs';
 import {projectPathHash,letterReturnTarget,letterStartsOpen} from '../public/js/project-route.js';
@@ -26,6 +27,10 @@ export default {
  async fetch(request,env,ctx) {
   const url=new URL(request.url),path=url.pathname;
   const shared=url.origin===BUSINESS_ORIGIN;
+  // Stop all mutation routes, including upload status writes, before resolving services.
+  if(READ_ONLY_MAINTENANCE && path.startsWith('/api/') && !['GET','HEAD'].includes(request.method)){
+   return deny(423,'maintenance','只读维护中');
+  }
   if(path===UPLOAD_ROOT||path.startsWith(UPLOAD_ROOT+'/')){
    const route=path.slice(UPLOAD_ROOT.length+1).split('/');
    try{
