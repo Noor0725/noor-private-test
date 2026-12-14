@@ -22,7 +22,7 @@ export async function bundleChapters(output, sourceHtml) {
  const common = {bundle:true,format:'esm',platform:'browser',target:'es2022',write:false,minify:true,legalComments:'inline',plugins:[sources]};
  const bundleModule = async options => (await build({...common,...options})).outputFiles[0].contents;
  const [app,motion,worker] = await Promise.all([
-  bundleModule({stdin:{contents:"import './js/cursor-trial.js';import './js/app.js';",resolveDir:sourceDir},external:['./demo-motion.js']}),
+  bundleModule({stdin:{contents:"import './js/cursor-trial.js';import {startWorkspace} from './js/app.js';await startWorkspace();",resolveDir:sourceDir},external:['./demo-motion.js']}),
   bundleModule({entryPoints:[path.join(sourceDir,'js/demo-motion.js')]}),
   bundleModule({entryPoints:[path.join(sourceDir,'js/visual-cache-sw-runtime.js')]})
  ]);

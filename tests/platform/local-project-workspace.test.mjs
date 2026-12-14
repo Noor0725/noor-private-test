@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {LOCAL_PROJECT_KEY,LOCAL_PROJECT_SOURCE_KEY,LOCAL_PROJECT_FORMAT,createLocalProjectStore,readLocalProjectSource,rememberLocalProjectSource,localProjectActionAllowed,localProjectFormAllowed,localProjectRoute,resetProjectSourceContexts,revealSavedLocalProject,localProjectForm,localProjectSourceMarkup,syncLocalProjectSourceBar} from '../../public/js/local-project-workspace.js';
-import {PERSONAL_STORAGE_KEY,WORKSPACE_SELECTION_KEY} from '../../public/js/personal-workspace.js';
+import {PERSONAL_STORAGE_KEY} from '../../public/js/backup.js';
+const WORKSPACE_SELECTION_KEY='noor.workspace.selection.v2'; // retired key that local edits must preserve
 import {readRoute} from '../../public/js/detail-navigation.js';
 import {STORAGE_KEY,counts} from '../../public/js/workflow-model.js';
 import {renderPage,overview} from '../../public/js/workflow-views.js';

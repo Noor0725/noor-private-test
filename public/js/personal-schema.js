@@ -1,6 +1,7 @@
 import {validateProjectRounds} from './project-rounds.js';
 import {validateAgentWork} from './agent-work.js';
-import {validateWorkflow} from './workflow-model.js';
+import {requirePersonal} from './personal-workspace.js';
+import {validateWorkflow,WorkflowError} from './workflow-model.js';
 import {validateLocalCapacity,decodeBytes,attachmentFromBytes} from './local-files.js';
 import {validAgentSpec} from './agent-spec.js';
 const ensure=(v,m)=>{if(!v)throw Error(m);};
@@ -24,3 +25,10 @@ export function strictPersonal(d){
 }
 
 export {keys,walk};
+
+// Disk imports retain the historical personal-scope errors before schema validation.
+export function validatePersonalWorkspace(data) {
+ requirePersonal(data);
+ if (!data.workspace) throw new WorkflowError('个人工作区资料结构缺失');
+ return strictPersonal(data);
+}

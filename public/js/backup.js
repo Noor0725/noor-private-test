@@ -1,6 +1,7 @@
 import {strictPersonal,keys,walk} from './personal-schema.js';
 export {strictPersonal} from './personal-schema.js';
-import {validatePersonalWorkspace,PERSONAL_STORAGE_KEY,savePersonalWorkspace} from './personal-workspace.js';
+import {WorkflowError} from './workflow-model.js';
+export const PERSONAL_STORAGE_KEY='noor.personal.workspace.v2';
 import {byteLength,MAX_WORKSPACE_BYTES,validateLocalCapacity,decodeBytes,attachmentFromBytes} from './local-files.js';
 const ensure=(v,m)=>{if(!v)throw Error(m);};
 export function backupSummary(d){return {agentReports:(d.agentWork?.jobs||[]).reduce((n,j)=>n+(j.reports?.length||0),0),agentJobs:d.agentWork?.jobs.length||0,projects:d.projects.length,tasks:d.tasks.length,outputs:d.files.length,outputVersions:d.files.reduce((n,f)=>n+f.versions.length,0),materials:d.workspace.materials.length,sourceVersions:d.workspace.materials.reduce((n,m)=>n+m.versions.length,0),embeddedFiles:d.workspace.materials.flatMap(m=>m.versions).filter(v=>v.attachment).length,references:d.workspace.references.length,approvals:d.approvals.length,activities:d.activities.length,handoffs:d.workspace.handoffs.length};}
@@ -16,5 +17,9 @@ export function parseBackup(text){
 }
 export function replaceFromPreview(storage,preview,{downloaded,confirmed},expectedRaw){
  ensure(downloaded&&confirmed,'请先下载当前备份，并勾选明确确认替换');ensure(storage.getItem(PERSONAL_STORAGE_KEY)===expectedRaw,'工作区已在其他标签页变化，请重新预览并重新备份');
- const restored=strictPersonal(structuredClone(preview));return savePersonalWorkspace(storage,restored,expectedRaw);
+ const restored=strictPersonal(structuredClone(preview));
+ if(storage.getItem(PERSONAL_STORAGE_KEY)!==expectedRaw)throw new WorkflowError('其他标签页已更新个人工作区，请重新加载后重试');
+ const serialized=JSON.stringify(restored);
+ storage.setItem(PERSONAL_STORAGE_KEY,serialized);
+ return serialized;
 }

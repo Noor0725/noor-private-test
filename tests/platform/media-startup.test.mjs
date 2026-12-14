@@ -83,6 +83,8 @@ test('manual pause and ended clips do not restart after visibility or business u
 test('startup overlaps CSS/module loading while writes remain uncached and revision-bound',()=>{
  const read=p=>fs.readFileSync(new URL('../../'+p,import.meta.url),'utf8');
  assert.match(read('public/js/boot.js'),/Promise\.all\(\[presentationReady,import\('\.\/app\.js'\)\]\)/);
+ assert.match(read('public/js/boot.js'),/await app\.startWorkspace\(\)/);
+ assert.match(read('scripts/bundle-chapters.mjs'),/await startWorkspace\(\)/);
  const app=read('public/js/app.js');
  assert.match(app,/if\(showcaseOwnerAccess\)await readOwnerCloud\(\)/);
  assert.doesNotMatch(app,/if\(sharedCloud\)\{\s*void readOwnerCloud\(\)/);

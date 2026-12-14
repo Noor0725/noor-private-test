@@ -1,4 +1,5 @@
-import {emptyPersonalWorkspace,validatePersonalWorkspace,createPersonalProject,editPersonalProject} from './personal-workspace.js';
+import {validatePersonalWorkspace} from './personal-schema.js';
+import {emptyPersonalWorkspace,createPersonalProject,editPersonalProject} from './personal-workspace.js';
 import {projectCategoryOptions} from './business-categories.js';
 
 // This feature never reads, migrates, replaces or resets any earlier workspace.
