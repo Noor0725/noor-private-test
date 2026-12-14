@@ -43,7 +43,8 @@ test('unsafe image schemes fall back and project text cannot create markup',()=>
 });
 test('empty project data renders an empty state without demo rows',()=>{
  const html=projectBackgroundMarkup({d:{projects:[],files:[]},list:[]});
- assert.ok(html.includes('暂无符合条件的项目'));
+ assert.match(html,/role="status">还没有项目。/);
+ assert.match(projectBackgroundMarkup({d:{projects:[{id:'p'}],files:[]},list:[]}),/没有符合筛选条件的项目。/);
  assert.ok(!html.includes('data-project-id='));
 });
 

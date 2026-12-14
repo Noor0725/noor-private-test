@@ -1,25 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {emptyPersonalWorkspace} from '../../public/js/personal-workspace.js';
 import {renderNightBusiness} from '../../public/js/night-business.js';
 import {streamMarkup} from '../../public/js/dynamic-stream.js';
 import {demoHeading} from '../../public/js/demo-story.js';
 const list=Array.from({length:8},(_,i)=>({id:'event-'+i,title:'事件 '+i,detail:'完整说明 <raw>',at:'2026-11-05',projectId:'p',actor:'本人',result:'已记录',source:'personal'}));
-const d={projects:[{id:'p',name:'项目'}]};
+const d={...emptyPersonalWorkspace(),projects:[{id:'p',name:'项目'}]};
 const render=q=>renderNightBusiness({page:'activity',d,q:new URLSearchParams(q),list,parts:{time:x=>x,rows:()=>'',filters:'<form data-filter="activity"></form>'}});
-test('projects retain the selected original frame while neighboring chapters keep video',()=>{
+test('project headings leave the full photograph to the project list',()=>{
  const html=demoHeading('projects',1);
- assert.match(html,/<img class="project-selected-frame" src="\/assets\/motion\/projects-source-hq-20261028\.jpg" width="3456" height="1948"/);
- assert.doesNotMatch(html,/<video\b|data-chapter-video-media|\.mp4|role="button"/);
- assert.match(html,/id="stream-title-projects"/);assert.match(html,/从故事到世界/);
- for(const id of ['library','approvals','settings'])assert.match(demoHeading(id,2),/<video\b/);
+ assert.match(html,/id="stream-title-projects" role="heading" aria-level="2"/);
+ assert.doesNotMatch(html,/<img|<video|<figure/);
+ const body=renderNightBusiness({page:'projects',d,list:d.projects,q:new URLSearchParams(),parts:{filters:''}});
+ assert.match(body,/data-bg-project="p"/);assert.match(body,/data-noor-route="#\/projects\/p"/);
 });
-test('activity cards retain every record, filter context, safe details and close links',()=>{
+test('the timeline keeps every record, filter scope, selected dossier and escaped content',()=>{
  const html=render('project=p&source=personal&selected=event-7');
- assert.equal((html.match(/data-event-id=/g)||[]).length,8);
- assert.match(html,/reference-activity-grid/);assert.doesNotMatch(html,/night-event-timeline/);
- assert.match(html,/href="#\/activity\?project=p&amp;source=personal" aria-expanded="true"/);
+ assert.equal((html.match(/data-select-node=/g)||[]).length,8);
+ assert.match(html,/data-initial="7" data-requested="7" data-identity="project=p&amp;source=personal"/);
+ assert.match(html,/role="slider"[^>]*aria-valuemin="1" aria-valuemax="8" aria-valuenow="8"/);
+ assert.match(html,/audit-dossier" data-event-id="event-7"/);
  assert.match(html,/完整说明 &lt;raw&gt;/);assert.doesNotMatch(html,/<raw>/);
- assert.match(html,/data-filter="activity"/);assert.match(html,/本条记录详情/);
+ assert.match(html,/data-audit-controls/);
+ assert.match(render('selected=event-2'),/audit-dossier" data-event-id="event-2"/);
 });
 test('legacy activity remains callable with its original drawer and routes',()=>{
  const html=render('view=list&selected=event-7');
@@ -38,6 +41,11 @@ test('stream goes directly from opening to projects and settings is a separate h
  assert.match(html,/content-settings/);assert.match(html,/personal-signature/);
 });
 
-test('activity starts with its original movie, then the title, without the old still collage',()=>{
- const html=demoHeading('activity',7);assert.equal((html.match(/<video\b/g)||[]).length,1);assert.doesNotMatch(html,/assets\/study-media\/activity-|study-gallery|study-secondary|study-tertiary/);assert.ok(html.indexOf('reference-activity-film')<html.indexOf('reference-activity-title'));assert.match(html,/id="stream-title-activity"/);
+test('activity places the approved still before the title and timeline',()=>{
+ const html=streamMarkup(d,['activity'],new URLSearchParams(),(_,path)=>'<p>'+path[0]+'</p>',()=>({c:{}}));
+ const section=html.split('id="chapter-activity"')[1].split('id="chapter-artifacts"')[0];
+ assert.match(section,/activity-gloria-selected-20261108\.jpg/);
+ assert.doesNotMatch(section,/<video|study-gallery/);
+ assert.ok(section.indexOf('activity-selected-still')<section.indexOf('id="stream-title-activity"'));
+ assert.ok(section.indexOf('id="stream-title-activity"')<section.indexOf('<p>activity</p>'));
 });

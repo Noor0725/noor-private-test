@@ -22,20 +22,8 @@ export const approvedSourceMedia=Object.freeze({
   ['activity-2.jpg','be1bb6f219e9e590ddf9d9bd75a502a7f142b7ab68caf229c3b483b2d4c8bf2f'],
   ['activity-1.jpg','6b3690ac65e91aa3d8d1a930e46f788d962bc0056f5f4f0e831240587dc3c080']])
 });
-// Selected compositions now lead with their original film.
-// 02 is one film; 03/04/08 each retain their two supporting source frames.
-// Keep the original source checksum inventory above unchanged.
-export const selectedMedia=Object.freeze({
- projects:Object.freeze([]),
- approvals:Object.freeze(approvedSourceMedia.approvals.slice(1)),
- artifacts:Object.freeze(approvedSourceMedia.artifacts.slice(1)),
- activity:Object.freeze(approvedSourceMedia.activity.slice(1))
-});
-const workflowFrames=Object.freeze([
- ['workflow-scene-01.jpeg','8eb59c27a3ff2a31671030960594ee7c140a70388592f2acb7fb1da0ba053853'],
- ['workflow-scene-02.jpeg','1848680cfb66174abd183999b12fbbfb3614806d38ac71e1b4877ce3ab9019e2'],
- ['workflow-scene-03.jpeg','bfee5b5258a4f9b7313b6cd4e5006d7b9653ae7270f2547e563d78a218c5473b']
-]);
+// The portrait precedes the neon detail in the selected composition.
+const selectedMedia=Object.freeze({artifacts:[approvedSourceMedia.artifacts[2],approvedSourceMedia.artifacts[1]]});
 export const originalVideoFiles=Object.freeze({
  overview:'overview-source-hq-20261028',projects:'projects-source-hq-20261028',
  approvals:'approvals-reflection-hq-20261028',artifacts:'afterland-a-source-hq-20261028',
@@ -69,29 +57,4 @@ export function assertOriginalVideo(html,id){
  assert.ok(html.includes(`poster="/assets/motion/${file}-first-v1.webp"`));
  assert.ok(bytes('motion',`${file}.mp4`).length>0);
  assert.ok(bytes('motion',`${file}.jpg`).length>0);
-}
-
-export function assertOriginalWorkflowGallery(html){
- assert.equal((html.match(/<div class="workflow-scene /g)||[]).length,4);
- assert.equal((html.match(/class="workflow-reveal-grid"/g)||[]).length,4);
- assert.match(html,/class="workflow-scene-frame workflow-original-film"/);
- for(const [file,hash] of workflowFrames){
-  assert.ok(html.includes(`src="/assets/motion/${file}"`));
-  const data=bytes('motion',file);assert.equal(sha256(data),hash);
-  assert.equal(data.readUInt16BE(0),0xffd8);
-  assert.deepEqual(jpegDimensions(data),[1536,707],`${file} pixel dimensions changed`);
- }
- assertOriginalVideo(html,'workflows');
-}
-
-function jpegDimensions(data){
- for(let offset=2;offset<data.length-9;){
-  if(data[offset++]!==0xff)continue;
-  const marker=data[offset++];
-  if(marker===0xd8||marker===0xd9||marker===0x01)continue;
-  const length=data.readUInt16BE(offset);assert.ok(length>=2);
-  if([0xc0,0xc1,0xc2,0xc3].includes(marker))return [data.readUInt16BE(offset+5),data.readUInt16BE(offset+3)];
-  offset+=length;
- }
- throw new Error('JPEG dimensions not found');
 }

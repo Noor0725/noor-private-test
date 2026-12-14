@@ -60,12 +60,17 @@ test('only one actually visible clip is selected, with stable center ties', () =
 test('fixed media inventory reserves exact exported ratios with inline playback, no loop and no eager source', () => {
  for (const [id, config] of Object.entries(CHAPTER_VIDEOS)) {
   const html = chapterVideoMarkup(id);
-  assert.match(html, /muted playsinline webkit-playsinline preload="none"/);
+  if(id==='activity'){
+   assert.match(html,/activity-gloria-selected-20261108\.jpg/);
+   assert.match(html,/width="2400" height="1350"/);
+   assert.doesNotMatch(html,/<video|data-chapter-video-media/);continue;
+  }
+  assert.match(html, /muted playsinline webkit-playsinline preload="metadata"/);
   assert.match(html, /object-fit:contain/);
   assert.ok(html.includes(`aspect-ratio:1280/${config.height}`));
   assert.ok(html.includes(`data-src="/assets/motion/${config.file}.mp4"`));
   assert.doesNotMatch(html.match(/<video\b[^>]*>/)[0], /\s(?:src=|loop(?:\s|>)|autoplay(?:\s|>))/);
-  assert.equal(html.includes('data-chapter-video-fallback'),id==='activity');
+  assert.doesNotMatch(html,/data-chapter-video-fallback/);
   assert.match(html, /data-chapter-video-media/);
   assert.doesNotMatch(html, /data-chapter-video-(?:toggle|time|progress|scroll)\b/);
   assert.equal(config.behavior, id === 'credit' ? 'once' : 'visible');
@@ -83,6 +88,7 @@ test('unknown and untrusted IDs never become markup; fixed file aliases resolve'
 test('the video is keyboard focusable and named without per-video controls or technical labels', () => {
  for (const [id, config] of Object.entries(CHAPTER_VIDEOS)) {
   const html = chapterVideoMarkup(id);
+  if(id==='activity'){assert.match(html,/<img [^>]*alt="[^"]+"/);assert.doesNotMatch(html,/tabindex=|role="button"/);continue;}
   const video = html.match(/<video\b[^>]*data-chapter-video-media[^>]*>/)?.[0];
   assert.ok(video, `${id}: the video remains the playback target`);
   assert.match(video, /\btabindex="0"/);

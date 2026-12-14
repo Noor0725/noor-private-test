@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import {streamMarkup,updateStreamMarkup} from '../../public/js/dynamic-stream.js';
 import {emptyPersonalWorkspace} from '../../public/js/personal-workspace.js';
 import {overview,renderPage} from '../../public/js/workflow-views.js';
-import {assertOriginalVideo,originalVideoFiles} from './fixtures/selected-media.mjs';
+import {assertOriginalVideo} from './fixtures/selected-media.mjs';
 let fixtureId=0;
 async function mediaFixture(){
  const {mountChapterVideos}=await import(`../../public/js/chapter-video.js?lifecycle=${++fixtureId}`);
@@ -32,22 +32,19 @@ async function mediaFixture(){
  const paint=async()=>{visibility.update();const work=[...frames.values()];frames.clear();work.forEach(fn=>fn());await Promise.resolve();};
  return {root,entries,win,doc,paint,visibility:()=>visibility.update(),cleanup(){stop();for(const[k,d]of prior){if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k];}}};
 }
-test('loading markup keeps eight original films and the agents still without fabricated records or collage media',()=>{
- const html=streamMarkup(emptyPersonalWorkspace(),['overview'],new URLSearchParams(),renderPage,overview,{loading:true});
- assert.equal((html.match(/data-stream-loading/g)||[]).length,9);
- assert.equal((html.match(/data-chapter-video-media/g)||[]).length,8);
+test('loading and failure keep chapter identities, reserved media and isolated retry actions',()=>{
+ for(const readFailed of [false,true]){
+ const html=streamMarkup(emptyPersonalWorkspace(),['overview'],new URLSearchParams(),renderPage,overview,{loading:true,readFailed});
  const ids=[...html.matchAll(/data-video-id="([^"]+)"/g)].map(m=>m[1]);
- assert.deepEqual([...ids].sort(),Object.keys(originalVideoFiles).sort());
- assert.equal(new Set(ids).size,8);
- for(const id of Object.keys(originalVideoFiles))assertOriginalVideo(html,id);
- assert.equal((html.match(/class="demo-heading editorial-heading"/g)||[]).length,8);
- assert.equal((html.match(/agents-source-original-still-20261029\.png/g)||[]).length,1);
- assert.doesNotMatch(html,/assets\/study-media|workflow-gallery|workflow-scene|project-aperture/);
- assert.match(html,/<strong>—<\/strong>/);
- assert.doesNotMatch(html,/暂无符合条件|data-action="agent-register"/);
- const failed=streamMarkup(emptyPersonalWorkspace(),['overview'],new URLSearchParams(),renderPage,overview,{loading:true,readFailed:true});
- assert.match(failed,/记录暂不可读取/);assert.doesNotMatch(failed,/正在读取已保存记录/);
- assert.equal((failed.match(/data-chapter-video-media/g)||[]).length,8);
+ assert.deepEqual(ids,['overview','artifacts','library','settings']);
+ for(const id of ids)assertOriginalVideo(html,id);
+ assert.equal((html.match(/data-stream-loading/g)||[]).length,5);
+ for(const file of ['agents-source-original-still-20261029.png','ref-09-desert-back.jpg','activity-gloria-selected-20261108.jpg'])assert.equal(html.split(file).length,2);
+ assert.doesNotMatch(html,/data-workflow-card=|data-event-id=|data-bg-project=|data-action="agent-register"/);
+ assert.equal((html.match(/class="subtle stream-read-failed"/g)||[]).length,readFailed?5:0);
+ if(readFailed)assert.match(html,/data-action="retry">重新加载/);
+ else assert.equal((html.match(/class="chapter-pending" aria-busy="true"/g)||[]).length,5);
+ }
 });
 test('visible playback starts once and buffered video leaves offscreen clips unloaded',async()=>{
  const f=await mediaFixture();try{

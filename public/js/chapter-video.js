@@ -152,7 +152,6 @@ export function chapterVideoMarkup(requestedId) {
  if(id==='activity')return '<figure class="chapter-video activity-selected-still"><div class="chapter-video-stage" style="aspect-ratio:16/9"><img src="/assets/motion/activity-gloria-selected-20261108.jpg" alt="I AM GLORIA 演出拼贴" width="2400" height="1350" loading="lazy" decoding="async" style="display:block;width:100%;height:100%;object-fit:contain"></div></figure>';
  return `<figure class="chapter-video" data-chapter-video data-video-id="${id}" data-video-state="poster" data-video-mode="${config.behavior}" data-video-time="0.00" data-video-duration="0.00">
   <div class="chapter-video-stage" data-chapter-video-stage style="aspect-ratio:1280/${config.height}">
-   ${id==='activity'?`<img class="chapter-video-fallback" data-chapter-video-fallback src="/assets/motion/${config.file}.jpg" alt="" loading="lazy" decoding="async">`: ''}
    <video data-chapter-video-media muted playsinline webkit-playsinline preload="metadata" width="1280" height="${config.height}" poster="/assets/motion/${config.file}-first-v1.webp" data-src="/assets/motion/${config.file}.mp4" tabindex="0" role="button" aria-pressed="false" aria-label="播放 ${config.title}" aria-describedby="chapter-video-status-${id}" style="display:block;width:100%;height:100%;object-fit:contain"></video>
   </div>
   <figcaption class="chapter-video-status" id="chapter-video-status-${id}" data-chapter-video-status role="status" hidden></figcaption>
