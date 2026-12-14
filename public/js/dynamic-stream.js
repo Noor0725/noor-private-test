@@ -12,7 +12,8 @@ import {mountFlowSurfaces} from './flow-surfaces.js';
 import {mountProjectDisclosure} from './project-disclosure.js';
 import {internalActionMarkup} from './internal-actions.js';
 import {mountRefinements,internalRoute,isInspectorRoute,pressFeedback,highlightArrival} from './chapter-refinements.js';
-import {demoHeading,workflowIntroMarkup,mountDemoMotion,demoTicker} from './demo-story.js';
+import {demoHeading,workflowIntroMarkup} from './demo-story.js';
+import {mountChapterParallax} from './chapter-parallax.js';
 import {mountDynamicScroll} from './dynamic-scroll.js';
 import {readDisplayMode,navigateDisplayMode} from './display-mode.js';
 import {chapterVideoMarkup,mountChapterVideos} from './chapter-video.js';
@@ -176,8 +177,6 @@ export function updateStreamMarkup(root,markup){
  for(const [old,next] of pairs){
   old.dataset.context=next.dataset.context;
   if(old.id==='chapter-projects'){if(next.hasAttribute('data-projects-loading'))old.setAttribute('data-projects-loading','true');else old.removeAttribute('data-projects-loading');}
-  const index=old.querySelector('.workflow-project-index'),freshIndex=next.querySelector('.workflow-project-index');
-  if(index&&freshIndex)index.replaceChildren(...freshIndex.childNodes);
   const body=old.querySelector('.stream-chapter-body'),fresh=next.querySelector('.stream-chapter-body');
   if(old.id!=='chapter-workflows')body.replaceChildren(...fresh.childNodes);
   else if(workflowRoot!==root||nextWorkflow!==workflowMarkup){
@@ -193,7 +192,7 @@ export function updateStreamMarkup(root,markup){
  }
  refreshChapterAssets(root);
 }
-export function mountStream(rerender,ready=true,{ticker=demoTicker,mountStory=mountDemoMotion,fromControl=false,data,chapterReturn}={}){
+export function mountStream(rerender,ready=true,{ticker=null,mountStory=mountChapterParallax,fromControl=false,data,chapterReturn}={}){
  // Presentation is independent of the business request. Loading affects data
  // labels and context synchronization, never the videos or visual clock.
  if(readDisplayMode()!=='dynamic')return;

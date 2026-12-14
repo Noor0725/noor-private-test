@@ -2,6 +2,7 @@ import {shelves,archiveCategories,libraryCategory} from './source-archive.js';
 import {agentName} from './upload-contract.js';
 import {projectPhase,phaseLabel,projectRounds,roundName,roundResults,resultFormat} from './project-rounds.js';
 import {projectHandoffLink} from './project-handoff.js';
+import {workflowProjectHref} from './project-route.js';
 import {workflowBackground,focalStyle} from './workflow-backgrounds.js';
 import {renderWorkflowCase} from './workflow-case-content.js';
 import {renderLibraryLoop} from './library-loop-view.js';
@@ -65,7 +66,7 @@ function renderMaterial(d,m,q,params,categoryParams,paging,ui){
 const railSteps=Object.entries(phaseLabel);
 const railAction={working:'查看进度',review:'审阅交付',delivered:'查看归档'};
 
-function workflowCard(d,p,index,selected,{e,url}){
+function workflowCard(d,p,index,selected,{e}){
  const phase=projectPhase(d,p),record=projectRounds(d,p.id);
  const number=record?.finalRound||record?.rounds.length;
  const round=number&&record.rounds[number-1];
@@ -87,7 +88,7 @@ function workflowCard(d,p,index,selected,{e,url}){
  const current=railSteps.findIndex(([key])=>key===phase);
  const steps=railSteps.map(([,label],i)=>`<li data-step-state="${i===current?'current':i<current?'complete':'upcoming'}"${i===current?' aria-current="step"':''}><span class="workflow-step-track" aria-hidden="true"></span><span>0${i+1} ${label}</span></li>`).join('');
  const background=workflowBackground(p,index),action=railAction[phase];
- const href=e(url('workflows',{project:p.id}));
+ const href=e(workflowProjectHref(p.id));
  return `<article class="workflow-journey-card" data-workflow-card="${e(p.id)}" data-phase="${phase}" data-workflow-bg-src="${e(background.src)}" data-workflow-bg-focal="${e(focalStyle(background.focalPoint))}"${background.fallback?` data-workflow-bg-fallback="${e(background.fallback)}"`:''} data-workflow-current="${p.id===selected}" aria-label="${e(p.name)} · 工作流">
   <div class="workflow-journey-card-surface">
    <header class="workflow-order-heading"><small>${e([projectCategory(p.category),number?roundName(number):''].filter(Boolean).join(' · '))}</small><span class="workflow-card-phase" data-phase="${phase}"><i aria-hidden="true"></i>${projectState(d,p)}</span></header>
@@ -97,7 +98,7 @@ function workflowCard(d,p,index,selected,{e,url}){
 }
 
 function renderWorkflow(d,q,ui){
- const {e,url,a}=ui;
+ const {a}=ui;
  if(!d.projects.length)return `<div class="night-workspace night-workflows"><p class="night-empty">暂无项目运行。</p>${a('projects','进入项目',{},'text-link')}</div>`;
  const requested=q.get('project');
  const project=requested?d.projects.find(p=>p.id===requested):d.projects[0];

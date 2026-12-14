@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {demoHeading,mountDemoMotion} from '../../public/js/demo-story.js';
+import {demoHeading} from '../../public/js/demo-story.js';
 import {editorialHeading,studyHeading,studyVariantFor} from '../../public/js/study-layout.js';
 import {assertOriginalVideo} from './fixtures/selected-media.mjs';
 
@@ -37,6 +37,5 @@ test('all study entry points use the same editorial composition without query va
 test('heading motion does not mount an aperture, workflow collage, pin or video timeline',()=>{
  const source=readFileSync(new URL('../../public/js/demo-story.js',import.meta.url),'utf8');
  assert.doesNotMatch(source,/mountProjectAperture|animateProjectOculus|mountWorkflowGallery|ScrollTrigger|currentTime|playbackRate/);
- const root=new Proxy({}, {get(){throw new Error('retired scene motion accessed the DOM');}});
- const cleanup=mountDemoMotion(root);assert.equal(typeof cleanup,'function');assert.doesNotThrow(cleanup);
+ assert.doesNotMatch(readFileSync(new URL('../../scripts/bundle-chapters.mjs',import.meta.url),'utf8'),/demo-motion\.js/);
 });

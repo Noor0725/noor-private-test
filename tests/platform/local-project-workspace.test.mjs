@@ -51,7 +51,12 @@ for(const total of [1,10,25])test(`${total} projects persist, reload, edit and r
  assert.equal(fresh.data.projects.at(-1).name,`真实项目 ${total}`,'the prior in-memory snapshot is not mutated');
  const detailed=renderPage(edited.data,['projects',`project-${total}`],new URLSearchParams());
  const workflow=renderPage(edited.data,['workflows'],new URLSearchParams({project:`project-${total}`}));
- assert.match(detailed,/已编辑项目/);assert.match(detailed,/准备拍摄/);assert.match(workflow,/已编辑项目/);assert.match(workflow,/核对镜头清单/);
+ const form=localProjectForm(store.read().data.projects.at(-1));
+ assert.match(form,/准备拍摄/);assert.match(form,/核对镜头清单/);
+ for(const html of [detailed,workflow]){
+  assert.match(html,/已编辑项目/);assert.ok(html.includes('项目目标 '+total));
+ }
+ assert.ok(workflow.includes('data-project="project-'+total+'" data-step="rounds"'));
  assert.match(overview(edited.data).projects,/已编辑项目/);
  const controls=localProjectSourceMarkup({scope:'local',projects:edited.data.projects});
  assert.match(controls,new RegExp(`${total} 个本地项目`));assert.equal((controls.match(/<option value="project-/g)||[]).length,total);
@@ -198,7 +203,7 @@ test('reload repairs stale local deep links and preserves valid local project se
  const saved=await create(store,store.read());
  const repaired=localProjectRoute(saved.data,readRoute('#/workflows?project=ppt&step=draft'));
  assert.equal(repaired.hash,'#/workflows');
- const html=renderPage(saved.data,repaired.path,repaired.q);assert.match(html,/真实项目 1/);assert.match(html,/data-reference-workflow/);assert.doesNotMatch(html,/未找到指定项目/);
+ const html=renderPage(saved.data,repaired.path,repaired.q);assert.match(html,/真实项目 1/);assert.match(html,/data-workflow-journey/);assert.doesNotMatch(html,/未找到指定项目/);
  const valid=localProjectRoute(saved.data,readRoute('#/workflows?project=project-1&step=inputs&density=compact'));
  assert.equal(valid.hash,'#/workflows?project=project-1&step=inputs&density=compact');
  assert.equal(localProjectRoute(saved.data,readRoute('#/projects/ppt?tab=tasks')).hash,'#/projects');
@@ -224,7 +229,7 @@ test('actual stream drops stale hidden chapter contexts when switching to empty 
  const first=await create(store,store.read());
  const markup=stream.streamMarkup(first.data,['projects'],new URLSearchParams(),renderPage,overview);
  assert.doesNotMatch(markup,/project%3Dppt|selected%3Ddemo-file|task%3Ddemo-task|未找到指定项目/);
- assert.match(markup,/data-context="workflows%3F"/);assert.match(markup,/data-reference-workflow/);assert.match(markup,/真实项目 1/);
+ assert.match(markup,/data-context="workflows%3F"/);assert.match(markup,/data-workflow-journey/);assert.match(markup,/真实项目 1/);
  assert.deepEqual(store.read().data.projects,first.data.projects);
  resetProjectSourceContexts(stream);
 });

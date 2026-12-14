@@ -51,33 +51,6 @@ test('narrow working lists keep usable columns, visible focus and a full-width r
  assert.match(values('#detail-dialog.noor-inspector').padding,/safe-area-inset-bottom/);
  assert.match(editorial,/\[data-activity-toggle\][^}]*min-height:44px/);
 });
-test('workflow timeline exposes six dialog links and keeps support inside an inert template',()=>{
- const d=emptyPersonalWorkspace();
- d.projects.push({id:'p',name:'合成项目一',category:'软件开发',lifecycle:'active'});
- const ui={e:v=>String(v??''),url:(path,params={})=>`#/${path}?${new URLSearchParams(params)}`,a:(path,label)=>`<a href="#/${path}">${label}</a>`,badge:v=>`<span>${v}</span>`,rows:()=>'',select:()=>'',time:v=>v};
- const render=query=>renderNightWorkspacePage(d,['workflows'],new URLSearchParams(query),ui);
- const initial=render('project=p');
- const [main,drawer]=initial.split('<template data-workflow-drawer>');
- assert.match(initial,/合成项目一/);
- assert.equal((main.match(/<a\b[^>]*class="reference-workflow-status /g)||[]).length,6);
- assert.equal((main.match(/aria-haspopup="dialog" aria-controls="detail-dialog"/g)||[]).length,6);
- assert.match(main,/data-workflow-step="inputs"[^>]*aria-current="step"/);
- assert.doesNotMatch(main,/night-node-heading|night-workflow-settings|night-handoff-history|<form\b/);
- assert.ok(drawer,'node content is available to the drawer');
- assert.match(drawer,/night-node-heading/);
- assert.match(drawer,/data-filter="workflows"/);
- assert.match(drawer,/id="template-form"/);
- assert.match(drawer,/night-handoff-history/);
- d.workspace.materials.push({id:'m',name:'合成输入',source:'本地测试',currentVersionId:'v1',versions:[{id:'v1',label:'v1',summary:'测试',content:'内容'}]});
- d.workspace.references.push({projectId:'p',materialId:'m',versionId:'v1'});
- const expanded=render('project=p&step=content-review');
- assert.match(expanded,/data-workflow-step="content"[^>]*aria-current="step"/);
- assert.match(expanded,/data-workflow-step="content-review"[^>]*aria-expanded="true"/);
- assert.match(expanded,/href="#\/workflows\?project=p&step=content-review"[^>]*aria-haspopup="dialog"[^>]*aria-expanded="true"/);
- assert.match(expanded,/<template data-workflow-drawer><section[^>]*data-workflow-opener="workflow-node-p-content-review"[^>]*data-workflow-title="节点详情 · 内容审核"/);
- assert.match(expanded,/尚无对应材料与审批/);
- assert.doesNotMatch(expanded,/已确认|自动执行成功/);
-});
 test('repeated Chinese separators are display-only; raw activity, URLs and ellipsis stay verbatim',()=>{
  const detail='记录。。 。。 查看 https://example.test/v1.0?a=1；； 继续…… ..';
  assert.equal(activityDisplayText(detail),'记录。 查看 https://example.test/v1.0?a=1； 继续…… ..');

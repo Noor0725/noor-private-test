@@ -21,9 +21,8 @@ export async function bundleChapters(output, sourceHtml) {
  }};
  const common = {bundle:true,format:'esm',platform:'browser',target:'es2022',write:false,minify:true,legalComments:'inline',plugins:[sources]};
  const bundleModule = async options => (await build({...common,...options})).outputFiles[0].contents;
- const [app,motion,worker] = await Promise.all([
-  bundleModule({stdin:{contents:"import './js/cursor-trial.js';import {startWorkspace} from './js/app.js';await startWorkspace();",resolveDir:sourceDir},external:['./demo-motion.js']}),
-  bundleModule({entryPoints:[path.join(sourceDir,'js/demo-motion.js')]}),
+ const [app,worker] = await Promise.all([
+  bundleModule({stdin:{contents:"import './js/cursor-trial.js';import {startWorkspace} from './js/app.js';await startWorkspace();",resolveDir:sourceDir}}),
   bundleModule({entryPoints:[path.join(sourceDir,'js/visual-cache-sw-runtime.js')]})
  ]);
  const sheets = [];
@@ -48,7 +47,7 @@ export async function bundleChapters(output, sourceHtml) {
  }));
  const gate = '[data-chapter-deferred]{'+[...cssTokens].sort().map(x=>x+':none').join(';')+'}';
  const css = (await transform(sheetText.join('\n')+'\n'+gate,{loader:'css',minify:true,target:'es2022',legalComments:'inline'})).code;
- const bundles=[['workspace.js',app,'text/javascript'],['demo-motion.js',motion,'text/javascript'],['cache-runtime.js',worker,'text/javascript'],['workspace.css',css,'text/css'],['chapter-fonts.css',fonts.sort().join('\n'),'text/css']];
+ const bundles=[['workspace.js',app,'text/javascript'],['cache-runtime.js',worker,'text/javascript'],['workspace.css',css,'text/css'],['chapter-fonts.css',fonts.sort().join('\n'),'text/css']];
  const release=hash(JSON.stringify([source.release,assetRoot,...bundles.map(([name,bytes])=>[name,hash(bytes)])])).slice(0,24);
  const prefix='/noor-visual/'+release+'/',dir=path.join(output,prefix);
  await fs.mkdir(dir,{recursive:true});

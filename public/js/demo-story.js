@@ -2,9 +2,6 @@ import {CHAPTER_COUNT,PAGE_THEMES} from './page-theme-config.js';
 import {WORKFLOW_HEADER_BG,focalStyle} from './workflow-backgrounds.js';
 import {studyHeading,STUDY_CHAPTERS,editorialHeading} from './study-layout.js';
 import {chapterVideoMarkup,CHAPTER_VIDEOS} from './chapter-video.js';
-import {mountChapterParallax} from './chapter-parallax.js';
-import {afterFirstScreen} from './chapter-assets.js';
-export const demoTicker=null;
 const copy={
  projects:[['PROJECTS'],'项目','PROJECTS FOR A BIGGER TOMORROW','从故事到世界，<br>在这里发生。'],
  artifacts:[['THE','COLLECTION'],'项目产物','THE COLLECTION','所有的过程，都将汇聚成可被保存的成果。'],
@@ -26,13 +23,4 @@ export function demoHeading(id,index){
 
  const background=`<div class="demo-media" data-stream-scene="${id}" style="--demo-media-ratio:${id==='agents'?'3456 / 1948':`1280 / ${CHAPTER_VIDEOS[id].height}`}"><div class="demo-parallax-media">${media}</div></div>`;
  return `<header class="demo-heading" data-demo-heading="${id}">${background}<div class="demo-shade" aria-hidden="true"></div><div class="demo-title"><p class="demo-eyebrow">${id==='settings'?c[2]:String(index+1).padStart(2,'0')+' / '+CHAPTER_COUNT+' — '+c[2]}</p><p class="demo-english chapter-display-title chapter-hero-title" aria-hidden="true">${c[0].map(line=>`<span>${line}</span>`).join('')}</p><h2 id="stream-title-${id}" tabindex="-1">${c[1]}</h2><p class="demo-description">${c[3]}</p></div>${id==='settings'?'<div class="demo-setting-note"><p><strong>此刻</strong><span>让工具贴合你的习惯。</span></p><p><strong>下一次</strong><span>保留这份偏好，继续出发。</span></p></div>':''}</header>`;
-}
-export function mountDemoMotion(root,clock){
- if(!clock)return ()=>{};
- const stopPhotos=mountChapterParallax(root,clock);
- if(!root.querySelector('.workflow-gallery-canvas')||root.querySelector('[data-reference-workflow]'))return stopPhotos;
- let disposed=false,stop;
- const start=()=>{if(!disposed)void import('./demo-motion.js').then(module=>{if(!disposed)stop=module.mountDemoMotion(root,clock);}).catch(()=>{});};
- void afterFirstScreen().then(()=>{if(window.requestIdleCallback)window.requestIdleCallback(start,{timeout:700});else setTimeout(start,0);});
- return ()=>{disposed=true;stop?.();stopPhotos();};
 }
