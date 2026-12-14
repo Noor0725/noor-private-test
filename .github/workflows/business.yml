@@ -1,0 +1,39 @@
+name: Business contracts
+on:
+  push:
+    branches: [cf-public-showcase, 'codex/business-architecture-*']
+  pull_request:
+    branches: [cf-public-showcase]
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --include=dev --include=optional
+      - run: npm run architecture
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run maintenance:create
+      - run: npm --prefix ../NOOR_v0.5.3_r2_platform_maintenance test
+      - run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+          WRANGLER_SEND_METRICS: 'false'
+      - run: npm run build:showcase
+      - run: npm run test:showcase
+      - name: Verify the built workspace against synthetic data in Chrome
+        run: CHROME_BIN="$(command -v google-chrome)" npm run test:browser
+      - name: Keep generated and restored files out of the checkout
+        run: |
+          git diff --exit-code HEAD
+          test -z "$(git ls-files --others --exclude-standard)"
