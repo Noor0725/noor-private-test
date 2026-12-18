@@ -272,10 +272,14 @@ function show(title,body,opener=document.activeElement,{animate=true,formDrawer=
  if(form?.id==='round-start-form')syncStage(form);
  const review=dialog.querySelector('[data-review]'),comment=dialog.querySelector('#review-comment');if(review&&comment)comment.value=drafts.read('review-comment',{aid:review.dataset.review})?.comment||'';applyWriteLock(dialog);dialog.showModal();
  if(animate){
+  if(formDrawer){
+   // Move focus before starting the animations to avoid a second layout.
+   const heading=$('#detail-title');
+   heading.tabIndex=-1;
+   heading.focus({preventScroll:true});
+  }
   revealDialog(dialog);
-  const focus=formDrawer?$('#detail-title'):dialog.querySelector('.close-button');
-  if(formDrawer)focus.tabIndex=-1;
-  focus.focus({preventScroll:true});
+  if(!formDrawer)dialog.querySelector('.close-button').focus({preventScroll:true});
  }else cancelDialogMotion(dialog);
 }
 const ownerActions=new Set(['order-source','use-template','save-template','round-start','round-transfer','round-restart','round-advance','round-revise','round-final','local-project-import','hermes-run','new-project','edit-project','new-task','edit-task','task-state','new-artifact','submit-version','new-source','file-source','source-version','link-material','handoff','new-version','import-backup','download-before-restore','apply-restore','reclaim-uploads','agent-report','agent-link','agent-register','agent-update','agent-retry','agent-attach','agent-deliver','agent-upload']);

@@ -53,3 +53,25 @@ for(const count of [1,2])test(`${count} record(s) cover the viewport through for
   }
  }finally{await Promise.resolve();api.destroy();assert.equal(env.pending(),0);env.restore();}
 });
+
+test('library stops requesting frames at rest and wakes for selection, input and resize',()=>{
+ const env=rig(false);
+ const items=Array.from({length:14},(_,i)=>({text:'File '+i,link:'#/library?selected='+i}));
+ const api=adapted({...env,items,initialIndex:2});
+ try{
+  assert.equal(env.pending(),0);
+  const first=env.sample();
+  api.select(11);assert.equal(env.pending(),1);env.tick(8);
+  assert.notDeepEqual(env.sample(),first);assert.equal(env.pending(),0);
+  env.emit('wheel',{deltaY:210,preventDefault(){}});
+  env.emit('wheel',{deltaY:190,preventDefault(){}});
+  assert.equal(env.pending(),1);
+  for(let i=0;i<400;i++)env.tick(8);
+  assert.equal(env.pending(),0);
+  env.resize(1180);assert.equal(env.pending(),1);env.tick();
+  assert.equal(env.coverage().active,1);assert.equal(env.pending(),0);
+  env.emit('touchstart',{touches:[{clientX:200,clientY:700}]});
+  env.emit('touchmove',{touches:[{clientX:200,clientY:620}]});
+  assert.equal(env.pending(),1);
+ }finally{api.destroy();assert.equal(env.pending(),0);env.restore();}
+});

@@ -147,3 +147,22 @@ test('registration performs the initial check and later checks respect visibilit
   doc.hidden=false;listeners.get('visibilitychange')();assert.equal(updates,1);at+=15*60_000;periodic();assert.equal(updates,2);
  }finally{Date.now=oldNow;for(const [name,descriptor] of prior){if(descriptor)Object.defineProperty(globalThis,name,descriptor);else delete globalThis[name];}}
 });
+
+test('a verified asset below budget only looks up itself, then accounts for older releases before eviction',async()=>{
+ const assets=Array.from({length:10},(_,i)=>asset('image-'+i+'.jpg','abc'));
+ const h=setup({assets,budget:32,fetchImpl:()=>full('abc')});
+ const cache=await h.storage.open(MEDIA_CACHE);
+ const match=cache.match.bind(cache);
+ let matches=0;
+ cache.match=q=>{matches++;return match(q);};
+ for(const item of assets.slice(0,9)){
+  await h.handle(req(item.path));await h.flush();
+ }
+ assert.equal(matches,9);
+ const stale=origin+'/assets/previous.jpg?__noor_sha=old';
+ await cache.put(stale,full('old asset',{'x-noor-cached-at':'1'}));
+ await h.handle(req(assets[9].path));await h.flush();
+ assert.equal(await match(stale),undefined);
+ assert.equal((await cache.keys()).length,10);
+ assert.equal(h.calls.length,10);
+});

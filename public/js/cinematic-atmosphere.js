@@ -76,7 +76,8 @@ export function mountCinematicAtmosphere(root,clock){
   const film=id==='library'?host.querySelector('.editorial-film'):null;
   const curtain=film?doc.createElement('div'):null;
   if(curtain){curtain.className='cinema-curtain';curtain.setAttribute('aria-hidden','true');film.append(curtain);}
-  return{id,chapter,host,anchor,field,curtain,held:false};
+  const fullBleed=id==='overview'&&Boolean(host.querySelector?.('.opening-footer'));
+  return{id,chapter,host,anchor,field,curtain,fullBleed,held:false};
  }).filter(Boolean);
  if(!scenes.length)return()=>{};
  let dead=false,frame=0;
@@ -92,7 +93,12 @@ export function mountCinematicAtmosphere(root,clock){
    const rect=cinematicSceneRect(geometry.rect(scene.anchor,y),scene.chapter);if(!rect)continue;
    if(rect.bottom<0||rect.top>h)continue;
    const p=scene.id==='overview'?clamp(-rect.top/Math.max(1,rect.height-geometry.rect(scene.host,y).height)):clamp((h-rect.top)/(h*.92));
-   for(const [key,value]of Object.entries(cinematicFrame(p,{opening:scene.id==='overview',compact:compact.matches,reduced:quiet,held:scene.held})))batch.set(scene.host,key,value);
+   const values=cinematicFrame(p,{opening:scene.id==='overview',compact:compact.matches,reduced:quiet,held:scene.held});
+   // The full-bleed film has its own fixed ground and no contour paths.
+   if(scene.fullBleed){
+    batch.set(scene.host,'--cinema-ink',values['--cinema-ink']);
+    batch.set(scene.field,'--cinema-field-opacity',values['--cinema-field-opacity']);
+   }else for(const [key,value]of Object.entries(values))batch.set(scene.host,key,value);
    if(scene.host.dataset.cinematicQuiet!==String(quiet))scene.host.dataset.cinematicQuiet=String(quiet);
   }
   batch.flush();

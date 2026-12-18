@@ -25,6 +25,11 @@ test('compatibility registry accounts for every archive and ignores unrelated lo
 
 test('the last published workspace and its lazy letter imports remain byte compatible', () => {
   const expected = {
+    'noor-visual/b346da5e9dc9adc173fed68a/cache-runtime.js': 'eb17e17f26d2a8bf9941a491811760dc4df88f01ecab83d41fc52bedebb08221',
+    'noor-visual/b346da5e9dc9adc173fed68a/chapter-fonts.css': '20cb7aceb3f136e46a59ec0154de686fb4506c487b73729a5ade19fe2b49baaa',
+    'noor-visual/b346da5e9dc9adc173fed68a/manifest.json': '2a97f2b930272a0ace59ba8acddef19104a62a094811c1bc64e0125ccc605887',
+    'noor-visual/b346da5e9dc9adc173fed68a/workspace.css': '431bcfb91e186f0510d89b5e624cf1bf202db7a351d0304aca69bdb2ecb0cd23',
+    'noor-visual/b346da5e9dc9adc173fed68a/workspace.js': '207f7d63018dd2cb604230284bdfe68528e5bed491d494ff224efb6f391bef4d',
     'noor-visual/a007483940ffb9540c1d9d6d/cache-runtime.js': 'eb17e17f26d2a8bf9941a491811760dc4df88f01ecab83d41fc52bedebb08221',
     'noor-visual/a007483940ffb9540c1d9d6d/chapter-fonts.css': '20cb7aceb3f136e46a59ec0154de686fb4506c487b73729a5ade19fe2b49baaa',
     'noor-visual/a007483940ffb9540c1d9d6d/manifest.json': '7886872e8886ac02ae1cffe721a97aaed9cbdbb1f9c17471e48f6119c6284c80',
@@ -57,6 +62,24 @@ test('the last published workspace and its lazy letter imports remain byte compa
   for (const [file, digest] of Object.entries(expected)) {
     const bytes = readFileSync('dist-showcase/' + file);
     assert.equal(createHash('sha256').update(bytes).digest('hex'), digest, file);
+  }
+});
+
+test('the current visual worker starts from a single script with the versioned shell and original media', () => {
+  const html = readFileSync('dist-showcase/index.html', 'utf8');
+  const prefix = html.match(/(\/noor-visual\/[a-f0-9]{24}\/)workspace\.js/)[1];
+  const manifest = JSON.parse(readFileSync('dist-showcase' + prefix + 'manifest.json', 'utf8'));
+  const worker = readFileSync('dist-showcase/noor-visual-sw.js', 'utf8');
+  assert.doesNotMatch(worker, /\bimport\s*[('"{]|cache-runtime\.js/);
+  assert.equal(manifest.runtimeShell, true);
+  assert.deepEqual(manifest.core.map(item=>item.path.slice(prefix.length)).sort(),
+    ['chapter-fonts.css','workspace.css','workspace.js']);
+  assert.ok(manifest.assets.length > 0);
+  for (const {path, sha256} of [...manifest.core, ...manifest.assets]) {
+    assert.ok(worker.includes(path) && worker.includes(sha256), path);
+  }
+  for (const name of ['overview-source-hq-20261028-first-v1.webp','personal-signature-source-v1.jpeg','analogue.otf']) {
+    assert.ok(html.includes(name) && html.indexOf(name) < html.indexOf(prefix + 'workspace.css'), name);
   }
 });
 

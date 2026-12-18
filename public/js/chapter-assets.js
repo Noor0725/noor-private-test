@@ -12,10 +12,13 @@ const hero = {
  projects: '.bt-home-base', workflows: '.workflow-intro-desert',
  overview: '[data-chapter-src]', artifacts: '.study-gallery [data-chapter-src]',
  activity: '.reference-activity-heading [data-chapter-src],.activity-selected-still img',
- library: '.editorial-film [data-chapter-src]'
+ library: '.editorial-film [data-chapter-src]', agents: '.night-agent-film [data-chapter-src],.demo-media [data-chapter-src]'
 };
 const images = new Map();
 const completed = new Set();
+const warmingBytes = new Map();
+const failedVisible = new Set();
+const saveData = () => navigator.connection?.saveData || ['slow-2g','2g'].includes(navigator.connection?.effectiveType);
 const revealed = new WeakSet();
 const mediaSelector = '[data-chapter-src]';
 let root, observer, firstPaint, playbackReady, idleReady = false, draining = false, preferred = '', revision = 0;
@@ -35,16 +38,29 @@ function visualKey(url) {
  return path.pathname.match(/^\/assets\/(?:v-[a-f\d]+\/)?(.+)$/)?.[1] || '';
 }
 function fetchImage(url, priority) {
- let pending = images.get(url);
- if (!pending) {
-  const image = new Image();
-  image.fetchPriority = priority;
-  image.decoding = 'async';
-  image.src = url;
-  pending = image.decode().catch(error => {images.delete(url);throw error;});
-  images.set(url, pending);
+ const pending = images.get(url);
+ if (pending) {
+  if (priority==='high' && pending.image) pending.image.fetchPriority='high';
+  return pending.ready;
  }
- return pending;
+ const entry={};
+ const decode=()=>{
+  const image=entry.image=new Image();
+  image.fetchPriority=priority;
+  image.decoding='async';
+  image.src=url;
+  return image.decode();
+ };
+ // A touch prefetch may already be streaming these bytes. Decode on demand
+ // after that transfer, or try the visible image directly if the warmup failed.
+ const warm=warmingBytes.get(url);
+ if(warm&&priority==='high')warm.promote();
+ entry.ready=(warm ? warm.ready.then(decode,decode) : decode()).then(()=>{
+  completed.add(url);
+  entry.image=null;
+ },error=>{images.delete(url);throw error;});
+ images.set(url,entry);
+ return entry.ready;
 }
 export function stageChapterImage(el, url, attr = 'src') {
  if (!url || !visualKey(url)) {if (url) el.setAttribute(attr, url);return;}
@@ -82,7 +98,7 @@ function reveal(el) {
   if (el.tagName === 'IMG' && inView.has(el) && !el.closest('.workflow-scene-background') && matchMedia('(hover:hover) and (pointer:fine)').matches && !motionQuiet()) {
    el.animate?.([{filter:'opacity(.65)'},{filter:'opacity(1)'}], {duration:220,composite:'add',easing:'ease-out'});
   }
- }).catch(() => revealed.delete(el));
+ }).catch(() => {revealed.delete(el);failedVisible.add(url);});
 }
 function activate(id, target = false) {
  const chapter = section(id);
@@ -98,7 +114,10 @@ function scan() {
  if (document.hidden) return;
  if (!screenSettled){activate(entryRoute,true);return;}
  for (const el of inView) {
-  if (el.matches('.dynamic-chapter,[data-reference-settings]')) el.removeAttribute('data-chapter-deferred');
+  if (el.matches('.dynamic-chapter,[data-reference-settings]')) {
+   el.removeAttribute('data-chapter-deferred');
+   if(el.id!=='chapter-overview')chapterFonts();
+  }
   else if (!el.matches('[data-bg-project],[data-scene]:not(.is-active) img') && !el.closest('[hidden]')) reveal(el);
  }
 }
@@ -110,34 +129,56 @@ function inventory(id) {
   ...Array.from(chapter?.querySelectorAll('[data-chapter-src],[data-workflow-bg-src]') || [], el => el.dataset.chapterSrc || el.dataset.workflowBgSrc)
  ].filter(url => url && visualKey(url) && /\.(?:png|jpe?g|webp|avif|svg|ttf)$/i.test(url)))];
 }
+async function warmImage(url) {
+ if(images.has(url)||!matchMedia('(any-pointer:coarse)').matches)return fetchImage(url,'low');
+ const controller=new AbortController();
+ let timeout=setTimeout(()=>controller.abort(),30000);
+ const promote=()=>{
+  // Give an existing mobile transfer a chance to finish. If it stalls,
+  // release the visible image to the browser's high-priority loader.
+  clearTimeout(timeout);timeout=setTimeout(()=>controller.abort(),1500);
+ };
+ const ready=fetch(url,{priority:'low',credentials:'same-origin',signal:controller.signal}).then(async response=>{
+  if(!response.ok)throw Error('Image prefetch failed');
+  await response.blob();
+  completed.add(url);
+ });
+ warmingBytes.set(url,{ready,promote});
+ try{await ready;}finally{clearTimeout(timeout);warmingBytes.delete(url);}
+}
 async function drain() {
- if (!idleReady || draining || document.hidden || !root?.isConnected) return;
+ if (!idleReady || draining || document.hidden || !root?.isConnected || saveData()) return;
  if(section('projects')?.hasAttribute('data-projects-loading')&&!root.querySelector('.stream-read-failed[data-stream-loading]'))return;
  draining = true;
- const failed = new Set();
- try {
-  while (!document.hidden && root.isConnected) {
-   const ids = preferred ? [preferred, ...order.filter(id => id !== preferred)] : order;
-   let next;
-   for (const id of ids) {
-    const url = inventory(id).find(url => !completed.has(url) && !failed.has(url));
-    if (url) {next = {id,url};break;}
+ const failed = new Set(),taken = new Set();
+ let queue=[],listRevision=-1,priority;
+ const available=()=>!document.hidden&&root?.isConnected&&!saveData();
+ // Re-read chapter markup only on a new render or a change in destination.
+ const consume=async()=>{
+  while(available()){
+   if(listRevision!==revision||priority!==preferred){
+    listRevision=revision;priority=preferred;
+    const ids=priority?[priority,...order.filter(id=>id!==priority)]:order;
+    queue=[...new Set(ids.flatMap(inventory))];
    }
-   if (!next) {
-    if (!failed.size && lastComplete !== revision) {performance.mark('noor-prefetch-complete');lastComplete = revision;}
-    break;
+   const url=queue.find(path=>!taken.has(path)&&!completed.has(path));
+   if(!url)return;
+   taken.add(url);
+   try{
+    await warmImage(url);
+    if(failedVisible.delete(url))scheduleScan();
    }
-   try {
-    if (matchMedia('(any-pointer:coarse)').matches) {
-     // Warm the same original bytes; defer bitmap decoding until the image is shown.
-     const response = await fetch(next.url,{priority:'low',credentials:'same-origin'});
-     if (!response.ok) throw Error('Image prefetch failed');
-     await response.blob();
-    } else await fetchImage(next.url,'low');
-    completed.add(next.url);
-   }
-   catch {failed.add(next.url);}
+   catch{failed.add(url);}
    await idle();
+  }
+ };
+ try {
+  const serial=navigator.connection?.effectiveType==='3g';
+  await Promise.all(serial?[consume()]:[consume(),consume()]);
+  // The visible loader may have recovered a failed speculative request.
+  for(const url of failed)if(completed.has(url))failed.delete(url);
+  if(available()&&!failed.size&&listRevision===revision&&lastComplete!==revision){
+   performance.mark('noor-prefetch-complete');lastComplete=revision;
   }
  } finally {
   draining = false;
@@ -154,20 +195,26 @@ export function chapterFonts() {
  const link=document.querySelector('link[data-chapter-fonts]');
  if(!link||link.sheet)return Promise.resolve();
  if(!fontSheetReady)fontSheetReady=new Promise(resolve=>{
-  const done=()=>{link.removeEventListener('load',done);link.removeEventListener('error',done);resolve();};
+  const done=event=>{
+   link.removeEventListener('load',done);link.removeEventListener('error',done);
+   if(event.type==='error')fontSheetReady=undefined;
+   resolve();
+  };
   link.addEventListener('load',done);link.addEventListener('error',done);
   link.rel='stylesheet';link.href=link.dataset.chapterFonts;
  });
  return fontSheetReady;
 }
 function prioritize(id) {
- if (!section(id)) return;
+ const chapter=section(id);
+ if (!chapter) return;
+ const changed=preferred!==id;
  preferred = id;
  chapterFonts();
- const el = section(id).querySelector(hero[id] || mediaSelector);
+ const el = chapter.querySelector(hero[id] || mediaSelector);
  // A hovered destination may overtake an in-flight background transfer.
  if (el?.dataset.chapterSrc) void fetchImage(el.dataset.chapterSrc, 'high').catch(()=>{});
- void drain();
+ if(changed||lastComplete!==revision)void drain();
 }
 function bind() {
  const intent = event => {
@@ -186,6 +233,7 @@ function bind() {
  window.addEventListener('hashchange',arrive);
  document.addEventListener('visibilitychange',()=>{scheduleScan();void drain();});
  window.addEventListener('online',()=>{scheduleScan();void drain();});
+ navigator.connection?.addEventListener?.('change',()=>{if(idleReady&&!saveData())chapterFonts();void drain();});
  observer = new IntersectionObserver(entries => {
   for (const entry of entries) {
    if (entry.isIntersecting) inView.add(entry.target);
@@ -205,17 +253,23 @@ export function refreshChapterAssets(view) {
  if ((screenSettled?route():entryRoute)!=='overview') chapterFonts();
  if (!firstPaint) {
   const first = section(route());
-  const urls = [...(first?.querySelectorAll(hero[route()] || mediaSelector) || [])].filter(el=>revealed.has(el)).map(el=>images.get(el.dataset.chapterSrc));
+  const urls = [...(first?.querySelectorAll(hero[route()] || mediaSelector) || [])].filter(el=>revealed.has(el)).map(el=>images.get(el.dataset.chapterSrc)?.ready);
   const loaded = document.readyState === 'complete' ? Promise.resolve() : new Promise(resolve=>window.addEventListener('load',resolve,{once:true}));
   firstPaint = Promise.allSettled([loaded, document.fonts?.ready,...urls]).then(nextFrame).then(nextFrame).then(()=>{
    screenSettled=true;
    performance.mark('noor-first-screen');
    scheduleScan();
   });
-  const controller=nextFrame().then(visualController);
-  playbackReady=Promise.all([firstPaint,controller]);
+  const waiting=new AbortController();
+  const controller=nextFrame().then(()=>visualController({signal:waiting.signal}));
+  // A stalled worker may finish installing later. Only bound the wait for
+  // playback and the idle queue, never cancel registration or the poster.
+  playbackReady=firstPaint.then(async()=>{
+   const timer=setTimeout(()=>waiting.abort(),1200);
+   try{return await controller;}finally{clearTimeout(timer);}
+  });
   void firstPaint.then(idle).then(async()=>{
-   const worker=await controller;
+   const worker=await playbackReady;
    // Only the worker's integrity-checked public allowlist is accepted.
    const seedLoaded=active=>{
     const early=performance.getEntriesByType('resource').map(r=>new URL(r.name, location.href))
@@ -226,7 +280,7 @@ export function refreshChapterAssets(view) {
    if(worker||navigator.serviceWorker?.controller)seedLoaded(worker||navigator.serviceWorker.controller);
    else navigator.serviceWorker?.addEventListener('controllerchange',()=>seedLoaded(navigator.serviceWorker.controller),{once:true});
    performance.mark('noor-prefetch-start');
-   chapterFonts();
+   if(!saveData())chapterFonts();
    idleReady = true;
    void drain();
   });

@@ -35,6 +35,7 @@ replaceSection('  const hoverCleanups:', '  function updateDimensions()', `  let
   let geometry: {top: number; height: number}[] = [];
   let lastPaint = NaN;
   let visibleLinks = new Set<HTMLAnchorElement>();
+  let destroyed = false;
 
   function measureRows() {
     let top = 0;
@@ -50,6 +51,7 @@ replaceSection('  const hoverCleanups:', '  function updateDimensions()', `  let
 replaceSection('  function updateDimensions()', '  function generateContent()', `  function updateDimensions() {
     viewportHeight = container.getBoundingClientRect().height;
     lastPaint = NaN;
+    requestPaint();
     measureRows();
     const count = originalLinks.length;
     const last = geometry[count - 1];
@@ -72,6 +74,7 @@ replaceSection('  function updateDimensions()', '  function generateContent()', 
     if (!box) return;
     scrollSpeed = targetScrollSpeed = 0;
     currentPosition = box.top + box.height / 2 - viewportHeight / 2;
+    requestPaint();
   }
 
 `);
@@ -94,10 +97,15 @@ replaceSection('  function activateCenterLink()', '  let isDragging = false;', `
     let closestLink: HTMLAnchorElement | null = null;
     let minDistance = Infinity;
 
-    for (let i = 0; i < links.length; i++) {
+    let lo = 0, hi = geometry.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (geometry[mid].top + geometry[mid].height < currentPosition) lo = mid + 1;
+      else hi = mid;
+    }
+    for (let i = lo; i < links.length; i++) {
       const box = geometry[i];
       if (box.top > bottom) break;
-      if (box.top + box.height < currentPosition) continue;
       const link = links[i];
       const distance = Math.abs(box.top + box.height / 2 - centerY);
       visible.add(link);
@@ -121,7 +129,8 @@ replaceSection('  function activateCenterLink()', '  let isDragging = false;', `
       const selected = link === closestLink;
       link.style.opacity = selected ? '1' : String(Math.exp(-.62 * distance * distance));
       link.style.filter = selected ? 'none' : 'blur(' + Math.min(4.5, .95 * distance ** 1.45) + 'px)';
-      link.setAttribute('aria-hidden', String(!available.has(link)));
+      const hidden = String(!available.has(link));
+      if (link.getAttribute('aria-hidden') !== hidden) link.setAttribute('aria-hidden', hidden);
     }
     visibleLinks = visible;
     if (closestLink && closestLink !== currentActiveLink) {
@@ -138,16 +147,31 @@ replaceSection('  function activateCenterLink()', '  let isDragging = false;', `
 // Leave browser zoom, horizontal travel and system edge gestures to the browser.
 adapt('    e.preventDefault();\n', `    if (e.ctrlKey || e.metaKey || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
     e.preventDefault();
+    requestPaint();
 `);
 adapt('    isDragging = true;\n    lastY = e.touches[0].clientY;', `    const touch = e.touches[0];
     if (!touch || e.touches.length !== 1 || touch.clientX < 24 || touch.clientX > window.innerWidth - 24) return;
     isDragging = true;
     lastY = e.touches[0].clientY;`);
 adapt('    if (!isDragging) return;\n    const currentY', '    if (!isDragging || e.touches.length !== 1) return;\n    const currentY');
+adapt('    currentPosition += deltaY;', '    currentPosition += deltaY;\n    requestPaint();');
+// Keep every step of the original velocity and wrapping rules. Once motion
+// stops changing position, wait for input, programmatic selection or resize.
+adapt('  function startAnimation() {\n    const animate = () => {', `  function requestPaint() {
+    if (!destroyed && rafId == null) rafId = requestAnimationFrame(animate);
+  }
+  function animate() {
+      rafId = null;
+      if (destroyed) return;
+      const previous = currentPosition;`);
+adapt('      rafId = requestAnimationFrame(animate);\n    };\n    animate();', `      if (targetScrollSpeed || (scrollSpeed && currentPosition !== previous)) requestPaint();
+      else scrollSpeed = 0;`);
 adapt('      if (!isHovering) {\n        activateCenterLink();\n      }', '      activateCenterLink();');
 adapt('  preloadImportantImages();\n  setupHoverEffects();', '  updateDimensions();\n  if (els.initialIndex !== undefined) select(els.initialIndex);');
 adapt('  window.addEventListener("resize", onWindowResize);','  resizeObserver.observe(container);\n  window.addEventListener("resize", updateDimensions);');
 replaceSection('  if (originalLinks.length > 0) {', '  startAnimation();');
+adapt('  startAnimation();', '  if (rafId != null) cancelAnimationFrame(rafId);\n  animate();');
+adapt('    destroy() {', '    destroy() {\n      destroyed = true;');
 adapt('  return {\n    destroy()', '  return {\n    select,\n    destroy()');
 adapt('      window.removeEventListener("resize", onWindowResize);','      window.removeEventListener("resize", updateDimensions);');
 replaceSection('      hoverCleanups.forEach', '    },\n  };', '      content.innerHTML = "";\n');

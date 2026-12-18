@@ -65,8 +65,8 @@ export async function rangedResponse(response,request){
  const size=Number(response.headers.get('content-length')),range=parseRange(value,size);
  const headers=new Headers(response.headers);headers.set('accept-ranges','bytes');
  if(!range){headers.set('content-range',`bytes */${size}`);headers.set('content-length','0');return new Response(null,{status:416,headers});}
- const bytes=await response.arrayBuffer();
- if(bytes.byteLength!==size)throw Error('incomplete_cached_visual');
+ const bytes=await response.blob();
+ if(bytes.size!==size)throw Error('incomplete_cached_visual');
  headers.set('content-range',`bytes ${range.start}-${range.end}/${size}`);headers.set('content-length',String(range.end-range.start+1));
  return new Response(bytes.slice(range.start,range.end+1),{status:206,headers});
 }
@@ -76,6 +76,9 @@ export function createVisualCache({manifest,origin,cacheStorage=globalThis.cache
  const inflight=new Map(),clientJobs=new Map();
  const key=item=>new URL(item.path+(assets.has(item.path)?'?__noor_sha='+item.sha256:''),origin).href;
  const lookup=request=>{let url;try{url=new URL(request.url);}catch{return null;}if(request.method!=='GET'||url.origin!==origin||url.search)return null;return core.get(url.pathname)||assets.get(url.pathname)||null;};
+ // A verified entry is already identified by URL + content hash. Most
+ // insertions are below budget and need no per-response metadata reads.
+ const mediaSizes=new Map(manifest.assets.map(item=>[key(item),item.size]));
  const normalized=(bytes,item)=>new Response(bytes,{status:200,headers:{'content-type':item.type,'cache-control':'public, max-age=31536000, immutable','content-length':String(item.size),'accept-ranges':'bytes','etag':'"'+item.sha256+'"','x-noor-sha256':item.sha256,'x-noor-cached-at':String(now())}});
  async function verified(response,item){
   if(!isCompleteResponse(response,item))throw Error('not_a_complete_visual');
@@ -88,8 +91,16 @@ export function createVisualCache({manifest,origin,cacheStorage=globalThis.cache
   return null;
  }
  async function trim(cache,keep){
+  const requests=await cache.keys();
+  let known=0;
+  for(const request of requests){
+   const size=mediaSizes.get(request.url);
+   if(size===undefined){known=Infinity;break;}
+   known+=size;
+  }
+  if(known<=budget)return;
   const rows=[];let bytes=0;
-  for(const request of await cache.keys()){const response=await cache.match(request);const size=Number(response?.headers.get('content-length'))||0;bytes+=size;rows.push({request,size,at:Number(response?.headers.get('x-noor-cached-at'))||0});}
+  for(const request of requests){const response=await cache.match(request);const size=Number(response?.headers.get('content-length'))||0;bytes+=size;rows.push({request,size,at:Number(response?.headers.get('x-noor-cached-at'))||0});}
   rows.sort((a,b)=>a.at-b.at);
   for(const row of rows){if(bytes<=budget)break;if(row.request.url===keep)continue;if(await cache.delete(row.request))bytes-=row.size;}
  }

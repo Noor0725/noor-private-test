@@ -48,6 +48,7 @@ function createVerticalLoop(els) {
   let geometry = [];
   let lastPaint = NaN;
   let visibleLinks = /* @__PURE__ */ new Set();
+  let destroyed = false;
   function measureRows() {
     let top = 0;
     geometry = links.map((link) => {
@@ -60,6 +61,7 @@ function createVerticalLoop(els) {
   function updateDimensions() {
     viewportHeight = container.getBoundingClientRect().height;
     lastPaint = NaN;
+    requestPaint();
     measureRows();
     const count = originalLinks.length;
     const last = geometry[count - 1];
@@ -81,6 +83,7 @@ function createVerticalLoop(els) {
     if (!box) return;
     scrollSpeed = targetScrollSpeed = 0;
     currentPosition = box.top + box.height / 2 - viewportHeight / 2;
+    requestPaint();
   }
   function generateContent() {
     let html = "";
@@ -107,10 +110,15 @@ function createVerticalLoop(els) {
     const distances = /* @__PURE__ */ new Map();
     let closestLink = null;
     let minDistance = Infinity;
-    for (let i = 0; i < links.length; i++) {
+    let lo = 0, hi = geometry.length;
+    while (lo < hi) {
+      const mid = lo + hi >>> 1;
+      if (geometry[mid].top + geometry[mid].height < currentPosition) lo = mid + 1;
+      else hi = mid;
+    }
+    for (let i = lo; i < links.length; i++) {
       const box = geometry[i];
       if (box.top > bottom) break;
-      if (box.top + box.height < currentPosition) continue;
       const link = links[i];
       const distance = Math.abs(box.top + box.height / 2 - centerY);
       visible.add(link);
@@ -133,7 +141,8 @@ function createVerticalLoop(els) {
       const selected = link === closestLink;
       link.style.opacity = selected ? "1" : String(Math.exp(-0.62 * distance * distance));
       link.style.filter = selected ? "none" : "blur(" + Math.min(4.5, 0.95 * distance ** 1.45) + "px)";
-      link.setAttribute("aria-hidden", String(!available.has(link)));
+      const hidden = String(!available.has(link));
+      if (link.getAttribute("aria-hidden") !== hidden) link.setAttribute("aria-hidden", hidden);
     }
     visibleLinks = visible;
     if (closestLink && closestLink !== currentActiveLink) {
@@ -151,6 +160,7 @@ function createVerticalLoop(els) {
   const onWheel = (e) => {
     if (e.ctrlKey || e.metaKey || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
     e.preventDefault();
+    requestPaint();
     const delta = e.deltaY * PHYSICS.wheelScale;
     targetScrollSpeed = Math.max(Math.min(delta, maxSpeed), -maxSpeed);
     clearTimeout(scrollTimeout);
@@ -172,6 +182,7 @@ function createVerticalLoop(els) {
     const currentY = e.touches[0].clientY;
     const deltaY = lastY - currentY;
     currentPosition += deltaY;
+    requestPaint();
     const now = Date.now();
     const dt = Math.max(now - lastTime, 1);
     const v = deltaY / dt * PHYSICS.touchVelocityScale;
@@ -194,21 +205,25 @@ function createVerticalLoop(els) {
     container.addEventListener("touchend", endTouch, { passive: true });
     container.addEventListener("touchcancel", endTouch, { passive: true });
   }
-  function startAnimation() {
-    const animate = () => {
-      scrollSpeed += (targetScrollSpeed - scrollSpeed) * PHYSICS.speedLerp;
-      if (Math.abs(targetScrollSpeed) < 0.1) {
-        scrollSpeed *= friction;
-      }
-      currentPosition += scrollSpeed;
-      if (singleCopyHeight > 0) {
-        currentPosition = (currentPosition % singleCopyHeight + singleCopyHeight) % singleCopyHeight;
-      }
-      content.style.transform = `translate3d(0, ${-currentPosition}px, 0)`;
-      activateCenterLink();
-      rafId = requestAnimationFrame(animate);
-    };
-    animate();
+  function requestPaint() {
+    if (!destroyed && rafId == null) rafId = requestAnimationFrame(animate);
+  }
+  function animate() {
+    rafId = null;
+    if (destroyed) return;
+    const previous = currentPosition;
+    scrollSpeed += (targetScrollSpeed - scrollSpeed) * PHYSICS.speedLerp;
+    if (Math.abs(targetScrollSpeed) < 0.1) {
+      scrollSpeed *= friction;
+    }
+    currentPosition += scrollSpeed;
+    if (singleCopyHeight > 0) {
+      currentPosition = (currentPosition % singleCopyHeight + singleCopyHeight) % singleCopyHeight;
+    }
+    content.style.transform = `translate3d(0, ${-currentPosition}px, 0)`;
+    activateCenterLink();
+    if (targetScrollSpeed || scrollSpeed && currentPosition !== previous) requestPaint();
+    else scrollSpeed = 0;
   }
   generateContent();
   updateDimensions();
@@ -220,10 +235,12 @@ function createVerticalLoop(els) {
   resizeObserver.observe(content);
   resizeObserver.observe(container);
   window.addEventListener("resize", updateDimensions);
-  startAnimation();
+  if (rafId != null) cancelAnimationFrame(rafId);
+  animate();
   return {
     select,
     destroy() {
+      destroyed = true;
       if (rafId != null) cancelAnimationFrame(rafId);
       clearTimeout(scrollTimeout);
       resizeObserver.disconnect();

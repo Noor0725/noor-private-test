@@ -11,7 +11,14 @@ export function mountNarrativeMotion(root,onChapter,clock){
  const chapters=[...root.querySelectorAll('.dynamic-chapter')];
  const opening=root.querySelector('[data-narrative-opening]');
  const openingStage=opening?.querySelector('.narrative-opening-sticky');
- const speed=opening?.querySelector('[data-opening-velocity]'),counter=opening?.querySelector('[data-opening-frame]');
+ // The full-bleed opening only moves the title, signature and film. Keep
+ // changing variables on those layers, not every descendant of the chapter.
+ const title=opening?.querySelector('.narrative-backtype');
+ const film=opening?.querySelector('.narrative-hero-film video');
+ const signature=opening?.querySelector('.opening-gesture');
+ const fullBleed=Boolean(title&&film&&signature&&opening.querySelector('.opening-footer'));
+ const speed=!fullBleed&&opening?.querySelector('[data-opening-velocity]');
+ const counter=!fullBleed&&opening?.querySelector('[data-opening-frame]');
  const statement=root.querySelector('[data-narrative-statement]');
  const lines=[...root.querySelectorAll('[data-statement-line],.demo-english > span,.narrative-backtype > .chapter-hero-title,.narrative-chapter-word.chapter-hero-title')];
  const collage=root.querySelector('[data-narrative-collage]');
@@ -35,6 +42,7 @@ export function mountNarrativeMotion(root,onChapter,clock){
   for(const {section,rect} of positions)if(rect.top<=Math.min(160,height*.24))active=section;
   const reduceOnly=reduced.matches||document.documentElement.dataset.reducedMotion==='true';
   for(const {section,rect} of positions){
+   if(fullBleed&&section.dataset.chapter==='overview')continue;
    const progress=clamp((height-rect.top)/(height+rect.height));
    batch.set(section,'--chapter-progress',progress.toFixed(3));
    batch.set(section,'--atmosphere-shift',`${reduceOnly?0:((progress-.5)*(coarse.matches?24:60)).toFixed(2)}px`);
@@ -53,20 +61,28 @@ export function mountNarrativeMotion(root,onChapter,clock){
    // tracks in sequence on first paint, even while the workspace is loading.
    if(opening.dataset.signatureComplete!=='true'&&((!held&&progress>=.78)||noMotion))opening.dataset.signatureComplete='true';
    batch.set(opening,'--overview-loop-state',visible?'running':'paused');
-   const delta=lastTop===null?0:Math.abs(rect.top-lastTop),dt=Math.max(8,now-lastTime);
-   velocity=visible&&!noMotion?(velocity*.7+Math.min(9999,delta*1000/dt)*.3):0;
-   lastTop=rect.top;lastTime=now;
    const values=openingKineticValues(progress,{compact:compact.matches});
    // Holding the film geometry must not hold the type behind it. These two
    // text offsets keep following scroll while playback controls have focus.
-   for(const [key,value] of Object.entries(values)){
+   if(fullBleed){
+    if(!held||noMotion){
+     batch.set(title,'--opening-progress',values['--opening-progress']);
+     batch.set(film,'--opening-inner-zoom',values['--opening-inner-zoom']);
+     for(const key of ['--opening-progress','--opening-draw','--opening-gesture-opacity'])batch.set(signature,key,values[key]);
+    }
+   }else for(const [key,value] of Object.entries(values)){
     if(!held||noMotion||key==='--opening-control-x'||key==='--opening-archive-x')batch.set(opening,key,value);
    }
-   const speedText=`SCROLL // ${velocity.toFixed(1).padStart(5,'0')} PX/S`;
-   const countText=`SCROLL FRAME // ${String(Math.round(1+progress*83)).padStart(3,'0')}—084`;
-   if(speed&&speed.textContent!==speedText)textUpdates.push([speed,speedText]);
-   if(counter&&counter.textContent!==countText)textUpdates.push([counter,countText]);
-   if(speed&&!coarse.matches&&visible&&!noMotion&&velocity>.2)clock?.request();
+   if(speed||counter){
+    const delta=lastTop===null?0:Math.abs(rect.top-lastTop),dt=Math.max(8,now-lastTime);
+    velocity=visible&&!noMotion?(velocity*.7+Math.min(9999,delta*1000/dt)*.3):0;
+    lastTop=rect.top;lastTime=now;
+    const speedText=`SCROLL // ${velocity.toFixed(1).padStart(5,'0')} PX/S`;
+    const countText=`SCROLL FRAME // ${String(Math.round(1+progress*83)).padStart(3,'0')}—084`;
+    if(speed&&speed.textContent!==speedText)textUpdates.push([speed,speedText]);
+    if(counter&&counter.textContent!==countText)textUpdates.push([counter,countText]);
+    if(speed&&!coarse.matches&&visible&&!noMotion&&velocity>.2)clock?.request();
+   }
   }
   // Existing complete line nodes are the animation unit: no split text,
   // masks, per-character spans or font-dependent character measurements.

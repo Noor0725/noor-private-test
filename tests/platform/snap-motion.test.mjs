@@ -22,6 +22,18 @@ test('drawer plate, five layers and lines settle within 550 ms without overshoot
  const line=h.animations.find(a=>a.frames[0].transform==='scaleX(0)');assert.equal(line.options.duration,350);
  h.animations.forEach(a=>a.finish());await Promise.resolve();await Promise.resolve();assert.ok(h.animations.every(a=>a.cancelled));assert.equal(h.observers[0].disconnected,true);
 });
+test('form drawers animate their own buttons and skip the hidden generic footer and its dividers',()=>{
+ const h=fixture();
+ h.dialog.classList.add('workspace-form-drawer');
+ const read=h.doc.defaultView.getComputedStyle;
+ h.doc.defaultView.getComputedStyle=node=>{assert.notEqual(node,h.nodes.actions);return read(node);};
+ revealDialog(h.dialog);
+ assert.equal(h.animations.some(a=>a.target===h.nodes.actions),false);
+ assert.ok(h.animations.some(a=>a.target===h.nodes.buttons));
+ assert.equal(h.nodes.actions.children.length,0);
+ cancelDialogMotion(h.dialog);
+});
+
 test('reopening cancels the old reveal; closing or reduced motion never leaves invisible content',()=>{
  const h=fixture();revealDialog(h.dialog);const first=[...h.animations];revealDialog(h.dialog);assert.ok(first.every(a=>a.cancelled));assert.equal(h.nodes.actions.children.length,1);
  cancelDialogMotion(h.dialog);assert.ok(h.animations.every(a=>a.cancelled));

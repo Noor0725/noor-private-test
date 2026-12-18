@@ -232,27 +232,31 @@ export function mountChapterVideos(root) {
   const {video, state} = entry;
   const playing = !video.paused || entry.pendingPlay;
   const label = entry.error ? '重试播放' : playing ? '暂停' : state.ended ? '重播' : '播放';
-  entry.figure.dataset.videoState = entry.error ? 'error' : preferences.paused ? 'paused'
+  const data = entry.figure.dataset;
+  const time = state.time.toFixed(3);
+  const update = (key, value) => { if (data[key] !== value) data[key] = value; };
+  update('videoState', entry.error ? 'error' : preferences.paused ? 'paused'
    : state.ended ? 'ended' : !video.paused ? 'playing' : entry.pendingPlay ? 'loading'
-    : state.userPaused || entry.loaded ? 'paused' : 'poster';
-  entry.figure.dataset.videoMode = preferences.paused || state.userPaused ? 'paused' : entry.manualIntent ? 'manual' : 'auto';
-  entry.figure.dataset.videoActive = String(active === entry);
-  entry.figure.dataset.videoTime = state.time.toFixed(3);
-  entry.figure.dataset.videoCurrent = state.time.toFixed(3);
-  entry.figure.dataset.videoActual = Number.isFinite(video.currentTime) ? video.currentTime.toFixed(3) : '';
-  entry.figure.dataset.videoDuration = state.duration.toFixed(3);
-  entry.figure.dataset.videoTarget = '';
-  entry.figure.dataset.videoSeeking = String(video.seeking);
-  entry.figure.dataset.videoReadyState = String(video.readyState);
-  entry.figure.dataset.videoSeekable = mediaRanges(video.seekable).map(range => range.map(time => time.toFixed(3)).join('-')).join(',');
-  entry.figure.dataset.videoSeekStatus = 'inactive';
-  entry.figure.dataset.videoSource = 'native';
-  entry.figure.dataset.videoFallback = 'inactive';
-  video.setAttribute('aria-label', `${label} ${entry.config.title}`);
-  video.setAttribute('aria-pressed', String(playing));
+    : state.userPaused || entry.loaded ? 'paused' : 'poster');
+  update('videoMode', preferences.paused || state.userPaused ? 'paused' : entry.manualIntent ? 'manual' : 'auto');
+  update('videoActive', String(active === entry));
+  update('videoTime', time);
+  update('videoCurrent', time);
+  update('videoActual', Number.isFinite(video.currentTime) ? video.currentTime.toFixed(3) : '');
+  update('videoDuration', state.duration.toFixed(3));
+  update('videoTarget', '');
+  update('videoSeeking', String(video.seeking));
+  update('videoReadyState', String(video.readyState));
+  update('videoSeekable', mediaRanges(video.seekable).map(range => range.map(time => time.toFixed(3)).join('-')).join(','));
+  update('videoSeekStatus', 'inactive');
+  update('videoSource', 'native');
+  update('videoFallback', 'inactive');
+  const action = `${label} ${entry.config.title}`;
+  if (video.getAttribute?.('aria-label') !== action) video.setAttribute('aria-label', action);
+  if (video.getAttribute?.('aria-pressed') !== String(playing)) video.setAttribute('aria-pressed', String(playing));
   if (entry.status) {
-   entry.status.hidden = !entry.error;
-   entry.status.textContent = entry.error;
+   if (entry.status.hidden !== !entry.error) entry.status.hidden = !entry.error;
+   if (entry.status.textContent !== entry.error) entry.status.textContent = entry.error;
   }
  };
  const pause = entry => {

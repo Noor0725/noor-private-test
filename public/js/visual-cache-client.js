@@ -71,8 +71,8 @@ export async function seedVisibleAssets(worker, paths) {
   try {worker.postMessage({type:'NOOR_VISUAL_SEED',paths},[channel.port2]);} catch {finish(false);}
  });
 }
-export function visualController() {
+export function visualController(options) {
  if(typeof navigator==='undefined'||!navigator.serviceWorker)return Promise.resolve(null);
  if(navigator.serviceWorker.controller){void startVisualCache();return Promise.resolve(navigator.serviceWorker.controller);}
- return controllerReady();
+ return controllerReady(options);
 }

@@ -21,10 +21,7 @@ export async function bundleChapters(output, sourceHtml) {
  }};
  const common = {bundle:true,format:'esm',platform:'browser',target:'es2022',write:false,minify:true,legalComments:'inline',plugins:[sources]};
  const bundleModule = async options => (await build({...common,...options})).outputFiles[0].contents;
- const [app,worker] = await Promise.all([
-  bundleModule({stdin:{contents:"import './js/cursor-trial.js';import {startWorkspace} from './js/app.js';await startWorkspace();",resolveDir:sourceDir}}),
-  bundleModule({entryPoints:[path.join(sourceDir,'js/visual-cache-sw-runtime.js')]})
- ]);
+ const app = await bundleModule({stdin:{contents:"import './js/cursor-trial.js';import {startWorkspace} from './js/app.js';await startWorkspace();",resolveDir:sourceDir}});
  const sheets = [];
  const cssTokens = new Set();
  const fonts=[];
@@ -47,7 +44,7 @@ export async function bundleChapters(output, sourceHtml) {
  }));
  const gate = '[data-chapter-deferred]{'+[...cssTokens].sort().map(x=>x+':none').join(';')+'}';
  const css = (await transform(sheetText.join('\n')+'\n'+gate,{loader:'css',minify:true,target:'es2022',legalComments:'inline'})).code;
- const bundles=[['workspace.js',app,'text/javascript'],['cache-runtime.js',worker,'text/javascript'],['workspace.css',css,'text/css'],['chapter-fonts.css',fonts.sort().join('\n'),'text/css']];
+ const bundles=[['workspace.js',app,'text/javascript'],['workspace.css',css,'text/css'],['chapter-fonts.css',fonts.sort().join('\n'),'text/css']];
  const release=hash(JSON.stringify([source.release,assetRoot,...bundles.map(([name,bytes])=>[name,hash(bytes)])])).slice(0,24);
  const prefix='/noor-visual/'+release+'/',dir=path.join(output,prefix);
  await fs.mkdir(dir,{recursive:true});
@@ -60,12 +57,27 @@ export async function bundleChapters(output, sourceHtml) {
  const manifest={schema:1,runtimeShell:true,release,core,assets};
  await fs.writeFile(path.join(dir,'manifest.json'),JSON.stringify(manifest));
  const oldWorker=await fs.readFile(path.join(output,'noor-visual-sw.js'),'utf8');
- const serviceWorker=oldWorker.replace(/from '[^']+'/, "from '"+prefix+"cache-runtime.js'").replace(/manifest:\{[^\n]+\},origin:self/, 'manifest:'+JSON.stringify(manifest)+',origin:self');
+ // The worker gates the first video request. Inline its runtime so a cold
+ // visit can claim this tab without a second serial script download.
+ const workerSource=oldWorker.replace(/from '[^']+'/, "from './js/visual-cache-sw-runtime.js'").replace(/manifest:\{[^\n]+\},origin:self/, 'manifest:'+JSON.stringify(manifest)+',origin:self');
+ const serviceWorker=Buffer.from(await bundleModule({stdin:{contents:workerSource,resolveDir:sourceDir}})).toString();
  if(!serviceWorker.includes(prefix+'workspace.js')||!serviceWorker.includes(assetRoot))throw Error('Invalid bundled worker manifest');
  await fs.writeFile(path.join(output,'noor-visual-sw.js'),serviceWorker);
  const opening = '<section id="chapter-overview" class="dynamic-chapter stream-layout-overview" data-chapter="overview" data-stream-palette="pearl" data-chapter-theme="paradise">'+editorialOpening()+'</section>';
  const poster = assetRoot+'motion/overview-source-hq-20261028-first-v1.webp';
- const preload = "if(document.documentElement.dataset.route==='overview'){const link=document.createElement('link');link.rel='preload';link.as='image';link.fetchPriority='high';link.href="+JSON.stringify(poster)+";document.head.append(link);}";
+ // Discover the existing signature and footer font with the poster,
+ // without waiting on the stylesheet or pulling overview media on deep links.
+ const signature=assetRoot+'personal-signature-source-v1.jpeg';
+ const preload=`if(document.documentElement.dataset.route==='overview'){
+  const hint=(url,as,priority)=>{const link=document.createElement('link');link.rel='preload';link.as=as;link.fetchPriority=priority;
+   if(as==='font')link.crossOrigin='anonymous';link.href=url;document.head.append(link);};
+  hint(${JSON.stringify(poster)},'image','high');
+  hint(${JSON.stringify(signature)},'image','auto');
+  hint('/connect/letter/analogue.otf','font','auto');
+  if(matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)').matches && document.documentElement.dataset.reducedMotion!=='true'){
+   try{if(localStorage.getItem('noor.cursor-trial.v1')!=='system')hint(${JSON.stringify(assetRoot+'cursors/locked-vortex-96-v1.png')},'image','low');}catch{}
+  }
+ }`;
  const showOpening = "if(document.documentElement.dataset.route==='overview'){const view=document.getElementById('route-view');view.hidden=false;view.replaceChildren(document.getElementById('first-overview').content);}";
  const projectPreview=chapterPreviews['projects/revelation/scene-03.jpg'][2];
  html=version(html.replace(/url\('\.\/assets\/projects\/revelation\/scene-03\.jpg'\)/,"url('data:image/webp;base64,"+projectPreview+"')"))

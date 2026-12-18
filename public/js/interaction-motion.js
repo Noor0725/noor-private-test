@@ -12,11 +12,14 @@ export function flashPress(node){
  presses.set(node,animation);animation.onfinish=()=>{if(presses.get(node)===animation)presses.delete(node);};
 }
 
-// Preserve all existing content, form/event contracts and native focus behavior.
-export function dialogLayers(dialog){
+// Form drawers have their own action row. The shared footer is display:none.
+function hiddenFooter(dialog){
+ return dialog.classList.contains('workspace-form-drawer') ? dialog.querySelector('.dialog-actions') : null;
+}
+export function dialogLayers(dialog,hidden=hiddenFooter(dialog)){
  const groups=Array.from({length:5},()=>[]);
  const top=dialog.querySelector('.dialog-top'),title=dialog.querySelector('#detail-title'),content=dialog.querySelector('#detail-content'),actions=dialog.querySelector('.dialog-actions');
- if(top)groups[0].push(top);if(title)groups[1].push(title);if(actions)groups[4].push(actions);
+ if(top)groups[0].push(top);if(title)groups[1].push(title);if(actions&&actions!==hidden)groups[4].push(actions);
  function visit(node){
   if(node.matches('.badge,.status,.meta-grid,[role=status],.review-binding'))groups[2].push(node);
   else if(node.matches('h3,h4,.agent-detail-heading'))groups[1].push(node);
@@ -39,11 +42,12 @@ export function revealDialog(dialog){
  if(motionQuiet(dialog.ownerDocument))return;
  const doc=dialog.ownerDocument,win=doc.defaultView,animations=[],rules=[];
  // One opening-time style read batch, never a per-scroll layout read.
- const ruled=[...dialog.querySelectorAll('.dialog-actions,.section-heading,.card-stage,.record-row,.task-list li,.file-preview-header,.page-tabs,.version-list li,.inner-panel,.panel,.night-document,.file-preview')].map(node=>{const style=win.getComputedStyle(node);return {node,top:style.borderTopWidth==='1px',bottom:style.borderBottomWidth==='1px'};}).filter(({top,bottom})=>top||bottom);
+ const hidden=hiddenFooter(dialog);
+ const ruled=[...dialog.querySelectorAll('.dialog-actions,.section-heading,.card-stage,.record-row,.task-list li,.file-preview-header,.page-tabs,.version-list li,.inner-panel,.panel,.night-document,.file-preview')].filter(node=>node!==hidden).map(node=>{const style=win.getComputedStyle(node);return {node,top:style.borderTopWidth==='1px',bottom:style.borderBottomWidth==='1px'};}).filter(({top,bottom})=>top||bottom);
  for(const {node,top,bottom} of ruled){node.dataset.snapRule='true';for(const side of [...(top?['top']:[]),...(bottom?['bottom']:[])]){const line=doc.createElement('i');line.className='snap-divider snap-divider-'+side;line.setAttribute('aria-hidden','true');node.append(line);rules.push(line);}}
  const timing=DRAWER_TIMING;
  animations.push(dialog.animate([{clipPath:'inset(0 0 0 100%)',transform:'translate3d(24px,0,0)'},{clipPath:'inset(0 0 0 0%)',transform:'translate3d(0,0,0)'}],{delay:timing.plateDelay,duration:timing.plateDuration,easing:LANDO_EXPO,fill:'both'}));
- dialogLayers(dialog).forEach((group,index)=>group.forEach(node=>animations.push(node.animate([{transform:'translate3d(0,14px,0)',opacity:0},{transform:'translate3d(0,0,0)',opacity:1}],{delay:timing.contentDelay+index*timing.stagger,duration:timing.contentDuration,easing:LANDO_EXPO,fill:'both'}))));
+ dialogLayers(dialog,hidden).forEach((group,index)=>group.forEach(node=>animations.push(node.animate([{transform:'translate3d(0,14px,0)',opacity:0},{transform:'translate3d(0,0,0)',opacity:1}],{delay:timing.contentDelay+index*timing.stagger,duration:timing.contentDuration,easing:LANDO_EXPO,fill:'both'}))));
  for(const rule of rules)animations.push(rule.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{delay:160,duration:timing.lineDuration,easing:LANDO_EXPO,fill:'both'}));
  const reduced=win.matchMedia('(prefers-reduced-motion: reduce)');let cleaned=false;
  const finish=()=>{if(cleaned)return;cleaned=true;for(const animation of animations)animation.cancel();observer.disconnect();reduced.removeEventListener('change',onQuiet);running.delete(dialog);};
