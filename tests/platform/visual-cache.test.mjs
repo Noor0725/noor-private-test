@@ -25,9 +25,9 @@ class MemoryStorage{
  async keys(){return [...this.rows.keys()];}
  async delete(name){return this.rows.delete(name);}
 }
-function setup({assets=[asset('movie.mp4','0123456789')],core=[],release='release-a',storage=new MemoryStorage(),fetchImpl,budget}={}){
+function setup({assets=[asset('movie.mp4','0123456789')],core=[],runtimeShell=false,release='release-a',storage=new MemoryStorage(),fetchImpl,budget}={}){
  const calls=[],waits=[];
- const runtime=createVisualCache({manifest:{release,assets,core},origin,cacheStorage:storage,budget,fetchImpl:async request=>{calls.push(request);return fetchImpl?fetchImpl(request):full('0123456789');}});
+ const runtime=createVisualCache({manifest:{release,assets,core,runtimeShell},origin,cacheStorage:storage,budget,fetchImpl:async request=>{calls.push(request);return fetchImpl?fetchImpl(request):full('0123456789');}});
  return {runtime,storage,calls,waits,handle:request=>runtime.handle(request,{waitUntil:p=>waits.push(p)}),flush:()=>Promise.all(waits)};
 }
 test('single byte ranges include open, bounded, suffix and unsatisfiable forms',()=>{
@@ -100,6 +100,20 @@ test('only first installation claims clients; updates keep browser waiting lifec
  await h.runtime.install({firstInstall:false});await h.runtime.activate({claim:()=>{claims++;}});assert.equal(claims,1);assert.equal(h.calls.length,1);
  const client=fs.readFileSync(new URL('../../public/js/visual-cache-client.js',import.meta.url),'utf8');assert.doesNotMatch(client,/\.skipWaiting\(|location\.reload\(|storage\.persist\(|Notification\.requestPermission/);
 });
+test('first shell claims once after both page load and activation, never on upgrade',async()=>{
+ for(const pageFirst of [false,true]){
+  for(const firstInstall of [true,false]){
+   const {runtime}=setup({runtimeShell:true});let claims=0;
+   await runtime.install({firstInstall});
+   if(pageFirst)await runtime.pageReady();
+   assert.equal(claims,0);
+   await runtime.activate({claim:()=>{claims++;}});
+   assert.equal(claims,Number(pageFirst&&firstInstall));
+   await Promise.all([runtime.pageReady(),runtime.pageReady()]);
+   assert.equal(claims,Number(firstInstall));
+  }
+ }
+});
 test('cache budget removes only oldest visual entries, never core or unrelated caches',async()=>{
  const assets=[asset('a.mp4','aaaa'),asset('b.mp4','bbbb')],h=setup({assets,budget:5,fetchImpl:r=>full(r.url.endsWith('a.mp4')?'aaaa':'bbbb')});
  const unrelated=await h.storage.open('customer-untouched');await unrelated.put(origin+'/saved',full('saved'));
@@ -167,6 +181,29 @@ test('a verified asset below budget only looks up itself, then accounts for olde
  assert.equal(h.calls.length,10);
 });
 
+test('the cache waits for page load and its own active registration before requesting a first claim',async()=>{
+ const keys=['navigator','window','document','isSecureContext','setInterval'];
+ const saved=new Map(keys.map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
+ try{
+  for(const mode of ['early','late','controlled','other']){
+   const events=new EventTarget(),messages=[];
+   const active={postMessage:m=>messages.push(m.type)},registration={active};
+   let activate;
+   const serviceWorker={controller:mode==='controlled'?active:null,register:async()=>registration,ready:new Promise(r=>{activate=r;})};
+   const values={window:events,navigator:{serviceWorker},document:{hidden:false,readyState:mode==='late'?'complete':'loading',addEventListener(){}},isSecureContext:true,setInterval(){}};
+   for(const k of keys)Object.defineProperty(globalThis,k,{value:values[k],configurable:true});
+   const client=await import('../../public/js/visual-cache-client.js?load='+mode);
+   await client.startVisualCache();
+   activate(mode==='other'?{active}:registration);
+   await tick();
+   assert.deepEqual(messages,mode==='late'?['NOOR_VISUAL_READY']:[]);
+   events.dispatchEvent(new Event('load'));events.dispatchEvent(new Event('load'));await tick();
+   assert.deepEqual(messages,['early','late'].includes(mode)?['NOOR_VISUAL_READY']:[]);
+  }
+ }finally{
+  for(const [k,descriptor] of saved){if(descriptor)Object.defineProperty(globalThis,k,descriptor);else delete globalThis[k];}
+ }
+});
 test('the opening hands its worker registration to the app exactly once, with retries on failure',async()=>{
  const names=['navigator','document','isSecureContext','setInterval'];
  const prior=new Map(names.map(name=>[name,Object.getOwnPropertyDescriptor(globalThis,name)]));

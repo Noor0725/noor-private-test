@@ -22,10 +22,21 @@ async function registerVisualWorker(){
  registrationPromise=undefined;
  return null;
 }
+// WebKit can discard in-flight preloads if the first worker takes over
+// before load. Register in parallel, then signal the active worker once.
+function notifyPageLoaded(registration){
+ const sw=navigator.serviceWorker;
+ if(sw.controller||!sw.ready)return;
+ const loaded=document.readyState==='complete'?Promise.resolve():new Promise(resolve=>window.addEventListener('load',resolve,{once:true}));
+ void Promise.all([loaded,sw.ready]).then(([,ready])=>{
+  if(!sw.controller&&ready===registration)ready.active?.postMessage({type:'NOOR_VISUAL_READY'});
+ }).catch(()=>{});
+}
 export function startVisualCache(){
  if(typeof navigator==='undefined'||!navigator.serviceWorker||!globalThis.isSecureContext)return Promise.resolve(null);
  if(!registrationPromise)registrationPromise=registerVisualWorker().then(registration=>{
   if(!registration)return null;
+  notifyPageLoaded(registration);
   // Browser lifecycle keeps a completed update waiting while old pages are open.
   // Updates never skipWaiting, claim a page, reload it or ask for persistent storage.
   let lastCheck=Date.now();

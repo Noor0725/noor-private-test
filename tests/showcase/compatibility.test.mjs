@@ -25,6 +25,11 @@ test('compatibility registry accounts for every archive and ignores unrelated lo
 
 test('the last published workspace and its lazy letter imports remain byte compatible', () => {
   const expected = {
+    'noor-visual/2e2d4260c5615d7e36ebbd92/analogue.otf': 'debedf5471090f6217d7f0e329093b61668e975b7502214df58e1c8553309710',
+    'noor-visual/2e2d4260c5615d7e36ebbd92/chapter-fonts.css': '20cb7aceb3f136e46a59ec0154de686fb4506c487b73729a5ade19fe2b49baaa',
+    'noor-visual/2e2d4260c5615d7e36ebbd92/manifest.json': '9c156e8392103dc31a43cf101df43f28d9bbd7de657742105d579443b2a1986f',
+    'noor-visual/2e2d4260c5615d7e36ebbd92/workspace.css': 'f22d6e86fbd24e8159de5d49e520289164813600dcee42cc6919ed3d9f6ac286',
+    'noor-visual/2e2d4260c5615d7e36ebbd92/workspace.js': 'd034a27d04e97e09059a07f03fa6dbc54c5d7b48ad8e8d187cb7c3f48b79402d',
     'noor-visual/eedf31200a353c5f513b2975/chapter-fonts.css': '20cb7aceb3f136e46a59ec0154de686fb4506c487b73729a5ade19fe2b49baaa',
     'noor-visual/eedf31200a353c5f513b2975/manifest.json': 'e9f491563051fed931fe7681cc7bc9c834d1319bbfeee5a33a90a996b161b6a1',
     'noor-visual/eedf31200a353c5f513b2975/workspace.css': '431bcfb91e186f0510d89b5e624cf1bf202db7a351d0304aca69bdb2ecb0cd23',
@@ -80,6 +85,8 @@ test('the current visual worker starts from a single script with the versioned s
   const worker = readFileSync('dist-showcase/noor-visual-sw.js', 'utf8');
   assert.doesNotMatch(worker, /\bimport\s*[('"{]|cache-runtime\.js/);
   assert.equal(manifest.runtimeShell, true);
+  assert.ok(worker.includes('NOOR_VISUAL_READY'));
+  assert.ok(readFileSync('dist-showcase' + prefix + 'workspace.js', 'utf8').includes('NOOR_VISUAL_READY'));
   assert.deepEqual(manifest.core.map(item=>item.path.slice(prefix.length)).sort(),
     ['analogue.otf','chapter-fonts.css','workspace.css','workspace.js']);
   const style = readFileSync('dist-showcase' + prefix + 'workspace.css', 'utf8');

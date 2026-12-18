@@ -124,8 +124,24 @@ export function createVisualCache({manifest,origin,cacheStorage=globalThis.cache
    await cache.put(readyURL,Response.json({release:manifest.release,at:now(),firstInstall}));
   }catch(error){if(!ready)try{await cacheStorage.delete(coreName);}catch{}throw error;}
  }
+ // The first shell can finish loading before or after activation. Never
+ // block activation, and never claim an existing tab during an update.
+ let pageLoaded=false,firstClaim;
+ async function pageReady(){
+  pageLoaded=true;
+  if(!firstClaim)return;
+  const claim=firstClaim;
+  firstClaim=undefined;
+  await claim();
+ }
  async function activate({claim}={}){
-  try{const marker=await (await cacheStorage.open(coreName)).match(readyURL);if((await marker?.json())?.firstInstall&&claim)await claim();}catch{}
+  try{
+   const marker=await (await cacheStorage.open(coreName)).match(readyURL);
+   if((await marker?.json())?.firstInstall&&claim){
+    if(manifest.runtimeShell&&!pageLoaded)firstClaim=claim;
+    else await claim();
+   }
+  }catch{}
   // Browser activation occurs after old controlled pages close. Keep one prior
   // completed core as rollback insurance; never delete unrelated app caches.
   try{
@@ -207,5 +223,5 @@ export function createVisualCache({manifest,origin,cacheStorage=globalThis.cache
   return true;
  }
 
- return {matches:request=>Boolean(lookup(request)),install,activate,handle,warm,cancel,seed,read,coreName};
+ return {matches:request=>Boolean(lookup(request)),install,activate,pageReady,handle,warm,cancel,seed,read,coreName};
 }
