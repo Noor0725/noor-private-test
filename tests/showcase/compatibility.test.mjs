@@ -25,6 +25,10 @@ test('compatibility registry accounts for every archive and ignores unrelated lo
 
 test('the last published workspace and its lazy letter imports remain byte compatible', () => {
   const expected = {
+    'noor-visual/eedf31200a353c5f513b2975/chapter-fonts.css': '20cb7aceb3f136e46a59ec0154de686fb4506c487b73729a5ade19fe2b49baaa',
+    'noor-visual/eedf31200a353c5f513b2975/manifest.json': 'e9f491563051fed931fe7681cc7bc9c834d1319bbfeee5a33a90a996b161b6a1',
+    'noor-visual/eedf31200a353c5f513b2975/workspace.css': '431bcfb91e186f0510d89b5e624cf1bf202db7a351d0304aca69bdb2ecb0cd23',
+    'noor-visual/eedf31200a353c5f513b2975/workspace.js': '165bde8a75eb753d4e713580ebd0c408cdf247880077ed86b4054016cb0f403e',
     'noor-visual/5c8409da66a419a79c303940/chapter-fonts.css': '20cb7aceb3f136e46a59ec0154de686fb4506c487b73729a5ade19fe2b49baaa',
     'noor-visual/5c8409da66a419a79c303940/manifest.json': '9c32883c1ed089df4534b1e3b0d69592c8533bee1fd6999deab6c4e201fce702',
     'noor-visual/5c8409da66a419a79c303940/workspace.css': '431bcfb91e186f0510d89b5e624cf1bf202db7a351d0304aca69bdb2ecb0cd23',
@@ -77,7 +81,13 @@ test('the current visual worker starts from a single script with the versioned s
   assert.doesNotMatch(worker, /\bimport\s*[('"{]|cache-runtime\.js/);
   assert.equal(manifest.runtimeShell, true);
   assert.deepEqual(manifest.core.map(item=>item.path.slice(prefix.length)).sort(),
-    ['chapter-fonts.css','workspace.css','workspace.js']);
+    ['analogue.otf','chapter-fonts.css','workspace.css','workspace.js']);
+  const style = readFileSync('dist-showcase' + prefix + 'workspace.css', 'utf8');
+  assert.ok(html.includes(prefix + 'analogue.otf'));
+  assert.match(style, /url\(["']?(?:\.\/)?analogue\.otf/);
+  assert.doesNotMatch(style, /\/connect\/letter\/analogue\.otf/);
+  assert.deepEqual(readFileSync('dist-showcase' + prefix + 'analogue.otf'),
+    readFileSync('public/connect/letter/analogue.otf'));
   assert.ok(manifest.assets.length > 0);
   for (const {path, sha256} of [...manifest.core, ...manifest.assets]) {
     assert.ok(worker.includes(path) && worker.includes(sha256), path);

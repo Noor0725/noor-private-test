@@ -6,7 +6,7 @@
   font-display: swap;
 }
 :root {
-  --font-ui: 'JetBrains Mono', -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Serif SC", sans-serif;
+  --font-ui: ui-sans-serif, -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", "Google Sans Flex", Roboto, "Inter Variable", Inter, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", sans-serif;
   --displayLatin: var(--font-ui);
   --headingCJK: var(--font-ui);
   --bodyCJK: var(--font-ui);

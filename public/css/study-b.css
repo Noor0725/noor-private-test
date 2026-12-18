@@ -43,7 +43,7 @@
 :root[data-study="b"] #route-view .study-target .demo-eyebrow {
   margin: 0 0 23px;
   color: var(--muted);
-  font: 11px/1.5 var(--operational-mono, ui-monospace, monospace);
+  font: 11px/1.5 var(--font-ui);
   letter-spacing: .12em;
 }
 

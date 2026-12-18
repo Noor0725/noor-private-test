@@ -41,7 +41,7 @@
 :root[data-display-mode=dynamic] #route-view #chapter-agents .reference-agent-card h3 {
  display:flex;align-items:center;gap:10px;margin:0;font-size:clamp(23px,2.5vw,39px);line-height:1;color:#f3e3df;white-space:nowrap;
 }
-#route-view #chapter-agents .agent-seat-number {color:#e49b98;font:500 12px/1 var(--cc-mono,monospace);letter-spacing:.08em;transform:translateY(-1px)}
+#route-view #chapter-agents .agent-seat-number {color:#e49b98;font:500 12px/1 var(--font-ui);letter-spacing:.08em;transform:translateY(-1px)}
 #route-view #chapter-agents .reference-agent-primary {font:inherit;letter-spacing:-.025em;color:inherit;text-transform:uppercase}
 #route-view #chapter-agents .reference-agent-card .reference-agent-primary,
 #route-view #chapter-agents .reference-agent-card .reference-agent-hit {

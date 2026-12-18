@@ -1,5 +1,5 @@
 /* The browser owns the document scroll; one original WebGL engine owns motion. */
-:root[data-display-mode=dynamic] #route-view #chapter-workflows{--text:#f5e8d5;--accent:#ed9b61;--muted:#c4ad97;--line:#e1b58430;--border:var(--line);position:relative;isolation:isolate;display:block;height:auto;min-height:0!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;overflow:visible!important;background:#17110e!important;color:var(--text)!important;color-scheme:dark;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows{--text:#f5e8d5;--accent:#ed9b61;--muted:#c4ad97;--line:#e1b58430;--border:var(--line);position:relative;isolation:isolate;display:block;height:auto;min-height:0!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;overflow:visible!important;background:#17110e!important;color:var(--text)!important;color-scheme:dark;font-family:var(--font-ui)}
 #chapter-workflows .workflow-cases-space{position:relative;background:transparent;overflow:visible}
 #chapter-workflows .workflow-cases-stage{position:relative;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;width:100%;isolation:isolate;background:#17110e}
 #chapter-workflows:is([data-workflow-motion=loading],[data-workflow-motion=webgl]) .workflow-cases-space{height:calc(100vh + var(--workflow-travel,0px));height:calc(100svh + var(--workflow-travel,0px))}
@@ -18,18 +18,18 @@
  width:min(calc(100% - clamp(32px,6vw,80px)),clamp(360px,32vw,460px));height:clamp(330px,43svh,408px);
  margin:0;padding:0;overflow:hidden;transform:none!important;border:1px solid var(--workflow-glass-border);border-radius:14px;
  background:var(--workflow-glass-fill);
- box-shadow:none;color:#fff4ea;--card-mono:'JetBrains Mono',ui-monospace,monospace;
+ box-shadow:none;color:#fff4ea;
 }
 #chapter-workflows .workflow-journey-card-surface{
  position:relative;box-sizing:border-box;width:100%;height:100%;display:flex;flex-direction:column;justify-content:space-between;
  gap:16px;padding:var(--card-inset,clamp(20px,2vw,30px));background:transparent;border:0;box-shadow:none;text-shadow:none;
 }
 #chapter-workflows .workflow-order-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:0;border:0}
-#chapter-workflows .workflow-order-heading>small{min-width:0;color:rgba(255,244,234,.52);font:400 11.5px/1.4 var(--card-mono);letter-spacing:.06em}
+#chapter-workflows .workflow-order-heading>small{min-width:0;color:rgba(255,244,234,.52);font:400 11.5px/1.4 var(--font-ui);letter-spacing:.06em}
 .workflow-card-phase,.round-project-workflow .round-phase{
  --phase-bg:rgba(255,244,234,.06);--phase-line:rgba(255,244,234,.20);--phase-ink:#c6b8a9;
  display:inline-flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;flex:none;
- padding:3px 10px;border:1px solid var(--phase-line);border-radius:999px;background:var(--phase-bg);color:var(--phase-ink);font:500 12px/1.5 system-ui,sans-serif;white-space:nowrap;
+ padding:3px 10px;border:1px solid var(--phase-line);border-radius:999px;background:var(--phase-bg);color:var(--phase-ink);font:500 12px/1.5 var(--font-ui);white-space:nowrap;
 }
 :is(.workflow-card-phase,.round-project-workflow .round-phase)[data-phase=review]{--phase-bg:rgba(224,122,63,.14);--phase-line:rgba(224,122,63,.45);--phase-ink:#f08c52}
 :is(.workflow-card-phase,.round-project-workflow .round-phase)[data-phase=working]{--phase-bg:rgba(217,160,91,.12);--phase-line:rgba(217,160,91,.36);--phase-ink:#d9a05b}
@@ -38,22 +38,22 @@
 .workflow-card-phase[data-phase=working]>i{animation:workflow-pulse 2.3s ease-in-out infinite}
 @keyframes workflow-pulse{50%{box-shadow:0 0 0 3px rgba(217,160,91,.12)}}
 #chapter-workflows .workflow-order-copy{min-width:0}
-:root[data-display-mode=dynamic] #route-view #chapter-workflows .workflow-order-copy h3{margin:0;color:#fff7f0!important;font:600 22px/1.32 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif!important;letter-spacing:-.018em}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .workflow-order-copy h3{margin:0;color:#fff7f0!important;font:600 22px/1.32 var(--font-ui)!important;letter-spacing:-.018em}
 #chapter-workflows .workflow-order-copy p,#chapter-workflows .workflow-order-copy h3{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
-#chapter-workflows .workflow-order-copy p{margin:8px 0 0;color:rgba(255,244,234,.68);font:400 13px/1.55 system-ui,sans-serif;white-space:normal}
+#chapter-workflows .workflow-order-copy p{margin:8px 0 0;color:rgba(255,244,234,.68);font:400 13px/1.55 var(--font-ui);white-space:normal}
 #chapter-workflows .workflow-card-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-#chapter-workflows .workflow-card-tags span{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:3px 8px;border:1px solid rgba(255,255,255,.10);border-radius:4px;background:rgba(255,255,255,.05);color:#d7c9bb;font:400 11px/1.3 var(--card-mono)}
+#chapter-workflows .workflow-card-tags span{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:3px 8px;border:1px solid rgba(255,255,255,.10);border-radius:4px;background:rgba(255,255,255,.05);color:#d7c9bb;font:400 11px/1.3 var(--font-ui)}
 #chapter-workflows .workflow-card-footer{display:block;margin:0;padding:0;border:0}
 #chapter-workflows .workflow-card-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;list-style:none;margin:0;padding:0;border:0}
-#chapter-workflows .workflow-card-steps li{display:grid;gap:7px;min-width:0;padding:0;margin:0;border:0;color:rgba(255,255,255,.32);font:400 11.5px/1.4 var(--card-mono);white-space:nowrap}
-#route-view #chapter-workflows :is(.workflow-order-heading>small,.workflow-card-tags span,.workflow-card-steps li>span){font-family:var(--card-mono)!important;font-variant-numeric:tabular-nums}
+#chapter-workflows .workflow-card-steps li{display:grid;gap:7px;min-width:0;padding:0;margin:0;border:0;color:rgba(255,255,255,.32);font:400 11.5px/1.4 var(--font-ui);white-space:nowrap}
+#route-view #chapter-workflows :is(.workflow-order-heading>small,.workflow-card-tags span,.workflow-card-steps li>span){font-family:var(--font-ui)!important;font-variant-numeric:tabular-nums}
 #chapter-workflows .workflow-step-track{display:block;height:2.5px;border-radius:1.5px;background:rgba(255,255,255,.10)}
 #chapter-workflows .workflow-card-steps [data-step-state=complete]{color:rgba(255,244,234,.56)}
 #chapter-workflows [data-step-state=complete] .workflow-step-track{background:rgba(224,122,63,.42)}
 #chapter-workflows .workflow-card-steps [data-step-state=current]{color:#fff;font-weight:650}
 #chapter-workflows [data-step-state=current] .workflow-step-track{background:#e07a3f}
 #chapter-workflows .workflow-card-action{display:flex;justify-content:flex-end;margin-top:13px;padding-top:11px;border-top:1px solid rgba(255,255,255,.06)}
-:root[data-display-mode=dynamic] #route-view #chapter-workflows .workflow-current-link{position:static!important;display:inline-flex;align-items:center;gap:5px;min-height:0;margin:0;padding:0!important;background:none;border:0;color:#e07a3f!important;font:500 13px/1.5 system-ui,sans-serif;text-decoration:none;cursor:pointer}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .workflow-current-link{position:static!important;display:inline-flex;align-items:center;gap:5px;min-height:0;margin:0;padding:0!important;background:none;border:0;color:#e07a3f!important;font:500 13px/1.5 var(--font-ui);text-decoration:none;cursor:pointer}
 #route-view #chapter-workflows[data-workflow-motion=webgl] .workflow-current-link:is(:hover,:focus-visible,:active){color:#e07a3f!important}
 #chapter-workflows .workflow-card-hit{position:absolute;inset:0;z-index:1;cursor:pointer}
 #chapter-workflows .workflow-card-arrow{display:inline-block}
@@ -113,7 +113,7 @@
 #chapter-workflows .workflow-stage-grain{display:none}
 :root[data-display-mode=dynamic] #route-view #chapter-workflows :is(button,a):is(:hover,:focus-visible,:active){color:#e87a3d!important}
 #chapter-workflows :is(button,a):focus-visible{outline-color:#e87a3d}
-.workflow-case-dialog{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:transparent;color:#f3e5d4;overflow:hidden;box-shadow:none;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif}
+.workflow-case-dialog{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:transparent;color:#f3e5d4;overflow:hidden;box-shadow:none;font-family:var(--font-ui)}
 #workflow-case-dialog::backdrop{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
 .workflow-case-scroll{position:absolute;z-index:1;left:var(--case-x);top:var(--case-y);width:var(--case-width);height:var(--case-height);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;border:0;background:transparent;scroll-behavior:auto}
 .workflow-case-project{padding:48px;min-height:100%;box-sizing:border-box}
@@ -144,7 +144,7 @@
 }
 #chapter-workflows .workflow-intro::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,transparent 45%,#100e0cbb 72%,#100e0cdd)}
 #chapter-workflows .workflow-intro-copy{width:43%;max-width:none!important;margin:0!important;pointer-events:auto}
-:root[data-display-mode=dynamic] #route-view #chapter-workflows .workflow-intro .demo-eyebrow{font:11px/1.5 var(--operational-mono,ui-monospace,monospace);letter-spacing:.12em;color:#c8b39e;margin:0 0 23px}
+:root[data-display-mode=dynamic] #route-view #chapter-workflows .workflow-intro .demo-eyebrow{font:11px/1.5 var(--font-ui);letter-spacing:.12em;color:#c8b39e;margin:0 0 23px}
 :root[data-display-mode=dynamic] #route-view #chapter-workflows .workflow-intro .demo-english{font:400 clamp(58px,5.3vw,88px)/.88 'Cosmic Solace','Times New Roman',serif!important;letter-spacing:-.035em;color:#f3e5d4;margin:0 0 18px;white-space:nowrap}
 :root[data-display-mode=dynamic] #route-view #chapter-workflows .workflow-intro h2{font:400 clamp(22px,1.9vw,30px)/1.35 var(--headingCJK)!important;letter-spacing:0;color:#f3e5d4!important;margin:0 0 10px}
 #chapter-workflows .workflow-intro .demo-description{font:400 13px/1.8 var(--headingCJK);margin:0;max-width:27em;letter-spacing:.02em;color:#e6d7c7c9}

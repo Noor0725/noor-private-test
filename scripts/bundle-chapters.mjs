@@ -37,6 +37,7 @@ export async function bundleChapters(output, sourceHtml) {
    cssTokens.add(token);
    return 'var('+token+','+literal+')';
   });
+  css=css.replaceAll('/connect/letter/analogue.otf','./analogue.otf');
   css=css.replace(/@font-face\s*\{[^}]*\}/gi,rule=>{
    if(!/CormorantGaramond-Regular|JetBrainsMono-Bold/.test(rule))return rule;
    fonts.push(rule);return '';
@@ -45,7 +46,13 @@ export async function bundleChapters(output, sourceHtml) {
  }));
  const gate = '[data-chapter-deferred]{'+[...cssTokens].sort().map(x=>x+':none').join(';')+'}';
  const css = (await transform(sheetText.join('\n')+'\n'+gate,{loader:'css',minify:true,target:'es2022',legalComments:'inline'})).code;
- const bundles=[['workspace.js',app,'text/javascript'],['workspace.css',css,'text/css'],['chapter-fonts.css',fonts.sort().join('\n'),'text/css']];
+ // Keep the letter's original URL outside the Business worker. Use the same
+ // bytes under this shell's hashed prefix so a reload can reuse its verified copy.
+ const analogue=await fs.readFile(path.join(output,'connect/letter/analogue.otf'));
+ const bundles=[
+  ['workspace.js',app,'text/javascript'],['workspace.css',css,'text/css'],
+  ['chapter-fonts.css',fonts.sort().join('\n'),'text/css'],['analogue.otf',analogue,'font/otf']
+ ];
  const release=hash(JSON.stringify([source.release,assetRoot,...bundles.map(([name,bytes])=>[name,hash(bytes)])])).slice(0,24);
  const prefix='/noor-visual/'+release+'/',dir=path.join(output,prefix);
  await fs.mkdir(dir,{recursive:true});
@@ -74,7 +81,7 @@ export async function bundleChapters(output, sourceHtml) {
    if(as==='font')link.crossOrigin='anonymous';link.href=url;document.head.append(link);};
   hint(${JSON.stringify(poster)},'image','high');
   hint(${JSON.stringify(signature)},'image','auto');
-  hint('/connect/letter/analogue.otf','font','auto');
+  hint(${JSON.stringify(prefix+'analogue.otf')},'font','auto');
   if(matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)').matches && document.documentElement.dataset.reducedMotion!=='true'){
    try{if(localStorage.getItem('noor.cursor-trial.v1')!=='system')hint(${JSON.stringify(assetRoot+'cursors/locked-vortex-96-v1.png')},'image','low');}catch{}
   }

@@ -48,7 +48,7 @@
 :root[data-study="selected"] #route-view #chapter-projects .project-edge-metal {stroke:#20221f;stroke-width:10}
 :root[data-study="selected"] #route-view #chapter-projects .project-edge-highlight {stroke:#a794694d;stroke-width:1}
 :root[data-study="selected"] #route-view #chapter-projects .project-perimeter-type {
-  font-family:var(--operational-mono,ui-monospace,monospace);font-size:10px;letter-spacing:1.8px;opacity:.54;
+  font-family:var(--font-ui);font-size:10px;letter-spacing:1.8px;opacity:.54;
 }
 @media(min-width:901px) and (max-width:1100px) {
   :root[data-study="selected"] #route-view #chapter-projects {--project-hero-height:clamp(300px,38dvh,330px)}

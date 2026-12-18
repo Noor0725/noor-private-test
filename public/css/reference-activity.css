@@ -219,7 +219,7 @@ html[data-display-mode="dynamic"][data-reduced-motion="true"] #route-view #chapt
     position: absolute;
     left: 0;
     overflow: hidden;
-    font-family: var(--font-mono, monospace);
+    font-family: var(--font-ui);
     font-size: 14px;
     text-transform: uppercase;
   }
@@ -336,7 +336,7 @@ html[data-display-mode="dynamic"][data-reduced-motion="true"] #route-view #chapt
   position: absolute;
   top: 15px;
   transform: translateX(-50%);
-  font-family: var(--font-mono, monospace);
+  font-family: var(--font-ui);
   font-size: 14px;
   text-transform: uppercase;
 }
@@ -420,12 +420,12 @@ html[data-display-mode="dynamic"][data-reduced-motion="true"] #route-view #chapt
 :root[data-display-mode=dynamic] #route-view #chapter-activity .reference-activity-title .demo-english{
  display:block!important;font-size:clamp(44px,3.5vw,54px)!important;line-height:.95!important;margin:0!important;letter-spacing:.015em;
 }
-:root[data-display-mode=dynamic] #route-view #chapter-activity .reference-activity-title .demo-eyebrow{font:11px/1.5 var(--operational-mono);letter-spacing:.13em;margin:0 0 12px}
+:root[data-display-mode=dynamic] #route-view #chapter-activity .reference-activity-title .demo-eyebrow{font:11px/1.5 var(--font-ui);letter-spacing:.13em;margin:0 0 12px}
 :root[data-display-mode=dynamic] #route-view #chapter-activity .reference-activity-title h2{font-size:24px!important;line-height:1.3;margin:9px 0 0}
 :root[data-display-mode=dynamic] #route-view #chapter-activity .reference-activity-title .demo-description{display:block;font-size:13px;margin:4px 0 0;color:#b0c1c5}
 #chapter-activity .audit-controls{display:grid;gap:12px;justify-items:end;max-width:100%;margin:0}
 #chapter-activity .audit-telemetry,#chapter-activity .audit-controls form{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap;margin:0}
-#chapter-activity .audit-telemetry{font:12px/1.6 var(--operational-mono);font-variant-numeric:tabular-nums;color:#bccbcf}
+#chapter-activity .audit-telemetry{font:12px/1.6 var(--font-ui);font-variant-numeric:tabular-nums;color:#bccbcf}
 #chapter-activity .audit-signal{display:inline-flex;align-items:center;gap:7px;border:1px solid #9cc8b62b;border-radius:20px;padding:2px 8px}
 #chapter-activity .audit-signal::before,#chapter-activity .audit-status::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#96a3a7}
 #chapter-activity .audit-signal[data-live=true]::before{background:#81ceb0;animation:audit-pulse 2.6s ease-in-out infinite}
@@ -440,12 +440,12 @@ html[data-display-mode="dynamic"][data-reduced-motion="true"] #route-view #chapt
 #route-view #chapter-activity .is-selected .audit-card{border-color:rgba(217,160,91,.65);box-shadow:none}
 #route-view #chapter-activity .audit-card:focus:not(:focus-visible){outline:none}
 #route-view #chapter-activity .audit-card:focus-visible{outline:1px solid #dcbd8f;outline-offset:-4px}
-#chapter-activity .audit-card-top,#chapter-activity .audit-card-foot{display:flex;justify-content:space-between;align-items:center;gap:6px;min-width:0;font:10px/1.4 var(--operational-mono);color:#bfced1}
+#chapter-activity .audit-card-top,#chapter-activity .audit-card-foot{display:flex;justify-content:space-between;align-items:center;gap:6px;min-width:0;font:10px/1.4 var(--font-ui);color:#bfced1}
 #chapter-activity .audit-card-top>*,#chapter-activity .audit-actor,#chapter-activity .audit-card>strong{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #chapter-activity .audit-card-top :is(i,small){font:inherit;max-width:46%;border:1px solid #ffffff23;padding:1px 5px;border-radius:10px;flex:none}
 #chapter-activity .audit-card-top i,#chapter-activity .audit-card-top small:empty,#chapter-activity .is-selected .audit-card-top small{display:none}
 #chapter-activity .is-selected .audit-card-top i{display:inline;color:#ddc398}
-#chapter-activity .audit-actor{font:10px/1.5 var(--operational-mono);letter-spacing:.06em;color:#9bb7bc}
+#chapter-activity .audit-actor{font:10px/1.5 var(--font-ui);letter-spacing:.06em;color:#9bb7bc}
 #chapter-activity .audit-card>strong{font:600 16px/1.35 var(--font-ui);min-width:0}
 #chapter-activity .audit-summary{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;align-self:start;color:#b6c4c7;font:12px/1.45 var(--font-ui);overflow-wrap:anywhere}
 #chapter-activity .audit-card-foot{border-top:1px solid #ffffff12;padding-top:5px}
@@ -456,20 +456,20 @@ html[data-display-mode="dynamic"][data-reduced-motion="true"] #route-view #chapt
 
 #route-view #chapter-activity .audit-dossier.activity-record-detail{margin:22px 0!important;padding:clamp(14px,2vw,26px)!important;min-height:0;border:1px solid rgba(217,160,91,.28);border-radius:10px;background:rgba(18,32,36,.72);backdrop-filter:blur(10px);overflow-wrap:anywhere}
 #chapter-activity .audit-dossier header,#chapter-activity .audit-dossier-state{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#chapter-activity .audit-dossier header small,#chapter-activity .audit-dossier-state{font:11px/1.5 var(--operational-mono);color:#b6c7cb}
+#chapter-activity .audit-dossier header small,#chapter-activity .audit-dossier-state{font:11px/1.5 var(--font-ui);color:#b6c7cb}
 #chapter-activity .audit-dossier h3{font-size:18px;line-height:1.4;margin:4px 0}
 #chapter-activity .audit-dossier-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.3fr) auto;margin-top:14px;border-top:1px solid #ffffff17;padding-top:14px}
 #chapter-activity .audit-dossier-grid>:not(:first-child){border-left:1px solid #ffffff17;padding-left:18px;margin-left:18px}
 #chapter-activity .audit-dossier dl,#chapter-activity .audit-dossier ul{margin:0;padding:0;list-style:none;font-size:12px}
 #chapter-activity .audit-dossier dl div{display:flex;gap:10px;margin-bottom:5px}#chapter-activity .audit-dossier dt{color:#98aeb2;flex:none}#chapter-activity .audit-dossier dd{margin:0}
 #chapter-activity .audit-dossier li{display:grid;gap:4px}#chapter-activity .audit-dossier li+li{padding-top:6px}
-#chapter-activity .audit-dossier li span,#chapter-activity .audit-dossier li small{font:11px/1.5 var(--operational-mono);color:#a9bdc0}
+#chapter-activity .audit-dossier li span,#chapter-activity .audit-dossier li small{font:11px/1.5 var(--font-ui);color:#a9bdc0}
 #chapter-activity .audit-output-spec h4{margin:0 0 6px;color:#c8d9dc;font:500 11px/1.5 var(--font-ui)}
 #chapter-activity .audit-output-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:3px 10px}
 #chapter-activity .audit-output-top .agent-spec{margin-inline-start:auto;color:#e9e3db;letter-spacing:.08em;text-align:right}
 #chapter-activity .audit-output-spec li strong{color:#f1eeea;font-size:14px;overflow-wrap:anywhere}
 #chapter-activity .audit-dossier .identifier-copy button {
- padding:0;border:0;border-radius:3px;background:none;color:#e1d1ba;font:11px/1.5 var(--operational-mono);text-align:left;cursor:pointer;
+ padding:0;border:0;border-radius:3px;background:none;color:#e1d1ba;font:11px/1.5 var(--font-ui);text-align:left;cursor:pointer;
 }
 #chapter-activity .audit-dossier .identifier-copy button:focus-visible{outline:1px solid #d2b38e;outline-offset:2px}
 #chapter-activity .audit-dossier .identifier-copy-status{display:block;color:#b6c7cb;font-size:11px}
@@ -525,7 +525,7 @@ html[data-display-mode="dynamic"][data-reduced-motion="true"] #route-view #chapt
  touch-action:pan-y pinch-zoom; cursor:ew-resize;
 }
 #route-view #chapter-activity .audit-readout {
- position:absolute; top:55px; white-space:nowrap; color:#dce7e6; font:11px/1.6 var(--operational-mono);
+ position:absolute; top:55px; white-space:nowrap; color:#dce7e6; font:11px/1.6 var(--font-ui);
  letter-spacing:.045em; font-variant-numeric:tabular-nums; pointer-events:none;
 }
 #route-view #chapter-activity .timeline-sticks:focus-visible .audit-readout{text-decoration:underline;text-underline-offset:4px}

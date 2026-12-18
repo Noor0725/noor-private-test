@@ -56,7 +56,7 @@
 :root[data-study="selected"] #route-view .study-target[data-study-variant="b"] .demo-eyebrow {
   margin: 0 0 23px;
   color: var(--muted);
-  font: 11px/1.5 var(--operational-mono, ui-monospace, monospace);
+  font: 11px/1.5 var(--font-ui);
   letter-spacing: .12em;
 }
 
@@ -499,7 +499,6 @@
    The stills remain independent images. All task data stays in the page. */
 
 :root[data-study="selected"] #route-view .study-target[data-study-variant="c"] {
-  --study-c-mono: var(--font-ui);
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
   grid-template-rows: auto auto auto;
@@ -578,7 +577,7 @@
 
 :root[data-study="selected"] #route-view .study-target[data-study-variant="c"] :is(.demo-eyebrow, .demo-description, .study-title h2, .night-business),
 :root[data-study="selected"] #route-view .study-target[data-study-variant="c"] .night-business :is(a, button, input, select, textarea, h3, h4, strong, small, time, span) {
-  font-family: var(--study-c-mono);
+  font-family: var(--font-ui);
 }
 
 /* A generous central margin separates the image from the reading surface.
@@ -969,7 +968,7 @@
 :root[data-study="selected"] #route-view .study-target[data-study-variant="c"] .night-event strong {
   grid-column: 1 / -1;
   grid-row: 2;
-  font-family: var(--study-c-mono);
+  font-family: var(--font-ui);
   font-size: 14px;
   line-height: 1.55;
 }

@@ -7,9 +7,6 @@
 #chapter-overview .hud-toggle:hover svg { transform: translateY(2px); }
 
 #control-screen[hidden] { display: none !important; }
-#control-screen, .ad-page {
-  --cc-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-}
 :root[data-display-mode=dynamic], #control-screen {
   --cc-card: rgb(var(--opening-shadow));
   --cc-surface: rgb(var(--opening-shadow) / .62);
@@ -32,7 +29,7 @@
   display: block;
   position: relative; isolation: isolate;
   color-scheme: dark; color: var(--cc-text); background: var(--cc-card);
-  font: 400 14px/1.45 'JetBrains Mono', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font: 400 14px/1.45 var(--font-ui);
   letter-spacing: 0; font-variant-numeric: tabular-nums; text-align: left;
 }
 #control-screen::before {
@@ -67,7 +64,7 @@
 #control-screen :is(a, button):focus-visible { outline: 2px solid var(--cc-accent); outline-offset: 2px; }
 #control-screen button:disabled { cursor: default; color: var(--cc-muted); }
 #control-screen :is(time, .cc-number, .cc-badge, .cc-index, .cc-meta, .cc-legend b) {
-  font-family: var(--cc-mono); font-variant-numeric: tabular-nums; font-feature-settings: 'tnum';
+  font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-feature-settings: 'tnum', 'zero' 0;
 }
 #control-screen :is([data-tone=amber], .cc-legend > :has([data-tone=amber])) { --cc-tone: var(--cc-accent); }
 #control-screen :is([data-tone=orange], .cc-legend > :has([data-tone=orange])) { --cc-tone: var(--cc-gold); }
@@ -111,7 +108,7 @@
 #control-screen .cc-kpi[data-alert=true] .cc-number { color: var(--cc-gold); }
 #control-screen .cc-kpi-foot { justify-self: end; align-self: end; text-align: right; min-width: 0; color: var(--cc-muted); font-size: 11px; line-height: 1.4; }
 #control-screen .cc-kpi-foot b, #control-screen .cc-kpi--projects .cc-kpi-foot, #control-screen .cc-agent[data-signal=linked] small {
-  font-family: var(--cc-mono); font-variant-numeric: tabular-nums; font-feature-settings: 'tnum';
+  font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-feature-settings: 'tnum', 'zero' 0;
 }
 #control-screen .cc-kpi--reviews .cc-kpi-foot { display: grid; justify-items: end; gap: 2px; }
 #control-screen .cc-kpi-foot b { color: var(--cc-text); font-size: 11px; font-weight: 500; }
@@ -170,7 +167,7 @@
 #control-screen .cc-matrix { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
 #control-screen .cc-agent { display: grid; grid-template-columns: 7px minmax(0,1fr); grid-template-rows: auto auto; align-content: center; gap: 1px 7px; min-height: 49px; padding: 7px 10px; border: 1px solid transparent; border-radius: 8px; background: var(--cc-inset); }
 #control-screen .cc-agent strong { overflow: hidden; font-size: 13px; font-weight: 550; text-overflow: ellipsis; white-space: nowrap; }
-#control-screen .cc-agent small { grid-column: 2; font-family: var(--cc-mono), sans-serif; color: var(--cc-muted); font-size: 10.5px; white-space: nowrap; }
+#control-screen .cc-agent small { grid-column: 2; font-family: var(--font-ui); color: var(--cc-muted); font-size: 10.5px; white-space: nowrap; }
 #control-screen .cc-agent:not([data-signal=linked]) .cc-dot { border-color: var(--cc-dim); background: transparent; }
 #control-screen .cc-agent[data-signal=linked] .cc-dot { border-color: var(--cc-green); background: var(--cc-green); }
 #control-screen .cc-matrix[hidden], #cc-agent-inspector[hidden] { display: none !important; }
@@ -178,7 +175,7 @@
 #control-screen .cc-connection { min-width: 0; }
 #control-screen .cc-connection-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 #control-screen .cc-connection-top button, #control-screen .cc-endpoints summary { min-height: 34px; padding: 5px 0; font-size: 12px; color: var(--cc-muted); cursor: pointer; }
-#control-screen .cc-connection h3 { margin: 8px 0 3px; color: var(--cc-text); font: 500 19px/1.45 var(--cc-mono); }
+#control-screen .cc-connection h3 { margin: 8px 0 3px; color: var(--cc-text); font: 500 19px/1.45 var(--font-ui); }
 #control-screen .cc-connection-state { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin: 0 0 16px; color: var(--cc-text); font-size: 12px; }
 #control-screen .cc-connection-state small { margin-left: auto; color: var(--cc-muted); font-size: 10px; }
 #control-screen .cc-owner-login { padding: 5px 8px; margin-bottom: 12px; border-color: var(--cc-line); border-radius: 5px; color: var(--cc-text); font-size: 12px; }
@@ -201,7 +198,7 @@
 #control-screen .cc-timeline .cc-dot { z-index: 1; box-shadow: 0 0 0 3px var(--cc-card); }
 #control-screen .cc-timeline :is(a,button) > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
 #control-screen .cc-timeline time { color: var(--cc-muted); font-size: 10.5px; white-space: nowrap; }
-#control-screen .cc-spark > i::after { position: absolute; z-index: 4; right: 0; bottom: calc(100% + 3px); padding: 4px 6px; border: 1px solid var(--cc-line-hover); border-radius: 4px; color: var(--cc-text); background: var(--cc-card); font: 10px/1.45 var(--cc-mono); white-space: nowrap; content: none; pointer-events: none; }
+#control-screen .cc-spark > i::after { position: absolute; z-index: 4; right: 0; bottom: calc(100% + 3px); padding: 4px 6px; border: 1px solid var(--cc-line-hover); border-radius: 4px; color: var(--cc-text); background: var(--cc-card); font: 10px/1.45 var(--font-ui); white-space: nowrap; content: none; pointer-events: none; }
 #control-screen .cc-spark > i:focus-visible::after { content: attr(data-tooltip); }
 @media (hover: hover) {
   #control-screen .cc-spark > i:hover::after { content: attr(data-tooltip); }

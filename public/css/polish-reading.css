@@ -158,14 +158,14 @@
 .artifact-reader {
  box-sizing:border-box;width:min(1120px,100%);min-width:0;margin-inline:auto;padding:clamp(14px,2.1vw,30px);
  border:1px solid rgb(255 255 255 / .09);border-radius:14px;background:rgb(var(--business-panel-rgb) / .82);
- color:var(--text);font-family:system-ui,'PingFang SC',sans-serif;
+ color:var(--text);font-family:var(--font-ui);
 }
 .artifact-reader nav {display:flex;align-items:center;gap:12px}
 .artifact-reader .artifact-reader-nav {justify-content:space-between}
 .artifact-reader :is(.artifact-reader-back,.artifact-reader-download) {
  position:relative;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:32px;min-height:32px;
  padding:4px 10px;border:1px solid var(--line);border-radius:4px;background:transparent;
- color:inherit;font:400 12px/1.4 system-ui,sans-serif;text-decoration:none;white-space:nowrap;cursor:pointer;
+ color:inherit;font:400 12px/1.4 var(--font-ui);text-decoration:none;white-space:nowrap;cursor:pointer;
 }
 .artifact-reader .artifact-reader-download {margin-inline-start:auto}
 .artifact-reader :is(.artifact-reader-back,.artifact-reader-download):hover {background:var(--flow-hover);border-color:var(--muted)}
@@ -173,7 +173,7 @@
  .artifact-reader :is(.artifact-reader-back,.artifact-reader-download)::after {content:"";position:absolute;inset:-6px 0}
 }
 .artifact-reader-header {margin:clamp(20px,3vh,30px) 0 20px}
-.artifact-reader h1 {margin:0;font:600 clamp(22px,2vw,24px)/1.3 system-ui,'PingFang SC',sans-serif;overflow-wrap:anywhere}
+.artifact-reader h1 {margin:0;font:600 clamp(22px,2vw,24px)/1.3 var(--font-ui);overflow-wrap:anywhere}
 .artifact-reader h1:focus {outline:none}
 .artifact-reader-header dl {display:flex;flex-wrap:wrap;gap:12px 28px;margin:16px 0;font-size:13px}
 .artifact-reader-header dl > div {display:grid;gap:4px;min-width:0}

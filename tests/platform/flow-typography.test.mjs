@@ -5,7 +5,17 @@ const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf
 import { editorialOpening } from '../../public/js/editorial-opening.js';
 test('the UI, identifiers and Chinese labels use readable tokens, separate from hero lettering', () => {
   const base = read('public/css/type-unification.css');
-  assert.match(base, /--font-ui:'JetBrains Mono'[^;]*'PingFang SC'[^;]*sans-serif/);
+  const theme = read('public/css/themes.css');
+  assert.match(theme, /--font-ui: ui-sans-serif, -apple-system, BlinkMacSystemFont, system-ui,[^;]*"PingFang SC"[^;]*sans-serif/);
+  assert.match(base, /font-feature-settings:'zero' 0/);
+  assert.doesNotMatch(read('noor-shell.html'), /JetBrains/);
+  assert.doesNotMatch(read('public/js/workflow-card-texture.js'), /JetBrains/);
+  for (const file of ['manager-desk', 'library-loop', 'reference-project-reveal', 'agent-status', 'reference-activity', 'reference-agent-motion', 'workflow-canvas', 'polish-reading', 'study-selected', 'flow-layout-refinements']) {
+    assert.doesNotMatch(read('public/css/' + file + '.css'), /JetBrains|ui-monospace|var\(--font-mono/);
+  }
+  assert.doesNotMatch(read('public/js/library-loop-view.js'), /font-family="monospace"/);
+  assert.match(read('public/css/candidate-revision.css'), /--footer-serif:'Analogue'/);
+  assert.doesNotMatch(read('public/js/workflow-views.js'), /JetBrains/);
   for (const name of ['bodyCJK', 'headingCJK', 'numeric', 'displayLatin']) {
     assert.ok(base.includes('--' + name + ':var(--font-ui)'));
   }

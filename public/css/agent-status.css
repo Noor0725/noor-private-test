@@ -533,10 +533,10 @@
 :root[data-detail-page=agents] #detail-page:has(.ad-page) .noor-detail-body {width:100%;max-width:1160px;margin:0 auto}
 #detail-page .ad-page {
  width:100%;max-width:none;min-width:0;margin:0;padding:0;border:0;color:var(--desk-body);
- text-align:left;color-scheme:dark;font:400 16px/1.55 system-ui,'PingFang SC','Microsoft YaHei',sans-serif;
+ text-align:left;color-scheme:dark;font:400 16px/1.55 var(--font-ui);
 }
 .ad-page *, .ad-page ::before, .ad-page ::after {box-sizing:border-box}
-.agent-spec {color:#e9e3db;font:500 11px/1.45 ui-monospace,monospace;letter-spacing:.08em;overflow-wrap:anywhere}
+.agent-spec {color:#e9e3db;font:500 11px/1.45 var(--font-ui);letter-spacing:.08em;overflow-wrap:anywhere}
 .agent-spec b {color:var(--agent-spec-effort,#ebc598);font-weight:600}
 #detail-page .ad-page :where(h2,h3,p,ul,li,dl,dt,dd) {margin:0;padding:0;list-style:none;color:inherit;font:inherit;letter-spacing:normal}
 #detail-page .ad-page :is(a,button,summary) {
@@ -545,7 +545,7 @@
 }
 #detail-page .ad-page :is(a,button,summary):focus-visible {outline:2px solid var(--desk-link);outline-offset:3px}
 #detail-page .ad-page :is(a,button,summary):hover {color:var(--desk-white)}
-#detail-page .ad-page :is(time,.ad-round,.ad-metrics dd) {font-family:var(--cc-mono);font-variant-numeric:tabular-nums}
+#detail-page .ad-page :is(time,.ad-round,.ad-metrics dd) {font-family:var(--font-ui);font-variant-numeric:tabular-nums}
 #detail-page .ad-page time span {display:inline-block;white-space:nowrap}
 #detail-page .ad-page .ad-nav {display:flex;align-items:center;justify-content:space-between;gap:12px 24px;margin-bottom:20px}
 #detail-page .ad-page .ad-back {display:inline-flex;align-items:center;gap:8px;min-height:42px;white-space:nowrap;color:var(--desk-white);font-size:14px}
@@ -555,14 +555,14 @@
 #detail-page .ad-page .ad-card {min-width:0;padding:clamp(20px,2.3vw,34px);border:1px solid var(--desk-line);border-radius:14px;background:color-mix(in srgb,var(--desk-surface) 88%,transparent)}
 #detail-page .ad-page .ad-identity {position:relative;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:center;overflow:hidden;isolation:isolate}
 #detail-page .ad-page .ad-person {position:relative;z-index:1;min-width:0}
-#detail-page .ad-page h2 {margin:12px 0 4px;color:var(--desk-white);font:550 clamp(40px,5vw,76px)/1.04 system-ui,sans-serif;letter-spacing:-.06em;overflow-wrap:anywhere}
+#detail-page .ad-page h2 {margin:12px 0 4px;color:var(--desk-white);font:550 clamp(40px,5vw,76px)/1.04 var(--font-ui);letter-spacing:-.06em;overflow-wrap:anywhere}
 #detail-page .ad-page h2:focus {outline:0}
 #detail-page .ad-page .ad-role {color:var(--desk-body);font-size:16px}
 #detail-page .ad-page .ad-state {display:inline-flex;align-items:center;gap:8px;width:fit-content;color:var(--desk-body);font-size:13px;white-space:nowrap}
 #detail-page .ad-page .ad-person>.ad-state {padding:4px 11px;border:1px solid var(--desk-line);border-radius:24px;background:var(--desk-base);color:var(--desk-white)}
 #detail-page .ad-page .ad-state i {flex:none;width:6px;height:6px;border:1px solid var(--desk-link);border-radius:50%}
 #detail-page .ad-page [data-tone=live] i {background:var(--desk-accent);border-color:var(--desk-accent)}
-#detail-page .ad-page[data-agent-detail=CODEX] .ad-person>.ad-state {font-family:var(--cc-mono)}
+#detail-page .ad-page[data-agent-detail=CODEX] .ad-person>.ad-state {font-family:var(--font-ui)}
 #detail-page .ad-page[data-agent-detail=CODEX] .ad-person>.ad-state i {width:4px;height:12px;border:0;border-radius:0}
 #detail-page .ad-page .ad-portrait {align-self:stretch;position:relative;display:grid;place-items:center;min-height:190px;margin:-22px -10px -22px 8px;
  background:radial-gradient(ellipse at 50% 48%,var(--desk-glow-2),transparent 70%)}

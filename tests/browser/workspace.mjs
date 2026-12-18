@@ -142,6 +142,18 @@ try {
       if (msg.type() === 'error' && !/Failed to load resource/.test(msg.text()))
         errors.push(msg.text().slice(0, 220));
     });
+    const uiText = async (selector) => {
+      const families = await page.locator(selector).evaluateAll(nodes => nodes.map(n => getComputedStyle(n).fontFamily));
+      assert.ok(families.length > 0, selector);
+      for (const family of families) {
+        assert.match(family, /ui-sans-serif/, selector);
+        assert.doesNotMatch(family, /JetBrains|monospace/i, selector);
+      }
+    };
+    const unwantedFonts = [];
+    page.on('request', r => {
+      if (r.resourceType() === 'font' && /JetBrains/.test(r.url())) unwantedFonts.push(r.url());
+    });
     const open = async (hash, selector) => {
       await page.goto(origin + '/' + hash, { waitUntil: 'domcontentloaded' });
       await page.locator(selector).first().waitFor({ state: 'attached' });
@@ -189,7 +201,9 @@ try {
       assert.ok(geometry.rail >= geometry.intro - 1);
       assert.ok(geometry.still.width > 0 && geometry.still.height > 0);
       if (isMobile) assert.ok(Math.abs(geometry.still.width / geometry.still.height - 16 / 9) < 0.02);
-      assert.ok(!geometry.font.includes('Cosmic'));
+      assert.match(geometry.font, /ui-sans-serif/);
+      assert.match(await page.locator('.opening-focus-stats b').first().evaluate(n => getComputedStyle(n).fontFamily), /Analogue/);
+      assert.match(await page.locator('#chapter-overview .chapter-hero-title').first().evaluate(n => getComputedStyle(n).fontFamily), /Cosmic Solace/);
       await open('#/workflows?project=' + a.id, '#workflow-case-dialog[open]');
       await page.waitForFunction(workflowOpened);
       assert.equal(
@@ -200,6 +214,8 @@ try {
       await page.locator('#workflow-case-dialog[open]').waitFor({ state: 'detached' });
       await open('#/projects/' + b.id, '#detail-page .round-project');
       assert.ok((await page.locator('#detail-page .round-heading').textContent()).includes('课程图册'));
+      await uiText('#detail-page .round-id');
+      await uiText('#detail-page .round-phase');
       assert.equal(await page.locator('#detail-page [data-compact-order]').count(),isMobile?1:0);
       if(isMobile){
         assert.equal(await page.locator('#detail-page .round-id').isVisible(),false);
@@ -231,7 +247,9 @@ try {
       assert.equal(await drawer.locator('[name=templateId]').inputValue(),'standard-pitch');
       await page.keyboard.press('Escape');
       await open('#/control','#control-screen [data-action="new-project"]');
+      await uiText('#control-screen .cc-number');
       await page.locator('#control-screen [data-action="new-project"]').click();
+      await uiText('#detail-dialog input, #detail-dialog select, #detail-dialog textarea');
       assert.equal(await sameSurface('#control-screen .cc-panel'),true);
       await page.waitForFunction(()=>!document.querySelector('#detail-dialog').getAnimations().length);
       const inspector=await drawer.evaluate(el=>{
@@ -248,6 +266,7 @@ try {
       assert.equal(await drawer.locator('[name=externalId]').isVisible(),true);
       await page.keyboard.press('Escape');
       await open('#/library?view=files&shelf=incoming', '#library-loop-list');
+      await uiText('#library-loop-list');
       const box = page.locator('#library-loop-list');
       assert.equal(await box.getAttribute('tabindex'), '0');
       await box.getByText('资料甲', { exact: false }).first().waitFor({ state: 'attached' });
@@ -270,6 +289,7 @@ try {
       await open('#/agents?agent=CODEX', '#detail-page [data-agent-detail=CODEX]');
       await open('#/settings', '#chapter-settings:not([hidden])');
       assert.equal(await page.locator('#chapter-settings .dynamic-setting-card').count(), 3);
+      assert.deepEqual(unwantedFonts, []);
       console.log('Passed workspace routes and layout at ' + width + '×' + height + ' (' + motion + ')');
     } finally {
       await context.close();

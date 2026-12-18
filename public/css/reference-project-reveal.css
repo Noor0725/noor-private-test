@@ -35,7 +35,7 @@ html[data-display-mode="dynamic"] #chapter-overview{padding-bottom:0!important;m
  margin:auto;
  padding:0;
  color:var(--round-ink);
- font-family:system-ui,sans-serif;
+ font-family:var(--font-ui);
  line-height:1.55;
 }
 .round-scene {position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
@@ -140,7 +140,7 @@ html[data-display-mode="dynamic"] #chapter-overview{padding-bottom:0!important;m
 .round-project .round-toolbar-actions{justify-content:flex-end;align-items:center;gap:8px}
 .round-project .round-toolbar-actions :is(.round-phase,button,a){display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:30px;min-height:30px}
 .round-project :is(.round-toolbar-actions button,.round-toolbar-actions a,.round-panel>button,.round-related .outline-button,.round-file-actions button){
- border:1px solid var(--chip-line);border-radius:4px;background:transparent;padding:4px 10px;text-decoration:none;color:var(--round-ink);font:400 12px/1.4 system-ui,sans-serif;
+ border:1px solid var(--chip-line);border-radius:4px;background:transparent;padding:4px 10px;text-decoration:none;color:var(--round-ink);font:400 12px/1.4 var(--font-ui);
 }
 .round-project-detail .round-actions :is(button,a){border-radius:4px}
 .round-project-workflow .round-actions :is(button,a){border-radius:5px}
@@ -149,7 +149,7 @@ html[data-display-mode="dynamic"] #chapter-overview{padding-bottom:0!important;m
 .round-project .round-team span{
  display:inline-block;box-sizing:border-box;border:1px solid var(--chip-line);border-radius:4px;background:var(--round-inset);
 }
-.round-project .round-team span{padding:2px 7px;font:400 12px/1.5 system-ui,sans-serif}
+.round-project .round-team span{padding:2px 7px;font:400 12px/1.5 var(--font-ui)}
 .round-project .round-agents{display:block;margin:0;padding:0 0 0 19px}
 .round-project .round-agents li{
  position:relative;padding:14px 0;border:0;border-bottom:1px solid var(--file-line);border-radius:0;background:transparent;
@@ -159,8 +159,8 @@ html[data-display-mode="dynamic"] #chapter-overview{padding-bottom:0!important;m
 .round-project .round-agents li:not(:last-child)::after{content:"";position:absolute;left:-15px;top:25.5px;height:calc(100% + 1px);width:1px;background:var(--round-border)}
 .round-node {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px}
 .round-node-agent,.round-node-state {display:flex;align-items:center;flex-wrap:wrap;gap:3px 8px}
-.round-node-agent strong {font:600 14px/1.5 system-ui,sans-serif}
-.round-node-state {min-height:21px;justify-content:flex-end;color:var(--round-muted);font:400 11px/1.4 ui-monospace,monospace}
+.round-node-agent strong {font:600 14px/1.5 var(--font-ui)}
+.round-node-state {min-height:21px;justify-content:flex-end;color:var(--round-muted);font:400 11px/1.4 var(--font-ui)}
 .round-node-state time {font-variant-numeric:tabular-nums}
 .round-project .round-brief p{color:var(--round-muted)}
 .round-project .round-agents p{margin:6px 0 0;font-size:13px;line-height:1.65}
@@ -168,7 +168,7 @@ html[data-display-mode="dynamic"] #chapter-overview{padding-bottom:0!important;m
 .round-project .round-panel>header{margin:0;border-color:var(--file-line)}
 .round-project .round-preview{padding:12px 0;border:0;border-bottom:1px solid var(--file-line);border-radius:0;background:transparent}
 .round-project .round-preview .night-document{
- min-width:0;color:var(--round-ink);font:400 14px/1.7 system-ui,sans-serif;font-variant-numeric:tabular-nums;
+ min-width:0;color:var(--round-ink);font:400 14px/1.7 var(--font-ui);font-variant-numeric:tabular-nums;
 }
 .round-preview .night-document :is(h1,h2,h3,h4,h5,h6){margin:1.2em 0 .45em;font-family:inherit;font-weight:650;line-height:1.35}
 .round-preview .night-document h3{font-size:20px}
@@ -177,7 +177,7 @@ html[data-display-mode="dynamic"] #chapter-overview{padding-bottom:0!important;m
 .round-preview .night-document p{margin:.65em 0;white-space:normal;color:inherit}
 .round-preview .night-document :is(ul,ol){padding-inline-start:1.5em;margin:.65em 0}
 .round-preview .night-document a{color:var(--round-accent);text-decoration:underline;text-underline-offset:3px}
-.round-preview .night-document code{font:.92em/1.5 ui-monospace,monospace}
+.round-preview .night-document code{font:.92em/1.5 var(--font-ui)}
 .round-preview .night-document pre{overflow-x:auto;padding:8px 0}
 .round-preview .night-document>:first-child{margin-top:0}
 .round-preview .night-document>:last-child{margin-bottom:0}
@@ -187,7 +187,7 @@ html[data-display-mode="dynamic"] #chapter-overview{padding-bottom:0!important;m
 :root:has(#workflow-case-dialog[open]) :is(#workflow-case-dialog,#detail-dialog) .night-document .archive-table,
 :root[data-detail-page=projects] :is(#detail-page,#detail-dialog) .night-document .archive-table{
  max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;
- & table{display:table;width:100%;min-width:0;table-layout:auto;border-collapse:collapse;letter-spacing:normal;font:400 13px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+ & table{display:table;width:100%;min-width:0;table-layout:auto;border-collapse:collapse;letter-spacing:normal;font:400 13px/1.55 var(--font-ui);font-variant-numeric:tabular-nums}
  & thead{display:table-header-group;position:static;width:auto;height:auto;clip-path:none;overflow:visible}
  & tbody{display:table-row-group}
  & tr{display:table-row;height:auto;padding:0;border:0}
@@ -207,11 +207,11 @@ html[data-display-mode="dynamic"] #chapter-overview{padding-bottom:0!important;m
 
 .round-project .round-file>b{
  display:inline-grid;place-items:center;flex:0 0 44px;box-sizing:border-box;height:26px;padding:0 2px;
- border:1px solid var(--chip-line);border-radius:4px;background:var(--round-inset);color:var(--round-accent);font:500 11px/1 ui-monospace,monospace;letter-spacing:.04em;
+ border:1px solid var(--chip-line);border-radius:4px;background:var(--round-inset);color:var(--round-accent);font:500 11px/1 var(--font-ui);letter-spacing:.04em;
 }
 .round-project .round-file-copy{display:grid;gap:3px;flex:1;min-width:0}
-.round-project .round-file-copy strong{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:550 14px/1.4 system-ui,sans-serif}
-.round-project .round-file-copy small{font:400 12px/1.5 system-ui,sans-serif;color:var(--round-muted)}
+.round-project .round-file-copy strong{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:550 14px/1.4 var(--font-ui)}
+.round-project .round-file-copy small{font:400 12px/1.5 var(--font-ui);color:var(--round-muted)}
 .round-project .round-file-actions{display:flex;align-items:center;gap:6px;flex:none}
 .round-project .round-file-actions button{min-height:26px;white-space:nowrap;cursor:pointer}
 .round-project .round-disclosures{padding:0 clamp(14px,1.35vw,20px)}
@@ -220,7 +220,7 @@ html[data-display-mode="dynamic"] #chapter-overview{padding-bottom:0!important;m
 .round-project .round-disclosure[open]{padding-bottom:14px}
 .round-project .round-disclosure summary{display:flex;align-items:center;gap:8px;padding:12px 0;list-style:none}
 .round-project .round-disclosure summary::-webkit-details-marker{display:none}
-.round-project .round-disclosure summary>span:last-child{margin-left:auto;font:400 12px/1 ui-monospace,monospace}
+.round-project .round-disclosure summary>span:last-child{margin-left:auto;font:400 12px/1 var(--font-ui)}
 .round-chevron{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round;transition:transform .16s ease}
 .round-disclosure[open]>summary>.round-chevron{transform:rotate(90deg)}
 .round-project-detail .round-disclosures {padding:0}
@@ -261,9 +261,9 @@ a[href^="/connect/"][aria-busy="true"] {outline:1px solid currentColor;outline-o
 .round-activity{margin-top:12px}
 .round-activity ol{list-style:none;margin:10px 0 0;padding:0}
 .round-activity li{display:flex;align-items:baseline;gap:8px 14px;flex-wrap:wrap;padding:11px 0;border-top:1px solid var(--file-line)}
-.round-activity time{color:var(--round-muted);font:400 12px/1.5 ui-monospace,monospace}
+.round-activity time{color:var(--round-muted);font:400 12px/1.5 var(--font-ui)}
 .round-activity li :is(a,button){font:inherit;text-align:left;overflow-wrap:anywhere}
-.round-activity li>span{border:1px solid var(--chip-line);border-radius:4px;padding:2px 6px;font:400 11px/1.4 system-ui,sans-serif}
+.round-activity li>span{border:1px solid var(--chip-line);border-radius:4px;padding:2px 6px;font:400 11px/1.4 var(--font-ui)}
 .round-project-detail .round-scene{background:var(--project-transition-photo,none) center / cover}
 
 .round-project[data-compact-order] {

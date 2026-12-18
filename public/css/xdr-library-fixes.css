@@ -11,13 +11,13 @@
 :root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-entry:is(:hover,:focus-visible){border-color:#c8afc56b}
 :root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-title{grid-column:1;grid-row:2;gap:4px}
 :root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-title>strong{font-size:clamp(20px,1.7vw,30px);line-height:1.4}
-:root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-index{grid-column:1;grid-row:1;font:10px/1.5 var(--operational-mono);letter-spacing:.08em;margin:0}
+:root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-index{grid-column:1;grid-row:1;font:10px/1.5 var(--font-ui);letter-spacing:.08em;margin:0}
 :root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-count{grid-column:2;grid-row:1/3;align-self:start}
 :root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-count strong{font:400 48px/1 'Cormorant Garamond',Georgia,serif!important}
 #chapter-library .archive-lines,#chapter-library .archive-foot{grid-column:1/-1;align-self:end;min-width:0}
 #chapter-library .archive-line{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,auto);gap:8px;align-items:baseline;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:12px}
 #chapter-library .archive-line>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#chapter-library .archive-line small,#chapter-library .archive-line time{font:10px/1.5 var(--operational-mono);font-variant-numeric:tabular-nums;color:#b3bec9}
+#chapter-library .archive-line small,#chapter-library .archive-line time{font:10px/1.5 var(--font-ui);font-variant-numeric:tabular-nums;color:#b3bec9}
 #chapter-library .archive-line time{max-width:10em}
 #chapter-library .archive-foot{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:#c4cdd7}
 :root[data-display-mode=dynamic] #route-view #chapter-library .library-atlas-tools{flex-wrap:wrap;gap:8px}

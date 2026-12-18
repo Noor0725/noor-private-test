@@ -4,7 +4,6 @@ import {chapterFonts} from './chapter-assets.js';
 // lines and boxes are painted once, at device resolution, for the folding mesh.
 export async function workflowCardFonts(doc) {
  await chapterFonts();
- await Promise.all([400,700].map(weight=>doc.fonts.load(weight+' 12px "JetBrains Mono"','ROUND 0123456789 TXT ×')));
  await doc.fonts.ready;
 }
 

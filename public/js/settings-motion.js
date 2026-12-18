@@ -108,7 +108,14 @@ export function mountSettingsMotion(root) {
   tabs[next].click();
  };
  const reduce = () => { if (quiet()) { animations.forEach(animation => animation.cancel()); ghost?.remove(); } refresh(); };
- const resize = typeof win.ResizeObserver === 'function' ? new win.ResizeObserver(refresh) : null;
+ // Keep control measurements and pill writes outside the resize delivery cycle.
+ let pendingResize = false;
+ const onResize = entries => {
+  if (disposed || pendingResize || !entries.some(entry => entry.contentRect.width > 0)) return;
+  pendingResize = true;
+  frame(() => { pendingResize = false; refresh(); });
+ };
+ const resize = typeof win.ResizeObserver === 'function' ? new win.ResizeObserver(onResize) : null;
  groups.forEach(group => resize?.observe(group.host));
  section.addEventListener('change', change, true); nav.addEventListener('keydown', keydown);
  root.addEventListener('noor:settings-synced', refresh);

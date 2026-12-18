@@ -74,6 +74,16 @@ test('mount measures real selected controls and prepares accessible tabs',async(
  f.cleanup();assert.equal(f.frames.size,0);assert.ok(f.observers.every(o=>o.disconnected));
 });
 
+test('resize callbacks skip hidden controls and coalesce visible measurements before disposal',async()=>{
+ const f=await fixture(),n=f.render();f.paint();f.paint();
+ const resize=width=>f.observers[0].fn([{contentRect:{width}}]);
+ resize(0);assert.equal(f.frames.size,0);
+ n.tabs[0].rect.width=135;resize(325);resize(326);
+ assert.equal(f.frames.size,1);assert.equal(f.pill(n.nav).style.width,'100px');
+ f.paint();assert.equal(f.pill(n.nav).style.width,'135px');
+ resize(342);f.cleanup();assert.equal(f.frames.size,0);
+});
+
 test('remount carries previous pill geometry and crossfades only changed tabs',async()=>{
  const f=await fixture();f.render(0);const next=f.render(2),pill=f.pill(next.nav);
  assert.equal(pill.style.transform,'translateX(212px)');
