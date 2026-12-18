@@ -242,7 +242,7 @@ try {
           width:box.width,over:fields.scrollWidth-fields.clientWidth,reachable:submit.bottom<=box.bottom};
       });
       assert.ok(inspector.width<=424 && inspector.radius>=14 && inspector.over<=1 && inspector.reachable);
-      assert.ok(inspector.insets.every(n=>Math.abs(n-(isMobile?10:16))<1));
+      assert.ok(inspector.insets.every(n=>Math.abs(n-(isMobile?10:16))<1), JSON.stringify(inspector));
       assert.equal(await drawer.locator('[name=externalId]').isVisible(),false);
       await drawer.locator('[name=channel]').selectOption('qwj');
       assert.equal(await drawer.locator('[name=externalId]').isVisible(),true);

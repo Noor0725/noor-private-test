@@ -38,6 +38,15 @@ export function mountDynamicScroll(root,{ticker=null}={}){
   html.dataset.scrollEngine='native';
   request();
  }
+ // A locked document keeps its scrollbar gutter to hold the page still.
+ // A top-layer inspector aligns to the window, including that empty strip.
+ function alignInspector(){
+  if(!locked)return;
+  const panel=doc.querySelector('#detail-dialog.noor-inspector[open]');
+  if(!panel)return;
+  const gutter=Math.max(0,win.innerWidth-html.getBoundingClientRect().width);
+  panel.style.setProperty('--inspector-gutter',gutter+'px');
+ }
  function syncLock(){
   const menuNext=Boolean(doc.querySelector('.stream-nav [data-stream-menu][aria-expanded=true]'));
   if(menuNext!==menuLocked){
@@ -50,7 +59,7 @@ export function mountDynamicScroll(root,{ticker=null}={}){
   const next=!doc.querySelector('#workflow-case-dialog')?.open&&Boolean(doc.querySelector('dialog[open]'));
   if(next===locked)return;
   cancelMomentum();locked=next;
-  if(next){previousOverflow=html.style.overflow;html.style.overflow='hidden';html.dataset.scrollLocked='true';}
+  if(next){previousOverflow=html.style.overflow;html.style.overflow='hidden';html.dataset.scrollLocked='true';alignInspector();}
   else{html.style.overflow=previousOverflow;delete html.dataset.scrollLocked;}
   request();
  }
@@ -67,6 +76,7 @@ export function mountDynamicScroll(root,{ticker=null}={}){
  const locks=new MutationObserver(syncLock);locks.observe(root,{attributes:true,subtree:true,attributeFilter:['aria-expanded','data-settings-open']});
  for(const dialog of doc.querySelectorAll('dialog'))locks.observe(dialog,{attributes:true,attributeFilter:['open']});
  const size=new ResizeObserver(request);size.observe(root);
+ listen(win,'resize',alignInspector,{passive:true});
  listen(win,'wheel',()=>{if(journey)cancelMomentum();request();},{passive:true});listen(win,'touchstart',cancelMomentum,{passive:true});listen(win,'scroll',request,{passive:true});listen(win,'resize',request,{passive:true});
  listen(doc,'visibilitychange',()=>{cancelMomentum();request();});
  listen(doc,'pointerdown',cancelMomentum,true);listen(doc,'focusin',cancelMomentum,true);

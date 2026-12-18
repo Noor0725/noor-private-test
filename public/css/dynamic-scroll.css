@@ -13,6 +13,9 @@
 :root[data-display-mode=dynamic] .night-event-timeline{position:relative}
 :root[data-display-mode=dynamic] .night-event-timeline::before{content:'';position:absolute;left:-1px;top:0;width:1px;height:100%;background:var(--accent);transform:scaleY(var(--path-reveal,1));transform-origin:top;pointer-events:none}
 :root[data-display-mode=dynamic][data-scroll-locked=true]{overflow:hidden;scrollbar-gutter:stable}
+:root[data-display-mode=dynamic][data-scroll-locked=true] #detail-dialog.noor-inspector[open]{
+ margin-right:calc(-1 * var(--inspector-gutter,0px));
+}
 :root[data-display-mode=dynamic] .stream-menu-scroll,
 :root[data-display-mode=dynamic] dialog{overscroll-behavior:contain}
 @media(pointer:coarse){
