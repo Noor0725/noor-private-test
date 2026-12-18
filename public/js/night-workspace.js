@@ -1,3 +1,5 @@
+import {stages,pendingLabel} from './order-policy.js';
+import {standardActions,standardBody} from './order-views.js';
 import {shelves,archiveCategories,libraryCategory} from './source-archive.js';
 import {agentName} from './upload-contract.js';
 import {projectPhase,phaseLabel,projectRounds,roundName,roundResults,resultFormat} from './project-rounds.js';
@@ -24,7 +26,7 @@ export function renderNightWorkspacePage(d,path,q,ui){
 function renderLibraryAtlas(d,q,paging,{e,url}){
  const category=libraryCategory(q.get('category'));
  const categoryLink=id=>url('library',{view:'categories',...(id?{category:id}:{})});
- const rows=paging.index.entries.filter(entry=>!category||entry.categories.includes(category));
+ const rows=[...paging.index.standards.slice().reverse(),...paging.index.entries].filter(entry=>!category||entry.categories.includes(category));
  const filters=archiveCategories.map(([id,label])=>`<a href="${e(categoryLink(id))}" aria-pressed="${id===category}">${label}</a>`).join('');
  const cards=shelves.map(({id,label,name,unit,description})=>{
   const items=rows.filter(entry=>entry.shelf===id);
@@ -38,7 +40,7 @@ function renderLibraryAtlas(d,q,paging,{e,url}){
  }).join('');
  return `<section class="night-workspace night-library night-library-home library-atlas-home" aria-label="资料分类">
   <div class="library-atlas-tools"><div class="archive-categories archive-pills" role="group" aria-label="业务品类">${filters}</div>
-  <div class="archive-actions"><button type="button" data-action="file-source" data-shelf="incoming">+ 投递来件</button><button type="button" data-action="file-source" data-shelf="templates">+ 上传母版</button></div></div>
+  <div class="archive-actions"><button type="button" data-action="reply-sheet">企微草稿</button><button type="button" data-action="file-source" data-shelf="incoming">+ 投递来件</button><button type="button" data-action="file-source" data-shelf="templates">+ 上传母版</button></div></div>
   <nav class="library-atlas" aria-label="资料分库">${cards}</nav></section>`;
 }
 
@@ -56,10 +58,10 @@ function renderLibrary(d,q,ui){
 
 function renderMaterial(d,m,q,params,categoryParams,paging,ui){
  const {e,a,badge,rows,preview}=ui;
- const requested=q.get('version'),v=materialVersion(d,m.id,requested)||materialVersion(d,m.id);
- const refs=paging.index.references.get(m.id)||[],active=d.projects.some(p=>p.lifecycle==='active');
+ const requested=m.standard?null:q.get('version'),v=m.standard?m.versions[0]:materialVersion(d,m.id,requested)||materialVersion(d,m.id);
+ const refs=m.standard?d.projects.filter(p=>p.order?.templateId===m.id).map(p=>({projectId:p.id})):paging.index.references.get(m.id)||[],active=d.projects.some(p=>p.lifecycle==='active');
  const openFile=`<a class="outline-button" href="${e(fileDetailHref(m.id,v.id,'library',q.get('project')))}">预览文件</a>`;
- return `<div class="night-workspace night-library night-material-view"><nav class="night-material-breadcrumb" aria-label="资料位置">${a('library','← 返回资料列表',params,'text-link')}${a('library','资料分类',categoryParams,'text-link')}</nav><article class="night-material"><header class="night-material-heading"><p class="night-eyebrow">${e(typeNames[m.type])} / ${e(v.label)}</p><h3>${e(m.name)}</h3>${badge(d.isDemo?'本地示例':'个人资料',true)}</header>${refs.map(ref=>projectHandoffLink(d,ref.projectId,{label:refs.length>1?((d.projects.find(p=>p.id===ref.projectId)?.name||'项目')+' · 文字交接'):'文字交接'})).join(' ')}${requested&&!materialVersion(d,m.id,requested)?'<p class="notice" role="status">请求的来源版本不存在，当前显示最新版本。</p>':''}${rows([['来源',m.source],['正在查看',v.label+(v.id===m.currentVersionId?' · 最新来源版本':' · 历史来源版本')],['被引用',refs.length+' 个项目']])}<div class="night-material-preview">${openFile}${preview(d,m,v.id,'library')}</div><details class="night-disclosure night-source-links"><summary>关联项目 <span>${refs.length}</span></summary><div class="night-disclosure-body">${refs.map(r=>`<div class="night-binding"><div><strong>${e(paging.index.projectNames.get(r.projectId)||'未找到项目')}</strong><small>${e(materialVersion(d,m.id,r.versionId)?.label)}${r.versionId!==m.currentVersionId?' · 保留既有引用':''}</small></div>${a('projects/'+r.projectId,'查看项目',{tab:'materials'},'text-link')}</div>`).join('')||'<p class="subtle">尚未关联项目。</p>'}</div></details><div class="button-row night-source-actions"><button type="button" class="outline-button" data-action="link-material" data-material="${e(m.id)}" data-version="${e(v.id)}" ${active?'':'disabled'}>引用 ${e(v.label)} 到项目</button></div>${!active?'<p class="subtle">暂无进行中的项目，项目同步后可引用资料版本。</p>':''}<details class="night-disclosure night-versions"><summary>来源版本 <span>${m.versions.length}</span></summary><div class="night-disclosure-body">${materialHistory(m,v.id,params)}<div class="button-row">${!d.isDemo?`<button type="button" class="outline-button" data-action="file-source" data-material="${e(m.id)}">选择文件创建来源新版</button>`:''}${m.type==='text'?`<button type="button" class="outline-button" data-action="source-version" data-material="${e(m.id)}">${d.isDemo?'创建来源新版本（演示）':'创建来源新版本'}</button>`:''}</div></div></details></article></div>`;
+ return `<div class="night-workspace night-library night-material-view"><nav class="night-material-breadcrumb" aria-label="资料位置">${a('library','← 返回资料列表',params,'text-link')}${a('library','资料分类',categoryParams,'text-link')}</nav><article class="night-material"><header class="night-material-heading"><p class="night-eyebrow">${e(typeNames[m.type])} / ${e(v.label)}</p><h3>${e(m.name)}</h3>${badge(m.standard?'标准母版':d.isDemo?'本地示例':'个人资料',true)}</header>${refs.map(ref=>projectHandoffLink(d,ref.projectId,{label:refs.length>1?((d.projects.find(p=>p.id===ref.projectId)?.name||'项目')+' · 文字交接'):'文字交接'})).join(' ')}${requested&&!materialVersion(d,m.id,requested)?'<p class="notice" role="status">请求的来源版本不存在，当前显示最新版本。</p>':''}${rows([['来源',m.source],['正在查看',v.label+(v.id===m.currentVersionId?' · 最新来源版本':' · 历史来源版本')],['被引用',refs.length+' 个项目']])}${m.standard?standardActions(m.id,!d.isDemo)+standardBody(v):`<div class="night-material-preview">${openFile}${preview(d,m,v.id,'library')}</div>`}<details class="night-disclosure night-source-links"><summary>关联项目 <span>${refs.length}</span></summary><div class="night-disclosure-body">${refs.map(r=>`<div class="night-binding"><div><strong>${e(paging.index.projectNames.get(r.projectId)||'未找到项目')}</strong><small>${m.standard?'接单模板':e(materialVersion(d,m.id,r.versionId)?.label)}${!m.standard&&r.versionId!==m.currentVersionId?' · 保留既有引用':''}</small></div>${a('projects/'+r.projectId,'查看项目',{tab:'materials'},'text-link')}</div>`).join('')||'<p class="subtle">尚未关联项目。</p>'}</div></details>${m.standard?'':`<div class="button-row night-source-actions"><button type="button" class="outline-button" data-action="link-material" data-material="${e(m.id)}" data-version="${e(v.id)}" ${active?'':'disabled'}>引用 ${e(v.label)} 到项目</button></div>${!active?'<p class="subtle">暂无进行中的项目，项目同步后可引用资料版本。</p>':''}<details class="night-disclosure night-versions"><summary>来源版本 <span>${m.versions.length}</span></summary><div class="night-disclosure-body">${materialHistory(m,v.id,params)}<div class="button-row">${!d.isDemo?`<button type="button" class="outline-button" data-action="file-source" data-material="${e(m.id)}">选择文件创建来源新版</button>`:''}${m.type==='text'?`<button type="button" class="outline-button" data-action="source-version" data-material="${e(m.id)}">${d.isDemo?'创建来源新版本（演示）':'创建来源新版本'}</button>`:''}</div></div></details>`}</article></div>`;
 }
 
 const railSteps=Object.entries(phaseLabel);
@@ -69,9 +71,11 @@ function workflowCard(d,p,index,selected,{e}){
  const phase=projectPhase(d,p),record=projectRounds(d,p.id);
  const number=record?.finalRound||record?.rounds.length;
  const round=number&&record.rounds[number-1];
- const submitted=round?roundResults(d,round).filter(row=>row.version):[];
+ const results=round?roundResults(d,round):[];
+ const submitted=results.filter(row=>row.version);
  const submitters=[...new Set(submitted.map(row=>agentName(row.agent)))];
- const summary=submitters.length?submitters.join(' · ')+' 已提交本轮产物':round?.brief||p.description;
+ const due=round?.plan&&phase==='working'?results.filter(row=>row.missing.length).map(row=>agentName(row.agent)+' · 待交'+pendingLabel(round.plan,row.agent,row.missing)):[];
+ const summary=due.length?due.join(' / '):submitters.length?submitters.join(' · ')+' 已提交本轮产物':round?.brief||p.description;
  const formats=new Map();
  for(const row of submitted){
   const kind=resultFormat(row)||'产物';
@@ -82,7 +86,8 @@ function workflowCard(d,p,index,selected,{e}){
   const count=d.files.filter(file=>file.projectId===p.id).length;
   if(count)tags.push('产物 × '+count);
  }
- if(round?.assignments.length)tags.push('Grok Bot 派单');
+ if(round?.plan)tags.push(round.assignments.length?'business 派单':'待 business 派单');
+ else if(round?.assignments.length)tags.push('Grok Bot 派单');
  else if(p.owner)tags.push(p.owner+' 负责');
  const current=railSteps.findIndex(([key])=>key===phase);
  const steps=railSteps.map(([,label],i)=>`<li data-step-state="${i===current?'current':i<current?'complete':'upcoming'}"${i===current?' aria-current="step"':''}><span class="workflow-step-track" aria-hidden="true"></span><span>0${i+1} ${label}</span></li>`).join('');
@@ -90,7 +95,7 @@ function workflowCard(d,p,index,selected,{e}){
  const href=e(workflowProjectHref(p.id));
  return `<article class="workflow-journey-card" data-workflow-card="${e(p.id)}" data-phase="${phase}" data-workflow-bg-src="${e(background.src)}" data-workflow-bg-focal="${e(focalStyle(background.focalPoint))}"${background.fallback?` data-workflow-bg-fallback="${e(background.fallback)}"`:''} data-workflow-current="${p.id===selected}" aria-label="${e(p.name)} · 工作流">
   <div class="workflow-journey-card-surface">
-   <header class="workflow-order-heading"><small>${e([projectCategory(p.category),number?roundName(number):''].filter(Boolean).join(' · '))}</small><span class="workflow-card-phase" data-phase="${phase}"><i aria-hidden="true"></i>${projectState(d,p)}</span></header>
+   <header class="workflow-order-heading"><small>${e([projectCategory(p.category),number?roundName(number):'',stages[round?.plan?.stage]].filter(Boolean).join(' · '))}</small><span class="workflow-card-phase" data-phase="${phase}"><i aria-hidden="true"></i>${projectState(d,p)}</span></header>
    <div class="workflow-order-copy"><h3>${e(p.name)}</h3>${summary?`<p>${e(summary)}</p>`:''}${tags.length?`<div class="workflow-card-tags">${tags.map(tag=>`<span>${e(tag)}</span>`).join('')}</div>`:''}</div>
    <footer class="workflow-card-footer"><ol class="workflow-card-steps" aria-label="工作流进度">${steps}</ol><div class="workflow-card-action"><a id="workflow-rounds-${e(p.id)}" class="workflow-current-link" data-workflow-step="rounds" data-workflow-project-id="${e(p.id)}" href="${href}" aria-haspopup="dialog" aria-controls="workflow-case-dialog" aria-label="${action} · ${e(p.name)}" data-reference-text-motion="off"><span class="workflow-card-hit" aria-hidden="true"></span>${action} <span class="workflow-card-arrow" aria-hidden="true">↗</span></a></div></footer>
   </div></article>`;

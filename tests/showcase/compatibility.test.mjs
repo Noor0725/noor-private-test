@@ -25,6 +25,16 @@ test('compatibility registry accounts for every archive and ignores unrelated lo
 
 test('the last published workspace and its lazy letter imports remain byte compatible', () => {
   const expected = {
+    'noor-visual/a007483940ffb9540c1d9d6d/cache-runtime.js': 'eb17e17f26d2a8bf9941a491811760dc4df88f01ecab83d41fc52bedebb08221',
+    'noor-visual/a007483940ffb9540c1d9d6d/chapter-fonts.css': '20cb7aceb3f136e46a59ec0154de686fb4506c487b73729a5ade19fe2b49baaa',
+    'noor-visual/a007483940ffb9540c1d9d6d/manifest.json': '7886872e8886ac02ae1cffe721a97aaed9cbdbb1f9c17471e48f6119c6284c80',
+    'noor-visual/a007483940ffb9540c1d9d6d/workspace.css': '94f869ff052e61df4191775fcebe2385640141786aad3ed61384b374939da70c',
+    'noor-visual/a007483940ffb9540c1d9d6d/workspace.js': '253c439f6040cf9cd07b5e0f6a35345f82d80cf1b520850dce9b5c3d580ec0a6',
+    'connect/bundles/chunk-EO2BQ22H.js': 'b11195f8b6b9e3ca28e1a6f2f86857550b45d72ccfbafcda3d4d6ba30d9bd45c',
+    'connect/bundles/chunk-TCRTWNO2.js': '984dc57998e797154e9d9979b2e265cf354100037a9a24ce200f72da7f9b8abd',
+    'connect/bundles/chunk-TSQL4RFO.js': 'cfb032c760b959143e8df49064b568d8f0e3060196ba90e789e7c30f9b58c9aa',
+    'connect/bundles/chunk-V4FG5Z42.js': '6dd2b68211892af8e812a4bc8ff26beca0b5ccc33f308ed9e1f5d25a62a75422',
+    'connect/bundles/connect-BX5IJPXJ.js': '838ed4814b29bfa72266310c41bdac9c5105616568a0d284a97b56b826460e73',
     'noor-visual/a3c0a0f624d7406413655083/cache-runtime.js':
       'eb17e17f26d2a8bf9941a491811760dc4df88f01ecab83d41fc52bedebb08221',
     'noor-visual/a3c0a0f624d7406413655083/chapter-fonts.css':
@@ -47,5 +57,22 @@ test('the last published workspace and its lazy letter imports remain byte compa
   for (const [file, digest] of Object.entries(expected)) {
     const bytes = readFileSync('dist-showcase/' + file);
     assert.equal(createHash('sha256').update(bytes).digest('hex'), digest, file);
+  }
+});
+
+test('the published business client matches the shell digest and all order templates',async()=>{
+  const { orderTemplates }=await import('../../public/js/order-templates.js');
+  const { intakeFormat }=await import('../../public/js/order-policy.js');
+  const client=readFileSync('dist-showcase/scripts/noor-upload.py');
+  assert.deepEqual(client,readFileSync('scripts/noor-upload.py'));
+  const digest=createHash('sha256').update(client).digest('hex');
+  assert.ok(readFileSync('dist-showcase/index.html','utf8').includes(`name="noor-upload-sha256" content="${digest}"`));
+  const catalog=JSON.parse(readFileSync('dist-showcase/scripts/noor-templates.json','utf8'));
+  assert.equal(catalog.schema,1);
+  assert.equal(catalog.templates.length,orderTemplates.length);
+  for(const t of orderTemplates){
+    const item=catalog.templates.find(row=>row.id===t.id);
+    assert.deepEqual(item.direct,intakeFormat(t,'direct'));
+    assert.deepEqual(item.qwj,intakeFormat(t,'qwj'));
   }
 });

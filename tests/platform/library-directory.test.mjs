@@ -1,3 +1,4 @@
+import {orderTemplates} from '../../public/js/order-templates.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { emptyPersonalWorkspace } from '../../public/js/personal-workspace.js';
@@ -74,7 +75,7 @@ test('the category atlas counts actual incoming, template and final records and 
   assert.equal(categories.length, 3);
   for (const [i, [shelf, ids]] of [
     ['incoming', ['m1', 'm3']],
-    ['templates', ['m2']],
+    ['templates', ['m2', ...orderTemplates.map(t=>t.id)]],
     ['final', ['m4']],
   ].entries()) {
     const q = queryOf(categories[i]);
@@ -155,6 +156,11 @@ test('empty shelves, missing selections and filtered misses preserve the underly
   const categories = links(empty).filter((link) => /\blibrary-atlas-entry\b/.test(link.attrs));
   assert.equal(categories.length, 3);
   for (const link of categories) {
+    if(queryOf(link).get('shelf')==='templates'){
+      assert.ok(link.body.includes('<strong>'+orderTemplates.length+'</strong>'));
+      assert.equal(results(d,queryOf(link)).length,orderTemplates.length);
+      continue;
+    }
     assert.ok(link.body.includes('<strong>0</strong>'));
     assert.match(render(d, queryOf(link)), /暂无符合条件的资料/);
   }
@@ -163,7 +169,7 @@ test('empty shelves, missing selections and filtered misses preserve the underly
     query = new URLSearchParams('view=files&selected=missing');
   assert.doesNotMatch(render(data, query), /night-material-view/);
   assert.ok(libraryLoopEligible(data, query));
-  assert.equal(results(data, query).length, 4);
+  assert.equal(results(data, query).length, 4+orderTemplates.length);
   assert.match(render(data, 'view=files&q=不存在的词'), /暂无符合条件的资料/);
 });
 

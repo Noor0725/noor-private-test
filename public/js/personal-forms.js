@@ -1,22 +1,27 @@
 import {availableReviewKinds} from './input-context.js';
 import {escapeHtml as e,formActions} from './markup.js';
 import {fileVersion} from './workflow-model.js';
+import {projectOrderFields} from './order-views.js';
 import {projectCategoryOptions} from './business-categories.js';
 const field=(label,name,value='',max=160,required=false)=>`<label>${label}<input name="${name}" value="${e(value)}" maxlength="${max}" ${required?'required':''}></label>`;
 const area=(label,name,value='',max=2000,required=false,rows=3)=>`<label>${label}<textarea name="${name}" maxlength="${max}" rows="${rows}" ${required?'required':''}>${e(value)}</textarea></label>`;
-export function personalProjectForm(project){
- return `<form id="personal-project-form"${project?` data-project="${e(project.id)}"`:''}>
+export function personalProjectForm(project,{template,locked=false,record}={}){
+ const category=project?.category||template?.label;
+ return `<form id="personal-project-form"${project?` data-project="${e(project.id)}"`:''}${template?` data-template="${template.id}"`:''}>
   <div class="project-form-fields">
    ${field('项目名称','name',project?.name,160,true)}
    <div class="project-form-meta">
-    <label>业务类型<select name="category">${projectCategoryOptions(project?.category).map(([value,label])=>`<option value="${e(value)}"${project?.category===value?' selected':''}>${e(label)}</option>`).join('')}</select></label>
+    <label>业务类型<select name="category"${locked?' disabled':''}>${projectCategoryOptions(category).map(([value,label])=>`<option value="${e(value)}"${category===value?' selected':''}>${e(label)}</option>`).join('')}</select></label>
+    ${projectOrderFields(project,template,locked,record)}
+   </div>
+   <label>项目需求<textarea name="description" maxlength="2000" rows="2" placeholder="${e(template?.intake)}"${locked?' readonly':''}>${e(project?.description)}</textarea></label>
+   <label>验收标准<textarea name="acceptance" maxlength="2000" rows="2"${locked?' readonly':''}>${e(project?.acceptance||template?.acceptance)}</textarea></label>
+   <details class="night-disclosure"><summary>负责人、阶段与下一步</summary><div class="project-form-meta">
     ${field('负责人','owner',project?.owner||'本人',80)}
-    <label>截止日期<input type="date" name="deadline" value="${e(project?.deadline)}"></label>
     ${field('当前阶段','stage',project?.stage||'需求整理')}
    </div>
-   ${area('项目目标','description',project?.description,2000,false,2)}
-   ${area('验收标准','acceptance',project?.acceptance,2000,false,2)}
-   ${area('下一步','next',project?.next||'',500,false,2)}
+    ${area('下一步','next',project?.next||'',500,false,2)}
+   </details>
   </div>
   <div class="project-form-actions">${formActions(project?'保存修改':'创建项目')}</div>
  </form>`;

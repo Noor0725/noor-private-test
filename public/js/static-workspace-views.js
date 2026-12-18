@@ -1,3 +1,4 @@
+import {standardActions} from './order-views.js';
 import {materialHistory} from './library-loop-view.js';
 import {libraryPage} from './library-index.js';
 import {TEMPLATES} from './input-context.js';
@@ -13,7 +14,9 @@ export function renderWorkspacePage(d,path,q,ui){
   const type=q.get('type')||'',pid=q.get('project')||'';
   const paging=libraryPage(d,q),index=paging.index,list=paging.items,m=paging.selected,params={type,project:pid,q:q.get('q')||'',page:paging.page};
   let detail=empty('请选择输入材料');
-  if(m){
+  if(m?.standard){
+   detail=`<div class="detail-intro"><div><p class="overline">INPUT MATERIAL / 输入</p><h3>${e(m.name)}</h3></div>${badge('标准母版',true)}</div>${standardActions(m.id,!d.isDemo)}<pre class="text-document">${e(m.versions[0].content)}</pre>`;
+  }else if(m){
    const requested=q.get('version'),v=materialVersion(d,m.id,requested)||materialVersion(d,m.id),refs=index.references.get(m.id)||[];
    detail=`<div class="detail-intro"><div><p class="overline">INPUT MATERIAL / 输入</p><h3>${e(m.name)}</h3></div>${badge(d.isDemo?'本地示例':'个人资料',true)}</div>${requested&&!materialVersion(d,m.id,requested)?'<p class="notice">请求的来源版本不存在，当前显示最新版本。</p>':''}${rows([['来源',m.source],['正在查看',v.label+(v.id===m.currentVersionId?' · 最新来源版本':' · 历史来源版本')],['被引用',refs.length+' 个项目']])}${sourcePreview(m,v.id)}<section class="source-links">${title('关联项目','每个项目独立绑定来源版本')}${refs.map(r=>`<div class="record-row"><span>${e(projectName(r.projectId))}<small>${e(materialVersion(d,m.id,r.versionId)?.label)}${r.versionId!==m.currentVersionId?' · 保留既有引用':''}</small></span>${a('projects/'+r.projectId,'查看项目',{tab:'materials'})}</div>`).join('')||'<p class="subtle">尚未关联项目。</p>'}<div class="button-row"><button class="outline-button" data-action="link-material" data-material="${m.id}" data-version="${v.id}" ${d.projects.some(p=>p.lifecycle==='active')?'':'disabled'}>引用 ${e(v.label)} 到项目</button>${!d.projects.some(p=>p.lifecycle==='active')?'<p class="subtle">暂无进行中项目；先创建项目，再关联此资料版本。</p><button class="outline-button" data-action="new-project">创建项目</button>':''}</div></section>${!d.isDemo?`<div class="button-row"><button class="outline-button" data-action="file-source" data-material="${m.id}">选择文件创建来源新版</button></div>`:''}${m.type==='text'?`<div class="button-row"><button class="outline-button" data-action="source-version" data-material="${m.id}">${d.isDemo?'创建来源新版本（演示）':'创建来源新版本'}</button></div>`:''}<section>${title('来源版本',m.versions.length+' 个版本')}${materialHistory(m,v.id,params)}</section>`;
   }

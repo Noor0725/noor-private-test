@@ -4,6 +4,8 @@ import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {build} from 'esbuild';
+import {orderTemplates} from '../public/js/order-templates.js';
+import {intakeFormat} from '../public/js/order-policy.js';
 import {compileShells} from './compile-shells.mjs';
 import {bundleChapters} from './bundle-chapters.mjs';
 import {retiredStaticClient} from '../lib/noor/showcase-dynamic-only.mjs';
@@ -17,6 +19,13 @@ fs.cpSync('public',output,{recursive:true,errorOnExist:true,force:false,filter:s
  if(relative.startsWith('noor-visual/'))return relative.split('/')[1]===sourceRelease;
  return relative!=='public-submit.html'&&!retiredStaticClient(relative);
 }});
+
+fs.mkdirSync(path.join(output,'scripts'),{recursive:true});
+fs.copyFileSync('scripts/noor-upload.py',path.join(output,'scripts/noor-upload.py'));
+
+const standards=orderTemplates.map(template=>({...template,
+ direct:intakeFormat(template),qwj:intakeFormat(template,'qwj')}));
+fs.writeFileSync(path.join(output,'scripts/noor-templates.json'),JSON.stringify({schema:1,templates:standards}),{flag:'wx'});
 
 // Pre-bundling archives are relative to noor-visual. New releases also include lazy Connect chunks.
 const archives=JSON.parse(fs.readFileSync('scripts/compat/releases.json','utf8'));
@@ -51,7 +60,8 @@ const {html,scriptHashes:shellScriptHashes,release}=await bundleChapters(output,
 const workspace='/noor-visual/'+release+'/workspace';
 fs.writeFileSync(letterIndex,fs.readFileSync(letterIndex,'utf8').replace('</head>',
  '<meta name="noor-workspace-entry" content="'+workspace+'.js '+workspace+'.css">\n</head>'));
-const letterHints='<meta name="noor-letter-modules" content="'+[coverEntry,letterEntry,...letterModules].join(' ')+'">';
+const cliDigest=createHash('sha256').update(fs.readFileSync('scripts/noor-upload.py')).digest('hex');
+const letterHints='<meta name="noor-upload-sha256" content="'+cliDigest+'"><meta name="noor-letter-modules" content="'+[coverEntry,letterEntry,...letterModules].join(' ')+'">';
 fs.writeFileSync(path.join(output,'index.html'),html.replace('</head>',letterHints+'</head>'),{flag:'wx'});
 await build({stdin:{contents:"export {default} from './worker/showcase.mjs'",resolveDir:process.cwd(),sourcefile:'pages-entry.mjs'},outfile:path.join(output,'_worker.js'),bundle:true,format:'esm',platform:'browser',target:'es2022',conditions:['worker','browser'],logLevel:'warning'});
 fs.writeFileSync(path.join(output,'public-submit.html'),'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/"><title>NOOR</title><body><a href="/">返回工作台</a></body></html>',{flag:'wx'});

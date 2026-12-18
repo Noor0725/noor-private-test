@@ -28,7 +28,7 @@
 }
 
 #detail-dialog.workspace-form-drawer > #detail-content,
-#detail-dialog.workspace-form-drawer #personal-project-form {
+#detail-dialog.workspace-form-drawer :is(#personal-project-form,.order-form) {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -39,15 +39,15 @@
   display: none;
 }
 
-#personal-project-form .project-form-fields,
-#personal-project-form .project-form-meta {
+:is(#personal-project-form,.order-form) .project-form-fields,
+:is(#personal-project-form,.order-form) .project-form-meta {
   display: grid;
   align-content: start;
   gap: 14px;
   min-width: 0;
 }
 
-#personal-project-form .project-form-fields {
+:is(#personal-project-form,.order-form) .project-form-fields {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -56,34 +56,91 @@
   padding: 2px 6px 16px 2px;
 }
 
-#personal-project-form label {
+:is(#personal-project-form,.order-form) label:not(.restore-check) {
   display: grid;
   gap: 6px;
   margin: 0;
 }
 
-#personal-project-form :is(input, select, textarea) {
+:is(#personal-project-form,.order-form) :is(input:not([type=checkbox]), select, textarea) {
   width: 100%;
   box-sizing: border-box;
 }
 
-#personal-project-form .project-form-actions {
+:is(#personal-project-form,.order-form) .project-form-actions {
   flex: none;
   border-top: 1px solid var(--line);
   padding-top: 12px;
 }
 
-#personal-project-form .project-form-actions .button-row {
+:is(#personal-project-form,.order-form) .project-form-actions .button-row {
   justify-content: flex-end;
   margin-top: 0;
 }
 
-#personal-project-form .form-error:empty {
+:is(#personal-project-form,.order-form) .form-error:empty {
   display: none;
 }
 
 @media (min-width: 540px) {
-  #personal-project-form .project-form-meta {
+  :is(#personal-project-form,.order-form) .project-form-meta {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* Drawers and notifications share the invoking panel's palette. */
+:root[data-display-mode=dynamic] :is(#detail-dialog.workspace-form-drawer,#toast)[data-surface] {
+  --text: var(--workspace-text);
+  --muted: var(--workspace-muted);
+  --accent: var(--workspace-accent);
+  --drawer-accent: var(--workspace-accent);
+  --line: var(--workspace-line);
+  --border: var(--workspace-border);
+  border-color: var(--line);
+  background: var(--workspace-fill) var(--workspace-surface);
+  color: var(--text);
+  -webkit-backdrop-filter: var(--workspace-blur);
+  backdrop-filter: var(--workspace-blur);
+  box-shadow: none;
+  color-scheme: dark;
+}
+:root[data-display-mode=dynamic] #detail-dialog.workspace-form-drawer[data-surface] {
+  & :is(#detail-title, .dialog-eyebrow, .close-button) { color: var(--text); }
+  & label, & summary, & .subtle { color: var(--muted); font-size: var(--workspace-label-size); }
+  & summary { cursor: pointer; }
+  & input[type=checkbox] { accent-color: var(--accent); }
+  & #detail-content :is(input:not([type=checkbox]), textarea, select, .notice) {
+    min-width: 0;
+    background: var(--workspace-inset);
+    border-color: var(--line);
+    border-radius: var(--workspace-radius);
+    color: var(--text);
+    box-shadow: none;
+  }
+  & #detail-content select { min-height: var(--workspace-button-height); }
+  & #detail-content :is(input,textarea)::placeholder { color: var(--muted); }
+  & #detail-content :is(input,textarea,select):focus {
+    outline-color: var(--accent);
+    border-color: var(--accent);
+  }
+  & #detail-content :is(option, optgroup) { background: var(--workspace-ground); color: var(--text); }
+  & #detail-content :is(.outline-button,.primary-button) {
+    background: var(--workspace-button);
+    border: 1px solid var(--line);
+    border-radius: var(--workspace-radius);
+    color: var(--text);
+    min-height: var(--workspace-button-height);
+    padding: var(--workspace-button-spacing);
+    font-size: var(--workspace-button-size);
+    font-weight: var(--workspace-button-weight);
+    line-height: var(--workspace-button-leading);
+    box-shadow: none;
+  }
+  & #detail-content .primary-button { border-color: var(--border); }
+  & #detail-content :is(.primary-button,.outline-button):is(:hover,:focus-visible):not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  & #detail-content [hidden] { display: none; }
+  & #detail-content .restore-check { align-items: center; margin: 0; }
+  & #detail-content summary { padding-block: 6px; }
+  & #detail-content .restore-check input { margin: 0; min-height: 0; }
+  & .project-form-actions .button-row { flex-wrap: wrap; }
 }

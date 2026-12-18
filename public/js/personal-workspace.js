@@ -1,3 +1,4 @@
+import {orderProblem, reviewProblem} from './order-policy.js';
 import {hasInputBinding,inputSignature,REVIEW_KINDS,availableReviewKinds,outdatedInputs} from './input-context.js';
 import {emptyWorkspace} from './workspace-model.js';
 import {WorkflowError,createProject,addEvent,publishTextVersion} from './workflow-model.js';
@@ -11,15 +12,48 @@ const editable=(d,pid)=>{requirePersonal(d);const p=d.projects.find(p=>p.id===pi
 function projectInput(input,existingCategory){
  const fields={name:string(input.name,'项目名称',160),category:input.category,owner:string(input.owner??'','负责人',80,false)||'本人',description:string(input.description??'','项目目标',2000,false),acceptance:string(input.acceptance??'','验收标准',2000,false),stage:string(input.stage??'','当前阶段',160,false),next:string(input.next??'','下一步',500,false),deadline:input.deadline??''};
  ensure(isSupportedProjectCategory(fields.category)||(existingCategory!=null&&fields.category===existingCategory),'请选择有效业务类型');
- ensure(typeof fields.deadline==='string'&&(!fields.deadline||/^\d{4}-\d\d-\d\d$/.test(fields.deadline)&&Number.isFinite(Date.parse(fields.deadline))&&new Date(fields.deadline).toISOString().slice(0,10)===fields.deadline),'截止日期无效');return fields;
+ ensure(typeof fields.deadline==='string'&&(!fields.deadline||/^\d{4}-\d\d-\d\d$/.test(fields.deadline)&&Number.isFinite(Date.parse(fields.deadline))&&new Date(fields.deadline).toISOString().slice(0,10)===fields.deadline),'截止日期无效');
+ const problem=orderProblem(input.order,fields.category,fields.deadline);
+ ensure(!problem,problem);
+ if(input.order)fields.order={...input.order};
+ return fields;
 }
-export function createPersonalProject(d,input,now,id){requirePersonal(d);unique(d,id);return createProject(d,projectInput(input),now,id);}
+function ensureUniqueOrder(d,order,except){
+ if(order?.channel==='qwj'&&order.externalId)ensure(!d.projects.some(p=>p.id!==except&&p.order?.channel==='qwj'&&p.order.externalId?.trim().toUpperCase()===order.externalId.trim().toUpperCase()),'平台单号已登记，请打开原项目');
+}
+export function createPersonalProject(d,input,now,id){
+ requirePersonal(d);unique(d,id);
+ const values=projectInput(input);
+ ensureUniqueOrder(d,values.order);
+ return createProject(d,values,now,id);
+}
 export function editPersonalProject(d,pid,input,now,id){
  const p=editable(d,pid),values=projectInput(input,p.category);unique(d,id);
  const next={...values,description:values.description||'待补充项目目标',acceptance:values.acceptance||'待补充验收标准',stage:values.stage||'需求整理',next:values.next||'填写验收标准并准备材料'};
- const changed=Object.keys(next).filter(k=>p[k]!==next[k]);ensure(changed.length,'项目内容未改变');
+ if(p.order&&!values.order)next.order=p.order;
+ const issue=orderProblem(next.order,next.category,next.deadline);
+ ensure(!issue,issue);
+ ensureUniqueOrder(d,next.order,pid);
+ const changed=Object.keys(next).filter(k=>JSON.stringify(p[k])!==JSON.stringify(next[k]));
+ const record=d.projectRounds?.find(r=>r.projectId===pid);
+ const latest=record?.rounds.at(-1);
+ const reschedule=input.reviewAt!==undefined;
+ if(reschedule)ensure(p.order&&latest&&!record.finalRound&&!latest.decision&&record.rounds.length>1&&
+  String(input.reviewRound)===String(record.rounds.length),'请刷新后调整当前轮次的看稿时间');
+ if(record){
+  const problem=reviewProblem(reschedule?input.reviewAt:latest.reviewAt,next.deadline,next.order?.dueTime);
+  ensure(!problem,problem);
+  ensure(!changed.some(k=>['category','description','acceptance'].includes(k))&&p.order?.templateId===next.order?.templateId&&p.order?.channel===next.order?.channel,'已有轮次，请在下一轮填写变更要求');
+ }
+ let booking='';
+ if(reschedule&&(latest.reviewAt||'')!==input.reviewAt){
+  booking='第 '+record.rounds.length+' 轮看稿 '+(latest.reviewAt||'未约定')+' → '+(input.reviewAt||'未约定');
+  if(input.reviewAt)latest.reviewAt=input.reviewAt;
+  else delete latest.reviewAt;
+ }
+ ensure(changed.length||booking,'项目内容未改变');
  const names={name:'名称',category:'业务类型',owner:'负责人',deadline:'截止日期',description:'目标',acceptance:'验收标准',stage:'阶段',next:'下一步'};
- const detail=changed.map(k=>`${names[k]}：${p[k]||'未设置'} → ${next[k]||'未设置'}`).join('\n');Object.assign(p,next);
+ const detail=changed.map(k=>k==='order'?'更新接单信息':`${names[k]}：${p[k]||'未设置'} → ${next[k]||'未设置'}`).concat(booking).filter(Boolean).join('\n');Object.assign(p,next);
  addEvent(d,{projectId:pid,title:'编辑项目',type:'项目',result:'已保存',detail},now,id);return p;
 }
 export function saveTask(d,{projectId,id,title,owner,status='todo'},now,uid){

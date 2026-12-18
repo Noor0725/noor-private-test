@@ -32,7 +32,7 @@ export function cacheProjectEntry(storage,id,data,scene,palette){
  const projectData={
   isDemo:false,projects:data.projects,tasks:forProject(data.tasks),files:forProject(data.files),approvals:forProject(data.approvals),
   activities,preferences:data.preferences,projectRounds:forProject(data.projectRounds),agentWork:{jobs},
-  workspace:{references,handoffs:forProject(data.workspace.handoffs),materials:data.workspace.materials.filter(material=>materials.has(material.id))}
+  workspace:{schema:data.workspace.schema,references,plans:forProject(data.workspace.plans),handoffs:forProject(data.workspace.handoffs),materials:data.workspace.materials.filter(material=>materials.has(material.id))}
  };
  try{
   const payload=JSON.stringify({id,at:Date.now(),scene,palette,data:projectData});

@@ -26,6 +26,8 @@ const shared = new Set(
     'input-context',
     'local-files',
     'manifest-format',
+    'order-policy',
+    'order-templates',
     'paper-reduction',
     'personal-schema',
     'personal-workspace',

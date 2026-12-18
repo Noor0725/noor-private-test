@@ -4,7 +4,7 @@ import {uploadAgentRole} from './agent-roles.js';
 import {saveTextTask,textFileForTask} from './local-text-tasks.js';
 import {createDiskProjectStore} from './local-disk-store.js';
 import {LOCAL_PROJECT_KEY,localProjectFormAllowed,localProjectRoute,resetProjectSourceContexts,revealSavedLocalProject,localProjectForm} from './local-project-workspace.js';
-import {applyDrawerTheme} from './drawer-theme.js';
+import {applyDrawerTheme,inheritWorkspaceSurface,prepareWorkspaceDrawer} from './drawer-theme.js';
 import {internalActionMarkup,convertInternalAnchors} from './internal-actions.js';
 import {revealDialog,cancelDialogMotion} from './interaction-motion.js';
 import {mountDetailInspector} from './detail-inspector.js';
@@ -40,7 +40,12 @@ import {themePreferences,THEME_STORAGE_KEY,LEGACY_THEME_KEY} from './theme-prefe
 import {themeStatus} from './theme-editor.js';
 import {AGENTS,counts,fileVersion,decide} from './workflow-model.js';
 import {agentName} from './upload-contract.js';
-import {paperFinalChoices,projectRounds} from './project-rounds.js';
+import {orderTemplate} from './order-templates.js';
+import {appointment,roundScope} from './order-policy.js';
+import {replySheet,refreshReply} from './order-replies.js';
+import {orderPacket,rolePackets,packetSheet,intakePacket} from './order-packet.js';
+import {orderSourceForm,templateCopyForm,projectValues,syncOrderPicker,roundStartForm,formPlan,transferForm,restartForm,decisionForm} from './order-views.js';
+import {paperFinalChoices,projectRounds,roundName} from './project-rounds.js';
 import {isPaperProject,paperReductionLabels} from './paper-reduction.js';
 import {formActions,escapeHtml as e,routeHref as url} from './markup.js';
 import {overview,artifactPreview,renderPage as renderBusinessPage} from './workflow-views.js';
@@ -249,15 +254,24 @@ function go(path,params={}){
  }
  navigation.navigate(href);
 }
-function toast(msg){clearTimeout(state.toastTimer);$('#toast').textContent=msg;$('#toast').hidden=false;state.toastTimer=setTimeout(()=>$('#toast').hidden=true,4500);}
+function toast(msg){clearTimeout(state.toastTimer);
+ if(stream&&state.scope==='personal')inheritWorkspaceSurface($('#toast'),null,route().path[0]);
+ else delete $('#toast').dataset.surface;
+ $('#toast').textContent=msg;$('#toast').hidden=false;state.toastTimer=setTimeout(()=>$('#toast').hidden=true,4500);}
 function show(title,body,opener=document.activeElement,{animate=true,formDrawer=false}={}){
  if(formDrawer)dialog.classList.add('noor-inspector','workspace-form-drawer');
  dialog.dataset.workspaceScope=state.scope;
  if(stream)applyDrawerTheme(dialog,opener,route().path[0]);
+ if(formDrawer&&state.scope==='personal')inheritWorkspaceSurface(dialog,opener,route().path[0]);
  state.opener=opener;state.openerSelector=opener?.id?'#'+CSS.escape(opener.id):opener?.dataset.action?`[data-action="${CSS.escape(opener.dataset.action)}"]`:null;
- $('#detail-title').textContent=title;$('#detail-content').innerHTML=stream?internalActionMarkup(body):body;dialog.querySelector('.dialog-eyebrow').textContent=dialog.dataset.inspectorPage==='library'?'NOOR / 资料库':state.scope==='local'?'NOOR / 本机工作区':state.scope==='personal'?'NOOR':'NOOR';const form=dialog.querySelector('form');if(form&&!form.dataset.filter){const saved=drafts.read(form.id,form.dataset);if(saved){for(const [name,value] of Object.entries(saved)){const input=form.elements.namedItem(name);if(input&&input.type!=='file')input.value=value;}const note=document.createElement('p');note.className='notice';note.textContent='已恢复当前页面会话的文字草稿；文件请重新选择。';form.prepend(note);}const note=document.createElement('p');note.className='subtle';note.textContent='失败后保留输入；关闭可在本页重新打开恢复草稿。刷新或关闭网页前请保存。';if(!formDrawer)form.append(note);}const review=dialog.querySelector('[data-review]'),comment=dialog.querySelector('#review-comment');if(review&&comment)comment.value=drafts.read('review-comment',{aid:review.dataset.review})?.comment||'';applyWriteLock(dialog);dialog.showModal();if(animate){revealDialog(dialog);dialog.querySelector('.close-button').focus();}else cancelDialogMotion(dialog);
+ $('#detail-title').textContent=title;$('#detail-content').innerHTML=stream?internalActionMarkup(body):body;dialog.querySelector('.dialog-eyebrow').textContent=dialog.dataset.inspectorPage==='library'?'NOOR / 资料库':state.scope==='local'?'NOOR / 本机工作区':state.scope==='personal'?'NOOR':'NOOR';const form=dialog.querySelector('form');if(form&&!form.dataset.filter&&!form.hasAttribute('data-ephemeral')){const saved=drafts.read(form.id,form.dataset);if(saved){for(const [name,value] of Object.entries(saved)){const input=form.elements.namedItem(name);if(input&&input.type!=='file'&&!input.disabled&&!input.readOnly){if(input.type==='checkbox')input.checked=value==='on';else input.value=value;}}const note=document.createElement('p');note.className='notice';note.textContent='已恢复当前页面会话的文字草稿；文件请重新选择。';if(!formDrawer)form.prepend(note);}const note=document.createElement('p');note.className='subtle';note.textContent='失败后保留输入；关闭可在本页重新打开恢复草稿。刷新或关闭网页前请保存。';if(!formDrawer)form.append(note);}
+ if(formDrawer&&state.scope==='personal')prepareWorkspaceDrawer(dialog);
+ if(form?.id==='personal-project-form')syncOrderPicker(form);
+ if(form?.id==='reply-sheet')refreshReply(form);
+ if(form?.id==='round-start-form')syncStage(form);
+ const review=dialog.querySelector('[data-review]'),comment=dialog.querySelector('#review-comment');if(review&&comment)comment.value=drafts.read('review-comment',{aid:review.dataset.review})?.comment||'';applyWriteLock(dialog);dialog.showModal();if(animate){revealDialog(dialog);dialog.querySelector('.close-button').focus();}else cancelDialogMotion(dialog);
 }
-const ownerActions=new Set(['local-project-import','hermes-run','new-project','edit-project','new-task','edit-task','task-state','new-artifact','submit-version','new-source','file-source','source-version','link-material','handoff','new-version','import-backup','download-before-restore','apply-restore','reclaim-uploads','agent-report','agent-link','agent-register','agent-update','agent-retry','agent-attach','agent-deliver','agent-upload']);
+const ownerActions=new Set(['order-source','use-template','save-template','round-start','round-transfer','round-restart','round-advance','round-revise','round-final','local-project-import','hermes-run','new-project','edit-project','new-task','edit-task','task-state','new-artifact','submit-version','new-source','file-source','source-version','link-material','handoff','new-version','import-backup','download-before-restore','apply-restore','reclaim-uploads','agent-report','agent-link','agent-register','agent-update','agent-retry','agent-attach','agent-deliver','agent-upload']);
 function writeLocked(){return state.loading||!state.hasLoaded||Boolean(state.error);}
 function isWriteButton(button){return ownerActions.has(button.dataset.action)||Boolean(button.dataset.decision)||button.dataset.mode==='CREATE';}
 function applyWriteLock(root=document){
@@ -269,15 +283,25 @@ function applyWriteLock(root=document){
 }
 function publicOwnerAction(b){return !sharedCloud&&state.scope==='personal'&&state.publicReadOnly&&(ownerActions.has(b.dataset.action)||Boolean(b.dataset.decision)||b.dataset.mode==='CREATE');}
 function showOwnerAccess(){show('登录工作区','<a class="primary-button" href="/api/noor/auth/github/start">使用 GitHub 登录</a>');}
-function rememberForm(form){if(!form?.id||form.dataset.filter)return;drafts.save(form.id,form.dataset,Object.fromEntries([...new FormData(form)].filter(([,v])=>typeof v==='string')));}
-dialog.addEventListener('input',event=>rememberForm(event.target.closest('form')));
+function rememberForm(form){if(!form?.id||form.dataset.filter||form.hasAttribute('data-ephemeral'))return;drafts.save(form.id,form.dataset,Object.fromEntries([...new FormData(form)].filter(([,v])=>typeof v==='string')));}
+function syncStage(form){
+ const project=state.data.projects.find(p=>p.id===form.dataset.project);
+ if(project)form.querySelector('output').textContent=roundScope(project,formPlan(form));
+}
+dialog.addEventListener('input',event=>{
+ const form=event.target.closest('form');
+ if(form?.id==='reply-sheet'){refreshReply(form,event.target.name);return;}
+ if(form?.id==='personal-project-form'&&['category','templateId','channel'].includes(event.target.name))syncOrderPicker(form,event.target.name!=='channel');
+ if(form?.id==='round-start-form')syncStage(form);
+ rememberForm(form);
+});
 document.addEventListener('input',event=>{if(event.target.id==='review-comment'){const aid=event.target.closest('.night-review-detail')?.querySelector('[data-review]')?.dataset.review||document.querySelector('[data-review]')?.dataset.review;if(aid)drafts.save('review-comment',{aid},{comment:event.target.value});}});
 window.addEventListener('beforeunload',event=>{if(drafts.size||cloudUploading||cloudSaving||localSaving){event.preventDefault();event.returnValue='';}});
 function close({restoreFocus:shouldRestore=true}={}){if(cloudUploading||cloudSaving||localSaving){toast('请先取消上传或等待校验完成');return;}if(dialog.open){dialogCloseRestoresFocus=shouldRestore;dialog.close();}}
 dialog.addEventListener('cancel',event=>{if(event.target!==dialog)return;if(cloudUploading||cloudSaving||localSaving){event.preventDefault();toast('请先取消上传或等待校验完成');}});
 function restoreFocus(){const target=state.opener?.isConnected?state.opener:state.openerSelector?$(state.openerSelector):$('#page-title');target?.focus({preventScroll:true});}
 // close event fires after synchronous render, so resolve the original trigger again.
- dialog.addEventListener('close',()=>{if(dialog.open)return;cancelDialogMotion(dialog);if(dialog.classList.contains('workspace-form-drawer'))dialog.classList.remove('workspace-form-drawer','noor-inspector');pendingRestore=null;const shouldRestore=dialogCloseRestoresFocus;dialogCloseRestoresFocus=true;if(shouldRestore)restoreFocus();});
+ dialog.addEventListener('close',()=>{if(dialog.open)return;cancelDialogMotion(dialog);delete dialog.dataset.surface;if(dialog.classList.contains('workspace-form-drawer'))dialog.classList.remove('workspace-form-drawer','noor-inspector');pendingRestore=null;const shouldRestore=dialogCloseRestoresFocus;dialogCloseRestoresFocus=true;if(shouldRestore)restoreFocus();});
  dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)close();}});
 let searchTimer;
 function filterArchive(input){
@@ -766,7 +790,7 @@ async function verifyPreviews(generation){
 }
 function versionDialog(fileId){const f=state.data.files.find(f=>f.id===fileId),v=fileVersion(state.data,fileId);if(!f)return;show('创建文字材料新版本',`<form id="new-version-form" data-file="${e(fileId)}"><p>${e(f.name)} · 当前 ${e(v.label)}</p><label>新版本内容<textarea name="content" rows="9" required maxlength="30000">${e(v.content)}</textarea></label><label>本次修改说明<textarea name="summary" rows="2" required maxlength="1000"></textarea></label><p class="notice">历史版本保持只读。</p>${formActions('保存新版本')}</form>`);}
 
-function personalProjectDialog(pid){if(state.scope==='local')return localProjectDialog(pid);const p=state.data.projects.find(p=>p.id===pid);if(!p)return toast('未找到项目');show('编辑项目',personalProjectForm(p),document.activeElement,{formDrawer:!!stream});}
+function personalProjectDialog(pid){if(state.scope==='local')return localProjectDialog(pid);const p=state.data.projects.find(p=>p.id===pid);if(!p)return toast('未找到项目');const record=projectRounds(state.data,p.id);show('编辑项目',personalProjectForm(p,{locked:!!record,record}),document.activeElement,{formDrawer:!!stream});}
 function personalTaskDialog(pid,tid){const t=state.data.tasks.find(t=>t.id===tid);show(t?'编辑任务':'新增任务',taskForm(pid,t));}
 function textTaskDialog(tid,projectId=''){
  const tasks=state.data.tasks.filter(t=>!projectId||t.projectId===projectId),task=tasks.find(t=>t.id===tid),file=task?textFileForTask(state.data,task.id):null;
@@ -816,6 +840,19 @@ function finishHandoff(form){
 function blobAction(content,mime,name,download){const u=URL.createObjectURL(new Blob([content],{type:mime}));const link=document.createElement('a');link.href=u;if(download)link.download=name;else{link.target='_blank';link.rel='noopener';}link.click();setTimeout(()=>URL.revokeObjectURL(u),60000);}
 async function fileAction(id,vid,download,scope='output',originalName=false){const f=(scope==='library'?state.data.workspace?.materials:state.data.files)?.find(f=>f.id===id),v=scope==='library'?materialVersion(state.data,id,vid):fileVersion(state.data,id,vid);if(!f||!v)return toast('未找到文件版本');if(v.attachment?.fileId){try{const bytes=await downloadFile(v.attachment);blobAction(bytes,v.attachment.mime,v.attachment.name,true);toast('文件校验通过，已发起下载，请确认实际保存。');}catch(error){toast(error.message);}return;}if(v.attachment){if(!download)return toast('本地文件只提供主动下载。');blobAction(decodeBytes(v.attachment.base64),v.attachment.mime,v.attachment.name,true);return;}if(f.type==='text')blobAction(v.content,'text/plain;charset=utf-8',originalName?f.name:f.name.replace(/\.[^.]+$/,`_${v.label}.md`),download);else{const link=document.createElement('a');link.href=v.url;if(download)link.download=f.name.replace(/(\.[^.]+)$/,`_${v.label}$1`);else{link.target='_blank';link.rel='noopener';}link.click();}}
 
+async function copyOrder(button,text){
+ if(!text)return;
+ try{
+  await navigator.clipboard.writeText(text);
+  const label=button.dataset.copyLabel||button.textContent;
+  button.dataset.copyLabel=label;button.textContent='已复制';
+  setTimeout(()=>{if(button.isConnected&&button.textContent==='已复制'&&button.dataset.copyLabel===label)button.textContent=label;},1500);
+ }catch{
+  const field=dialog.querySelector('textarea[name=reply],.order-packet textarea');
+  if(field){field.focus();field.select();}
+  else show('复制内容',packetSheet(text),button,{formDrawer:true});
+ }
+}
 document.addEventListener('click',async event=>{
  const b=event.target.closest('button');if(!b)return;
 
@@ -855,7 +892,35 @@ document.addEventListener('click',async event=>{
  }
  if(state.scope==='local'&&b.dataset.action?.startsWith('agent-')&&!['agent-info','agent-activity-retry','agent-detail-refresh'].includes(b.dataset.action)){toast('智能体自动执行尚未连接。');return;}
  if(b.dataset.action==='connection-info'){location.assign(letterUrl());return;}
- if(['round-start','round-final'].includes(b.dataset.action)&&state.scope==='personal'){
+ const action=b.dataset.action;
+ if(action==='reply-sheet'){
+  const project=state.data.projects.find(item=>item.id===b.dataset.project);
+  const number=Number(b.dataset.round);
+  const round=project&&projectRounds(state.data,project.id)?.rounds[number-1];
+  show('企微草稿',replySheet(project,orderTemplate(b.dataset.template),appointment(project||{},round,number)),b,{formDrawer:true});return;
+ }
+ if(action==='copy-reply'){
+  const form=b.closest('form');refreshReply(form,'reply');
+  if(!b.disabled)await copyOrder(b,form.elements.reply.value.trim());
+  return;
+ }
+ if(action==='copy-packet'){await copyOrder(b,b.closest('.order-packet').querySelector('textarea').value);return;}
+ if(['use-template','save-template','copy-template','intake-packet'].includes(action)){
+  const template=orderTemplate(b.dataset.template);
+  if(!template)return;
+  if(action==='copy-template'){await copyOrder(b,template.content);return;}
+  if(action==='intake-packet'){
+   show('business 接单格式',packetSheet(intakePacket(template),false,{},true),b,{formDrawer:true});
+   dialog.querySelector('[data-packet-channel]').addEventListener('change',event=>{
+    dialog.querySelector('.order-packet textarea').value=intakePacket(template,event.target.value);
+   });return;
+  }
+  if(publicOwnerAction(b)){showOwnerAccess();return;}
+  if(action==='use-template')show('新建项目',personalProjectForm(null,{template}),b,{formDrawer:true});
+  if(action==='save-template')show('另存母版',templateCopyForm(template),b,{formDrawer:true});
+  return;
+ }
+ if(['round-start','round-final','round-revise','round-transfer','round-restart','round-advance','round-packet'].includes(action)&&state.scope==='personal'){
   if(!sharedCloud){
    await readOwnerCloud();
    if(!ownerCloud.authenticated){showOwnerAccess();return;}
@@ -863,10 +928,35 @@ document.addEventListener('click',async event=>{
   if(writeLocked())return;
   const projectId=b.dataset.project,project=state.data.projects.find(item=>item.id===projectId);
   if(!project)return;
-  if(b.dataset.action==='round-start'){
-   show('发起 Round 01',`<form id="round-start-form" data-project="${e(projectId)}"><label>需求<textarea name="brief" maxlength="2000" required>${e(project.description)}</textarea></label><p class="form-error" role="alert"></p><button type="submit" class="primary-button">发给 Grok Bot</button></form>`);
+  const round=Number(b.dataset.round),record=projectRounds(state.data,projectId);
+  const drawer=(title,content)=>show(title,content,b,{formDrawer:true});
+  if(action==='round-start'){
+   drawer('发起 Round 01',roundStartForm(project));
+  }else if(action==='round-packet'){
+   const packet=orderPacket(state.data,project,record,round);
+   if(!packet)return toast('此轮暂无待交任务');
+   const local=record.rounds[round-1].plan.host==='mac';
+   const choices=local?{}:rolePackets(state.data,project,record,round);
+   drawer(local?'本机接手单':'派单与核对',packetSheet(packet,local,choices));
+   const sheet=dialog.querySelector('.order-packet');
+   sheet.querySelector('[data-packet-target]')?.addEventListener('change',event=>{
+    const role=event.target.value;
+    sheet.querySelector('textarea').value=role==='business'?packet:choices[role];
+    sheet.querySelector('a[download]').hidden=role!=='business';
+    const copy=sheet.querySelector('[data-action="copy-packet"]');
+    copy.textContent='复制给 '+role;delete copy.dataset.copyLabel;
+   });
+  }else if(action==='round-restart'){
+   drawer('重开一轮',restartForm(projectId,record.rounds[round-1],round));
+  }else if(action==='round-transfer'){
+   drawer('转到本机',transferForm(projectId,round));
+  }else if(action==='round-advance'||action==='round-revise'){
+   drawer(roundName(round)+(action==='round-advance'?' · 样稿确认':' · 退改'),decisionForm(project,round,action==='round-advance'?'advanced':'returned'));
+  }else if(project.order?.channel==='qwj'){
+   const choices=isPaperProject(project)?paperFinalChoices(state.data,project,record,round).filter(c=>c.fileId!==record.finalFileId):[];
+   if(isPaperProject(project)&&!choices.length)return toast('请刷新并选择已提交的论文文件。');
+   drawer(roundName(round)+' · 终稿确认',decisionForm(project,round,'confirmed',choices));
   }else if(isPaperProject(project)){
-   const round=Number(b.dataset.round),record=projectRounds(state.data,projectId);
    const choices=paperFinalChoices(state.data,project,record,round).filter(choice=>choice.fileId!==record.finalFileId);
    if(!choices.length)return toast('请刷新并选择已提交的论文文件。');
    if(choices.length>1){
@@ -956,7 +1046,8 @@ document.addEventListener('click',async event=>{
   case 'new-artifact':personalArtifactDialog(b.dataset.project);break;
   case 'submit-version':personalReviewDialog(b.dataset.file,b.dataset.version);break;
   case 'new-source':sourceDialog();break;
-  case 'file-source':fileSourceDialog(b.dataset.material,undefined,b.dataset.shelf);break;
+  case 'order-source':show('关联项目资料',orderSourceForm(state.data,b.dataset.project),b,{formDrawer:true});break;
+  case 'file-source':fileSourceDialog(b.dataset.material,undefined,b.dataset.shelf,b.dataset.project);break;
   case 'import-backup':importDialog();break;
   case 'download-before-restore':await downloadBeforeRestore();break;
   case 'apply-restore':await applyRestore();break;
@@ -973,12 +1064,15 @@ document.addEventListener('click',async event=>{
 });
 document.addEventListener('submit',async event=>{
  const form=event.target;if(!(form instanceof HTMLFormElement))return;event.preventDefault();
+ if(form.id==='reply-sheet')return;
  if(form.dataset.filter){const params=Object.fromEntries([...new FormData(form)].filter(([,v])=>String(v).trim()));go(form.dataset.filter,params);return;}
  if(writeLocked()){const error=form.querySelector('.form-error');if(error)error.textContent='请先重新加载工作区。';return;}
  if(localProjectFormAllowed(state.scope,form.id)){await saveLocalProjectForm(form);return;}
 
  if(state.scope!=='local'&&state.scope!=='personal'){toast('当前工作区不能保存此表单。');return;}
- const values=Object.fromEntries(new FormData(form)),button=form.querySelector('[type="submit"]');if(form.dataset.submitting==='true'||!button)return;form.dataset.submitting='true';button.disabled=true;
+ const rawValues=Object.fromEntries(new FormData(form));
+ const values=form.id==='personal-project-form'?projectValues(form,rawValues,state.data.projects.find(item=>item.id===form.dataset.project)):rawValues;
+ const button=form.querySelector('[type="submit"]');if(form.dataset.submitting==='true'||!button)return;form.dataset.submitting='true';button.disabled=true;
  try{
   if(state.scope==='personal'){await cloudForm(form,values);drafts.remove(form.id,form.dataset);return;}
   if(form.id==='local-text-task-form'){let saved;await mutate(d=>saved=saveTextTask(d,{...values,id:form.dataset.task},new Date().toISOString(),uuid('task')));drafts.remove(form.id,form.dataset);textTaskDialog(saved.id,form.dataset.contextProject||'');toast('文字任务已保存，正文与活动记录已同步。');}
@@ -1001,6 +1095,11 @@ document.addEventListener('submit',async event=>{
 });
 document.addEventListener('change',async event=>{
  const n=event.target;
+ if(n.matches('#file-source-form[data-project] input[type=file]')&&n.files?.length){
+  const field=n.form.elements.namedItem('name');
+  if(!field.value||field.value===field.dataset.fileName)field.value=n.files[0].name.slice(0,160);
+  field.dataset.fileName=field.value;
+ }
  if(n.matches('[data-local-project-editor]')){const id=n.value;n.value='';if(id)localProjectDialog(id);return;}
  if(n.id==='restore-confirm'){const b=$('[data-action=apply-restore]');if(b)b.disabled=!(pendingRestore?.downloaded&&n.checked);return;}
  if(n.dataset.pageTheme){themePreferences.set(n.dataset.pageTheme,n.value);const status=$('#theme-edit-status');if(status)status.textContent=themeStatus();return;}
@@ -1020,6 +1119,28 @@ if(sharedCloud||showcaseOwnerAccess)setInterval(async()=>{
   await load({feedReady:true});
  }
 },30000);
+// A Bot submission can arrive while the project tab is in the background.
+// Never swap the working revision underneath an open form or a pending save.
+let checkingRound=false;
+async function refreshOpenRound(){
+ const current=route(),id=current.path[0]==='projects'?current.path[1]:current.path[0]==='workflows'?current.q.get('project'):null;
+ const available=()=>!document.hidden&&state.hasLoaded&&!state.loading&&!state.error&&!dialog.open&&controlScreen.hidden&&
+   !cloudSaving&&!cloudUploading&&state.scope==='personal';
+ if(!sharedCloud||!id||checkingRound||!available())return;
+ const record=projectRounds(state.data,id);
+ if(!record||record.finalRound)return;
+ const hash=location.hash,revision=cloudRevision;
+ checkingRound=true;
+ try{
+  const loaded=await cloudRequest('state',undefined,{signal:AbortSignal.timeout(10000)});
+  if(hash!==location.hash||!available()||revision!==cloudRevision||loaded.revision<=revision)return;
+  state.data=loaded.data;cloudRevision=loaded.revision;state.lastReadAt=new Date().toISOString();
+  await render();
+ }catch{/* The current snapshot and its revision remain intact for manual refresh. */}
+ finally{checkingRound=false;}
+}
+window.addEventListener('focus',refreshOpenRound);
+document.addEventListener('visibilitychange',refreshOpenRound);
 window.addEventListener('pageshow',event=>{
  if(event.persisted&&(sharedCloud||showcaseOwnerAccess))void load();
 });
@@ -1031,7 +1152,7 @@ export async function startWorkspace(){
  load();
 }
 
-function fileSourceDialog(mid,jobId,shelf){const shelfAttribute=['incoming','templates'].includes(shelf)?`data-shelf="${e(shelf)}"`:'';if(!['personal','local'].includes(state.scope))return;if(state.scope==='local'){show('添加本机文件',`<form id="file-source-form" ${shelfAttribute}><label>资料名称<input name="name" required maxlength="160"></label><label>资料来源<input name="source" required value="本人提供" maxlength="200"></label><label>选择文件<input name="file" type="file" accept=".txt,.md,.tex,.dxf,.png,.jpg,.jpeg,.webp,.pdf,.docx,.pptx" required></label><label>版本说明<textarea name="summary" required maxlength="1000">首次文件入库</textarea></label><p>保存到这台 Mac。支持 TXT/MD/TEX、文本 DXF、PNG/JPEG/WebP、PDF、DOCX、PPTX；每份不超过 5 MiB，全部历史附件合计不超过 20 MiB。Office 文件仅保存和下载，不提供预览。</p><p class="form-error" role="alert"></p><button type="button" class="outline-button" data-action="close-dialog">取消</button><button type="submit" class="primary-button">保存到本机</button></form>`);return;}const m=state.data.workspace.materials.find(m=>m.id===mid);show(m?'选择文件创建来源新版':'选择文件保存到云端',`<form id="file-source-form" ${shelfAttribute} ${jobId?`data-job="${e(jobId)}"`:''} ${m?`data-material="${e(mid)}"`:''}>${jobId?`<p class="notice">上传后关联任务：${e(jobs(state.data).find(j=>j.id===jobId)?.title)}，并引用到其所属项目。</p>`:''}<label>资料名称<input name="name" required maxlength="160" ${m?'readonly':''} value="${e(m?.name||'')}"></label><label>资料来源<input name="source" required maxlength="200" ${m?'readonly':''} value="${e(m?.source||'本人提供')}"></label><label>选择文件<input type="file" name="file" required accept=".txt,.md,.tex,.dxf,.png,.jpg,.jpeg,.webp,.pdf,.pptx,.docx"></label><label>上传并发<select name="concurrency"><option value="1">1 路 · 节省内存</option><option value="2">2 路 · 本地测试</option></select></label><p data-upload-progress role="status"></p><button type="button" data-action="cancel-upload" class="outline-button" hidden>取消上传并回收</button><label>版本说明<textarea name="summary" required maxlength="1000">${m?'':'首次文件入库'}</textarea></label><p class="notice">${e(FILE_LIMIT_NOTE)} ${sharedCloud?'文件将保存到共享云端。打开业务站即可查看和下载。':isShowcase?'点击保存时，只上传本次选择的文件到本人云端。匿名访客不能读取这些文件。':'点击保存时，仅上传本次明确选择的文件到当前公开站点；资料和附件可免登录查看。'}不自动导入旧文件。新版保留原文件与各项目原引用，并要求重新核对。</p><p class="form-error" role="alert"></p><div class="button-row"><button type="button" data-action="close-dialog" class="outline-button">取消</button><button type="submit" class="primary-button">保存到当前云端</button></div></form>`);}
+function fileSourceDialog(mid,jobId,shelf,projectId){const shelfAttribute=['incoming','templates'].includes(shelf)?`data-shelf="${e(shelf)}"`:'';if(!['personal','local'].includes(state.scope))return;if(state.scope==='local'){show('添加本机文件',`<form id="file-source-form" ${shelfAttribute}><label>资料名称<input name="name" required maxlength="160"></label><label>资料来源<input name="source" required value="本人提供" maxlength="200"></label><label>选择文件<input name="file" type="file" accept=".txt,.md,.tex,.dxf,.png,.jpg,.jpeg,.webp,.pdf,.docx,.pptx" required></label><label>版本说明<textarea name="summary" required maxlength="1000">首次文件入库</textarea></label><p>保存到这台 Mac。支持 TXT/MD/TEX、文本 DXF、PNG/JPEG/WebP、PDF、DOCX、PPTX；每份不超过 5 MiB，全部历史附件合计不超过 20 MiB。Office 文件仅保存和下载，不提供预览。</p><p class="form-error" role="alert"></p><button type="button" class="outline-button" data-action="close-dialog">取消</button><button type="submit" class="primary-button">保存到本机</button></form>`);return;}const m=state.data.workspace.materials.find(m=>m.id===mid);show(m?'选择文件创建来源新版':projectId?'上传项目来件':'选择文件保存到云端',`<form id="file-source-form" ${shelfAttribute} ${projectId?`data-project="${e(projectId)}"`:''} ${jobId?`data-job="${e(jobId)}"`:''} ${m?`data-material="${e(mid)}"`:''}>${jobId?`<p class="notice">上传后关联任务：${e(jobs(state.data).find(j=>j.id===jobId)?.title)}，并引用到其所属项目。</p>`:''}<label>资料名称<input name="name" required maxlength="160" ${m?'readonly':''} value="${e(m?.name||'')}"></label><label>资料来源<input name="source" required maxlength="200" ${m?'readonly':''} value="${e(m?.source||'本人提供')}"></label><label>选择文件<input type="file" name="file" required accept=".txt,.md,.tex,.dxf,.png,.jpg,.jpeg,.webp,.pdf,.pptx,.docx"></label><label>上传并发<select name="concurrency"><option value="1">1 路 · 节省内存</option><option value="2">2 路 · 本地测试</option></select></label><p data-upload-progress role="status"></p><button type="button" data-action="cancel-upload" class="outline-button" hidden>取消上传并回收</button><label>版本说明<textarea name="summary" required maxlength="1000">${m?'':'首次文件入库'}</textarea></label><p class="notice">${e(FILE_LIMIT_NOTE)} ${sharedCloud?'文件将保存到共享云端。打开业务站即可查看和下载。':isShowcase?'点击保存时，只上传本次选择的文件到本人云端。匿名访客不能读取这些文件。':'点击保存时，仅上传本次明确选择的文件到当前公开站点；资料和附件可免登录查看。'}不自动导入旧文件。新版保留原文件与各项目原引用，并要求重新核对。</p><p class="form-error" role="alert"></p><div class="button-row"><button type="button" data-action="close-dialog" class="outline-button">取消</button><button type="submit" class="primary-button">${projectId?'上传并关联项目':'保存到当前云端'}</button></div></form>`,document.activeElement,{formDrawer:!!projectId});}
 function streamBackupDownload(backup){const a=document.createElement('a');a.href=backup.url;a.download=`NOOR-full-v2-r${backup.revision}.noor2`;document.body.append(a);a.click();a.remove();}
 function importDialog(){if(state.scope!=='personal'||state.error)return toast('请先进入有效个人工作区');pendingRestore=null;show('导入个人备份 · 先预览',`<form id="import-backup-form"><p data-restore-progress role="status"></p><label>选择完整备份（.noor2 或旧 .json）<input type="file" name="backup" accept=".noor2,.json,application/json,application/octet-stream" required></label><p class="notice">新版分文件备份最多 102 MiB，旧 JSON 最多 32 MiB。先逐文件校验并预览，保存当前完整备份、明确确认后才恢复。不会自动导入本机旧工作区，也不会解析 Office 内容。</p>${formActions('校验并预览')}</form>`);}
 const restoreLabels={agentJobs:'智能体任务登记',agentReports:'Agent 自报事件',projects:'项目',tasks:'任务',outputs:'产物',outputVersions:'产物版本',materials:'资料',sourceVersions:'来源版本',embeddedFiles:'内嵌文件',references:'项目引用',approvals:'审批',activities:'活动',handoffs:'交接记录'};
@@ -1055,7 +1176,28 @@ async function cloudForm(form,values){
  if(state.scope!=='personal')throw Error('请在云端工作区提交表单');
  let result;
  switch(form.id){
- case 'round-start-form':await cloudMutate('roundStart',{projectId:form.dataset.project,brief:values.brief});close();if(route().path[0]==='projects')go('projects/'+form.dataset.project);else go('workflows',{project:form.dataset.project});break;
+ case 'round-restart-form':{
+  const projectId=form.dataset.project;
+  result=await cloudMutate('roundRestart',{projectId,round:Number(form.dataset.round),...values});
+  close();
+  if(route().path[0]==='projects')go('projects/'+encodeURIComponent(projectId),{round:result.round});
+  else go('workflows',{project:projectId,round:result.round});
+  return;
+ }
+ case 'round-transfer-form':
+  await cloudMutate('roundTransfer',{projectId:form.dataset.project,round:Number(form.dataset.round),reason:values.reason});
+  close();return;
+ case 'round-decision-form':{
+  const {project:projectId,choice:decision}=form.dataset,round=Number(form.dataset.round);
+  const project=state.data.projects.find(p=>p.id===projectId);
+  const receipt=decision!=='returned'&&project?.order?.channel==='qwj';
+  result=await cloudMutate('roundDecide',{projectId,round,decision,...(receipt?{receipt:true}:{}),...values});
+  close();
+  if(route().path[0]==='projects')go('projects/'+encodeURIComponent(projectId),{round:result.round});
+  else if(route().path[0]!=='artifacts')go('workflows',{project:projectId,round:result.round});
+  return;
+ }
+ case 'round-start-form':await cloudMutate('roundStart',{projectId:form.dataset.project,brief:values.brief,plan:formPlan(form)});close();if(route().path[0]==='projects')go('projects/'+form.dataset.project);else go('workflows',{project:form.dataset.project});return;
  case 'paper-final-form':await selectPaperFinal(form.dataset.project,Number(form.dataset.round),values.fileId,route().path[0]==='artifacts');close();break;
  case 'agent-report-form':{const {reference,...args}=values;const [materialId,versionId]=(reference||'').split('|');result=await cloudMutate('agentReport',{...args,observedAt:new Date(values.observedAt).toISOString(),...(materialId?{materialId,versionId}:{})});close();go('agents',{selected:result.id});break;}
  case 'agent-link-form':result=await cloudMutate('agentLink',{jobId:form.dataset.job,...values});close();go('agents',{selected:result.id});break;
@@ -1066,16 +1208,21 @@ async function cloudForm(form,values){
  case 'agent-deliver-form':result=await cloudMutate('agentDeliver',{jobId:form.dataset.job,...values});close();go('agents',{selected:result.id});break;
  case 'personal-project-form':
   if(form.dataset.project)result=await cloudMutate('projectEdit',{projectId:form.dataset.project,values});
-  else if(!controlScreen.hidden)result=await cloudMutate('projectCreate',values);
+  else if(!controlScreen.hidden||orderTemplate(form.dataset.template))result=await cloudMutate('projectCreate',values);
   else throw Error('请从中控台新建项目');
-  close();go('projects/'+result.id);break;
+  close();go('projects/'+result.id);return;
  case 'personal-task-form':await cloudMutate('taskSave',{...values,projectId:form.dataset.project,...(form.dataset.task?{id:form.dataset.task}:{})});close();go('projects/'+form.dataset.project,{tab:'tasks'});break;
  case 'personal-artifact-form':result=await cloudMutate('artifactCreate',values);close();go('artifacts',{selected:result.id,project:result.projectId});break;
  case 'personal-review-form':result=await cloudMutate('reviewSubmit',{...values,fileId:form.dataset.file,versionId:form.dataset.version});close();go('approvals',{selected:result.id,project:result.projectId});break;
  case 'new-version-form':result=await cloudMutate('versionCreate',{fileId:form.dataset.file,...values});close();go('artifacts',{selected:form.dataset.file,version:result.id});break;
- case 'source-form':result=await cloudMutate('sourceCreate',values);close();go('library',{selected:result.id});break;
+ case 'source-form':result=await cloudMutate('sourceCreate',values);close();go('library',{selected:result.id});return;
  case 'source-version-form':result=await cloudMutate('sourceVersion',{materialId:form.dataset.material,...values});close();go('library',{selected:form.dataset.material,version:result.id});break;
- case 'file-source-form':{const file=form.querySelector('[name=file]').files[0];if(form.uploadFile!==file){if(form.uploadId&&form.uploadMultipart)throw Error('请先取消回收旧上传，再选择其他文件');form.uploadMultipart=/\.(pdf|pptx|docx)$/i.test(file?.name||'');form.uploadFile=file;form.uploadId=crypto.randomUUID();}let uploaded;cloudUploading=true;form.uploadControl=new AbortController();const cancelButton=form.querySelector('[data-action=cancel-upload]');cancelButton.hidden=!/\.(pdf|pptx|docx)$/i.test(file?.name||'');cancelButton.textContent='取消上传并回收';form.querySelector('[name=file]').disabled=true;try{uploaded=await uploadFile(file,form.uploadId,{concurrency:Number(values.concurrency||1),signal:form.uploadControl.signal,onProgress:p=>{form.querySelector('[data-upload-progress]').textContent=p.stage==='verifying'?'分片已到齐，正在核对文件完整性…':`已上传 ${(p.loaded/1048576).toFixed(1)} / ${(p.total/1048576).toFixed(1)} MiB`;}});cancelButton.hidden=true;}catch(error){if(error.cancelled){form.uploadId=null;form.uploadFile=null;cancelButton.hidden=true;}throw error;}finally{cloudUploading=false;form.uploadControl=null;form.querySelector('[name=file]').disabled=false;}if(!dialog.open||state.scope!=='personal')throw Error('表单已关闭，文件未加入工作区；可重新选择相同文件继续。');result=await cloudMutate(form.dataset.job?'agentUpload':'sourceFile',{...(form.dataset.job?{jobId:form.dataset.job}:{}),name:values.name,source:values.source,summary:values.summary,...(form.dataset.shelf?{archiveShelf:form.dataset.shelf}:{}),fileId:uploaded.attachment.fileId,...(form.dataset.material?{materialId:form.dataset.material}:{})});close();go(form.dataset.job?'agents':'library',{selected:result.id});break;}
+ case 'file-source-form':{const file=form.querySelector('[name=file]').files[0];if(form.uploadFile!==file){if(form.uploadId&&form.uploadMultipart)throw Error('请先取消回收旧上传，再选择其他文件');form.uploadMultipart=/\.(pdf|pptx|docx)$/i.test(file?.name||'');form.uploadFile=file;form.uploadId=crypto.randomUUID();}let uploaded;cloudUploading=true;form.uploadControl=new AbortController();const cancelButton=form.querySelector('[data-action=cancel-upload]');cancelButton.hidden=!/\.(pdf|pptx|docx)$/i.test(file?.name||'');cancelButton.textContent='取消上传并回收';form.querySelector('[name=file]').disabled=true;try{uploaded=await uploadFile(file,form.uploadId,{concurrency:Number(values.concurrency||1),signal:form.uploadControl.signal,onProgress:p=>{form.querySelector('[data-upload-progress]').textContent=p.stage==='verifying'?'分片已到齐，正在核对文件完整性…':`已上传 ${(p.loaded/1048576).toFixed(1)} / ${(p.total/1048576).toFixed(1)} MiB`;}});cancelButton.hidden=true;}catch(error){if(error.cancelled){form.uploadId=null;form.uploadFile=null;cancelButton.hidden=true;}throw error;}finally{cloudUploading=false;form.uploadControl=null;form.querySelector('[name=file]').disabled=false;}if(!dialog.open||state.scope!=='personal')throw Error('表单已关闭，文件未加入工作区；可重新选择相同文件继续。');result=await cloudMutate(form.dataset.job?'agentUpload':'sourceFile',{...(form.dataset.job?{jobId:form.dataset.job}:{}),...(form.dataset.project?{projectId:form.dataset.project}:{}),name:values.name,source:values.source,summary:values.summary,...(form.dataset.shelf?{archiveShelf:form.dataset.shelf}:{}),fileId:uploaded.attachment.fileId,...(form.dataset.material?{materialId:form.dataset.material}:{})});close();if(form.dataset.project){return;}go(form.dataset.job?'agents':'library',{selected:result.id});break;}
+ case 'order-source-form':{
+  const [materialId,versionId]=values.source.split('|');
+  await cloudMutate('referenceSave',{materialId,versionId,projectId:form.dataset.project});
+  close();return;
+ }
  case 'material-link-form':await cloudMutate('referenceSave',{materialId:form.dataset.material,versionId:form.dataset.version,projectId:values.project});close();break;
  case 'template-form':await cloudMutate('templateSave',{projectId:values.project,templateId:values.template});go('workflows',{project:values.project});break;
  case 'handoff-form':await cloudMutate('handoffSave',{projectId:form.dataset.project,recipient:values.recipient,note:values.note});finishHandoff(form);break;

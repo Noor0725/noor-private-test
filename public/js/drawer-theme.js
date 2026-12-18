@@ -22,3 +22,60 @@ export function applyDrawerTheme(dialog,trigger,fallback='projects',inherit=fals
   dialog.dataset.chapterTheme=theme;
  }
 }
+
+// Native dialogs live outside the active chapter. Borrow its resolved palette,
+// including the colour sampled from a project's photograph.
+const surfaceTokens={
+ control:['cc-surface','cc-text','cc-muted','cc-accent','cc-line','cc-line-hover','cc-inset','cc-card'],
+ round:['round-surface','round-ink','round-muted','round-accent','round-border','chip-line','round-inset','round-ground'],
+ library:['business-surface','business-text','business-muted','business-accent','business-line','business-edge','business-inner','business-ground'],
+};
+const drawerTokens=['surface','text','muted','accent','line','border','inset','ground'];
+export function inheritWorkspaceSurface(target,trigger,route){
+ const doc=target.ownerDocument;
+ if(trigger?.closest?.('#detail-dialog')===target&&target.dataset.surface)return;
+ const round=trigger?.closest?.('.round-project')||(['projects','workflows'].includes(route)&&doc.querySelector('#workflow-case-dialog[open] .round-project,#detail-page .round-project'));
+ const reader=trigger?.closest?.('.night-material')||(route==='library'&&doc.querySelector('#detail-page .night-material'));
+ const atlas=trigger?.closest?.('#chapter-library')||(route==='library'&&doc.querySelector('#chapter-library'));
+ const control=trigger?.closest?.('#control-screen')||doc.querySelector('#control-screen:not([hidden])');
+ const kind=round?'round':reader||atlas?'library':control?'control':'';
+ const source=round||reader||atlas||control;
+ if(!kind||!source){delete target.dataset.surface;return;}
+ const style=node=>doc.defaultView.getComputedStyle(node);
+ const palette=style(source);
+ const panel=style(source.querySelector('.round-overview,.cc-panel,.archive-shelf')||source);
+ const button=style(source.querySelector('.round-toolbar-actions button,.cc-actions .cc-primary,.night-source-actions button,.archive-actions button')||source);
+ const value=(name)=>palette.getPropertyValue('--'+name).trim();
+ const mapToken=(key,v)=>target.style.setProperty('--workspace-'+key,v);
+ const fallback=[panel.backgroundColor,panel.color,value('muted'),value('accent'),panel.borderTopColor,button.borderTopColor,button.backgroundColor,value('xdr-ground')];
+ surfaceTokens[kind].forEach((name,i)=>mapToken(drawerTokens[i],value(name)||fallback[i]));
+ mapToken('blur',panel.backdropFilter||panel.webkitBackdropFilter||'none');
+ mapToken('fill',panel.backgroundImage);
+ mapToken('radius',button.borderTopLeftRadius);
+ mapToken('button',value(kind==='control'?'cc-surface':kind==='round'?'round-inset':'business-inner')||button.backgroundColor);
+ mapToken('button-height',button.minHeight);
+ mapToken('button-spacing',button.padding);
+ mapToken('button-size',button.fontSize);
+ mapToken('button-weight',button.fontWeight);
+ mapToken('button-leading',button.lineHeight);
+ mapToken('label-size',style(source.querySelector('.cc-row-title,.cc-source button,.round-overview dt,.meta-grid dt')||source).fontSize);
+ target.dataset.surface=kind;
+ if(target.id==='detail-dialog')target.style.setProperty('--drawer-accent','var(--workspace-accent)');
+}
+
+// Use the project form's scrolling body and fixed action row for every long sheet.
+export function prepareWorkspaceDrawer(dialog){
+ const form=dialog.querySelector('#detail-content > :is(form,.order-packet)');
+ if(!form||form.querySelector('.project-form-fields'))return;
+ const children=[...form.children];
+ const fields=dialog.ownerDocument.createElement('div'),actions=dialog.ownerDocument.createElement('div');
+ form.classList.add('order-form');
+ fields.className='project-form-fields';
+ actions.className='project-form-actions';
+ for(const child of children){
+  const footer=child.matches('.form-error,.button-row');
+  (footer?actions:fields).append(child);
+ }
+ form.append(fields);
+ if(actions.childElementCount)form.append(actions);
+}

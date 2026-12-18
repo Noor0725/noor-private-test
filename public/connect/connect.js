@@ -426,7 +426,8 @@ export function mountConnect(doc=document){
    }
    const choices=(job.paper?.choices||[]).filter(choice=>choice.fileId!==job.paper.selectedFileId);
    const canReturn=job.canDecide||preview&&job.status==='pending_review';
-   const canSelect=job.paper?choices.length>0:canReturn;
+   const sample=job.stage==='sample';
+   const canSelect=!sample&&(job.paper?choices.length>0:canReturn);
    if(job.round&&(canReturn||canSelect)&&!local){
     const review=element('section','job-section letter-review round-review');
     review.append(element('h4','section-label','你的批复'));
@@ -442,7 +443,8 @@ export function mountConnect(doc=document){
      label.append(choice);form.append(label);
     }
     const buttons=element('div','button-row');
-    const decisions=[...(canReturn?[['returned','提出修改意见（打回重做）']]:[]),
+    const decisions=[...(canReturn?[['returned',job.stage?'退改至 Round '+String(job.round+1).padStart(2,'0'):'提出修改意见（打回重做）']]:[]),
+     ...(sample&&canReturn?[['advanced','样稿通过，开全稿']]:[]),
      ...(canSelect?[['confirmed',job.paper?(job.paper.selectedFileId?'更换终版':'选定终版'):'确认本轮定稿']]:[])];
     for(const [decision,label] of decisions){
      const button=element('button','outline-button',label);
@@ -454,8 +456,12 @@ export function mountConnect(doc=document){
      const decision=event.submitter?.value,comment=form.elements.comment?.value.trim()||'';
      if(decision==='returned'&&!comment){form.elements.comment.focus();inform('请填写修改意见。','error');return;}
      const fileId=decision==='confirmed'&&(choice?.value||choices[0]?.fileId);
+     if(!['confirmed','returned','advanced'].includes(decision))return;
+     const receipt=decision!=='returned'&&job.platformReceipt;
+     if(receipt&&!window.confirm('本轮看稿记录已提交、客户已明确认可，并已收到'+(sample?'样稿':'终稿')+'确认通知？'))return;
+     if(decision==='advanced'&&!receipt&&!window.confirm('确认样稿并进入全稿？'))return;
      if(decision==='confirmed'&&!window.confirm(job.paper?'选定这份论文稿件为终版并进入降重流程？':'将本轮选为交付终版？'))return;
-     await write(draftKey,'/round-decision',{decision,comment,...(fileId?{fileId}:{})},()=>drafts.delete(draftKey),job);
+     await write(draftKey,'/round-decision',{decision,comment,...(receipt?{receipt:true}:{}),...(fileId?{fileId}:{})},()=>drafts.delete(draftKey),job);
     });
     review.append(form);article.append(review);
    }else if(job.roundNote){

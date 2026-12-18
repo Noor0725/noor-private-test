@@ -1,3 +1,4 @@
+import {pendingLabel,roleName,stages} from './order-policy.js';
 import {agentName} from './upload-contract.js';
 import {paperFinalChoices,roundResults,roundName,projectPhase} from './project-rounds.js';
 import {isPaperProject,paperFinalReduction,paperDraft,paperOriginal} from './paper-reduction.js';
@@ -21,14 +22,19 @@ function storedInput(data,ref){
 export function roundLetter(data,project,record,index,results=roundResults(data,record.rounds[index])){
  const round=record.rounds[index],number=index+1,latest=number===record.rounds.length;
  const reduction=record.finalRound===number?paperFinalReduction(data,record):null;
- const status=reduction?.status||(record.finalRound===number?'confirmed':round.decision?.status==='returned'?'returned':
-  round.decision?.status==='confirmed'?'confirmed':
+ const status=reduction?.status||(record.finalRound===number?'confirmed':round.decision?.status==='superseded'?'superseded':round.decision?.status==='returned'?'returned':
+  ['confirmed','advanced'].includes(round.decision?.status)?'confirmed':
   latest&&projectPhase(data,project)==='review'&&!record.finalRound?'pending_review':'registered');
  const delivered=results.filter(item=>item.version);
- const documents=delivered.map(item=>({name:item.file.name,versionLabel:item.version.label,content:item.version.content,
+ const documents=delivered.map(item=>({name:(round.plan?roleName(round.plan,item.agent)+' · ':'')+item.file.name,versionLabel:item.version.label,content:item.version.content,
   summary:item.version.summary,agent:item.agent,fileId:item.file.id,versionId:item.version.id,
   materialId:item.source?.id,materialVersionId:item.sourceVersion?.id,attachment:item.sourceVersion?.attachment||item.version.attachment,...agentSpec(item)}));
- const submissions=results.map(({agent,delivery})=>({agent,submittedAt:delivery?.at||null}));
+ for(const row of results)if(row.previewVersion){
+  const file=storedInput(data,row.preview);
+  if(file)documents.push({...file,name:'预览件 · '+file.name,agent:row.agent,versionLabel:row.previewVersion.label});
+ }
+ const submissions=results.map(({agent,delivery,missing})=>({agent,submittedAt:missing?.length?null:delivery?.at||null,
+  ...(round.plan&&missing?.length?{missing:pendingLabel(round.plan,agent,missing)}:{})}));
  let paper;
  if(isPaperProject(project)){
   const choices=paperFinalChoices(data,project,record,number,results).map(({fileId,name,agent})=>({fileId,name,agent:agentName(agent)}));
@@ -40,7 +46,8 @@ export function roundLetter(data,project,record,index,results=roundResults(data,
     draft:draft&&{name:draft.name,content:draft.content,attachment:draft.attachment}});
   }
  }
- return {id:'round:'+number,title:roundName(number)+' · '+project.name,projectId:project.id,
+ return {id:'round:'+number,title:[roundName(number),stages[round.plan?.stage],project.name].filter(Boolean).join(' · '),
+  ...(round.plan?{stage:round.plan.stage,platformReceipt:project.order?.channel==='qwj'}:{}),projectId:project.id,
   owner:project.owner,submissions,roundCount:record.rounds.length,previousComment:record.rounds[index-1]?.decision?.comment||'',
   createdAt:round.requestedAt,at:delivered[0]?.version.at||round.requestedAt,status,source:'round',round:number,
   input:{name:'本轮指令',content:round.brief},documents,canSubmit:false,

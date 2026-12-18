@@ -102,10 +102,11 @@ export function recordHandoff(d,projectId,recipient,note,now,uid){
   d.workspace.handoffs.unshift({id:uid,projectId,recipient,note:note.trim(),at:now,source:d.isDemo?'demo':'personal',signature:run.signature,outputs:run.outputs,inputs:run.inputs});
   event(d,projectId,d.isDemo?'记录人工交接（演示）':'记录人工交接','交接',`${d.isDemo?'演示接收方':'记录接收方'}：${recipient}。${note.trim()} 仅保存版本快照，未发送、未执行，不代表对外交付。`,now,`${uid}-event`);
 }
-export function createSource(d,{name,source,content},uid){
+export function createSource(d,{name,source,content,archiveShelf},uid){
+  check(archiveShelf===undefined||['incoming','templates'].includes(archiveShelf),'请选择来件或母版分库');
   check(d.workspace,'资料库尚未就绪');check(text(name)&&name.trim().length<=160&&text(source)&&source.trim().length<=200&&text(content)&&content.length<=30000,'请填写资料名称、来源与正文，并遵守长度限制');
   check(id(uid)&&!d.workspace.materials.some(m=>m.id===uid),'资料标识重复或无效');
-  const m={id:uid,name:name.trim(),source:source.trim(),type:'text',currentVersionId:uid+'-v1',versions:[{id:uid+'-v1',label:'v1.0',summary:'本地创建的文字输入材料',content}]};
+  const m={id:uid,name:name.trim(),source:source.trim(),...(archiveShelf?{archiveShelf}:{}),type:'text',currentVersionId:uid+'-v1',versions:[{id:uid+'-v1',label:'v1.0',summary:'本地创建的文字输入材料',content}]};
   d.workspace.materials.push(m);return m;
 }
 export function updateSource(d,materialId,content,summary,uid){

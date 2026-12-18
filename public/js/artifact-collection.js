@@ -1,7 +1,7 @@
 import {escapeHtml as escape} from './markup.js';
 import {jobs} from './agent-work.js';
 import {reviewContextCurrent} from './input-context.js';
-import {ROUND_AGENTS,paperFinalChoices, projectPhase, projectRounds, roundName, roundResults} from './project-rounds.js';
+import {ROUND_AGENTS,paperFinalChoices, projectPhase, projectRounds, roundName, previewResult, roundResults} from './project-rounds.js';
 import {isPaperProject,paperDraft,paperFinalReduction} from './paper-reduction.js';
 import {letterUrl} from './project-handoff.js';
 import {fileVersion,projectState} from './workflow-model.js';
@@ -9,13 +9,14 @@ import {attachmentKind} from './attachment-preview.js';
 import {fileDetailHref} from './file-detail-origin.js';
 import {businessCategories, projectCategory} from './business-categories.js';
 
+import {roleName} from './order-policy.js';
 import {agentName} from './upload-contract.js';
 const agents=Object.keys(ROUND_AGENTS).map(slug=>[slug,agentName(slug)]);
 const engineeringName = /\.(?:diff|patch|log|trace|map)$|\bgit\s*(?:commit|hash|diff|status|log)\b|\b(?:commit|sha)\s+[a-f\d]{7,40}\b|\bdiff --git\b|\b[a-f\d]{40}\b|代码差异|代码补丁|终端(?:执行|输出|日志)|视口(?:像素|计算)|(?:桌面|移动端|浏览器|路由|导航|布局|渲染|滚动|工作流|部署|权限|卡片).{0,18}(?:验收|实测|复测|验证|测试|日志|检查)|逐项实测|工程日志/iu;
 const textFormat = /\.(?:txt|md|json|csv)$/i;
 const stamp = new Intl.DateTimeFormat('zh-CN', {timeZone:'Asia/Shanghai', dateStyle:'short', timeStyle:'short'});
 
-function clientAsset({file, version, source, sourceVersion, agent}) {
+function clientAsset({file, version, source, sourceVersion, agent, displayRole}) {
   if (!file || !version) return null;
   const attachment = sourceVersion?.attachment ?? version.attachment;
   const name = attachment?.name || file.name;
@@ -29,7 +30,7 @@ function clientAsset({file, version, source, sourceVersion, agent}) {
   const canPreview = attachment ? attachmentKind({name,mime:type})!=='other'
     : file.type === 'image' || Boolean(storedText || version.previewImage);
   return {
-    agent, name, format, canPreview, at:version.at,
+    agent, name, format, canPreview, at:version.at,...(displayRole?{displayRole}:{}),
     scope:sourceVersion && attachment ? 'library' : 'output',
     id:sourceVersion && attachment ? source.id : file.id,
     versionId:sourceVersion && attachment ? sourceVersion.id : version.id,
@@ -45,12 +46,17 @@ function projectDeliveries(data, project) {
   const rounds = (record?.rounds ?? []).map((round, index) => {
     const results = roundResults(data, round);
     results.forEach(result => { if (result.file) tracked.add(result.file.id); });
-    const assets = results.map(clientAsset).filter(Boolean);
+    const assets = results.map(row=>clientAsset({...row,displayRole:round.plan?roleName(round.plan,row.agent):''})).filter(Boolean);
     const ready = assets.length > 0 && assets.length === results.length && results.every(result =>
-      result.review && (round.decision?.status === 'returned' ||
+      !result.missing.length && result.review && (round.decision?.status === 'returned' ||
         (!round.decision && result.review.status === 'pending' && result.file.currentVersionId === result.version.id
           && reviewContextCurrent(data, result.review))));
-    return {number:index + 1, assets, ready, decision:round.decision?.status};
+    for(const row of results){
+      const preview=previewResult(row);
+      const asset=preview&&clientAsset(preview);
+      if(asset)assets.push(asset);
+    }
+    return {number:index + 1, assets, ready, decision:round.decision?.status, sample:round.plan?.stage==='sample'};
   });
   const older = new Map();
   for (const job of projectJobs) {
@@ -96,7 +102,7 @@ function assetMarkup(asset) {
   const date = asset.at && Number.isFinite(Date.parse(asset.at)) ?
     `<time datetime="${escape(asset.at)}">${escape(stamp.format(new Date(asset.at)))}</time>` : '<span>时间未记录</span>';
   return `<div class="delivery-file">
-    <div class="delivery-file-meta"><span>.${escape(asset.format.toLowerCase())} · 交付产物</span>${date}</div>
+    <div class="delivery-file-meta"><span>.${escape(asset.format.toLowerCase())} · ${escape(asset.displayRole||"交付产物")}</span>${date}</div>
     <strong>${escape(asset.name)}</strong>
     <div class="delivery-file-actions">
       <button type="button" data-noor-route="${escape(fileDetailHref(asset.id,asset.versionId,asset.scope))}"${asset.canPreview ? '' : ' disabled title="此格式仅提供原文件下载"'}>直接预览</button>
@@ -116,7 +122,7 @@ function lanesMarkup(assets) {
 function roundMarkup(group, round) {
   const label = round.number ? roundName(round.number) : '历史交付 · 未分轮';
   const selected=round.number===group.current;
-  const status = selected&&group.finalized ? '交付终版' : selected&&group.reduction?'选定终版':round.decision === 'returned' ? '已批注' : '';
+  const status = selected&&group.finalized ? '交付终版' : selected&&group.reduction?'选定终版':round.decision==='advanced'?'样稿已确认':round.decision === 'returned' ? '已批注' : '';
   const href = letterUrl({projectId:group.project.id, jobId:round.number ? 'round:'+round.number : ''});
   return `<details class="delivery-round"${round.number === group.current || !group.current ? ' open' : ''}>
     <summary><span>${label}</span><small>${status || round.assets.length+' 份文件'}</small></summary>
@@ -134,7 +140,7 @@ export function artifactCollectionMarkup(data, q) {
   const selected = list.find(group => group.project.id === q.get('project')) ?? list[0];
   const round = selected?.rounds[selected.current - 1];
   const paper=isPaperProject(selected?.project);
-  const canShowFinal = round && selected.phase !== 'delivered' && !data.isDemo&&(!selected.reduction||selected.paperChoices.length);
+  const canShowFinal = round && !round.sample && selected.phase !== 'delivered' && !data.isDemo&&(!selected.reduction||selected.paperChoices.length);
   const finalLabel=paper?(selected.reduction?'更换终版':'选定终版'):'确认终版';
   const filters = [['', '全部'], ...businessCategories].map(([key, label]) => {
     const count = key ? all.filter(group => group.category === label).length : all.length;

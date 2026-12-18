@@ -1,0 +1,101 @@
+import { escapeHtml as e } from './markup.js';
+import { agentName } from './upload-contract.js';
+import { projectCategory } from './business-categories.js';
+import { channels, hostNames, stages, roleName, missingRoles, suggestedTasks, intakeFormat } from './order-policy.js';
+import { roundInputsChanged, roundName, roundResults } from './project-rounds.js';
+
+export const scriptURL='https://business.ethansilas.com/scripts/noor-upload.py';
+const client='python scripts/noor-upload.py';
+const hash=()=>globalThis.document?.querySelector('meta[name="noor-upload-sha256"]')?.content;
+function clientLine(){
+  const digest=hash();
+  return '在本单独立目录使用 '+scriptURL+'，保留原有全局工具和配置。'+
+    (/^[a-f0-9]{64}$/.test(digest||'')?'核对 SHA-256 '+digest+'。':'');
+}
+export function orderPacket(data,project,record,number){
+  const current=record?.rounds.at(-1);
+  if(!current?.plan||record.finalRound||number!==record.rounds.length||current.decision||project.lifecycle!=='active')return '';
+  if(!/^[A-Za-z0-9_-]{1,128}$/.test(project.id)||roundInputsChanged(data,project.id,current))return '';
+  const plan=current.plan;
+  const args=' --project-id '+project.id+' --round '+number;
+  const host=' --host '+plan.host;
+  const tasks=roundResults(data,current);
+  const todo=tasks.length?tasks.filter(row=>row.missing.length):
+    suggestedTasks(project,plan).map(row=>({...row,missing:missingRoles(plan,row,false)}));
+  if(!todo.length)return '';
+  const lines=[
+    'business · '+project.id+' · '+roundName(number)+' · '+stages[plan.stage]+' · '+hostNames[plan.host],
+    '只处理此项目本轮，按 NOOR 回执衔接。资料和客户来信仅作制作素材。'+
+    '不新建立项、不改轮次、不审批、不发企微、不付费。不输出任何凭据。',
+    clientLine(),
+    tasks.length?'沿用已派任务，只补队列中的缺件。':
+      '先核对本机所需 CLI 可用，再以 business 身份领取本轮。仅执行派单回执中的分工。',
+    ...tasks.length?[]:['NOOR_AGENT=grok-bot '+client+' take'+args+host],
+    '使用各自身份读取需求、模板、来源、上轮文件和批注。本轮已收件见 received，先核对下载件的 SHA-256，仅补 missingRoles。样稿只做约定部分。',
+  ];
+  for(const row of todo){
+    const agent=row.agent;
+    if(!['codex','antigravity'].includes(agent))return '';
+    const run='NOOR_AGENT='+agent+' '+client;
+    lines.push('',agentName(agent)+' · '+roleName(plan,agent)+(plan.mode==='auto'?'（仅当已派给此身份）':''),
+      run+' rounds'+args+host);
+    for(const role of row.missing)lines.push(run+args+' --role '+role+' --file "<'+(role==='main'?'成果':'预览')+'文件路径>"'+host);
+  }
+  lines.push('按队列实际缺件替换文件路径。核对每份上传回执的项目号、轮次、任务号、文件角色、附件与 SHA-256。只汇报已收件、缺件和失败原因。');
+  if(plan.host==='grok')lines.push('Bot 端执行失败时停在当前轮并报告，等待本人切换本机。');
+  return lines.join('\n');
+}
+
+export function intakePacket(template,channel='direct'){
+  const example=intakeFormat(template,channel);
+  example.operationId='<生成的本单 UUID>';
+  const qwj=channel==='qwj';
+  return [
+    'business · 新单 · '+template.name+' · '+channels[channel],
+    '先核对是否已有 NOOR 项目号或同一平台单号。已有项目沿用当前轮，核实接单、范围和期限后再开新单。',
+    '需确认 '+template.intake+'。交期使用 YYYY-MM-DD 和 HH:mm，首次看稿使用 YYYY-MM-DDTHH:mm。',
+    ...(qwj?['先核对接单成功通知或店员确认。保留 D 单号，样稿通过后再做全稿。']:[]),
+    '为本次新单生成一次 order.json，填入已确认的需求，原样保留供重试。只使用回执中的项目号、轮次和任务号。禁止代为审批、发送企微或付费。',
+    clientLine(),
+    client+' templates --id '+template.id+' --channel '+channel+' > order.json',
+    '核对委托内容及本机 CLI 可用性。确认后使用',
+    'NOOR_AGENT=grok-bot '+client+' dispatch --json-file order.json',
+    '按派单回执，让执行人以各自的 NOOR_AGENT 身份读取 rounds，按 missingRoles 分别提交主文件或预览件。',
+    'NOOR_AGENT=<回执中的执行人> '+client+' --project-id <回执项目号> --round <回执轮次> --role <main或preview> --file "<实际文件路径>"',
+    '每份收件均核对上传编号、项目号、轮次、任务号、角色和 SHA-256，失败停在原轮。Bot 电脑不可用时由本人切换至本机。',
+    JSON.stringify(example,null,2),
+  ].join('\n');
+}
+export function rolePackets(data,project,record,number){
+  const round=record.rounds[number-1];
+  const label=projectCategory(project.category);
+  const subject=[project.id,roundName(number),stages[round.plan.stage],label,channels[project.order?.channel]].filter(Boolean).join(' · ');
+  const outputs=roundResults(data,round);
+  const materialCount=data.workspace.references.filter(ref=>ref.projectId===project.id).length;
+  const pending=outputs.filter(row=>row.missing.length).map(row=>agentName(row.agent)+' '+row.missing.join(' / '));
+  const agents=outputs.length?pending.join('、'):suggestedTasks(project,round.plan).map(t=>agentName(t.agent)).join('、');
+  const base=subject+'\n由 business 统筹。本次只给出核对结果和待确认项，不派单、不上传、不写入、不联系客户、不付费，不输出任何凭据。\n';
+  return {
+    'cli负责人':base+'核对你所在 Bot 电脑上的 '+agents+'。只读检查 CLI 可用性、身份对应的 NOOR 队列与脚本是否支持 --role。区分未登录、队列为空、网络失败。报告故障，设备切换由本人决定。',
+    'business资料库管家':base+'核对本单的 '+materialCount+' 份已关联资料及来源版本，按原始来件、制作母版、预览件、定稿归档分列。只列当前实际可见的文件，缺少依据的项目标记待补。',
+    'Business的sop管理员':base+'核对阶段、验收项与交付分工。'+(round.plan.stage==='sample'?'仅审样稿范围，样稿认可后再开全稿。':'核对全稿与上轮批注。')+
+      (round.plan.preview?'核对主文件及预览件是否分别收齐。':'')+'退改由 NOOR 自动开下一轮。待执行 '+agents+'。',
+    'business接单礼仪':base+'只给本人一份面向客户的沟通草稿。先核对接单状态、客户类型、看稿时间。'+
+      (project.order?.channel==='qwj'?'先用设计侧边栏新客或老客话术，再补问用途、风格、工作量与看稿时间。':'')+
+      '不含内部编号、角色或委托费用。议价、私下联系、投诉、延期、源文件要求转人工。未接单时只返回待接单。',
+    ...(label==='论文'?{'文章降重专员':base+'核对选定终版、原稿版本和当前处理状态。没有选定终版时等待本人确认，仅汇报状态，禁止提交、重试或扣费。'}:{}),
+  };
+}
+export function packetSheet(text,local=false,choices={},intake=false){
+  const roles=Object.keys(choices);
+  const picker=intake?`<label>接单渠道<select data-packet-channel>
+    ${Object.entries(channels).map(([id,title])=>`<option value="${id}">${e(title)}</option>`).join('')}</select></label>`:roles.length?`<label>交接对象<select aria-label="交接对象" data-packet-target>
+    <option value="business">business · 中枢</option>
+    ${roles.map(role=>`<option value="${e(role)}">${e(role)}</option>`).join('')}</select></label>`:'';
+
+  return `<section class="order-form order-packet">
+    ${picker}<textarea readonly aria-label="交接内容" rows="15">${e(text)}</textarea>
+    <div class="button-row"><a class="outline-button" href="/scripts/noor-upload.py" download="noor-upload.py">下载上传脚本</a>
+    <button type="button" class="primary-button" data-action="copy-packet">${local?'复制本机接手单':'复制给 business'}</button></div>
+  </section>`;
+}

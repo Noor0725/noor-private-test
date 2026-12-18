@@ -4,7 +4,7 @@ import {paperDraft,paperFinalReduction} from './paper-reduction.js';
 
 export const shelves = [
   {id:'incoming', name:'来件原档', label:'01 / INCOMING BRIEFS', unit:'份', description:'客户需求、课程要求与原始文件'},
-  {id:'templates', name:'标准母版', label:'02 / BASE TEMPLATES', unit:'套', description:'演示母版、论文模板与 CAD 图框'},
+  {id:'templates', name:'标准母版', label:'02 / BASE TEMPLATES', unit:'套', description:'接单模板、制作要求与验收清单'},
   {id:'final', name:'定稿归档', label:'03 / FINAL ARCHIVE', unit:'项', description:'确认交付的终版与固定交付规程'}
 ];
 export const archiveCategories = [['', '全部'], ...businessCategories];
@@ -58,6 +58,10 @@ export function archiveEntries(d) {
   }
   for(const h of d.workspace.handoffs||[])for(const row of h.outputs)addFinal(h.projectId,row.fileId,row.versionId);
   for(const record of d.projectRounds||[]){
+    for(const round of record.rounds)for(const task of round.assignments){
+      const preview=entries.get(task.preview?.materialId);
+      if(preview&&!preview.material.archiveShelf)preview.shelf='';
+    }
     if(!record.finalRound)continue;
     if(record.finalFileId){
       const reduction=paperFinalReduction(d,record),draft=paperDraft(d,reduction);

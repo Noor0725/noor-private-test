@@ -10,6 +10,7 @@ import {letterUrl} from './project-handoff.js';
 import {ACTIVE_AGENT_ROLES,uploadAgentRole} from './agent-roles.js';
 import {agentParticipation,agentParticipationLabel} from './agent-participation.js';
 import {auditEvents} from './audit-record.js';
+import {appointment,stages} from './order-policy.js';
 import {phaseLabel,projectPhase,projectPhaseCounts} from './workflow-model.js';
 import {projectUrl} from './project-route.js';
 export const readTime=at=>{const d=new Date(at);return Number.isNaN(d.getTime())?'—':new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(d);};
@@ -238,8 +239,10 @@ export function managerDeskMarkup(d,status){
  const active=[];
  for(const {project,group:{phase,label,tone}} of projectRows){
   if(phase==='delivered')continue;
-  const number=projectRounds(d,project.id)?.rounds.length;
-  active.push({title:number?project.name+' · '+roundName(number):project.name,at:lastEvent.get(project.id),meta:label,tone,href:projectUrl(project.id)});
+  const record=projectRounds(d,project.id),number=record?.rounds.length,round=record?.rounds.at(-1);
+  const next=appointment(project,round,number);
+  const meta=next?'看稿 '+next.slice(5).replace('T',' '):label;
+  active.push({title:[project.name,number?roundName(number):'',stages[round?.plan?.stage]].filter(Boolean).join(' · '),at:lastEvent.get(project.id),meta,tone,href:projectUrl(project.id)});
  }
  active.sort(byTime);
  const totalProjects=projectRows.length,inProgress=distributions[1].count;

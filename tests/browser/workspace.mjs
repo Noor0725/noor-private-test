@@ -200,6 +200,27 @@ try {
       await page.locator('#workflow-case-dialog[open]').waitFor({ state: 'detached' });
       await open('#/projects/' + b.id, '#detail-page .round-project');
       assert.ok((await page.locator('#detail-page .round-heading').textContent()).includes('课程图册'));
+      await page.locator('#detail-page [data-action="round-start"]').click();
+      const drawer=page.locator('#detail-dialog[open]');
+      const sameSurface=async selector=>drawer.evaluate((element,source)=>{
+        const panel=getComputedStyle(document.querySelector(source)),sheet=getComputedStyle(element);
+        return panel.backgroundColor===sheet.backgroundColor&&panel.backdropFilter===sheet.backdropFilter&&
+          element.scrollWidth<=element.clientWidth+1;
+      },selector);
+      assert.equal(await sameSurface('#detail-page .round-overview'),true);
+      await page.keyboard.press('Escape');
+      await open('#/library?view=files&shelf=templates&selected=standard-pitch','#detail-page .night-material');
+      await page.locator('#detail-page [data-action="use-template"]').click();
+      assert.equal(await drawer.getAttribute('data-surface'),'library');
+      assert.equal(await drawer.locator('[name=templateId]').inputValue(),'standard-pitch');
+      await page.keyboard.press('Escape');
+      await open('#/control','#control-screen [data-action="new-project"]');
+      await page.locator('#control-screen [data-action="new-project"]').click();
+      assert.equal(await sameSurface('#control-screen .cc-panel'),true);
+      assert.equal(await drawer.locator('[name=externalId]').isVisible(),false);
+      await drawer.locator('[name=channel]').selectOption('qwj');
+      assert.equal(await drawer.locator('[name=externalId]').isVisible(),true);
+      await page.keyboard.press('Escape');
       await open('#/library?view=files&shelf=incoming', '#library-loop-list');
       const box = page.locator('#library-loop-list');
       assert.equal(await box.getAttribute('tabindex'), '0');

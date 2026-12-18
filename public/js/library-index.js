@@ -1,3 +1,4 @@
+import { standardEntries } from './order-templates.js';
 import { archiveEntries, libraryCategory } from './source-archive.js';
 // Build once per immutable workspace value. Does not alter persisted business records.
 const cache = new WeakMap();
@@ -19,7 +20,9 @@ export function libraryIndex(d) {
     if (!references.has(r.materialId)) references.set(r.materialId, []);
     references.get(r.materialId).push(r);
   }
-  const result = { entries: archiveEntries(d), materials, versions, references, projectNames, search };
+  const standards = standardEntries(d);
+  for(const row of standards) search.set(row.material.id,('模板 母版 '+row.format+' '+row.version.content).toLowerCase());
+  const result = { entries: archiveEntries(d), standards, materials, versions, references, projectNames, search };
   cache.set(d, result);
   return result;
 }
@@ -30,7 +33,9 @@ export function libraryPage(d, q) {
     keyword = (q.get('q') || '').trim().toLowerCase();
   const shelf = q.get('shelf'),
     category = libraryCategory(q.get('category'));
-  const entries = index.entries.filter((entry) => {
+  const includeStandards = shelf==='templates'||!type&&(q.get('view')==='files'||keyword)||q.get('selected')?.startsWith('standard-');
+  const pool = includeStandards ? [...index.entries,...index.standards] : index.entries;
+  const entries = pool.filter((entry) => {
     const { material: m } = entry;
     return (
       (!shelf || entry.shelf === shelf) &&

@@ -1,6 +1,7 @@
+import {defaultPlan,validPlan,validTeam,missingRoles,previewTypes,supporting,reviewProblem} from './order-policy.js';
 import {UPLOAD_IDENTITIES} from './upload-contract.js';
 import {WorkflowError,addEvent,decide,fileVersion} from './workflow-model.js';
-import {reviewContextCurrent} from './input-context.js';
+import {inputSignature,outdatedInputs,reviewContextCurrent} from './input-context.js';
 import {createSource,saveFileSource} from './workspace-model.js';
 import {isPaperProject,paperDraft,paperFinalReduction,paperOriginal,paperReductionLabels} from './paper-reduction.js';
 import {agentSpec,validAgentSpec} from './agent-spec.js';
@@ -12,6 +13,9 @@ const safe=(value,max)=>typeof value==='string'&&value.trim().length>0&&value.le
 const fields=(value,names)=>value&&typeof value==='object'&&Object.keys(value).sort().join()===names.split(' ').sort().join();
 export const paperAttemptId=value=>typeof value==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value);
 export const projectRounds=(data,id)=>data.projectRounds?.find(record=>record.projectId===id);
+export function roundInputsChanged(data,id,entry){
+ return Boolean(entry?.plan&&(outdatedInputs(data,id)||entry.binding&&entry.binding!==inputSignature(data,id)));
+}
 export const roundName=number=>'Round '+String(number).padStart(2,'0');
 export const roundResults=(data,round)=>round.assignments.map(assignment=>{
  const job=data.agentWork?.jobs.find(job=>job.id===assignment.jobId);
@@ -21,26 +25,47 @@ export const roundResults=(data,round)=>round.assignments.map(assignment=>{
  const review=data.approvals.find(review=>review.id===delivery?.approvalId);
  const source=data.workspace.materials.find(source=>source.id===delivery?.materialId);
  const sourceVersion=source?.versions.find(version=>version.id===delivery.materialVersionId);
- return {...assignment,assignedAt:job?.createdAt,delivery,file,version,review,source,sourceVersion,...agentSpec(delivery)};
+ const previewSource=assignment.preview&&data.workspace.materials.find(m=>m.id===assignment.preview.materialId);
+ const previewVersion=previewSource?.versions.find(v=>v.id===assignment.preview.versionId);
+ return {...assignment,previewSource,previewVersion,missing:missingRoles(round.plan,assignment,delivery),assignedAt:job?.createdAt,delivery,file,version,review,source,sourceVersion,...agentSpec(delivery)};
 });
+export function previewResult(row){
+ if(!row.previewVersion?.attachment)return null;
+ const version={...row.previewVersion,at:row.preview.at};
+ return {agent:row.agent,file:row.previewSource,version,source:row.previewSource,sourceVersion:version,displayRole:'预览件'};
+}
 export function resultFormat({file,version,sourceVersion,name=(sourceVersion?.attachment||version?.attachment)?.name||file?.name}){
  return /\.([a-z0-9]{1,9})$/i.exec(name)?.[1].toUpperCase()||(file?.type==='text'?'TXT':'');
 }
 
-export function startProjectRounds(data,projectId,brief,now){
- check(data.projects.some(project=>project.id===projectId&&project.lifecycle==='active'),'项目不存在或已关闭');
+export function startProjectRounds(data,projectId,brief,now,plan){
+ const project=data.projects.find(item=>item.id===projectId);
+ check(project?.lifecycle==='active','项目不存在或已关闭');
  check(!projectRounds(data,projectId),'此项目已有轮次');
  check(safe(brief,2000),'请填写需求（最多 2000 字）');
- const record={projectId,finalRound:null,rounds:[{brief:brief.trim(),assignments:[],requestedAt:now,decision:null}]};
+ if(plan===undefined&&project.order)plan=defaultPlan(project);
+ if(plan!==undefined){
+  check(!outdatedInputs(data,projectId),'来源已有新版，请先更新项目引用',409);
+  check(validPlan(plan,project)&&plan.host==='grok','请核对制作阶段、执行分工与预览格式');
+  check(project.order?.channel!=='qwj'||plan.stage==='sample','千万机共创先开样稿轮次');
+ }
+ const record={projectId,finalRound:null,rounds:[{...(plan?{plan:{...plan}}:{}),brief:brief.trim(),assignments:[],requestedAt:now,decision:null}]};
  (data.projectRounds??=[]).push(record);
  return record;
 }
 
-export function assignProjectRound(data,{projectId,round,assignments,model,reasoningEffort},now,uid){
+export function assignProjectRound(data,{projectId,round,assignments,model,reasoningEffort,host='grok'},now,uid){
  const record=projectRounds(data,projectId);
  const current=record?.rounds.at(-1);
  check(current&&!record.finalRound&&record.rounds.length===round&&!current.assignments.length,'此轮已派单或不是当前轮次');
  check(Array.isArray(assignments)&&assignments.length>=1&&assignments.length<=2,'请派单给 Codex 或 Antigravity');
+ check(data.projects.some(p=>p.id===projectId&&p.lifecycle==='active'),'项目已关闭');
+ check(host===(current.plan?.host??'grok'),'执行设备已变更，请刷新本轮任务',409);
+ check(validTeam(current.plan, assignments),'执行人和本轮分工不符');
+ if(current.plan){
+  check(!outdatedInputs(data,projectId),'来源已有新版，请先更新项目引用',409);
+  current.binding=inputSignature(data,projectId);
+ }
  const spec=agentSpec({model,reasoningEffort});
  check(model===undefined||spec.model,'model 须为不超过 80 个字符的英文型号');
  check(reasoningEffort===undefined||spec.reasoningEffort,'reasoningEffort 须为 LOW、MEDIUM、HIGH 或 XHIGH');
@@ -54,18 +79,31 @@ export function assignProjectRound(data,{projectId,round,assignments,model,reaso
   data.agentWork.jobs.push({id:jobId,projectId,agent:ROUND_AGENTS[entry.agent],title:roundName(round),externalTaskId:'',taskUrl:'',provenance:'upload',note:'',status:'registered',reason:'',attempt:1,createdAt:now,updatedAt:now,observedAt:now,inputs:[],deliveries:[]});
  }
  Object.assign(current,spec);
- addEvent(data,{projectId,title:roundName(round)+' 派单',actor:'Grok Bot',type:'任务',result:'已派单',detail:assignments.map(item=>ROUND_AGENTS[item.agent]).join(' · '),...spec},now,uid+'-assigned');
- return {projectId,round,assignments:current.assignments,...spec};
+ addEvent(data,{projectId,title:roundName(round)+' 派单',actor:current.plan?'business':'Grok Bot',type:'任务',result:'已派单',detail:assignments.map(item=>ROUND_AGENTS[item.agent]).join(' · '),...spec},now,uid+'-assigned');
+ return {projectId,round,assignments:current.assignments,...(current.plan?{plan:current.plan}:{}),...spec};
+}
+
+export function transferProjectRound(data,{projectId,round,reason},now,uid){
+ const record=projectRounds(data,projectId),entry=record?.rounds.at(-1);
+ check(record?.rounds.length===round&&!record.finalRound&&entry?.plan?.host==='grok'&&!entry.decision&&
+   data.projects.some(p=>p.id===projectId&&p.lifecycle==='active'),'此轮无法切换到本机',409);
+ check(!roundInputsChanged(data,projectId,entry),'资料已变更，请重开一轮',409);
+ check(!entry.assignments.length||roundResults(data,entry).some(r=>r.missing.length),'本轮已交齐',409);
+ check(safe(reason,300),'请填写 Bot 电脑无法执行的原因');
+ entry.plan.host='mac';
+ addEvent(data,{projectId,title:roundName(round)+' 转本机',type:'任务',result:'本机 Mac',detail:reason.trim()},now,uid);
+ return {projectId,round,host:'mac'};
 }
 
 export function paperFinalChoices(data,project,record,number,results){
  const round=record?.rounds[number-1];
- if(!isPaperProject(project)||project.lifecycle!=='active'||!round||(record.finalRound&&!record.finalFileId))return [];
+ if(!isPaperProject(project)||project.lifecycle!=='active'||!round||round.decision?.status==='superseded'||round.plan?.stage==='sample'||(record.finalRound&&!record.finalFileId))return [];
+ if(roundInputsChanged(data,project.id,round)&&!record.finalRound)return [];
  const rows=results??roundResults(data,round);
- if(!rows.length||!rows.every(({file,version,review})=>version&&review&&(round.decision||
+ if(!rows.length||rows.some(row=>row.missing?.length)||!rows.every(({file,version,review})=>version&&review&&(round.decision||
    review.status==='pending'&&file.currentVersionId===version.id&&reviewContextCurrent(data,review))))return [];
  return rows.flatMap(row=>{
-  const original=paperOriginal(row);
+  const original=!supporting(round.plan,row.agent)&&paperOriginal(row);
   return original?[{...original,agent:row.agent}]:[];
  });
 }
@@ -73,7 +111,7 @@ export function paperFinalChoices(data,project,record,number,results){
 function confirmRoundResults(data,entry,results,decision,comment,now,uid){
  for(const [index,row] of results.entries()){
   check(row.review.status==='pending','本轮存在需要重新提交的成果');
-  decide(data,row.review.id,decision,comment,now,uid+'-review-'+index);
+  decide(data,row.review.id,decision==='advanced'?'confirmed':decision,comment,now,uid+'-review-'+index);
  }
  entry.decision={status:decision,comment:comment.trim(),at:now};
 }
@@ -90,9 +128,42 @@ function newPaperAttempt(versionId,attemptId){
  return {versionId,attemptId,status:'reducing',claimed:false,xiezuogou_task_id:null,draft:null,error:''};
 }
 
-export function decideProjectRound(data,{projectId,round,decision,comment='',fileId},now,uid,operationId){
+function appendRound(record,brief,plan,reviewAt,now){
+ record.rounds.push({brief,...(plan?{plan:{...plan,host:'grok'}}:{}),...(reviewAt?{reviewAt}:{}),assignments:[],requestedAt:now,decision:null});
+}
+
+export function restartProjectRound(data,{projectId,round,comment,mode,reviewAt},now,uid){
+ const project=data.projects.find(p=>p.id===projectId),record=projectRounds(data,projectId),entry=record?.rounds.at(-1);
+ check(project?.lifecycle==='active'&&entry?.plan&&record.rounds.length===round&&!entry.decision&&!record.finalRound&&round<500,'仅可重开当前未完成的轮次',409);
+ const results=roundResults(data,entry);
+ check(!results.length||roundInputsChanged(data,projectId,entry)||results.some(row=>row.missing.length||row.review?.status!=='pending'||!reviewContextCurrent(data,row.review)),'已交齐，请在本轮提出修改意见',409);
+ check(!outdatedInputs(data,projectId),'来源已有新版，请先更新项目引用',409);
+ const plan={...entry.plan,mode};
+ check(validPlan(plan,project)&&safe(comment,2000),'请核对执行分工并填写新一轮要求');
+ const problem=reviewProblem(reviewAt,project.deadline,project.order?.dueTime);
+ check(!problem,problem);
+ for(const row of results)if(row.review?.status==='pending'){
+  row.review.status='superseded';
+  row.review.supersededReason='已重新开轮';
+ }
+ entry.decision={status:'superseded',at:now,comment:comment.trim()};
+ appendRound(record,comment.trim(),plan,reviewAt,now);
+ addEvent(data,{projectId,title:roundName(round)+' 停止收件',type:'任务',result:'进入 '+roundName(round+1),detail:comment.trim()},now,uid);
+ return {projectId,round:round+1,finalRound:null};
+}
+
+export function decideProjectRound(data,{projectId,round,decision,comment='',fileId,receipt,reviewAt},now,uid,operationId){
  const record=projectRounds(data,projectId),entry=record?.rounds[round-1],latest=record?.rounds.length;
  const project=data.projects.find(project=>project.id===projectId);
+ const sample=entry?.plan?.stage==='sample',advance=decision==='advanced',revise=decision==='returned';
+ check(Number.isSafeInteger(round)&&entry&&project?.lifecycle==='active','项目或轮次无法审批');
+ check(!roundInputsChanged(data,projectId,entry)||record.finalRound,'资料已变更，请重开一轮',409);
+ const problem=reviewProblem(reviewAt,project.deadline,project.order?.dueTime);
+ check(!problem&&(!reviewAt||revise||advance),problem||'本轮无需设置下次看稿时间');
+ if(decision==='confirmed'||advance){
+  check(advance===sample,sample?'请确认样稿后进入全稿':'请选择全稿定稿');
+  if(project.order?.channel==='qwj')check(receipt===true,'请核对看稿记录、客户意见和平台确认通知');
+ }
  if(decision==='confirmed'&&isPaperProject(project)){
   check(typeof comment==='string'&&comment.length<=2000,'批注最多 2000 字');
   const choices=paperFinalChoices(data,project,record,round);
@@ -100,6 +171,7 @@ export function decideProjectRound(data,{projectId,round,decision,comment='',fil
   check(choice,'请选择本轮已交齐成果中的一份论文终版文件');
   const file=data.files.find(file=>file.id===choice.fileId);
   if(!entry.decision)confirmRoundResults(data,entry,roundResults(data,entry),decision,comment,now,uid);
+  if(project.order?.channel==='qwj')entry.decision.receipt=true;
   file.paperReduction??=newPaperAttempt(choice.versionId,operationId);
   if(record.finalFileId!==file.id){
    record.finalRound=round;record.finalFileId=file.id;
@@ -109,22 +181,24 @@ export function decideProjectRound(data,{projectId,round,decision,comment='',fil
   return {projectId,round,finalRound:record.finalRound,fileId:file.id,status:file.paperReduction.status};
  }
  check(fileId===undefined,'此轮次确认按整轮交付');
- check(entry&&!record.finalRound&&['returned','confirmed'].includes(decision),'项目或轮次无法审批');
+ check(!record.finalRound&&(revise||advance||decision==='confirmed'),'项目或轮次无法审批');
  check(typeof comment==='string'&&comment.length<=2000,'批注最多 2000 字');
  const results=roundResults(data,entry);
- check(results.length&&results.every(result=>result.review&&result.version),'本轮成果尚未交齐');
- if(decision==='returned')check(latest<500&&round===latest&&!entry.decision&&safe(comment,2000),'请填写当前轮次的修改意见，并核对轮次数量');
+ check(results.length&&results.every(result=>result.review&&result.version&&!result.missing.length),'本轮成果尚未交齐');
+ if(revise||advance)check(latest<500&&round===latest&&!entry.decision&&(!revise||safe(comment,2000)),'请核对当前轮次和修改意见');
  if(entry.decision)check(decision==='confirmed'&&entry.decision.status==='returned','此轮已经审核');
  else confirmRoundResults(data,entry,results,decision,comment,now,uid);
- if(decision==='returned'){
-  record.rounds.push({brief:comment.trim(),assignments:[],requestedAt:now,decision:null});
+ if(!revise&&project.order?.channel==='qwj')entry.decision.receipt=true;
+ if(revise||advance){
+  const plan=entry.plan?{...entry.plan,host:'grok',stage:advance?'full':entry.plan.stage}:null;
+  appendRound(record,comment.trim()||'按已确认样稿完成全稿。',plan,reviewAt,now);
  }else{
   record.finalRound=round;
   project.lifecycle='done';
   closeOtherRounds(data,record,round);
  }
- addEvent(data,{projectId,title:roundName(round)+(decision==='returned'?' 提出修改意见':' 确认终版'),type:'审批',result:decision==='returned'?'进入 '+roundName(round+1):'已交付',detail:comment.trim()||'已选定交付版本'},now,uid+'-round');
- return {projectId,round:decision==='returned'?round+1:round,finalRound:record.finalRound};
+ addEvent(data,{projectId,title:roundName(round)+(revise?' 提出修改意见':advance?' 样稿确认':' 确认终版'),type:'审批',result:revise||advance?'进入 '+roundName(round+1):'已交付',detail:comment.trim()||(advance?'样稿已确认':'已选定交付版本')},now,uid+'-round');
+ return {projectId,round:revise||advance?round+1:round,finalRound:record.finalRound};
 }
 
 export function projectPaperAttempt(data,{projectId,fileId,attemptId}){
@@ -194,17 +268,40 @@ export function validateProjectRounds(data){
   check((fields(record,'projectId finalRound rounds')||fields(record,'projectId finalRound finalFileId rounds'))&&
    !projects.has(record.projectId)&&project&&Array.isArray(record.rounds)&&record.rounds.length>0&&record.rounds.length<=500,'项目轮次无效');
   projects.add(record.projectId);
-  check(record.finalRound===null||Number.isSafeInteger(record.finalRound)&&record.rounds[record.finalRound-1]?.decision,'终版轮次无效');
+  check(record.finalRound===null||Number.isSafeInteger(record.finalRound)&&['confirmed','returned'].includes(record.rounds[record.finalRound-1]?.decision?.status),'终版轮次无效');
   for(const round of record.rounds){
-   const {model,reasoningEffort,...core}=round;
+   const {model,reasoningEffort,plan,reviewAt,binding,...core}=round;
+   check(binding===undefined||typeof binding==='string'&&binding.length<100000&&plan,'轮次资料记录无效');
+   check(reviewAt===undefined||!reviewProblem(reviewAt),'轮次看稿时间无效');
+   check(plan===undefined||validPlan(plan,project),'轮次制作要求无效');
+   check(!project.order||!!plan,'项目缺少轮次制作要求');
    check(fields(core,'brief assignments requestedAt decision')&&validAgentSpec({model,reasoningEffort})&&safe(round.brief,2000)&&Number.isFinite(Date.parse(round.requestedAt))&&Array.isArray(round.assignments)&&round.assignments.length<=2,'轮次内容无效');
+   check(!round.assignments.length||validTeam(plan,round.assignments),'轮次分工无效');
+   check(!plan||!!binding===!!round.assignments.length,'轮次资料版本缺失');
    const agents=new Set();
    for(const assignment of round.assignments){
     const job=data.agentWork?.jobs.find(job=>job.id===assignment.jobId);
-    check(fields(assignment,'agent jobId instruction')&&Object.hasOwn(ROUND_AGENTS,assignment.agent)&&!agents.has(assignment.agent)&&!jobs.has(assignment.jobId)&&safe(assignment.instruction,2000)&&job?.projectId===record.projectId&&job.agent===ROUND_AGENTS[assignment.agent]&&job.provenance==='upload','轮次任务无效');
+    const {preview,...task}=assignment;
+    check(fields(task,'agent jobId instruction')&&Object.hasOwn(ROUND_AGENTS,assignment.agent)&&!agents.has(assignment.agent)&&!jobs.has(assignment.jobId)&&safe(assignment.instruction,2000)&&job?.projectId===record.projectId&&job.agent===ROUND_AGENTS[assignment.agent]&&job.provenance==='upload','轮次任务无效');
+    if(preview!==undefined){
+     const attachment=data.workspace.materials.find(m=>m.id===preview?.materialId)?.versions.find(v=>v.id===preview.versionId)?.attachment;
+     check(fields(preview,'materialId versionId at')&&Number.isFinite(Date.parse(preview.at))&&
+      previewTypes.includes(attachment?.mime)&&job.inputs.some(i=>i.materialId===preview.materialId&&i.versionId===preview.versionId)&&
+      !job.deliveries.some(d=>d.materialId===preview.materialId),'轮次预览件无效');
+    }
     agents.add(assignment.agent);jobs.add(assignment.jobId);
    }
-   if(round.decision!==null)check(fields(round.decision,'status comment at')&&['returned','confirmed'].includes(round.decision.status)&&typeof round.decision.comment==='string'&&round.decision.comment.length<=2000&&Number.isFinite(Date.parse(round.decision.at)),'轮次审批无效');
+   if(round.decision!==null)check((fields(round.decision,'status comment at')||fields(round.decision,'status comment at receipt')&&round.decision.receipt===true)&&['returned','confirmed','advanced','superseded'].includes(round.decision.status)&&typeof round.decision.comment==='string'&&round.decision.comment.length<=2000&&Number.isFinite(Date.parse(round.decision.at)),'轮次审批无效');
+   if(round.decision?.status==='superseded'){
+    check(plan&&round!==record.rounds.at(-1)&&round.assignments.every(task=>{
+     const job=data.agentWork.jobs.find(item=>item.id===task.jobId);
+     return job.deliveries.every(item=>data.approvals.find(a=>a.id===item.approvalId)?.status!=='pending');
+    }),'已重开的轮次仍有待审批记录');
+   }else if(plan&&round.decision){
+    check(round.assignments.length>0&&roundResults(data,round).every(row=>!row.missing.length),'本轮成果尚未交齐');
+    if(round.decision.status!=='returned')check((round.decision.status==='advanced')===(plan.stage==='sample')&&
+     (project.order?.channel!=='qwj'||round.decision.receipt===true),'本轮缺少确认记录');
+   }
    if(isPaperProject(project)&&round.decision)for(const row of roundResults(data,round)){
     if(row.file?.paperReduction)paperFiles.set(row.file.id,paperOriginal(row));
    }

@@ -1,3 +1,4 @@
+import {orderProblem} from './order-policy.js';
 import {validateProjectRounds} from './project-rounds.js';
 import {validateAgentWork} from './agent-work.js';
 import {requirePersonal} from './personal-workspace.js';
@@ -12,7 +13,7 @@ export function strictPersonal(d){
  walk(d);keys(d,['isDemo','workspaceKind','schema','projects','tasks','files','approvals','activities','preferences','workspace','agentWork','projectRounds'],'工作区');
  ensure(d.isDemo===false&&d.workspaceKind==='personal','只接受个人工作区备份；不支持演示数据或任意合并');
  validateWorkflow(d);
- for(const p of d.projects){if(p.deadline)ensure(new Date(p.deadline).toISOString().slice(0,10)===p.deadline,'项目日期无效');keys(p,['id','name','category','owner','stage','next','deadline','description','acceptance','lifecycle'],'项目');}
+ for(const p of d.projects){if(p.deadline)ensure(new Date(p.deadline).toISOString().slice(0,10)===p.deadline,'项目日期无效');const problem=orderProblem(p.order,p.category,p.deadline);ensure(!problem,problem);keys(p,['order','id','name','category','owner','stage','next','deadline','description','acceptance','lifecycle'],'项目');}
  for(const t of d.tasks)keys(t,['id','projectId','title','owner','status'],'任务');
  for(const f of d.files){keys(f,['id','projectId','name','type','currentVersionId','versions','paperReduction'],'产物');ensure(f.type==='text','当前个人备份仅支持文字产物；非文字输入文件请放在资料库');for(const v of f.versions)keys(v,['id','label','content','summary','at'],'产物版本');}
  for(const a of d.approvals){keys(a,['id','projectId','fileId','versionId','kind','required','applicant','question','status','createdAt','decidedAt','comment','inputSignature','supersededReason'],'审批');if(a.inputSignature!==undefined){ensure(typeof a.inputSignature==='string'&&a.inputSignature.length<100000,'审批输入签名无效');const sig=JSON.parse(a.inputSignature);keys(sig,['template','inputs'],'审批输入签名');ensure(['lesson','presentation','document','personal'].includes(sig.template)&&Array.isArray(sig.inputs),'审批输入签名无效');const seen=new Set();for(const r of sig.inputs){keys(r,['projectId','materialId','versionId','currentSourceVersion'],'审批来源快照');ensure(r.projectId===a.projectId&&!seen.has(r.materialId),'审批来源快照项目/重复关系无效');seen.add(r.materialId);const m=d.workspace.materials.find(m=>m.id===r.materialId);ensure(m&&m.versions.some(v=>v.id===r.versionId)&&m.versions.some(v=>v.id===r.currentSourceVersion),'审批来源快照版本不存在');}}}

@@ -1,3 +1,4 @@
+import {missingRoles} from './order-policy.js';
 import {reviewContextCurrent,currentReviews,REVIEW_KINDS} from './input-context.js';
 import {validateWorkspace} from './workspace-model.js';
 import {isSupportedProjectCategory} from './business-categories.js';
@@ -64,9 +65,10 @@ export function projectPhase(d,project){
  const pending=new Set(currentReviews(d,project.id).filter(review=>review.status==='pending').map(review=>review.id));
  const latest=record?.rounds.at(-1);
  if(!latest)return pending.size?'review':'working';
- const ready=latest.assignments.length>0&&latest.assignments.every(({jobId})=>{
+ const ready=latest.assignments.length>0&&latest.assignments.every(assignment=>{
+  const {jobId}=assignment;
   const delivery=d.agentWork?.jobs.find(job=>job.id===jobId)?.deliveries.at(-1);
-  return pending.has(delivery?.approvalId);
+  return !missingRoles(latest.plan,assignment,delivery).length&&pending.has(delivery?.approvalId);
  });
  return ready?'review':'working';
 }
@@ -104,8 +106,8 @@ export function decide(d,approvalId,decision,comment,now,uid) {
 export function createProject(d,input,now,uid) {
   ok(text(input.name),'项目名称');ok(isSupportedProjectCategory(input.category),'项目分类');
   ok(!d.projects.some(p=>p.id===uid),'项目标识');
-  const p={id:uid,name:input.name.trim(),category:input.category,owner:input.owner.trim()||'本人',stage:input.stage?.trim()||'需求整理',next:input.next?.trim()||'填写验收标准并准备材料',deadline:input.deadline||'',description:input.description.trim()||(d.isDemo?'本地演示项目，尚未启动任何执行。':'待补充项目目标'),acceptance:input.acceptance?.trim()||'待补充验收标准',lifecycle:'active'};
-  d.projects.push(p);addEvent(d,{projectId:p.id,title:d.isDemo?'创建演示项目':'创建个人项目',type:'项目',result:'已保存',detail:'记录仅保存在此浏览器，没有启动 Agent。'},now,`${uid}-event`);return p;
+  const p={id:uid,...(input.order?{order:input.order}:{}),name:input.name.trim(),category:input.category,owner:input.owner.trim()||'本人',stage:input.stage?.trim()||'需求整理',next:input.next?.trim()||'填写验收标准并准备材料',deadline:input.deadline||'',description:input.description.trim()||(d.isDemo?'本地演示项目，尚未启动任何执行。':'待补充项目目标'),acceptance:input.acceptance?.trim()||'待补充验收标准',lifecycle:'active'};
+  d.projects.push(p);addEvent(d,{projectId:p.id,title:d.isDemo?'创建演示项目':'创建个人项目',type:'项目',result:'已保存',detail:[p.name,p.category,p.owner].join(' · ')},now,`${uid}-event`);return p;
 }
 export function publishTextVersion(d,fileId,content,summary,now,uid,{submit=d.isDemo}={}) {
   const f=d.files.find(f=>f.id===fileId);ok(f&&f.type==='text','仅支持文字演示材料创建新版');

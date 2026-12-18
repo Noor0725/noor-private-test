@@ -15,9 +15,10 @@ export function roundOverview(job,status){
  row('轮次',nav);
  const submissions=job.submissions||[];
  row('当前状态',job.status==='registered'?(submissions.length?'等待交付':'待派单'):status);
+ if(job.stage)row('制作阶段',job.stage==='sample'?'样稿':'全稿');
  row('负责人',job.owner||'未指定');
  for(const entry of submissions){
-  const detail=element('span',null,entry.submittedAt?'已提交':'待提交');
+  const detail=element('span',null,entry.submittedAt?'已提交':entry.missing?'待交'+entry.missing:'待提交');
   if(entry.submittedAt){const time=element('time',null,dateFormat.format(new Date(entry.submittedAt)));time.dateTime=entry.submittedAt;detail.append(time);}
   row(agentName(entry.agent),detail);
  }

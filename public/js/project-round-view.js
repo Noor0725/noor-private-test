@@ -1,7 +1,7 @@
 import {escapeHtml as e} from './markup.js';
 import {renderNightMarkdown} from './night-markdown.js';
 import {agentName} from './upload-contract.js';
-import {paperFinalChoices,projectRounds,projectPhase,phaseLabel,roundResults,roundName,resultFormat} from './project-rounds.js';
+import {paperFinalChoices,projectRounds,roundInputsChanged,projectPhase,phaseLabel,previewResult,roundResults,roundName,resultFormat} from './project-rounds.js';
 import {projectState} from './workflow-model.js';
 import {isPaperProject,paperFinalReduction} from './paper-reduction.js';
 import {projectHref,projectUrl,workflowProjectHref} from './project-route.js';
@@ -14,6 +14,9 @@ import {agentSpecMarkup} from './agent-roles.js';
 import {letterUrl} from './project-handoff.js';
 import {fileDetailHref} from './file-detail-origin.js';
 import {jobs} from './agent-work.js';
+import {orderStrip} from './order-views.js';
+import {modes,orderDeadline,pendingLabel,roleName,stages} from './order-policy.js';
+import {outdatedInputs,reviewContextCurrent} from './input-context.js';
 import {projectCategory} from './business-categories.js';
 
 const chevron='<svg class="round-chevron" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m6 3.5 4.5 4.5L6 12.5"/></svg>';
@@ -27,7 +30,7 @@ function pipelineNode(name,spec,status,at,summary){
 
 function dispatchSummary(round,project,results){
  const brief=round.brief.replace(/\s+/g,' ').trim(),original=project.description.replace(/\s+/g,' ').trim();
- const summary=results.length?'分派给 '+results.map(({agent})=>agentName(agent)).join('、'):'本轮需求已登记，等待分派';
+ const summary=results.length?'分派给 '+results.map(({agent})=>agentName(agent)).join('、'):round.plan?modes[round.plan.mode]:'本轮需求已登记，等待分派';
  if(brief===original)return summary;
  return summary+' · '+(brief.length>112?brief.slice(0,112)+'…':brief);
 }
@@ -56,15 +59,15 @@ function fileCard(row,{showVersionNote=false,showAuthor=false,showSpec=false,leg
  const target=sourceVersion?{id:source.id,version:sourceVersion.id,scope:'library'}:{id:file.id,version:version.id,scope:'output'};
  const attrs='data-version="'+e(target.version)+'" data-scope="'+target.scope+'"';
  const name=attachment?.name||file.name;
- const by=agent?agentName(agent)+' 提交':'';
- const spec=showSpec?agentSpecMarkup(row,agentName(agent)):'';
+ const by=agent?[agentName(agent),row.displayRole].filter(Boolean).join(' · ')+(row.displayRole?'':' 提交'):'';
+ const spec=showSpec?agentSpecMarkup(row,row.displayRole?'':agentName(agent)):'';
  const summary=showVersionNote?[...new Set([by,version.summary].filter(Boolean))].join(' · '):showAuthor&&!spec?by:'';
  const inline=legacy&&(attachment?attachment.mime==='text/plain':file.type==='text');
  const preview=inline?`data-action="artifact-preview" data-file="${e(target.id)}" ${attrs}`:
   `data-noor-route="${e(fileDetailHref(target.id,target.version,target.scope))}"`;
  const originalName=!attachment&&file.type==='text'&&/\.(?:txt|md|json|csv)$/i.test(name);
  const controls=(roundDownloadName(name)?'':`<button type="button" ${preview}>预览</button>`)+`<button type="button" data-download="${e(target.id)}" ${attrs}${originalName?' data-artifact-original-name':''}>下载</button>`;
- return `<article class="round-file"><b>${e(resultFormat(row)||'文件')}</b><div class="round-file-copy"><strong title="${e(name)}">${e(name)}</strong>${spec||(summary?`<small>${e(summary)}</small>`:'')}</div><span class="round-file-actions">${controls}</span></article>`;
+ return `<article class="round-file"><b>${e(resultFormat(row)||'文件')}</b><div class="round-file-copy"><strong title="${e(name)}">${e(name)}</strong>${row.displayRole?`<small>${e(by)}</small>${spec}`:spec||(summary?`<small>${e(summary)}</small>`:'')}</div><span class="round-file-actions">${controls}</span></article>`;
 }
 
 function legacyResult(data,file,version,projectJobs){
@@ -107,55 +110,76 @@ export function projectRoundMarkup(data,project,{selected,workflow=false}={}){
  const related=data.isDemo?[]:jobs(data).filter(job=>job.projectId===project.id);
  const legacyRow=(file,version)=>legacyResult(data,file,version,related);
  const legacy=oldFiles.flatMap(file=>{const version=file.versions.find(v=>v.id===file.currentVersionId);return version?[legacyRow(file,version)]:[];});
- const lead=submitted.find(row=>row.sourceVersion?.attachment)||submitted[0];
+ if(round?.plan)for(const row of results)row.displayRole=roleName(round.plan,row.agent);
+ const previews=results.map(previewResult).filter(Boolean);
+ const lead=submitted.find(row=>row.displayRole==='主件')||submitted.find(row=>row.sourceVersion?.attachment)||submitted[0];
  const local=['localhost','127.0.0.1','[::1]'].includes(globalThis.location?.hostname);
  const active=!local&&project.lifecycle==='active'&&phase!=='delivered';
- const canReview=active&&!record?.finalRound&&submitted.length>0&&submitted.length===results.length&&(!round.decision||round.decision.status==='returned');
+ const current=active&&number===rounds.length&&round&&!round.decision&&!record.finalRound;
+ const needsUpdate=active&&(!round||round.plan)&&outdatedInputs(data,project.id);
+ const outdated=active&&roundInputsChanged(data,project.id,round);
+ const sample=round?.plan?.stage==='sample';
+ const complete=results.length>0&&results.every(row=>row.version&&row.review&&!row.missing.length);
+ const canReview=active&&!outdated&&!record?.finalRound&&complete&&(round.decision?.status==='returned'||
+   current&&results.every(row=>row.review.status==='pending'&&row.file.currentVersionId===row.version.id&&reviewContextCurrent(data,row.review)));
+ const canTransfer=!outdated&&round?.plan?.host==='grok'&&!complete;
+ const order=!local&&!data.isDemo?orderStrip(project,round,number,{active,current:current&&!outdated,canTransfer,complete}):null;
  const paper=isPaperProject(project),reduction=paperFinalReduction(data,record);
  const canSelectPaper=!local&&paperFinalChoices(data,project,record,number,results).some(choice=>choice.fileId!==record.finalFileId);
- const canChoose=paper?canSelectPaper:canReview;
+ const canChoose=!sample&&(paper?canSelectPaper:canReview);
  const compareLink=reduction&&record.finalRound===number;
  const scene=workflow?workflowBackground(project,data.projects.findIndex(row=>row.id===project.id)):projectBackground(project,data);
  const refs=data.workspace.references.filter(row=>row.projectId===project.id);
  const receipts=data.workspace.handoffs.filter(row=>row.projectId===project.id);
- const canStart=active&&!record;
+ const canStart=active&&!record&&!needsUpdate;
  const assigned=round?.assignments.map(item=>agentName(item.agent))||[];
- const agents=assigned.length?['Grok Bot',...assigned]:!round?[...new Set(related.map(job=>agentName(job.agent)))]:[];
+ const agents=assigned.length?[round?.plan?'business':'Grok Bot',...assigned]:round?.plan?['business']:!round?[...new Set(related.map(job=>agentName(job.agent)))]:[];
  const team=agents.map(name=>`<span>${e(name)}</span>`).join('');
  const finalLabel=record?.finalRound?roundName(record.finalRound)+' · 终版':'';
  const historic=round?legacy.map(row=>fileCard(row,{showVersionNote:true})).join(''):'';
- const otherResults=(round?results:legacy).filter(row=>row!==lead);
+ const otherResults=[...previews,...(round?results:legacy).filter(row=>row!==lead)];
  const category=projectCategory(project.category);
- const pipeline=round?`<ol class="round-agents">${pipelineNode('Grok Bot',round,results.length?'已派单':'待派单',results[0]?.assignedAt||round.requestedAt,dispatchSummary(round,project,results))}
-  ${results.map(row=>pipelineNode(agentName(row.agent),row,row.version?'已提交':'待提交',row.delivery?.at||row.assignedAt,deliverySummary(row))).join('')}</ol>`:'';
+ const agentState=row=>!round.plan?(row.version?'已提交':'待提交'):row.missing.length?
+  '待交'+pendingLabel(round.plan,row.agent,row.missing):'已交齐';
+ const pipeline=round?`<ol class="round-agents">${pipelineNode(round.plan?'business':'Grok Bot',round,results.length?'已派单':'待派单',results[0]?.assignedAt||round.requestedAt,dispatchSummary(round,project,results))}
+  ${results.map(row=>pipelineNode(agentName(row.agent),row,agentState(row),row.delivery?.at||row.assignedAt,deliverySummary(row))).join('')}</ol>`:'';
  return `<section class="round-project${workflow?' round-project-workflow':' round-project-detail'}">
   <div class="round-scene" aria-hidden="true"><img src="${e(scene.src)}"${scene.fallback&&scene.fallback!==scene.src?` data-scene-fallback="${e(scene.fallback)}"`:''} style="${focalStyle(scene.focalPoint)}" alt="" decoding="async"></div>
   <header class="round-toolbar">${workflow?'':'<a class="round-back" href="#/projects" data-detail-return aria-label="返回项目列表" title="返回项目列表"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7"/></svg></a>'}<div class="round-heading"><small>${e(category)}</small><h3${workflow?' id="workflow-case-title"':''}>${e(project.name)}</h3><span class="round-id">${e(project.id)}</span></div><div class="round-toolbar-actions"><span class="round-phase" data-phase="${phase}">${projectState(data,project)}${number?' · '+roundName(number):''}</span><button type="button" data-action="retry">刷新流水线</button>${workflow?`<a href="${e(letterUrl({from,projectId:project.id,jobId:selected&&number?'round:'+number:'',fromQuery}))}">查看交接信 ↗</a><a href="${e(projectUrl(project.id,selected&&number))}" data-noor-route="${e(projectHref(project.id,selected&&number))}">项目详情 ↗</a>`:''}</div></header>
   <section class="round-overview"><dl>
-    <div><dt>业务分类</dt><dd>${e(category)}</dd></div><div><dt>交付截止时间</dt><dd>${e(project.deadline||'未设置')}</dd></div>
+    <div><dt>业务分类</dt><dd>${e(category)}</dd></div><div><dt>交付截止时间</dt><dd>${e(orderDeadline(project)||'未设置')}</dd></div>
     <div><dt>负责人</dt><dd>${e(project.owner)}</dd></div><div><dt>协同智能体</dt><dd class="round-team">${team||'—'}</dd></div>
-   </dl><div class="round-brief"><strong>原始需求</strong><p>${e(project.description)}</p></div></section>
+   </dl><div class="round-brief"><strong>原始需求</strong><p>${e(project.description)}</p>
+   ${order?.overview||''}</div></section>
   <div class="round-layout">
    <section class="round-panel"><header><h4>智能体协作流水线</h4>${number?`<small>${roundName(number)}</small>`:''}</header>
     ${pipeline||`<p>${phase==='delivered'?phaseLabel[phase]:'暂无轮次'}</p>${canStart?`<button type="button" data-action="round-start" data-project="${e(project.id)}">发起 Round 01</button>`:''}`}
+    ${needsUpdate&&(!round||current)?`<button type="button" data-project="${e(project.id)}" data-action="order-source">更新项目引用</button>`:order?.dispatch||''}
+    ${current&&outdated&&!needsUpdate?`<button type="button" data-action="round-restart" data-project="${e(project.id)}" data-round="${number}">资料已变更 · 重开一轮</button>`:''}
    </section>
    <section class="round-panel"><header><h4>${round?'本轮交付成果':'项目产物'}</h4>${finalLabel?`<small>${finalLabel}</small>`:''}</header>
     ${lead?fileCard(lead,{showAuthor:!workflow,showSpec:true}):''}
-    ${round?leadPreview(lead,!workflow):(!legacy.length?'<p>暂无交付成果</p>':'')}
+    ${round?leadPreview(lead||previews[0],!workflow):(!legacy.length?'<p>暂无交付成果</p>':'')}
     ${otherResults.length?`<div class="round-results">${otherResults.map(row=>row.version?fileCard(row,{showAuthor:Boolean(round)&&!workflow,showSpec:Boolean(round),legacy:!round}):`<article class="round-file"><strong>${e(agentName(row.agent))}</strong><small>待提交</small></article>`).join('')}</div>`:''}
-    ${round&&(!workflow||canChoose||compareLink)?`<div class="round-actions">${!workflow||!round.decision||compareLink?`<a href="${e(letterHref(project.id,number))}">${compareLink?(reduction.draft?'审阅降重稿':'查看降重进度'):canReview&&!round.decision?'提出修改意见':'查看文字交接'}</a>`:''}${canChoose?`<button type="button" data-action="round-final" data-project="${e(project.id)}" data-round="${number}">${paper?(reduction?'更换终版':'选定终版'):'确认终版'}</button>`:''}</div>`:''}
+    ${round&&(!workflow||canChoose||canReview||compareLink)?`<div class="round-actions">${!workflow||!round.decision||compareLink?`<a href="${e(letterHref(project.id,number))}">${compareLink?(reduction.draft?'审阅降重稿':'查看降重进度'):canReview&&!round.decision&&!round.plan?'提出修改意见':'查看文字交接'}</a>`:''}${canReview&&current&&round.plan?`<button type="button" data-action="round-revise" data-project="${e(project.id)}" data-round="${number}">退改至 ${roundName(number+1)}</button>`:''}${canReview&&current&&sample?`<button type="button" data-action="round-advance" data-project="${e(project.id)}" data-round="${number}">样稿通过，开全稿</button>`:''}${canChoose?`<button type="button" data-action="round-final" data-project="${e(project.id)}" data-round="${number}">${paper?(reduction?'更换终版':'选定终版'):'确认终版'}</button>`:''}</div>`:''}
    </section>
   </div>
   <div class="round-disclosures">
   <details class="round-disclosure"${selected?' open':''}><summary>${chevron}往轮版本与文字交接 <span>${rounds.length}</span></summary><div class="round-disclosure-body">
-   ${rounds.length?`<ol class="round-history">${rounds.map((entry,index)=>`<li><a href="${e(roundHref(project.id,index+1))}"${index+1===number?' aria-current="true"':''}>${roundName(index+1)}</a><span>${record.finalRound===index+1?'终版':entry.decision?.status==='returned'?'已批注':index+1===rounds.length?phaseLabel[phase]:''}</span><a href="${e(letterHref(project.id,index+1))}">文字交接 ↗</a>${entry.decision?.comment?`<p>${e(entry.decision.comment)}</p>`:''}</li>`).join('')}</ol>`:'<p>暂无轮次记录</p>'}
+   ${rounds.length?`<ol class="round-history">${rounds.map((entry,index)=>`<li><a href="${e(roundHref(project.id,index+1))}"${index+1===number?' aria-current="true"':''}>${roundName(index+1)}${entry.plan?' · '+stages[entry.plan.stage]:''}</a><span>${record.finalRound===index+1?'终版':entry.decision?.status==='superseded'?'已停止收件':entry.decision?.status==='advanced'?'样稿已通过':entry.decision?.status==='returned'?'已批注':index+1===rounds.length?phaseLabel[phase]:''}</span><a href="${e(letterHref(project.id,index+1))}">文字交接 ↗</a>${entry.decision?.comment?`<p>${e(entry.decision.comment)}</p>`:''}</li>`).join('')}</ol>`:'<p>暂无轮次记录</p>'}
+    ${current&&round.plan&&!canReview&&!outdated&&number<500?`<div class="round-toolbar-actions"><button type="button" data-action="round-restart" data-project="${e(project.id)}" data-round="${number}">重开一轮</button></div>`:''}
    ${!workflow&&!record?`<a href="${e(letterUrl({from,projectId:project.id}))}">查看文字交接 ↗</a>`:''}
    ${historic?`<div class="round-results">${historic}</div>`:''}
    ${receipts.map(row=>`<section class="round-legacy-handoff"><h4>交接记录 · ${e(row.recipient)}</h4><p>${e(row.note)}</p><div class="round-results">${row.outputs.map(output=>{
     const file=data.files.find(item=>item.id===output.fileId),version=file?.versions.find(item=>item.id===output.versionId);
     return version?fileCard(legacyRow(file,version),{showVersionNote:true}):'';
    }).join('')}</div></section>`).join('')}</div></details>
-  <details class="round-disclosure"><summary>${chevron}原始需求与素材 <span>${refs.length}</span></summary><div class="round-disclosure-body"><p>${e(project.description)}</p>
+  <details class="round-disclosure"${canStart?' open':''}><summary>${chevron}原始需求与素材 <span>${refs.length}</span></summary><div class="round-disclosure-body">
+   ${round?`<strong>本轮需求</strong><p>${e(round.brief)}</p>`:''}
+   ${project.acceptance&&project.acceptance!=='待补充验收标准'?`<strong>验收标准</strong><p>${e(project.acceptance)}</p>`:''}
+   ${active&&!data.isDemo?`<div class="round-toolbar-actions">
+     <button type="button" data-action="file-source" data-project="${e(project.id)}" data-shelf="incoming">上传来件</button>
+     <button type="button" data-action="order-source" data-project="${e(project.id)}">从资料库选择</button></div>`:''}
    ${refs.map(row=>{const source=data.workspace.materials.find(item=>item.id===row.materialId);return `<a href="#/library?selected=${encodeURIComponent(row.materialId)}&version=${encodeURIComponent(row.versionId)}">${e(source?.name)}</a>`;}).join('')}</div></details>
   </div>
  ${workflow?'':projectActivity(data,project.id)}

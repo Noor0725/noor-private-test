@@ -78,7 +78,7 @@ function projects(d,q,selectedId) {
   const label=projectState(d,project);
   if(!workflowLabels.includes(label))extraStates.set(label,(extraStates.get(label)||0)+1);
  }
- const list=d.projects.filter(p=>(!category||projectCategory(p.category)===category)&&(!status||projectState(d,p)===status||phaseLabel[projectPhase(d,p)]===status)&&`${p.name} ${p.description} ${p.owner}`.toLowerCase().includes(keyword));
+ const list=d.projects.filter(p=>(!category||projectCategory(p.category)===category)&&(!status||projectState(d,p)===status||phaseLabel[projectPhase(d,p)]===status)&&`${p.name} ${p.description} ${p.owner} ${p.id} ${p.order?.externalId||''}`.toLowerCase().includes(keyword));
  const selected=dynamicMode?d.projects.find(p=>p.id===selectedId):list.find(p=>p.id===selectedId)||list[0];const params=Object.fromEntries(q);delete params.tab;
  if(dynamicMode)return renderNightBusiness({page:'projects',d,q,list,selected,selectedId,parts:{filters:`<form class="filters" data-filter="projects">${select('category','业务类型',[['','全部类型'],...CATEGORIES.map(x=>[x,x])],category)}${select('status','项目状态',[['','全部状态'],...Object.entries(projectPhaseCounts(d)).map(([phase,count])=>[phaseLabel[phase],phaseLabel[phase]+' · '+count]),...[...extraStates].map(([label,count])=>[label,label+' · '+count])],status)}${search(q.get('q'))}</form>`,detail:selected?projectDetail(d,selected.id,q,true):''}});
  return staticViews.projects({d,q,category,status,list,selected,params},staticUi);
