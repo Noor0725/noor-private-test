@@ -23,7 +23,7 @@ const revealed = new WeakSet();
 const mediaSelector = '[data-chapter-src]';
 let root, observer, firstPaint, playbackReady, idleReady = false, draining = false, preferred = '', revision = 0;
 let lastComplete = -1, frame = 0, entryRoute = '', screenSettled = false;
-let retryTimer = 0, retryDelay = 1000;
+let retryTimer = 0, retryDelay = 1000, fastFirstScreen = false;
 const idle = () => new Promise(resolve => {
  if (window.requestIdleCallback) window.requestIdleCallback(resolve, {timeout: 650});
  else setTimeout(resolve, 32);
@@ -36,6 +36,20 @@ function visualKey(url) {
  const path = new URL(url, location.href);
  if (path.origin !== location.origin || path.search) return '';
  return path.pathname.match(/^\/assets\/(?:v-[a-f\d]+\/)?(.+)$/)?.[1] || '';
+}
+// Latency alone can give a fast connection a 3g rating. Count only bytes
+// actually transferred for the initial public shell, never disk cache hits.
+function measuredFastStart(){
+ let first=Infinity,last=0,bytes=0;
+ for(const r of performance.getEntriesByType('resource')){
+  if(!(r.transferSize>300&&r.encodedBodySize>0&&r.responseEnd>r.startTime)||r.deliveryType==='cache')continue;
+  const url=new URL(r.name,location.href);
+  if(url.origin!==location.origin||!/^\/(assets|noor-visual)\//.test(url.pathname))continue;
+  first=Math.min(first,r.startTime);last=Math.max(last,r.responseEnd);
+  bytes+=Math.min(r.transferSize,r.encodedBodySize);
+ }
+ // Require a substantial sample and at least 2.5 Mbit/s including latency.
+ return bytes>=128*1024&&bytes*8>=(last-first)*2500;
 }
 function fetchImage(url, priority) {
  const pending = images.get(url);
@@ -173,7 +187,7 @@ async function drain() {
   }
  };
  try {
-  const serial=navigator.connection?.effectiveType==='3g';
+  const serial=navigator.connection?.effectiveType==='3g'&&!fastFirstScreen;
   await Promise.all(serial?[consume()]:[consume(),consume()]);
   // The visible loader may have recovered a failed speculative request.
   for(const url of failed)if(completed.has(url))failed.delete(url);
@@ -258,6 +272,7 @@ export function refreshChapterAssets(view) {
   firstPaint = Promise.allSettled([loaded, document.fonts?.ready,...urls]).then(nextFrame).then(nextFrame).then(()=>{
    screenSettled=true;
    performance.mark('noor-first-screen');
+   if(navigator.connection?.effectiveType==='3g')fastFirstScreen=measuredFastStart();
    scheduleScan();
   });
   const waiting=new AbortController();

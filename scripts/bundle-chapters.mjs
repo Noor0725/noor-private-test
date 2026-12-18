@@ -3,6 +3,7 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {build,transform} from 'esbuild';
 import {editorialOpening} from '../public/js/editorial-opening.js';
+import {earlyWorkerKey,workerRequest} from '../public/js/visual-cache-client.js';
 import {chapterPreviews} from '../public/js/chapter-previews.js';
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 
@@ -77,6 +78,11 @@ export async function bundleChapters(output, sourceHtml) {
   if(matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)').matches && document.documentElement.dataset.reducedMotion!=='true'){
    try{if(localStorage.getItem('noor.cursor-trial.v1')!=='system')hint(${JSON.stringify(assetRoot+'cursors/locked-vortex-96-v1.png')},'image','low');}catch{}
   }
+  try{
+   if(isSecureContext&&!document.hidden&&navigator.serviceWorker&&!navigator.serviceWorker.controller){
+    globalThis[Symbol.for(${JSON.stringify(earlyWorkerKey)})]=navigator.serviceWorker.register(...${JSON.stringify(workerRequest)}).catch(()=>null);
+   }
+  }catch{}
  }`;
  const showOpening = "if(document.documentElement.dataset.route==='overview'){const view=document.getElementById('route-view');view.hidden=false;view.replaceChildren(document.getElementById('first-overview').content);}";
  const projectPreview=chapterPreviews['projects/revelation/scene-03.jpg'][2];

@@ -1,13 +1,22 @@
 // Optional visual cache only. No business state, auth or private files enter it.
+export const workerRequest=['/noor-visual-sw.js',{scope:'/',type:'module',updateViaCache:'imports'}];
+export const earlyWorkerKey='noor.visual.firstRegistration';
 let registrationPromise;
 async function registerVisualWorker(){
+ const key=Symbol.for(earlyWorkerKey);
+ const early=globalThis[key];
+ if(early){
+  delete globalThis[key];
+  const worker=await early;
+  if(worker)return worker;
+ }
  for(const delay of [0,1000,4000,12000]){
   if(delay)await new Promise(resolve=>setTimeout(resolve,delay));
   if(document.hidden)await new Promise(resolve=>{
    const visible=()=>{if(!document.hidden){document.removeEventListener('visibilitychange',visible);resolve();}};
    document.addEventListener('visibilitychange',visible);visible();
   });
-  try{return await navigator.serviceWorker.register('/noor-visual-sw.js',{scope:'/',type:'module',updateViaCache:'imports'});}
+  try{return await navigator.serviceWorker.register(...workerRequest);}
   catch(error){if(error?.name==='SecurityError')break;}
  }
  registrationPromise=undefined;

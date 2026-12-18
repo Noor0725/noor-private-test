@@ -11,7 +11,7 @@ async function until(check){
 }
 
 let fixture=0;
-async function setup(t,{coarse=true,saveData=false,effectiveType='4g',stallWorker=false}={}){
+async function setup(t,{coarse=true,saveData=false,effectiveType='4g',stallWorker=false,resources=[]}={}){
  const calls=[],decoded=[],marks=[],pending=new Map();
  const connection=Object.assign(new EventTarget(),{saveData,effectiveType});
  const window=Object.assign(new EventTarget(),{requestIdleCallback:setImmediate});
@@ -40,7 +40,7 @@ async function setup(t,{coarse=true,saveData=false,effectiveType='4g',stallWorke
   navigator,window,document,isSecureContext:true,CSS:{escape:id=>id},
   location:new URL('https://noor.test/#/overview'),
   requestAnimationFrame:setImmediate,matchMedia:q=>({matches:q.includes('coarse')===coarse}),
-  performance:{mark:name=>marks.push(name),getEntriesByType:()=>[]},
+  performance:{mark:name=>marks.push(name),getEntriesByType:()=>resources},
   IntersectionObserver:class{constructor(handler){observe=handler;}observe(){}disconnect(){}},
   Image:class{decode(){decoded.push(this);return Promise.resolve();}},
   fetch:(url,{signal})=>{
@@ -110,6 +110,22 @@ test('3g runs a single speculative transfer and a failed warmup still reveals th
  pending.get(calls[1])(false);
  await until(()=>!!images.workflows.src);
  assert.equal(images.workflows.src,images.workflows.dataset.chapterSrc);
+ await finishAll(1);
+});
+
+test('3g over a high-latency link can use two lanes after a measured fast shell transfer',async t=>{
+ const resource={name:'/noor-visual/release/workspace.js',startTime:100,responseEnd:1100,transferSize:512300,encodedBodySize:512000};
+ const {pending,finishAll}=await setup(t,{effectiveType:'3g',resources:[resource]});
+ await until(()=>pending.size===2);
+ await finishAll();
+});
+
+test('cache hits, slow loads and unrelated transfers never promote a slow connection',async t=>{
+ const shell={name:'/assets/first.webp',startTime:100,responseEnd:2100,transferSize:220300,encodedBodySize:220000};
+ const resources=[shell,{...shell,transferSize:0,encodedBodySize:9000000},{...shell,deliveryType:'cache',transferSize:8000000,encodedBodySize:8000000},
+  {...shell,name:'https://elsewhere.test/assets/image.png',transferSize:5000300,encodedBodySize:5000000},
+  {...shell,name:'/api/files',transferSize:5000300,encodedBodySize:5000000}];
+ const {finishAll}=await setup(t,{effectiveType:'3g',resources});
  await finishAll(1);
 });
 

@@ -166,3 +166,27 @@ test('a verified asset below budget only looks up itself, then accounts for olde
  assert.equal((await cache.keys()).length,10);
  assert.equal(h.calls.length,10);
 });
+
+test('the opening hands its worker registration to the app exactly once, with retries on failure',async()=>{
+ const names=['navigator','document','isSecureContext','setInterval'];
+ const prior=new Map(names.map(name=>[name,Object.getOwnPropertyDescriptor(globalThis,name)]));
+ const {earlyWorkerKey,workerRequest}=await import('../../public/js/visual-cache-client.js');
+ const key=Symbol.for(earlyWorkerKey),registration={update:async()=>{}};
+ let calls=0;
+ const values={navigator:{serviceWorker:{register:async(...args)=>{calls++;assert.deepEqual(args,workerRequest);return registration;}}},
+  document:{hidden:false,addEventListener(){}},isSecureContext:true,setInterval(){}};
+ try{
+  for(const [name,value] of Object.entries(values))Object.defineProperty(globalThis,name,{value,configurable:true});
+  for(const early of [registration,null]){
+   globalThis[key]=Promise.resolve(early);
+   const client=await import('../../public/js/visual-cache-client.js?first='+Boolean(early));
+   assert.equal(await client.startVisualCache(),registration);
+   assert.equal(await client.startVisualCache(),registration);
+   assert.equal(globalThis[key],undefined);
+   assert.equal(calls,early?0:1);
+  }
+ }finally{
+  delete globalThis[key];
+  for(const [name,descriptor] of prior){if(descriptor)Object.defineProperty(globalThis,name,descriptor);else delete globalThis[name];}
+ }
+});
