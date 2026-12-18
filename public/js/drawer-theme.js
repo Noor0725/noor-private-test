@@ -65,8 +65,17 @@ export function inheritWorkspaceSurface(target,trigger,route){
 
 // Use the project form's scrolling body and fixed action row for every long sheet.
 export function prepareWorkspaceDrawer(dialog){
+ for(const field of dialog.querySelectorAll('input:is([type=datetime-local],[type=date],[type=time])')){
+  const sync=()=>field.toggleAttribute('data-empty-time',!field.value);
+  field.addEventListener('input',sync);
+  field.addEventListener('change',sync);
+  sync();
+ }
  const form=dialog.querySelector('#detail-content > :is(form,.order-packet)');
- if(!form||form.querySelector('.project-form-fields'))return;
+ if(!form)return;
+ const dismiss=form.querySelector('.button-row [data-action="close-dialog"]');
+ if(dismiss&&['取消','关闭'].includes(dismiss.textContent.trim()))dismiss.remove();
+ if(form.querySelector('.project-form-fields'))return;
  const children=[...form.children];
  const fields=dialog.ownerDocument.createElement('div'),actions=dialog.ownerDocument.createElement('div');
  form.classList.add('order-form');

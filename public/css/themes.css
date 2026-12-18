@@ -1,5 +1,3 @@
-/* Shared contract for seven planned themes: future themes only replace variables and image slots.
-   Black is the only approved reference in this delivery; no other theme is invented. */
 @font-face {
   font-family: "Cosmic Solace";
   src: url("../assets/CosmicSolace-Regular.otf") format("opentype");
@@ -16,26 +14,27 @@
   --sidebar-width: 208px;
   --page-gutter: 32px;
   --gap: 20px;
-}
-:root[data-theme="black"] {
-  --page-bg: #050a0c;
-  --sidebar-bg: #060c0e;
-  --text: #d8e3e5;
-  --muted: #829fa8;
-  --micro: #54717c;
-  --accent: #32d7dd;
-  --gold: #dfc89d;
-  --border: #223c45;
-  --line: #21363e;
-  --panel-rgb: 11 20 24;
-  --panel-opacity: .82;
-  --inner-rgb: 14 29 35;
-  --inner-opacity: .65;
-  --panel-blur: 0px;
   --panel-brightness: 1;
   --image-opacity: 1;
-  --selected-bg: #11232a;
-  --gold-bg: #29251f;
-  --cyan-bg: #102b30;
-  --button-text: #052029;
+}
+/* The dynamic shell outside a chapter inherits the opening desk. */
+:root[data-display-mode=dynamic] {
+  --page-bg: var(--cc-card);
+  --sidebar-bg: var(--cc-card);
+  --text: var(--cc-text);
+  --muted: var(--cc-muted);
+  --micro: var(--cc-dim);
+  --accent: var(--cc-accent);
+  --gold: var(--cc-accent);
+  --border: var(--cc-line-hover);
+  --line: var(--cc-line);
+  --panel-rgb: var(--opening-shadow);
+  --panel-opacity: .82;
+  --inner-rgb: var(--opening-shadow);
+  --inner-opacity: .65;
+  --panel-blur: 0px;
+  --selected-bg: var(--cc-inset);
+  --gold-bg: var(--cc-inset);
+  --cyan-bg: var(--cc-inset);
+  --button-text: var(--cc-card);
 }

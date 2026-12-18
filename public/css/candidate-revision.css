@@ -155,8 +155,8 @@ button[data-noor-route]{font:inherit;color:inherit;text-align:inherit;cursor:poi
 
 /* Overview only: the film fills the stage throughout the scroll. The complete
    two-line phrase occupies a separate foreground, above the image and summary. */
-/* The control curtain also uses these values while it is attached to body. */
-#chapter-overview, #control-screen {
+/* Native dialogs sit outside the opening and its control curtain. */
+:root[data-display-mode=dynamic], #chapter-overview, #control-screen {
  --opening-ground:#765339;
  --opening-shadow:37 24 15;
  --opening-ink:#f7ecdc;

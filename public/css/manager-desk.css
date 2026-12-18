@@ -10,7 +10,7 @@
 #control-screen, .ad-page {
   --cc-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
-#control-screen {
+:root[data-display-mode=dynamic], #control-screen {
   --cc-card: rgb(var(--opening-shadow));
   --cc-surface: rgb(var(--opening-shadow) / .62);
   --cc-inset: color-mix(in srgb, var(--opening-ink) 8%, transparent);
@@ -20,6 +20,8 @@
   --cc-muted: color-mix(in srgb, var(--opening-ink) 87%, var(--opening-ground));
   --cc-dim: color-mix(in srgb, var(--opening-ink) 77%, var(--opening-ground));
   --cc-accent: var(--opening-highlight);
+}
+#control-screen {
   --cc-gold: rgb(var(--xdr-rgb));
   --cc-green: #bec79a;
   --cc-red: #e6aa96;

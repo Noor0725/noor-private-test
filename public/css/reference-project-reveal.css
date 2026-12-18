@@ -265,3 +265,55 @@ a[href^="/connect/"][aria-busy="true"] {outline:1px solid currentColor;outline-o
 .round-activity li :is(a,button){font:inherit;text-align:left;overflow-wrap:anywhere}
 .round-activity li>span{border:1px solid var(--chip-line);border-radius:4px;padding:2px 6px;font:400 11px/1.4 system-ui,sans-serif}
 .round-project-detail .round-scene{background:var(--project-transition-photo,none) center / cover}
+
+.round-project[data-compact-order] {
+  & .round-toolbar { border: 0; gap: 12px 4px; margin: 0; padding-bottom: 18px; }
+  & .round-heading { gap: 5px; overflow-wrap: anywhere; }
+  & .round-heading small { font-size: 12px; }
+  & .round-toolbar > .round-toolbar-actions { gap: 12px; justify-content: space-between; }
+  & .round-toolbar [data-action=retry] { border-color: transparent; color: var(--round-muted); }
+  & .round-overview { padding: 16px; }
+  & .round-overview > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  & .round-current {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    margin-top: 8px;
+    font-size: 15px;
+    line-height: 1.65;
+  }
+  & .round-current:first-child { margin: 0; }
+  & .round-overview dl { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--file-line); gap: 10px; }
+  & .round-overview dl:first-child { margin: 0; padding: 0; border: 0; }
+  & .round-overview dt { font-size: 12px; }
+  & .round-overview dd { margin-top: 3px; font-size: 14px; line-height: 1.55; font-variant-numeric: tabular-nums; }
+  & .round-overview > .round-toolbar-actions { margin-top: 16px; }
+  & .round-overview .round-toolbar-actions > button {
+    width: 100%;
+    min-height: 42px;
+    height: auto;
+    font-size: 14px;
+    border-radius: 8px;
+    background: var(--round-inset);
+  }
+  & .round-disclosures { margin-top: 14px; }
+  & .round-disclosure { margin: 0; }
+  & .round-disclosure > summary { min-height: 50px; padding: 8px 16px; font-size: 14px; line-height: 1.5; }
+  & .round-disclosure-body { padding: 14px 16px; font-size: 14px; overflow-wrap: anywhere; }
+  & .round-disclosure-body > p { white-space: pre-wrap; }
+  & .round-disclosure-body .round-toolbar-actions > button { min-height: 36px; height: auto; border-radius: 7px; }
+  & .round-id { user-select: all; }
+  & .round-agents li { font-size: 13px; }
+  & .round-agents li:last-child { padding-bottom: 0; }
+  & .round-activity ol { margin: 0; }
+  & .round-activity li:first-child { border: 0; padding-top: 0; }
+  & .round-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 8px; }
+  & .round-actions button { font-size: 13px; padding: 8px 4px; min-height: 40px; border-radius: 7px; }
+  & .round-actions [data-action=round-advance] { background: var(--round-accent); color: var(--round-ground); }
+  & .round-entry-link { padding: 14px 16px; font-size: 14px; border-top: 1px solid var(--file-line); }
+  & .round-panel > header a { color: var(--round-muted); }
+  & .round-file-actions button { min-height: 34px; border-radius: 7px; }
+  & .round-preview { max-height: 28dvh; overflow: auto; }
+}

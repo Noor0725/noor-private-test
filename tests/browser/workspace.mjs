@@ -200,6 +200,22 @@ try {
       await page.locator('#workflow-case-dialog[open]').waitFor({ state: 'detached' });
       await open('#/projects/' + b.id, '#detail-page .round-project');
       assert.ok((await page.locator('#detail-page .round-heading').textContent()).includes('课程图册'));
+      assert.equal(await page.locator('#detail-page [data-compact-order]').count(),isMobile?1:0);
+      if(isMobile){
+        assert.equal(await page.locator('#detail-page .round-id').isVisible(),false);
+        await page.locator('#detail-page [data-order-info] > summary').click();
+        assert.ok(await page.locator('#detail-page .round-id').isVisible());
+        await page.locator('#detail-page [data-order-info] > summary').click();
+      }
+      const centered=await page.locator('#toast').evaluate(node=>{
+        node.textContent='本机接手 Round 01';
+        node.hidden=false;
+        const box=node.getBoundingClientRect();
+        node.hidden=true;
+        node.textContent='';
+        return box.x+box.width/2-innerWidth/2;
+      });
+      assert.ok(Math.abs(centered)<1);
       await page.locator('#detail-page [data-action="round-start"]').click();
       const drawer=page.locator('#detail-dialog[open]');
       const sameSurface=async selector=>drawer.evaluate((element,source)=>{
@@ -217,6 +233,16 @@ try {
       await open('#/control','#control-screen [data-action="new-project"]');
       await page.locator('#control-screen [data-action="new-project"]').click();
       assert.equal(await sameSurface('#control-screen .cc-panel'),true);
+      await page.waitForFunction(()=>!document.querySelector('#detail-dialog').getAnimations().length);
+      const inspector=await drawer.evaluate(el=>{
+        const box=el.getBoundingClientRect(),css=getComputedStyle(el);
+        const fields=el.querySelector('.project-form-fields');
+        const submit=el.querySelector('[type=submit]').getBoundingClientRect();
+        return {insets:[box.top,innerWidth-box.right,innerHeight-box.bottom],radius:parseFloat(css.borderTopLeftRadius),
+          width:box.width,over:fields.scrollWidth-fields.clientWidth,reachable:submit.bottom<=box.bottom};
+      });
+      assert.ok(inspector.width<=424 && inspector.radius>=14 && inspector.over<=1 && inspector.reachable);
+      assert.ok(inspector.insets.every(n=>Math.abs(n-(isMobile?10:16))<1));
       assert.equal(await drawer.locator('[name=externalId]').isVisible(),false);
       await drawer.locator('[name=channel]').selectOption('qwj');
       assert.equal(await drawer.locator('[name=externalId]').isVisible(),true);

@@ -82,12 +82,12 @@
 :root[data-display-mode=dynamic] #detail-page :is(.night-library-list,.night-workspace,.agent-work){--text:#eae8e2;--muted:#a6aaa8;--accent:#ded5bf;--border:#eae8e22e;--line:#eae8e22e;background:none;color:var(--text)}
 
 /* Temporary approval inspector and compact action forms. */
-#detail-dialog.noor-inspector{inset:0 0 0 auto;margin:0;width:min(680px,58vw);max-width:100vw;height:100dvh;max-height:100dvh;padding:32px;border:0;border-left:1px solid #eae8e22b;border-radius:0;background:#131617;color:#eae8e2;--text:#eae8e2;--muted:#a6aaa8;--accent:#c8dce8;--border:#eae8e22e;--line:#eae8e22e;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;overflow:auto}
+#detail-dialog.noor-inspector{width:min(680px,calc(100vw - 32px));color:var(--text);--text:var(--flow-ink);--muted:color-mix(in srgb,var(--text) 72%,transparent);--accent:var(--drawer-accent);--border:var(--drawer-border);--line:var(--drawer-border)}
 #detail-dialog.noor-inspector::backdrop{background:#0007;backdrop-filter:none;-webkit-backdrop-filter:none}
 #detail-dialog.noor-inspector :is(.panel,.inner-panel,.night-review-detail,.file-preview,.night-document){padding:20px 0;background:none;color:var(--text);border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none}
-#detail-dialog.noor-inspector .close-button{width:40px;height:40px;min-width:40px;min-height:40px;padding:0;border:0;border-radius:0;background:none;color:var(--text);font-size:28px}
-#detail-dialog.noor-inspector :is(.primary-button,.outline-button,input,textarea,select){border-radius:2px}
-#detail-dialog.noor-snap-dialog{inset:0;margin:auto;width:min(600px,calc(100vw - 32px));max-width:calc(100vw - 32px);height:auto;max-height:calc(100dvh - 48px);padding:30px;border:1px solid #ffffff28;border-radius:2px;background:#17191a;box-shadow:none;overflow:auto}
+#detail-dialog.noor-inspector .close-button{width:40px;height:40px;min-width:40px;min-height:40px;padding:0;border:0;border-radius:50%;background:none;color:var(--text);font-size:28px}
+#detail-dialog.noor-inspector :is(.primary-button,.outline-button,input,textarea,select){border-radius:8px}
+#detail-dialog.noor-snap-dialog{inset:0;margin:auto;width:min(600px,calc(100vw - 32px));max-width:calc(100vw - 32px);height:auto;max-height:calc(100dvh - 48px);padding:30px;border:1px solid #ffffff28;border-radius:14px;background:var(--flow-surface);box-shadow:none;overflow:auto}
 
 /* night-workspace defines its own gold palette: override it at the catalog,
    rather than relying on chapter inheritance through that local declaration. */
@@ -138,7 +138,6 @@
  :root[data-display-mode=dynamic] #detail-page .library-search-bar{position:relative}
  :root[data-display-mode=dynamic] #detail-page{padding:98px 22px 56px}
  :root[data-display-mode=dynamic] #detail-page .noor-detail-nav{margin-bottom:30px;font-size:12px}
- #detail-dialog.noor-inspector{width:100vw;max-width:100vw;padding:24px 22px max(24px,env(safe-area-inset-bottom));border:0}
  #detail-dialog.noor-snap-dialog{padding:24px 20px}
  :root[data-display-mode=dynamic] #route-view #chapter-library .editorial-heading{display:grid!important;position:relative!important;min-height:0!important;height:auto!important;max-width:none;flex:none;align-items:center;margin:0 0 30px!important}
  :root[data-display-mode=dynamic] #route-view #chapter-library .editorial-heading .demo-title{position:static!important;inset:auto;grid-column:1;grid-row:1;margin:0!important;max-width:100%!important;text-align:left!important}

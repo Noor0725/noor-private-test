@@ -44,7 +44,7 @@ import {orderTemplate} from './order-templates.js';
 import {appointment,roundScope} from './order-policy.js';
 import {replySheet,refreshReply} from './order-replies.js';
 import {orderPacket,rolePackets,packetSheet,intakePacket} from './order-packet.js';
-import {orderSourceForm,templateCopyForm,projectValues,syncOrderPicker,roundStartForm,formPlan,transferForm,restartForm,decisionForm} from './order-views.js';
+import {compactProjectQuery,orderSourceForm,templateCopyForm,projectValues,syncOrderPicker,roundStartForm,formPlan,transferForm,restartForm,decisionForm} from './order-views.js';
 import {paperFinalChoices,projectRounds,roundName} from './project-rounds.js';
 import {isPaperProject,paperReductionLabels} from './paper-reduction.js';
 import {formActions,escapeHtml as e,routeHref as url} from './markup.js';
@@ -259,6 +259,7 @@ function toast(msg){clearTimeout(state.toastTimer);
  else delete $('#toast').dataset.surface;
  $('#toast').textContent=msg;$('#toast').hidden=false;state.toastTimer=setTimeout(()=>$('#toast').hidden=true,4500);}
 function show(title,body,opener=document.activeElement,{animate=true,formDrawer=false}={}){
+ clearTimeout(state.toastTimer);$('#toast').hidden=true;
  if(formDrawer)dialog.classList.add('noor-inspector','workspace-form-drawer');
  dialog.dataset.workspaceScope=state.scope;
  if(stream)applyDrawerTheme(dialog,opener,route().path[0]);
@@ -269,7 +270,13 @@ function show(title,body,opener=document.activeElement,{animate=true,formDrawer=
  if(form?.id==='personal-project-form')syncOrderPicker(form);
  if(form?.id==='reply-sheet')refreshReply(form);
  if(form?.id==='round-start-form')syncStage(form);
- const review=dialog.querySelector('[data-review]'),comment=dialog.querySelector('#review-comment');if(review&&comment)comment.value=drafts.read('review-comment',{aid:review.dataset.review})?.comment||'';applyWriteLock(dialog);dialog.showModal();if(animate){revealDialog(dialog);dialog.querySelector('.close-button').focus();}else cancelDialogMotion(dialog);
+ const review=dialog.querySelector('[data-review]'),comment=dialog.querySelector('#review-comment');if(review&&comment)comment.value=drafts.read('review-comment',{aid:review.dataset.review})?.comment||'';applyWriteLock(dialog);dialog.showModal();
+ if(animate){
+  revealDialog(dialog);
+  const focus=formDrawer?$('#detail-title'):dialog.querySelector('.close-button');
+  if(formDrawer)focus.tabIndex=-1;
+  focus.focus({preventScroll:true});
+ }else cancelDialogMotion(dialog);
 }
 const ownerActions=new Set(['order-source','use-template','save-template','round-start','round-transfer','round-restart','round-advance','round-revise','round-final','local-project-import','hermes-run','new-project','edit-project','new-task','edit-task','task-state','new-artifact','submit-version','new-source','file-source','source-version','link-material','handoff','new-version','import-backup','download-before-restore','apply-restore','reclaim-uploads','agent-report','agent-link','agent-register','agent-update','agent-retry','agent-attach','agent-deliver','agent-upload']);
 function writeLocked(){return state.loading||!state.hasLoaded||Boolean(state.error);}
@@ -1140,6 +1147,9 @@ async function refreshOpenRound(){
  finally{checkingRound=false;}
 }
 window.addEventListener('focus',refreshOpenRound);
+window.matchMedia(compactProjectQuery).addEventListener('change',()=>{
+ if(document.querySelector('#detail-page .round-project-detail'))render();
+});
 document.addEventListener('visibilitychange',refreshOpenRound);
 window.addEventListener('pageshow',event=>{
  if(event.persisted&&(sharedCloud||showcaseOwnerAccess))void load();
@@ -1186,7 +1196,9 @@ async function cloudForm(form,values){
  }
  case 'round-transfer-form':
   await cloudMutate('roundTransfer',{projectId:form.dataset.project,round:Number(form.dataset.round),reason:values.reason});
-  close();return;
+  close();
+  if($('#detail-page [data-compact-order]'))window.scrollTo({top:0,behavior:'instant'});
+  toast('本机接手 '+roundName(Number(form.dataset.round)));return;
  case 'round-decision-form':{
   const {project:projectId,choice:decision}=form.dataset,round=Number(form.dataset.round);
   const project=state.data.projects.find(p=>p.id===projectId);

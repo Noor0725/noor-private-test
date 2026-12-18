@@ -76,3 +76,11 @@ test('the published business client matches the shell digest and all order templ
     assert.deepEqual(item.qwj,intakeFormat(t,'qwj'));
   }
 });
+
+test('dynamic workspace omits the retired global black theme and sidebar offsets',()=>{
+  const html=readFileSync('dist-showcase/index.html','utf8');
+  assert.doesNotMatch(html,/<html[^>]+data-theme="black"/);
+  const active=html.match(/noor-visual\/[a-f0-9]{24}\/workspace\.css/)[0];
+  const css=readFileSync('dist-showcase/'+active,'utf8');
+  assert.doesNotMatch(css,/#(?:10222a|416574|32d7dd|050a0c)\b|\.toast\{[^}]*left:calc\(50%\s*\+/i);
+});

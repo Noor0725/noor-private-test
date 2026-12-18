@@ -14,17 +14,38 @@
 /* Keep current/restored column meaning visible in the mobile confirmation dialog. */
 @media(max-width:700px){#detail-content .restore-summary{display:table;table-layout:fixed;min-width:0}#detail-content .restore-summary thead{display:table-header-group;position:static;width:auto;height:auto;overflow:visible;clip-path:none}#detail-content .restore-summary tbody{display:table-row-group}#detail-content .restore-summary tr{display:table-row;border:0}#detail-content .restore-summary th,#detail-content .restore-summary td{display:table-cell;width:auto;font:13px/1.5 var(--bodyCJK);padding:8px 6px;height:auto}#detail-content .restore-summary th:first-child{width:48%}#detail-content .restore-summary td:before{display:none}}
 
-#detail-dialog.noor-inspector.workspace-form-drawer[open] {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
+/* Compact form inspector. Keep the native dialog and shared 16px inset. */
+:root[data-display-mode=dynamic] #detail-dialog.noor-inspector.workspace-form-drawer[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  width: min(424px, calc(100vw - 32px));
+  padding: 16px 12px 12px;
+  gap: 12px;
   overflow: hidden;
   overscroll-behavior: contain;
-  max-height: 100dvh;
-}
-
-#detail-dialog.workspace-form-drawer > #detail-title {
-  margin: 14px 0 20px;
+  & > .dialog-top {
+    grid-area: 1 / 1;
+    justify-content: end;
+    padding: 4px;
+    margin: 0;
+    border-radius: 20px;
+    background: var(--workspace-inset, var(--selected-bg));
+  }
+  & .dialog-eyebrow { display: none; }
+  & .close-button { display: grid; place-items: center; border-radius: 50%; font-size: 20px; }
+  & .close-button:hover { background: var(--workspace-inset, var(--selected-bg)); }
+  & > #detail-title {
+    grid-area: 1 / 1;
+    align-self: center;
+    min-width: 0;
+    margin: 0 48px 0 16px;
+    font: 600 15px/1.45 var(--font-ui);
+    text-wrap: balance;
+    pointer-events: none;
+    outline: none;
+  }
+  & > #detail-content { grid-area: 2 / 1; min-width: 0; }
 }
 
 #detail-dialog.workspace-form-drawer > #detail-content,
@@ -43,23 +64,24 @@
 :is(#personal-project-form,.order-form) .project-form-meta {
   display: grid;
   align-content: start;
-  gap: 14px;
+  gap: 10px 12px;
   min-width: 0;
 }
 
 :is(#personal-project-form,.order-form) .project-form-fields {
-  flex: 1;
+  flex: 0 1 auto;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
-  padding: 2px 6px 16px 2px;
+  padding: 2px 3px 4px;
 }
 
 :is(#personal-project-form,.order-form) label:not(.restore-check) {
   display: grid;
-  gap: 6px;
+  gap: 4px;
   margin: 0;
+  min-width: 0;
 }
 
 :is(#personal-project-form,.order-form) :is(input:not([type=checkbox]), select, textarea) {
@@ -69,8 +91,7 @@
 
 :is(#personal-project-form,.order-form) .project-form-actions {
   flex: none;
-  border-top: 1px solid var(--line);
-  padding-top: 12px;
+  padding: 8px 3px 2px;
 }
 
 :is(#personal-project-form,.order-form) .project-form-actions .button-row {
@@ -82,9 +103,26 @@
   display: none;
 }
 
-@media (min-width: 540px) {
+@media (min-width: 374px) {
   :is(#personal-project-form,.order-form) .project-form-meta {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #personal-project-form :is([data-review-time],[data-channel]:has(+ [data-external][hidden])) { grid-column: 1 / -1; }
+}
+@media (max-width: 540px), (max-height: 540px) {
+  :root[data-display-mode=dynamic] #detail-dialog.noor-inspector[open] {
+    --side-gap: 10px;
+    --side-top: max(var(--side-gap), env(safe-area-inset-top));
+    --side-bottom: max(var(--side-gap), env(safe-area-inset-bottom));
+    inset: var(--side-top) max(var(--side-gap),env(safe-area-inset-right)) var(--side-bottom) auto;
+    max-width: calc(100vw - var(--side-gap) * 2 - env(safe-area-inset-left) - env(safe-area-inset-right));
+    height: calc(100dvh - var(--side-top) - var(--side-bottom));
+    max-height: calc(100dvh - var(--side-top) - var(--side-bottom));
+  }
+  :root[data-display-mode=dynamic] #detail-dialog.workspace-form-drawer.noor-inspector[open] {
+    width: min(424px, calc(100vw - 20px));
+    padding-block: 12px;
+    gap: 10px;
   }
 }
 
@@ -113,11 +151,24 @@
     min-width: 0;
     background: var(--workspace-inset);
     border-color: var(--line);
-    border-radius: var(--workspace-radius);
+    border-radius: max(7px, var(--workspace-radius));
     color: var(--text);
     box-shadow: none;
   }
-  & #detail-content select { min-height: var(--workspace-button-height); }
+  & #detail-content :is(input:not([type=checkbox]),select,textarea) {
+    font-size: 14px;
+    line-height: 1.45;
+    padding: 7px 10px;
+  }
+  & #detail-content :is(input:not([type=checkbox]),select) { min-height: 38px; }
+  & #detail-content select { height: 38px; }
+  @media (hover: none) and (pointer: coarse) {
+    & #detail-content :is(input:not([type=checkbox]),select,textarea) { font-size: 16px; }
+  }
+  & #detail-content input:is([type=datetime-local],[type=time],[type=date]) { text-align: start; accent-color: var(--accent); }
+  & #detail-content input[data-empty-time]:not(:focus)::-webkit-datetime-edit { opacity: 0; }
+  & #detail-content input[data-empty-time]:not(:focus)::-webkit-date-and-time-value { opacity: 0; }
+  & #detail-content :is(input,textarea,select):disabled { opacity: .82; }
   & #detail-content :is(input,textarea)::placeholder { color: var(--muted); }
   & #detail-content :is(input,textarea,select):focus {
     outline-color: var(--accent);
@@ -127,7 +178,7 @@
   & #detail-content :is(.outline-button,.primary-button) {
     background: var(--workspace-button);
     border: 1px solid var(--line);
-    border-radius: var(--workspace-radius);
+    border-radius: max(7px, var(--workspace-radius));
     color: var(--text);
     min-height: var(--workspace-button-height);
     padding: var(--workspace-button-spacing);
@@ -136,11 +187,42 @@
     line-height: var(--workspace-button-leading);
     box-shadow: none;
   }
-  & #detail-content .primary-button { border-color: var(--border); }
+  & #detail-content .project-form-actions .primary-button {
+    flex: 1;
+    min-height: 42px;
+    background: var(--workspace-inset);
+    border-color: var(--border);
+    text-align: center;
+  }
   & #detail-content :is(.primary-button,.outline-button):is(:hover,:focus-visible):not(:disabled) { border-color: var(--accent); color: var(--accent); }
   & #detail-content [hidden] { display: none; }
   & #detail-content .restore-check { align-items: center; margin: 0; }
-  & #detail-content summary { padding-block: 6px; }
+  & #detail-content .night-disclosure {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+  }
+  & #detail-content summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    list-style: none;
+    min-height: 40px;
+  }
+  & summary::-webkit-details-marker { display: none; }
+  & summary::after { content: '+'; font-size: 17px; }
+  & details[open] > summary::after { content: '−'; }
+  & #detail-content details > .project-form-meta { margin-block: 2px 10px; }
   & #detail-content .restore-check input { margin: 0; min-height: 0; }
   & .project-form-actions .button-row { flex-wrap: wrap; }
+}
+
+/* WebKit can omit the top-layer blur even when the computed filter is present. */
+@supports (-webkit-backdrop-filter: blur(1px)) {
+  :root[data-display-mode=dynamic]:has(#detail-dialog.workspace-form-drawer[open]) #workspace {
+    filter: blur(var(--touch-glass-radius, 10px));
+  }
 }

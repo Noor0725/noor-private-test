@@ -10,6 +10,7 @@ import test from 'node:test';
 import { setup, pdf } from '../upload/harness.mjs';
 import worker,{ BUSINESS_OWNER_ID } from '../../worker/showcase.mjs';
 import { machineWorkspace } from '../../lib/noor/service.mjs';
+import { projectRoundMarkup } from '../../public/js/project-round-view.js';
 import { projectPhase } from '../../public/js/project-rounds.js';
 import { archiveEntries } from '../../public/js/source-archive.js';
 import { workspaceLetters } from '../../public/js/letter-state.js';
@@ -52,6 +53,31 @@ function status(result,expected=200){
   assert.equal(result.status,expected,JSON.stringify(result).slice(0,250));
   return result;
 }
+
+test('compact project keeps one primary handoff, device transfer and the actual deadline on the right round', async()=>{
+  const {command,read,call}=example();
+  const projectId=status(await command('projectCreate',order)).result.id;
+  const view=async compact=>{
+    const data=(await read()).data;
+    return projectRoundMarkup(data,data.projects[0],{compact});
+  };
+  assert.match(await view(true),/data-compact-order[\s\S]+待发起[\s\S]+发起 Round 01/);
+  status(await command('roundStart',{projectId,brief,plan}));
+  const mobile=await view(true),desktop=await view(false);
+  const first=mobile.split('class="round-disclosures"')[0];
+  assert.equal((first.match(/Round 01/g)||[]).length,1);
+  assert.doesNotMatch(first,/round-id|暂无交付成果|转到本机|协同智能体|企微草稿/);
+  assert.match(first,/样稿[\s\S]+2027-01-21 09:00[\s\S]+2027-01-21 20:00[\s\S]+交给 business/);
+  assert.match(mobile,/data-order-info[\s\S]+round-id[\s\S]+企微草稿[\s\S]+data-order-progress[\s\S]+转到本机/);
+  assert.equal((mobile.match(/data-action="round-packet"/g)||[]).length,1);
+  assert.doesNotMatch(desktop,/data-compact-order/);
+  assert.match(desktop,/智能体协作流水线/);
+  status(await command('roundTransfer',{projectId,round:1,reason:'CLI 不可用'}));
+  const moved=await view(true);
+  assert.match(moved,/Round 01[\s\S]+本机接手单/);
+  assert.doesNotMatch(moved,/转到本机|交给 business|Round 02/);
+  assert.equal(status(await call('grok-bot','rounds?host=mac')).queue[0].round,1);
+});
 
 test('business validates stages, role ownership, device transfer, advance, revision, selection and archive',async()=>{
   const {call,command,read,objects,upload}=example();

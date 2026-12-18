@@ -6,6 +6,7 @@ import { projectCategory } from './business-categories.js';
 import { appointment, channels, defaultPlan, modes, stages, hostNames, roundScope } from './order-policy.js';
 import { roundName } from './project-rounds.js';
 
+export const compactProjectQuery='(max-width: 600px)';
 const options=(names,selected)=>Object.entries(names).map(([value,label])=>
   `<option value="${e(value)}"${value===selected?' selected':''}>${e(label)}</option>`).join('');
 const formButton=(action,id,text,css='outline-button')=>
@@ -45,12 +46,12 @@ export function projectOrderFields(project,template,locked,record){
   return `<label>接单模板<select name="templateId"${locked?' disabled':''}><option value="">自定需求</option>
       ${orderTemplates.map(t=>`<option value="${t.id}" data-category="${e(t.label)}"${t.label!==category?' hidden':''}${t.id===selected?' selected':''}>${e(t.name)}</option>`).join('')}
     </select></label>
-    <label>接单渠道<select name="channel"${locked?' disabled':''}>${options(channels,order?.channel||'direct')}</select></label>
+    <label data-channel>接单渠道<select name="channel"${locked?' disabled':''}>${options(channels,order?.channel||'direct')}</select></label>
+    <label data-external>平台单号<input name="externalId" value="${e(order?.externalId)}" maxlength="60" autocomplete="off"></label>
     ${later?`<input type="hidden" name="reviewRound" value="${number}">`:''}
-    <label>${later?roundName(number)+' 看稿':'首次看稿'}<input name="${later?'reviewAt':'firstReview'}" type="datetime-local" value="${e(review)}"></label>
+    <label data-review-time>${later?roundName(number)+' 看稿':'首次看稿'}<input name="${later?'reviewAt':'firstReview'}" type="datetime-local" value="${e(review)}"></label>
     <label>截止日期<input type="date" name="deadline" value="${e(project?.deadline)}"></label>
-    <label>截止时间<input type="time" name="dueTime" value="${e(order?.dueTime)}"></label>
-    <label data-external>平台单号<input name="externalId" value="${e(order?.externalId)}" maxlength="60" autocomplete="off"></label>`;
+    <label>截止时间<input type="time" name="dueTime" value="${e(order?.dueTime)}"></label>`;
 }
 
 export function syncOrderPicker(form,changed){
@@ -150,10 +151,12 @@ export function orderStrip(project,round,number,{active,current,canTransfer,comp
     button('reply-sheet','企微草稿'),
   ];
   const controls=items=>`<div class="round-toolbar-actions">${items.join('')}</div>`;
-  const dispatch=current&&round?.plan&&!complete?controls([
-    button('round-packet',round.plan.host==='mac'?'本机接手单':'交给 business'),
-    canTransfer?button('round-transfer','转到本机'):'',
-  ]):'';
+  const dispatchable=current&&round?.plan&&!complete;
+  const handoff=dispatchable?button('round-packet',round.plan.host==='mac'?'本机接手单':'交给 business'):'';
+  const transfer=dispatchable&&canTransfer?button('round-transfer','转到本机'):'';
+  const dispatch=handoff?controls([handoff,transfer]):'';
   const info=meta.length?`<p><small>${meta.join(' · ')}${time?'<br>'+e(time):''}</small></p>`:'';
-  return {overview:info+controls(actions),dispatch};
+  return {overview:info+controls(actions),dispatch,handoff,transfer,tools:controls(actions),
+    scheduled,platform:[tags[0],tags[1]].filter(Boolean).map(e).join(' · '),
+    template:t?meta.at(-1):'',stage:tags[2],host:tags[3]};
 }

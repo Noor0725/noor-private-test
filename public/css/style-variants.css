@@ -1,6 +1,26 @@
 /* Six source-preserving visual studies; shared workflow markup and model. */
 @media(max-width:1100px){:root[data-style] .hero .theme-art{right:0}}
 :root{--surface-solid:rgb(var(--panel-rgb));--hero-caption:none;--backdrop-opacity:0;--art-mask:linear-gradient(to right,transparent,#000 18%);--control-border:var(--border)}
+:root[data-style=black] {
+  --page-bg: #050a0c;
+  --sidebar-bg: #060c0e;
+  --text: #d8e3e5;
+  --muted: #829fa8;
+  --micro: #54717c;
+  --accent: #32d7dd;
+  --gold: #dfc89d;
+  --border: #223c45;
+  --line: #21363e;
+  --panel-rgb: 11 20 24;
+  --panel-opacity: .82;
+  --inner-rgb: 14 29 35;
+  --inner-opacity: .65;
+  --panel-blur: 0px;
+  --selected-bg: #11232a;
+  --gold-bg: #29251f;
+  --cyan-bg: #102b30;
+  --button-text: #052029;
+}
 :root[data-style=rose]{--page-bg:#220f1b;--sidebar-bg:#310c22;--text:#f6e6e8;--muted:#d5aebc;--micro:#c08d9e;--accent:#ff637d;--gold:#ffc0ca;--border:#76364e;--line:#613043;--panel-rgb:42 15 29;--panel-opacity:.91;--inner-rgb:66 21 40;--inner-opacity:.68;--selected-bg:#641d39;--gold-bg:#5d243a;--cyan-bg:#5d243a;--button-text:#300917;--panel-blur:4px;--body-wash:linear-gradient(180deg,#955377 0,#75234d 300px,#370f29 750px,#1e0f18 1300px)}
 :root[data-style=next-era]{--page-bg:#102125;--sidebar-bg:#0d1e22;--text:#e3ecec;--muted:#b5c7cd;--micro:#93aeb5;--accent:#c0cadb;--gold:#e6cabf;--border:#496269;--line:#3e555c;--panel-rgb:7 22 27;--panel-opacity:.83;--inner-rgb:19 37 43;--inner-opacity:.72;--selected-bg:#233c43;--gold-bg:#413d3d;--cyan-bg:#31444b;--button-text:#172731;--panel-blur:3px;--backdrop-opacity:.46;--body-wash:linear-gradient(150deg,#152a2d,#304b50 45%,#10272c);--hero-caption:block}
 :root[data-style=paradise]{color-scheme:light;--page-bg:#e0cdc0;--sidebar-bg:#d0bcb2;--text:#392f2b;--muted:#66544b;--micro:#746256;--accent:#356a5e;--gold:#735337;--border:#bba592;--line:#c3b09f;--panel-rgb:255 246 227;--panel-opacity:.86;--inner-rgb:240 225 205;--inner-opacity:.65;--selected-bg:#e9d9c5;--gold-bg:#ddc5ad;--cyan-bg:#cad8ca;--button-text:#ffffff;--panel-blur:4px;--backdrop-opacity:.32;--body-wash:linear-gradient(155deg,#b2aabf 0,#f6d6bc 360px,#ead7bb 670px,#8f8391 1500px)}

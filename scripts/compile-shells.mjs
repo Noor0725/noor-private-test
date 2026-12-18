@@ -28,6 +28,7 @@ export function compileShells({dynamicOnly=false}={}) {
    source=source.replace(/<meta data-(static|dynamic)-css="[^"]+">/g,match=>match.includes(`data-${mode}-css=`)?match:'');
   }
   if(mode==='dynamic'){
+   source=source.replace(' data-theme="black" data-style="black"','');
    const before=source;source=source.replace(/<template id="shell-[^"]+">[\s\S]*?<\/template>/g,'');
    if(before===source)throw Error('static theme templates not found');
    source=source.replace(/<aside class="sidebar"[\s\S]*?<\/aside>/,'<aside class="sidebar" hidden></aside>');
