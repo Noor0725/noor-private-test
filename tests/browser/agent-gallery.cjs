@@ -114,7 +114,9 @@ const seats = [
      const y=await pointer;assert.notEqual(y,null);
      if(process.env.GALLERY_TRACE)console.log('POINTER',width,id,before,y);
      await trace(page,'opened',id,y);
-     const detail=page.locator('[data-agent-detail="'+id+'"]');
+     // Fetching an active seat replaces the loading article, including its
+     // ancestors inside the detail panel. Measure the mounted result.
+     const detail=page.locator('#detail-page [data-agent-detail="'+id+'"][data-read-state]:not([data-read-state="loading"])');
      await detail.waitFor();
      assert.equal(await detail.locator('h2').innerText(),name);
      assert.equal(await detail.locator('.ad-person>.ad-state').innerText(),index<3?'实时在线':'通道预留 · 待接入');
