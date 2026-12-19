@@ -59,10 +59,12 @@ function tableCells(line){
  cells.push(cell.trim());
  return cells;
 }
-export function renderNightMarkdown(value,{archivePreview=false,links=archivePreview}={}){
+export function renderNightMarkdown(value,{archivePreview=false,links=archivePreview,afterSection}={}){
  const inline=text=>inlineMarkdown(text,links);
  const lines=String(value??'').replace(/\r\n?/g,'\n').split('\n'),out=[];
  let paragraph=[],items=[],listType='',code=null;
+ let section='';
+ const finishSection=()=>{if(afterSection&&section)out.push(afterSection(section));};
  const flushParagraph=()=>{if(paragraph.length){out.push(`<p>${paragraph.map(inline).join('<br>')}</p>`);paragraph=[];}};
  const flushList=()=>{if(items.length){out.push(`<${listType}>${items.map(item=>`<li>${inline(item)}</li>`).join('')}</${listType}>`);items=[];listType='';}};
  const flush=()=>{flushParagraph();flushList();};
@@ -94,7 +96,13 @@ export function renderNightMarkdown(value,{archivePreview=false,links=archivePre
    }
   }
   const heading=/^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
-  if(heading){flush();const level=Math.min(heading[1].length+(archivePreview?0:2),6);out.push(`<h${level}>${inline(heading[2])}</h${level}>`);continue;}
+  if(heading){
+   flush();
+   if(heading[1].length<=2){finishSection();section=heading[2];}
+   const level=Math.min(heading[1].length+(archivePreview?0:2),6);
+   out.push(`<h${level}>${inline(heading[2])}</h${level}>`);
+   continue;
+  }
   const item=/^\s*(?:([-+*])|\d+[.)])\s+(.+)$/.exec(line);
   if(item){flushParagraph();const type=item[1]?'ul':'ol';if(listType&&listType!==type)flushList();listType=type;items.push(item[2]);continue;}
   flushList();
@@ -103,5 +111,6 @@ export function renderNightMarkdown(value,{archivePreview=false,links=archivePre
   paragraph.push(line);
  }
  flush();if(code!==null)out.push(`<pre><code>${escape(code.join('\n'))}</code></pre>`);
+ finishSection();
  return `<article class="${archivePreview?'archive-document':'night-document'}" aria-label="格式化文字正文">${out.join('')}</article>`;
 }

@@ -2,25 +2,37 @@ import {escapeHtml as e} from './markup.js';
 import {libraryResource,promptFields,resourceHref} from './library-resources.js';
 import {renderNightMarkdown} from './night-markdown.js';
 import {hasChecks} from './library-checks.js';
-
-const styleSheets={
-  'format-simple':'zh-styles-ba2dc7d8.docx',
-  'format-bilingual':'bilingual-styles-eb8dffa8.docx',
-};
+import {libraryExample} from './library-examples.js';
 
 const related={
-  'sop-order':['sop-intake','sop-brief','sop-sample','sop-report','sop-writing','sop-teacher','sop-defense','sop-revision','sop-handoff'],
+  'sop-order':['sop-intake','sop-brief','sop-sample','sop-report','sop-writing','sop-teacher','sop-ppt','sop-defense','sop-revision','sop-handoff'],
   'sop-intake':['prompt-brief','prompt-plan','sop-brief'],
   'sop-brief':['prompt-brief','prompt-plan','sop-sample'],
-  'sop-sample':['sop-revision','prompt-check','sop-handoff'],
+  'sop-sample':['prompt-ppt-sample','sop-revision','prompt-check','sop-handoff'],
   'sop-revision':['prompt-read','prompt-paper','prompt-comment','prompt-length','prompt-check','sop-handoff'],
   'sop-writing':['prompt-read','prompt-analysis','prompt-empirical','prompt-literature','sop-teacher','prompt-teaching','prompt-chapter','sop-sources','prompt-length','format-styles'],
   'sop-sources':['prompt-opening','format-forms','prompt-read','prompt-review','prompt-replace','sop-integrity'],
   'sop-report':['prompt-report','prompt-short','prompt-length','prompt-speech','format-styles','sop-handoff'],
   'sop-integrity':['prompt-verify','prompt-replace','sop-revision','format-preflight'],
   'sop-teacher':['prompt-teaching','format-forms','format-figures','sop-integrity','prompt-comment','format-preflight'],
-  'sop-defense':['prompt-defense','format-figures','sop-sample','sop-handoff'],
-  'sop-handoff':['format-preflight','prompt-check'],
+  'sop-ppt':['sop-defense','sop-proposal','sop-pitch','sop-sample','sop-revision','sop-handoff'],
+  'sop-proposal':['sop-ppt','prompt-proposal','prompt-ppt-sample','format-charts','prompt-ppt-rehearse','sop-ppt-check'],
+  'sop-pitch':['sop-ppt','prompt-pitch','prompt-ppt-sample','format-slides','prompt-ppt-rehearse','sop-ppt-check'],
+  'sop-ppt-check':['sop-ppt','prompt-ppt-check','format-charts','format-show','sop-handoff'],
+  'format-slides':['sop-ppt','prompt-ppt-sample','format-charts','format-show','sop-ppt-check'],
+  'format-charts':['prompt-ppt-chart','sop-defense','format-slides','format-show','sop-ppt-check'],
+  'format-show':['prompt-ppt-rehearse','sop-ppt','sop-ppt-check'],
+  'prompt-ppt-brief':['sop-ppt','prompt-ppt-plan','prompt-proposal','prompt-pitch','prompt-defense'],
+  'prompt-ppt-plan':['sop-ppt','prompt-ppt-sample','format-slides','prompt-ppt-chart'],
+  'prompt-pitch':['sop-pitch','sop-ppt','prompt-ppt-plan','prompt-ppt-sample','prompt-ppt-rehearse','sop-ppt-check'],
+  'prompt-proposal':['sop-proposal','sop-ppt','prompt-ppt-plan','prompt-ppt-sample','prompt-ppt-rehearse','sop-ppt-check'],
+  'prompt-ppt-sample':['sop-ppt','format-slides','prompt-ppt-chart','prompt-ppt-build'],
+  'prompt-ppt-build':['sop-ppt','format-slides','format-charts','prompt-ppt-rehearse','sop-ppt-check'],
+  'prompt-ppt-chart':['format-charts','sop-ppt','prompt-ppt-build','prompt-ppt-check'],
+  'prompt-ppt-rehearse':['format-show','sop-ppt','prompt-ppt-check','sop-ppt-check'],
+  'prompt-ppt-check':['sop-ppt-check','sop-ppt','sop-handoff'],
+  'sop-defense':['prompt-defense','sop-ppt','format-charts','format-show','sop-ppt-check','format-figures','sop-sample','sop-handoff'],
+  'sop-handoff':['sop-ppt-check','format-preflight','prompt-check'],
   'format-styles':['format-simple','format-bilingual','format-toc','format-forms','prompt-format','format-preflight'],
   'format-simple':['format-styles','format-forms','format-toc','format-figures','format-preflight'],
   'format-bilingual':['format-styles','format-toc','format-figures','format-preflight'],
@@ -47,7 +59,7 @@ const related={
   'prompt-opening':['sop-sources','format-forms','prompt-review'],
   'prompt-review':['prompt-replace','sop-sources'],
   'prompt-format':['format-styles','format-toc','format-preflight'],
-  'prompt-defense':['sop-defense','format-figures','prompt-check'],
+  'prompt-defense':['sop-defense','sop-ppt','prompt-ppt-sample','prompt-ppt-chart','prompt-ppt-rehearse','sop-ppt-check','format-figures','prompt-check'],
   'prompt-chapter':['prompt-review','prompt-length','prompt-format'],
 };
 
@@ -55,20 +67,42 @@ export function resourceButton(item,action,label,css='outline-button'){
   return `<button type="button" class="${css}" data-action="${action}" data-resource="${e(item.id)}">${label}</button>`;
 }
 export function resourceFormButton(item,css='primary-button'){
+  if(item.id==='sop-ppt')return resourceButton(item,'fill-slide-plan','填写逐页单',css);
   if(item.shelf==='prompt')return resourceButton(item,'fill-prompt','填写提示词',css);
   return hasChecks(item.id)?resourceButton(item,'fill-inspection','填写验收单',css):'';
 }
+
+const slideSteps={
+  '01':[['prompt-ppt-brief','需求核对提示词']],
+  '03':[['prompt-ppt-plan','编排页序提示词']],
+  '05':[['prompt-ppt-sample','样稿提示词'],['format-slides','母版与字号']],
+  '06':[['prompt-ppt-build','全稿提示词'],['prompt-ppt-chart','制图提示词'],['format-charts','图表与底表']],
+  '07':[['prompt-ppt-rehearse','讲稿与压时提示词'],['format-show','动画与排练']],
+  '08':[['prompt-ppt-check','交付复验提示词'],['sop-ppt-check','放映与交付验收']],
+};
+function slideStepTools(heading,category){
+  const actions=slideSteps[heading.slice(0,2)];
+  if(!actions)return '';
+  const tools=actions.map(([id,name])=>{
+    const target=libraryResource(id);
+    if(target.shelf==='prompt')return resourceButton(target,'fill-prompt',name);
+    return `<a class="text-link" href="${e(resourceHref(target,category))}">${e(name)} →</a>`;
+  });
+  return `<div class="button-row library-step-actions" data-reference-text-motion="off">${tools.join('')}</div>`;
+}
 export function resourceMarkup(item,category){
   const prompt=item.shelf==='prompt';
-  const word=styleSheets[item.id];
+  const {file,label}=libraryExample(item.id)||{};
+  const afterSection=item.id==='sop-ppt'?heading=>slideStepTools(heading,category):undefined;
   const links=(related[item.id]||[]).map(libraryResource).filter(next=>next&&(!category||next.categories.includes(category)));
   return `<div class="button-row night-source-actions" data-reference-text-motion="off">
    ${resourceFormButton(item)}
    ${resourceButton(item,'copy-resource',prompt?'复制提示词':'复制正文')}
-   <a class="outline-button" download="${e(item.name)}.md" href="data:text/markdown;charset=utf-8,${e(encodeURIComponent(item.content))}">${word?'下载 Markdown':'下载'}</a>
-   ${word?`<a class="outline-button" download="${e(item.name)}.docx" href="/assets/library/${word}">下载 Word 样式稿</a>`:''}
+   <a class="outline-button" download="${e(item.name)}.md" href="data:text/markdown;charset=utf-8,${e(encodeURIComponent(item.content))}">${file?'下载 Markdown':'下载'}</a>
+   ${file?`<a class="outline-button" download="${e(item.name)}.${file.split('.').pop()}" href="/assets/library/${file}">${label}</a>`:''}
+   ${file?resourceButton(item,'view-example','查看样张'):''}
   </div>
-  <div class="night-material-preview" data-resource-body><div class="file-preview">${renderNightMarkdown(item.body)}</div></div>
+  <div class="night-material-preview" data-resource-body><div class="file-preview">${renderNightMarkdown(item.body,{afterSection})}</div></div>
   ${links.length?`<nav class="button-row library-related" aria-label="关联资料">${links.map(next=>`<a class="text-link" href="${e(resourceHref(next,category))}">${e(next.name)} →</a>`).join('')}</nav>`:''}`;
 }
 

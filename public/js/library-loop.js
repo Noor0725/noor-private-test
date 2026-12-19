@@ -35,6 +35,9 @@ function mountArchivePaper(preview, item) {
     title.textContent = item.title || item.text;
     article.prepend(title);
   }
+  if ((item.resource || item.template) && article.firstElementChild.textContent === item.text) {
+    paper.setAttribute('data-shared-title','');
+  }
   preview.replaceChildren(paper);
   const more = paper.querySelector('.archive-more');
   more.addEventListener('click',()=>body.scrollBy({top:Math.max(64,body.clientHeight-44)}));

@@ -12,8 +12,10 @@ import {readRoute,detailPresentation,readingTransition,mountDetailNavigation,pla
 import {mountReferencePageTransition} from './reference-page-transition.js';
 import {projectPhotoURL} from './project-photo.js';
 import {filledPrompt,libraryResource} from './library-resources.js';
+import {exampleViewer,mountExample} from './library-examples.js';
 import {jumpToSection,promptForm} from './library-resource-view.js';
 import {checkForm,hasChecks,refreshCheck} from './library-checks.js';
+import {mountSlidePlan,slidePlanForm} from './library-slide-form.js';
 import {mountLibraryLoop} from './library-loop.js';
 import {detailPageMarkup} from './detail-page.js';
 import {artifactDetailRecord,artifactDetailMarkup,mountArtifactPreview} from './artifact-detail.js';
@@ -331,7 +333,7 @@ function close({restoreFocus:shouldRestore=true}={}){if(cloudUploading||cloudSav
 dialog.addEventListener('cancel',event=>{if(event.target!==dialog)return;if(cloudUploading||cloudSaving||localSaving){event.preventDefault();toast('请先取消上传或等待校验完成');}});
 function restoreFocus(){const target=state.opener?.isConnected?state.opener:state.openerSelector?$(state.openerSelector):$('#page-title');target?.focus({preventScroll:true});}
 // close event fires after synchronous render, so resolve the original trigger again.
- dialog.addEventListener('close',()=>{if(dialog.open)return;cancelDialogMotion(dialog);dialog.querySelector('#library-prompt,#library-check')?.remove();delete dialog.dataset.surface;if(dialog.classList.contains('workspace-form-drawer'))dialog.classList.remove('workspace-form-drawer','noor-inspector');pendingRestore=null;const shouldRestore=dialogCloseRestoresFocus;dialogCloseRestoresFocus=true;if(shouldRestore)restoreFocus();});
+ dialog.addEventListener('close',()=>{if(dialog.open)return;cancelDialogMotion(dialog);dialog.querySelector('#library-prompt,#library-check,#library-plan,.library-proof')?.remove();delete dialog.dataset.surface;if(dialog.classList.contains('workspace-form-drawer'))dialog.classList.remove('workspace-form-drawer','noor-inspector');pendingRestore=null;const shouldRestore=dialogCloseRestoresFocus;dialogCloseRestoresFocus=true;if(shouldRestore)restoreFocus();});
  dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)close();}});
 let searchTimer;
 function filterArchive(input){
@@ -905,7 +907,7 @@ async function copyOrder(button,text){
    copyTimers.delete(button);
   },2000));
  }catch{
-  const field=dialog.open&&dialog.querySelector('textarea[name=reply],.order-packet textarea,:is(#library-prompt,#library-check) textarea[name=result]');
+  const field=dialog.open&&dialog.querySelector('textarea[name=reply],.order-packet textarea,:is(#library-prompt,#library-check,#library-plan) textarea[name=result]');
   if(field){field.focus();field.select();}
   else{
    show('手动复制',`<div class="order-packet"><textarea readonly rows="14" aria-label="复制内容">${e(text)}</textarea></div>`,button,{formDrawer:true});
@@ -962,6 +964,16 @@ document.addEventListener('click',async event=>{
  if(action==='copy-reply'){
   const form=b.closest('form');refreshReply(form,'reply');
   if(!b.disabled)await copyOrder(b,form.elements.reply.value.trim());
+  return;
+ }
+ if(action==='view-example'){
+  const item=libraryResource(b.dataset.resource),body=exampleViewer(item);
+  if(body){show(item.name,body,b);mountExample(dialog,item);}
+  return;
+ }
+ if(action==='fill-slide-plan'&&b.dataset.resource==='sop-ppt'){
+  show('PPT 逐页单',slidePlanForm(),b,{formDrawer:true});
+  mountSlidePlan(dialog.querySelector('#library-plan'),copyOrder,blobAction);
   return;
  }
  if(action==='fill-inspection'){
@@ -1144,7 +1156,7 @@ document.addEventListener('click',async event=>{
 });
 document.addEventListener('submit',async event=>{
  const form=event.target;if(!(form instanceof HTMLFormElement))return;event.preventDefault();
- if(form.id==='reply-sheet'||form.id==='library-prompt'||form.id==='library-check')return;
+ if(['reply-sheet','library-prompt','library-check','library-plan'].includes(form.id))return;
  if(form.dataset.filter==='library'&&detailPage.contains(form)){
   clearTimeout(searchTimer);
   filterArchive(form.elements.q);

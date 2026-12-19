@@ -25,6 +25,14 @@ test('compatibility registry accounts for every archive and ignores unrelated lo
 
 test('the last published workspace and its lazy letter imports remain byte compatible', () => {
   const expected = {
+    'noor-visual/2965366fe5e2ec51c47e26c6/analogue.otf': 'debedf5471090f6217d7f0e329093b61668e975b7502214df58e1c8553309710',
+    'noor-visual/2965366fe5e2ec51c47e26c6/chapter-fonts.css': '20cb7aceb3f136e46a59ec0154de686fb4506c487b73729a5ade19fe2b49baaa',
+    'noor-visual/2965366fe5e2ec51c47e26c6/manifest.json': '20695a67ecded3702f2a8f3698a56723747049616ab220a5629b3a81053ee2b2',
+    'noor-visual/2965366fe5e2ec51c47e26c6/workspace.css': '18deafe3d9b9668e818d1089605f15ab78d30d3bbac3cf4aadf26a9e012bc91c',
+    'noor-visual/2965366fe5e2ec51c47e26c6/workspace.js': '9c6569bf7e77312b3dc9a68290b8791947567626f65087ad2da5e495603a8b7f',
+    'connect/bundles/chunk-T7KLBV5U.js': '18e70f621e80157c669b6dac4904bb0fb260ab524b8e82a3f3eac21a53d31a92',
+    'connect/bundles/connect-MENIOGAN.js': 'ff13363c9714883a6e734f2461920a8df74d1514b498fb2430a479840e28b118',
+    'connect/bundles/chunk-X7ESNY4W.js': '8e2bdc0fe64461aea087d2074f0f32c964a879c8dd8b273d1e984ea1c3de8790',
     'noor-visual/8f34dccc0401590fe8089631/analogue.otf': 'debedf5471090f6217d7f0e329093b61668e975b7502214df58e1c8553309710',
     'noor-visual/8f34dccc0401590fe8089631/chapter-fonts.css': '20cb7aceb3f136e46a59ec0154de686fb4506c487b73729a5ade19fe2b49baaa',
     'noor-visual/8f34dccc0401590fe8089631/manifest.json': 'ff62244b15dfa75890d23d6811b8cc44febd6f8bbc0495cb189a74716e9d0ac3',

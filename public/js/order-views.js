@@ -13,7 +13,8 @@ const options=(names,selected)=>Object.entries(names).map(([value,label])=>
 const formButton=(action,id,text,css='outline-button')=>
   `<button type="button" class="${css}" data-action="${action}" data-template="${e(id)}">${e(text)}</button>`;
 function productionGuide(template,category){
-  const id={'standard-defense':'sop-defense','standard-report':'sop-report','standard-paper':'sop-revision'}[template?.id];
+  const id={'standard-defense':'sop-defense','standard-pitch':'sop-pitch','standard-proposal':'sop-proposal',
+    'standard-report':'sop-report','standard-paper':'sop-revision'}[template?.id]||(category==='slides'?'sop-ppt':'');
   const item=libraryResource(id);
   return item?.categories.includes(category)?resourceHref(item,category):'';
 }
