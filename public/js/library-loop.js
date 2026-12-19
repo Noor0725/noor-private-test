@@ -1,5 +1,5 @@
 import {escapeHtml as e} from './markup.js';
-import {resourceButton} from './library-resource-view.js';
+import {resourceButton,resourceFormButton} from './library-resource-view.js';
 import {renderNightMarkdown} from './night-markdown.js';
 import {createVerticalLoop} from './library-loop-engine.js';
 import {libraryPage} from './library-index.js';
@@ -10,7 +10,7 @@ const positions = new Map();
 
 function previewActions(item) {
   const action=item.resource?
-    (item.resource.shelf==='prompt'?resourceButton(item.resource,'fill-prompt','填写提示词'):'')+
+    resourceFormButton(item.resource,'outline-button')+
     resourceButton(item.resource,'copy-resource',item.resource.shelf==='prompt'?'复制提示词':'复制正文'):
     item.template?`<button type="button" data-action="copy-template" data-template="${e(item.template)}">复制模板</button>`:'';
   return `<div class="archive-paper-actions">

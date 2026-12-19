@@ -12,7 +12,8 @@ import {readRoute,detailPresentation,readingTransition,mountDetailNavigation,pla
 import {mountReferencePageTransition} from './reference-page-transition.js';
 import {projectPhotoURL} from './project-photo.js';
 import {filledPrompt,libraryResource} from './library-resources.js';
-import {promptForm} from './library-resource-view.js';
+import {jumpToSection,promptForm} from './library-resource-view.js';
+import {checkForm,hasChecks,refreshCheck} from './library-checks.js';
 import {mountLibraryLoop} from './library-loop.js';
 import {detailPageMarkup} from './detail-page.js';
 import {artifactDetailRecord,artifactDetailMarkup,mountArtifactPreview} from './artifact-detail.js';
@@ -306,8 +307,13 @@ function syncStage(form){
  const project=state.data.projects.find(p=>p.id===form.dataset.project);
  if(project)form.querySelector('output').textContent=roundScope(project,formPlan(form));
 }
+dialog.addEventListener('change',event=>{
+ const form=event.target.form;
+ if(form?.id==='library-check'&&event.target.name==='version')refreshCheck(form);
+});
 dialog.addEventListener('input',event=>{
  const form=event.target.closest('form');
+ if(form?.id==='library-check'){refreshCheck(form,event.target.name==='version');return;}
  if(form?.id==='library-prompt'){
   const item=libraryResource(form.dataset.resource);
   const values=[...form.querySelectorAll('textarea:not([readonly])')].map(node=>node.value);
@@ -325,7 +331,7 @@ function close({restoreFocus:shouldRestore=true}={}){if(cloudUploading||cloudSav
 dialog.addEventListener('cancel',event=>{if(event.target!==dialog)return;if(cloudUploading||cloudSaving||localSaving){event.preventDefault();toast('请先取消上传或等待校验完成');}});
 function restoreFocus(){const target=state.opener?.isConnected?state.opener:state.openerSelector?$(state.openerSelector):$('#page-title');target?.focus({preventScroll:true});}
 // close event fires after synchronous render, so resolve the original trigger again.
- dialog.addEventListener('close',()=>{if(dialog.open)return;cancelDialogMotion(dialog);dialog.querySelector('#library-prompt')?.remove();delete dialog.dataset.surface;if(dialog.classList.contains('workspace-form-drawer'))dialog.classList.remove('workspace-form-drawer','noor-inspector');pendingRestore=null;const shouldRestore=dialogCloseRestoresFocus;dialogCloseRestoresFocus=true;if(shouldRestore)restoreFocus();});
+ dialog.addEventListener('close',()=>{if(dialog.open)return;cancelDialogMotion(dialog);dialog.querySelector('#library-prompt,#library-check')?.remove();delete dialog.dataset.surface;if(dialog.classList.contains('workspace-form-drawer'))dialog.classList.remove('workspace-form-drawer','noor-inspector');pendingRestore=null;const shouldRestore=dialogCloseRestoresFocus;dialogCloseRestoresFocus=true;if(shouldRestore)restoreFocus();});
  dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)close();}});
 let searchTimer;
 function filterArchive(input){
@@ -899,7 +905,7 @@ async function copyOrder(button,text){
    copyTimers.delete(button);
   },2000));
  }catch{
-  const field=dialog.open&&dialog.querySelector('textarea[name=reply],.order-packet textarea,#library-prompt textarea[name=result]');
+  const field=dialog.open&&dialog.querySelector('textarea[name=reply],.order-packet textarea,:is(#library-prompt,#library-check) textarea[name=result]');
   if(field){field.focus();field.select();}
   else{
    show('手动复制',`<div class="order-packet"><textarea readonly rows="14" aria-label="复制内容">${e(text)}</textarea></div>`,button,{formDrawer:true});
@@ -956,6 +962,18 @@ document.addEventListener('click',async event=>{
  if(action==='copy-reply'){
   const form=b.closest('form');refreshReply(form,'reply');
   if(!b.disabled)await copyOrder(b,form.elements.reply.value.trim());
+  return;
+ }
+ if(action==='fill-inspection'){
+  const item=libraryResource(b.dataset.resource);
+  if(item&&hasChecks(item.id))show(item.name,checkForm(item),b,{formDrawer:true});
+  return;
+ }
+ if(b.form?.id==='library-check'&&['copy-inspection','download-inspection'].includes(action)){
+  refreshCheck(b.form);
+  const record=b.form.elements.result.value;
+  if(action==='copy-inspection')await copyOrder(b,record);
+  else blobAction(record,'text/plain;charset=utf-8','验收记录.txt',true);
   return;
  }
  if(['copy-resource','fill-prompt','copy-prompt'].includes(action)){
@@ -1126,7 +1144,7 @@ document.addEventListener('click',async event=>{
 });
 document.addEventListener('submit',async event=>{
  const form=event.target;if(!(form instanceof HTMLFormElement))return;event.preventDefault();
- if(form.id==='reply-sheet'||form.id==='library-prompt')return;
+ if(form.id==='reply-sheet'||form.id==='library-prompt'||form.id==='library-check')return;
  if(form.dataset.filter==='library'&&detailPage.contains(form)){
   clearTimeout(searchTimer);
   filterArchive(form.elements.q);
@@ -1172,6 +1190,7 @@ document.addEventListener('submit',async event=>{
 });
 document.addEventListener('change',async event=>{
  const n=event.target;
+ if(n.matches('[data-reading-jump]'))return jumpToSection(n);
  if(n.matches('#file-source-form:not([data-material]) input[type=file]')&&n.files?.length){
   const field=n.form.elements.namedItem('name');
   if(!field.value||field.value===field.dataset.fileName){

@@ -12,14 +12,21 @@ const options=(names,selected)=>Object.entries(names).map(([value,label])=>
   `<option value="${e(value)}"${value===selected?' selected':''}>${e(label)}</option>`).join('');
 const formButton=(action,id,text,css='outline-button')=>
   `<button type="button" class="${css}" data-action="${action}" data-template="${e(id)}">${e(text)}</button>`;
+function productionGuide(template,category){
+  const id={'standard-defense':'sop-defense','standard-report':'sop-report','standard-paper':'sop-revision'}[template?.id];
+  const item=libraryResource(id);
+  return item?.categories.includes(category)?resourceHref(item,category):'';
+}
 
 export function standardActions(id,canCreate){
   const t=orderTemplate(id);
+  const guide=productionGuide(t,t.category);
   const prompt=libraryResource(id.replace(/^standard-/, 'prompt-'));
   const download='data:text/markdown;charset=utf-8,'+encodeURIComponent(t.content);
   return `<div class="button-row night-source-actions" data-reference-text-motion="off">
     ${canCreate?formButton('use-template',id,'用此模板新建'):''}
     ${formButton('intake-packet',id,'接单信息')}
+    ${guide?`<a class="outline-button" href="${e(guide)}">制作流程</a>`:''}
     ${prompt?`<a class="outline-button" href="${e(resourceHref(prompt,t.category))}">制作提示词</a>`:''}
     ${formButton('copy-template',id,'复制模板')}
     <a class="outline-button" download="${e(t.name)}.md" href="${e(download)}">下载模板</a>
@@ -150,11 +157,13 @@ export function orderStrip(project,round,number,{active,current,canTransfer,comp
   if(t)meta.push(`<a href="#/library?view=files&amp;shelf=templates&amp;selected=${t.id}">${e(t.name)}</a>`);
   const time=scheduled?(number>1?'本轮看稿 ':'首次看稿 ')+scheduled.replace('T',' '):'';
   const category=businessCategories.find(([,label])=>label===projectCategory(project.category))?.[0];
+  const guide=productionGuide(t,category);
   const prompt=t&&libraryResource(t.id.replace(/^standard-/,'prompt-'));
   const promptLink=prompt?resourceHref(prompt,category):category?'#/library?view=files&shelf=prompt&category='+category:'';
   const actions=[
     active&&!round?.decision?button('edit-project',round?'调整时间':'编辑需求'):'',
     button('reply-sheet','企微草稿'),
+    guide?`<button type="button" data-noor-route="${e(guide)}">制作流程</button>`:'',
     promptLink?`<button type="button" data-noor-route="${e(promptLink)}">制作提示词</button>`:'',
   ];
   const controls=items=>`<div class="round-toolbar-actions">${items.join('')}</div>`;

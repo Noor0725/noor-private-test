@@ -29,7 +29,8 @@ export function libraryIndex(d) {
   const resources=resourceEntries(materials);
   for(const {material,version,format,categories} of [...standards,...resources]){
     const {id,resource}=material;
-    const labels=businessCategories.filter(([key])=>categories.includes(key)).map(([,label])=>label);
+    const labels=categories.length===businessCategories.length?[]:
+      businessCategories.filter(([key])=>categories.includes(key)).map(([,label])=>label);
     search.set(id,normalized([resource?.keywords||'模板 母版',format,...labels,version.content].join(' ')));
     versions.set(id,new Map([[version.id,version]]));
   }
@@ -50,7 +51,13 @@ export function libraryPage(d, q) {
   const includeAll=!type&&(q.get('view')==='files'||q.get('shelf')==='all'||keywords.length);
   const pool = [...index.entries];
   if(includeAll||shelf==='templates'||q.get('selected')?.startsWith('standard-'))pool.push(...index.standards);
-  if(includeAll||resourceShelves.some(item=>item.id===shelf)||libraryResource(q.get('selected')))pool.push(...index.resources);
+  if(includeAll||resourceShelves.some(item=>item.id===shelf)||libraryResource(q.get('selected'))){
+    // Let a selected discipline lead with its own guides. Keep the cached
+    // catalogue, project files and archived versions in their original order.
+    const priority=entry=>Number(entry.categories.length<businessCategories.length);
+    const resources=category?[...index.resources].sort((a,b)=>priority(b)-priority(a)):index.resources;
+    pool.push(...resources);
+  }
   const entries = pool.filter((entry) => {
     const { material: m } = entry;
     return (

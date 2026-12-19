@@ -290,11 +290,28 @@
 }
 :root[data-display-mode=dynamic][data-detail-page=library] #workspace #detail-page .noor-detail-nav[data-library-nav] {
   position:sticky;top:max(10px,env(safe-area-inset-top));z-index:8;
-  background:rgb(var(--business-panel-rgb) / .96);box-shadow:0 12px 28px #07101b40;
+  background:rgb(var(--business-panel-rgb));box-shadow:0 12px 28px #07101b40;
 }
 #detail-page .night-material-view .night-material-heading h3 { scroll-margin-top:100px; }
 #detail-page .night-material-view .library-related { flex-wrap:wrap;gap:14px 26px; }
-:root[data-display-mode=dynamic] #detail-dialog.workspace-form-drawer[open]:has(#source-form[data-template],#file-source-form,#library-prompt) {
+#detail-page .noor-detail-nav[data-library-nav] .library-contents {
+  position:relative;display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-height:44px;padding:0 10px;margin:0;color:var(--business-accent);font:inherit;white-space:nowrap;
+}
+#detail-page .library-contents select { position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer;font-size:16px; }
+#detail-page .library-contents:focus-within { outline:2px solid currentColor;outline-offset:1px;border-radius:6px; }
+#detail-page .night-material-view [data-reading-target] { scroll-margin-top:calc(98px + env(safe-area-inset-top,0px)); }
+#detail-page .night-material-view :is(h3,h4)[data-reading-target]:focus-visible {
+  outline:2px solid transparent;text-decoration:underline solid var(--business-accent) 2px;text-underline-offset:.22em;
+}
+:root[data-display-mode=dynamic][data-detail-page=library] #workspace #detail-page [data-resource-body] .night-document {
+  max-width:52rem;padding:0;font-weight:400;
+}
+#detail-page [data-resource-body] .night-document h4 { font-size:clamp(18px,1.6vw,22px);line-height:1.55;margin:1.7em 0 .7em; }
+#detail-page [data-resource-body] .night-document > :first-child { margin-top:0; }
+#detail-page [data-resource-body] .night-document :is(ul,ol) { padding-inline-start:1.7em;margin:.7em 0; }
+#detail-page [data-resource-body] .night-document li + li { margin-top:.45em; }
+:root[data-display-mode=dynamic] #detail-dialog.workspace-form-drawer[open]:has(#source-form[data-template],#file-source-form,#library-prompt,#library-check) {
   box-sizing:border-box; min-height:0;
   --drawer-inset:clamp(10px,2vw,16px);
   max-height:calc(100dvh - max(var(--drawer-inset),env(safe-area-inset-top)) - max(var(--drawer-inset),env(safe-area-inset-bottom)));
@@ -302,6 +319,14 @@
 #detail-dialog #source-form[data-template] textarea { min-height:120px;max-height:40dvh; }
 #detail-dialog #library-prompt textarea { min-height:4.5em; }
 #detail-dialog #library-prompt textarea[name=result] { min-height:12em; }
+#detail-dialog #library-check fieldset { margin:0;min-width:0;padding:8px 0;border:0; }
+#detail-dialog #library-check legend { padding:0;font:500 14px/1.55 var(--font-ui); }
+#detail-dialog #library-check fieldset > div { display:grid;gap:8px;grid-template-columns:6.5em minmax(0,1fr); }
+#detail-dialog #library-check :is(select,input) { min-width:0;font-size:16px;padding-inline:8px; }
+#detail-dialog #library-check textarea { min-height:12em; }
+#detail-dialog #library-check .project-form-actions { display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap; }
+#detail-dialog #library-check output { font:500 14px/1.5 var(--font-ui); }
+#detail-dialog #library-check .button-row { margin:0 0 0 auto;flex-wrap:wrap;gap:8px; }
 #detail-dialog #file-source-form [data-upload-progress]:empty { display:none; }
 #detail-dialog #file-source-form #file-access-notice { font:13px/1.6 var(--font-ui); margin:0; }
 @media (max-width:1120px) {
@@ -341,8 +366,14 @@
   :root[data-display-mode=dynamic][data-detail-page=library] #workspace #detail-page .library-loop-tools :is(input[type=search],select) { font-size:16px; }
 }
 
-:root[data-display-mode=dynamic][data-detail-page=library] #workspace #detail-page .night-material-view .night-source-actions .outline-button:hover {
-  color:#e6efff;background:#334763;
+:root[data-display-mode=dynamic][data-detail-page=library] #workspace #detail-page
+  :is(.night-source-actions,.archive-paper-actions,.vloop-pager,.library-related)
+  :is(button,a):is(:hover,:focus-visible,:active):not(:disabled):not([data-copied]) {
+  color:#f5f8ff!important;background:#334763!important;border-color:#95afcd!important;
+}
+:root[data-display-mode=dynamic] #detail-dialog :is(#library-check,#library-prompt)
+  button:is(:hover,:focus-visible,:active):not([data-copied]) {
+  color:#13273c!important;background:#d2e0ff!important;border-color:transparent!important;
 }
 :root[data-display-mode=dynamic] :is(#detail-dialog,#workspace #detail-page) button[data-copied=true] {
   background:#d2e0ff!important;color:#13273c!important;border-color:transparent!important;

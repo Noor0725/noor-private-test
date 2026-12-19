@@ -1,6 +1,7 @@
 import {escapeHtml as escape} from './markup.js';
 import {agentWorkspaceMarkup} from './agent-workspace.js';
 import {internalActionMarkup} from './internal-actions.js';
+import {resourceContents} from './library-resource-view.js';
 const labels={projects:'项目详情',artifacts:'文件与版本',library:'资料库',agents:'智能体工作'};
 
 export function detailPageMarkup({doc=document,route,html,returnHref,data,scope,loading=false,unavailable=false,hostedShowcase=false}){
@@ -34,9 +35,10 @@ export function detailPageMarkup({doc=document,route,html,returnHref,data,scope,
  if(heading){heading.id='detail-page-title';heading.tabIndex=-1;}
  const notice='<p role="status">当前结果中未找到这条记录。请返回列表重新选择。</p>';
  const workspace=page==='agents'&&!detail?.querySelector('[data-upload-workspace]')&&['local','demo'].includes(scope)&&!loading&&!unavailable;
+ const contents=page==='library'&&!loading?resourceContents(detail):'';
  const body=workspace?agentWorkspaceMarkup(data,route.q.get('agent'),scope,{hostedShowcase}):loading?'':(detail?(missing?notice:'')+detail.outerHTML:notice);
  const category=route.q.get('category');
  const atlas='#/library'+(category?'?'+new URLSearchParams({view:'categories',category}):'');
  const destination=page==='library'?`<a class="noor-detail-kind text-link" href="${escape(atlas)}">资料库</a>`:`<span class="noor-detail-kind">${escape(labels[page])}</span>`;
- return internalActionMarkup(`<nav class="noor-detail-nav" aria-label="详情导航"${page==='library'?' data-library-nav data-reference-text-motion="off"':''}><a class="text-link" href="${escape(returnHref)}" data-detail-return>← 返回${route.path[0]==='library'&&!route.q.get('selected')?'资料分类':'上一页'}</a>${destination}</nav><div class="noor-detail-body">${heading||workspace?'':`<h2 id="detail-page-title" tabindex="-1">${escape(title)}</h2>`}${body}</div>`);
+ return internalActionMarkup(`<nav class="noor-detail-nav" aria-label="详情导航"${page==='library'?' data-library-nav data-reference-text-motion="off"':''}><a class="text-link" href="${escape(returnHref)}" data-detail-return>← 返回${route.path[0]==='library'&&!route.q.get('selected')?'资料分类':'上一页'}</a>${contents}${destination}</nav><div class="noor-detail-body">${heading||workspace?'':`<h2 id="detail-page-title" tabindex="-1">${escape(title)}</h2>`}${body}</div>`);
 }

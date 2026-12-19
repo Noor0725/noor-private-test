@@ -2,6 +2,8 @@ import {formActions,escapeHtml as escape} from './markup.js';
 import {validatePersonalWorkspace} from './personal-schema.js';
 import {emptyPersonalWorkspace,createPersonalProject,editPersonalProject} from './personal-workspace.js';
 import {projectCategoryOptions} from './business-categories.js';
+import {libraryResource} from './library-resources.js';
+import {orderTemplate} from './order-templates.js';
 
 // This feature never reads, migrates, replaces or resets any earlier workspace.
 export const LOCAL_PROJECT_KEY='noor.business.local-projects.v1';
@@ -40,7 +42,10 @@ export function localProjectRoute(data,route,{reset=false}={}){
   if(path[0]==='projects'&&path[1]&&!exists(data.projects,path[1])){path.splice(1);q.delete('tab');}
   if(q.has('project')&&!exists(data.projects,q.get('project'))){q.delete('project');q.delete('step');q.delete('view');}
   const collections={projects:data.projects,approvals:data.approvals,artifacts:q.get('scope')==='library'?data.workspace?.materials:data.files,library:data.workspace?.materials,activity:data.activities,agents:data.agentWork?.jobs};
-  if(q.has('selected')&&!exists(collections[path[0]],q.get('selected')))for(const key of ['selected','version','tab'])q.delete(key);
+  // Catalogue entries are read-only and are never stored in the local project snapshot.
+  const selected=q.get('selected');
+  const catalogue=path[0]==='library'&&selected&&(libraryResource(selected)||orderTemplate(selected));
+  if(selected!==null&&!catalogue&&!exists(collections[path[0]],selected))for(const key of ['selected','version','tab'])q.delete(key);
   for(const [key,records] of Object.entries({projectId:data.projects,task:data.tasks,taskId:data.tasks,file:data.files,fileId:data.files,material:data.workspace?.materials,materialId:data.workspace?.materials,approval:data.approvals,approvalId:data.approvals,job:data.agentWork?.jobs,jobId:data.agentWork?.jobs}))if(q.has(key)&&!exists(records,q.get(key)))q.delete(key);
   if(q.has('version')&&![...(data.files||[]),...(data.workspace?.materials||[])].some(file=>exists(file.versions,q.get('version'))))q.delete('version');
   if(path[0]==='workflows'&&!data.projects?.length)for(const key of ['project','step','view','template'])q.delete(key);
