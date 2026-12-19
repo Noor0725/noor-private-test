@@ -120,6 +120,38 @@ async function intercept(route) {
     await route.abort().catch(() => {});
   }
 }
+async function verifyLateQueue(page, preview) {
+  const isQueue = url => url.pathname === '/api/noor/connect/v1/state' && url.searchParams.get('view') === 'queue';
+  let release;
+  const hold = new Promise(resolve => { release = resolve; });
+  await page.route(isQueue, async route => {
+    await hold;
+    await route.fallback();
+  });
+  const arriving = page.waitForRequest(request => isQueue(new URL(request.url())));
+  const shelf = preview ? 'templates&category=slides' : 'sop&selected=sop-order';
+  const action = preview ? 'copy-template' : 'copy-resource';
+  try {
+    await page.goto(origin + '/?cold=1#/library?view=files&shelf=' + shelf, {waitUntil: 'domcontentloaded'});
+    await arriving;
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true, value: {writeText: async value => { window.fixtureCopy = value; }},
+      });
+    });
+    const copy = page.locator('#detail-page [data-action="' + action + '"]').first();
+    await copy.click();
+    await page.waitForFunction(() => window.fixtureCopy && !!document.querySelector('#detail-page [data-copied]'));
+    const button = await copy.elementHandle();
+    const received = page.waitForResponse(response => isQueue(new URL(response.url())));
+    release();
+    await (await received).finished();
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    assert.ok(await button.evaluate(el => el.isConnected && el.textContent === '已复制'), 'late queue replaced ' + action);
+  } finally {
+    release();
+  }
+}
 const browser = await launchBrowser('chromium');
 try {
   for (const [width, height, isMobile, motion] of [
@@ -310,6 +342,14 @@ try {
       await routeSettled();
       assert.ok(await page.locator('.vloop-pager option').count() >= 10);
       assert.equal(await page.locator('.archive-tabs [aria-pressed=true]').innerText(), '全部');
+      for(const [query,title] of [['PPT制作','PPT 制作全流程'],['字号字体','Word 与 WPS 样式设置']]){
+        await page.locator('#archive-search').fill(query);
+        await page.waitForFunction(t=>document.querySelector('.vloop__row[aria-selected=true]')?.getAttribute('aria-label')===t,title);
+        assert.equal(await page.locator('.archive-document h1').textContent(),title);
+        assert.equal(await page.locator('#archive-search').evaluate(el=>el.selectionStart),query.length);
+      }
+      await page.locator('.archive-clear').click();
+      await page.waitForFunction(()=>document.querySelectorAll('.vloop-pager option').length>=10);
       await page.locator('.archive-tabs [data-noor-route*="shelf=prompt"]').click();
       await page.waitForFunction(()=>location.hash.includes('shelf=prompt')&&!document.documentElement.dataset.pageTransition);
       await page.locator('#archive-search').fill('文献综述');
@@ -338,6 +378,29 @@ try {
       await page.keyboard.press('Escape');
       await proof.waitFor({state:'detached'});
       await page.waitForFunction(()=>document.activeElement?.dataset.action==='view-example');
+      await open('#/library?view=files&shelf=sop&selected=sop-ppt-check','.night-material [data-action=fill-inspection]');
+      await routeSettled();
+      const inspectButton=page.locator('.night-material [data-action=fill-inspection]');
+      const inspectionForm=drawer.locator('#library-check');
+      await inspectButton.click();
+      await inspectionForm.locator('[name=version]').fill('演练 v1');
+      await inspectionForm.locator('[name=state6]').selectOption('返修');
+      await inspectionForm.locator('[name=note6]').fill('首轮超时 32 秒');
+      const record=await inspectionForm.locator('[name=result]').inputValue();
+      assert.match(record,/需返修 1 项/);
+      await page.keyboard.press('Escape');
+      await inspectionForm.waitFor({state:'detached'});
+      await inspectButton.click();
+      await inspectionForm.locator('input[type=file]').setInputFiles({
+        name:'验收记录.txt',mimeType:'text/plain',buffer:Buffer.from(record.replace('需返修 1 项','核验通过')),
+      });
+      await page.waitForFunction(()=>document.querySelector('#library-check output').textContent==='需返修 1 项');
+      assert.equal(await inspectionForm.locator('[name=result]').inputValue(),record);
+      await inspectionForm.locator('[name=version]').fill('演练 v2');
+      assert.equal(await inspectionForm.locator('output').textContent(),'待核 14 / 14');
+      assert.equal(await inspectionForm.locator('[name=note6]').inputValue(),'首轮超时 32 秒');
+      await page.keyboard.press('Escape');
+      await inspectionForm.waitFor({state:'detached'});
       await open('#/control','#control-screen [data-action="new-project"]');
       await uiText('#control-screen .cc-number');
       await page.locator('#control-screen [data-action="new-project"]').click();
@@ -381,6 +444,7 @@ try {
       await open('#/agents?agent=CODEX', '#detail-page [data-agent-detail=CODEX]');
       await open('#/settings', '#chapter-settings:not([hidden])');
       assert.equal(await page.locator('#chapter-settings .dynamic-setting-card').count(), 3);
+      await verifyLateQueue(page, isMobile);
       assert.deepEqual(unwantedFonts, []);
       console.log('Passed workspace routes and layout at ' + width + '×' + height + ' (' + motion + ')');
     } finally {

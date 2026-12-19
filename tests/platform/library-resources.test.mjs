@@ -58,6 +58,34 @@ test('search reaches actual text and multiple normalized terms, without changing
   assert.deepEqual(rows({q:'折页',shelf:'incoming'},d),['note-test']);
 });
 
+test('catalogue searches find compact headings, working terms and local examples without reordering the default list',()=>{
+  const original=rows({});
+  const direct={
+    'PPT制作':'sop-ppt','ｐｐｔ　制作':'sop-ppt','PPT  SOP':'sop-ppt','PPT制作SOP':'sop-ppt',
+    '制作PPT':'sop-ppt','制作 PPT 的 SOP':'sop-ppt','PPT的SOP':'sop-ppt','制作PPT流程':'sop-ppt',
+    '8分钟试排':'sop-ppt','八分钟试排':'sop-ppt','全流程SOP':'sop-order','检查PPT':'sop-ppt-check',
+    'Word字号':'format-styles','WPS字体':'format-styles','Word排版规范':'format-styles',
+    '图表编辑':'format-charts','图表底表':'format-charts','PPT排练':'format-show',
+    '制作PPT提示词':'prompt-ppt-build','PPT制作提示词':'prompt-ppt-build','排版提示词':'prompt-format',
+    'PPT样张':'sop-ppt','阅览室':'sop-ppt','8分钟':'sop-ppt','PPT提示词':'prompt-ppt-brief',
+    'PPT排版':'format-slides','PPT图表':'format-charts','PPT验收单':'sop-ppt-check','PPT返修':'sop-ppt-check',
+    'Word 排版':'format-styles','排版规范':'format-styles','字号字体':'format-styles','字体字号':'format-styles',
+    '全流程':'sop-order','SOP':'sop-order','接单SOP':'sop-order','写作流程':'sop-writing','演讲稿报价':'sop-brief',
+  };
+  for(const [q,first] of Object.entries(direct))assert.equal(rows({q})[0],first,q);
+  assert.deepEqual(rows({q:'论文格式'}),['format-styles','format-simple','format-bilingual']);
+  assert.deepEqual(rows({q:'PPT模板'}),['standard-pitch','standard-proposal','standard-defense']);
+  assert.deepEqual(rows({q:'PPT制作',shelf:'prompt'}),['prompt-ppt-build']);
+  assert.deepEqual(rows({q:'制作PPT',shelf:'prompt'}),['prompt-ppt-build']);
+  assert.deepEqual(rows({q:'制作PPT',shelf:'incoming'}),[]);
+  assert.equal(rows({q:'答辩PPT',shelf:'sop'})[0],'sop-defense');
+  assert.deepEqual(rows({q:'PPT制作',category:'cad'}),[]);
+  assert.deepEqual(rows({q:'PPT制作',project:'absent'}),[]);
+  assert.deepEqual(rows({q:'PPT制作',shelf:'incoming'}),[]);
+  assert.deepEqual(rows({q:'PPT制作 缺少的材料'}),[]);
+  assert.deepEqual(rows({}),original);
+});
+
 test('each resource works as an isolated deep link, in static and dynamic readers, with a safe route back',()=>{
   for(const item of libraryResources){
     const href=resourceHref(item,item.categories[0]);

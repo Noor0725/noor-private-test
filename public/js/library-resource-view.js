@@ -2,7 +2,7 @@ import {escapeHtml as e} from './markup.js';
 import {libraryResource,promptFields,resourceHref} from './library-resources.js';
 import {renderNightMarkdown} from './night-markdown.js';
 import {hasChecks} from './library-checks.js';
-import {libraryExample} from './library-examples.js';
+import {exampleName,libraryExample} from './library-examples.js';
 
 const related={
   'sop-order':['sop-intake','sop-brief','sop-sample','sop-report','sop-writing','sop-teacher','sop-ppt','sop-defense','sop-revision','sop-handoff'],
@@ -99,7 +99,7 @@ export function resourceMarkup(item,category){
    ${resourceFormButton(item)}
    ${resourceButton(item,'copy-resource',prompt?'复制提示词':'复制正文')}
    <a class="outline-button" download="${e(item.name)}.md" href="data:text/markdown;charset=utf-8,${e(encodeURIComponent(item.content))}">${file?'下载 Markdown':'下载'}</a>
-   ${file?`<a class="outline-button" download="${e(item.name)}.${file.split('.').pop()}" href="/assets/library/${file}">${label}</a>`:''}
+   ${file?`<a class="outline-button" download="${e(exampleName(item))}.${file.split('.').pop()}" href="/assets/library/${file}">${label}</a>`:''}
    ${file?resourceButton(item,'view-example','查看样张'):''}
   </div>
   <div class="night-material-preview" data-resource-body><div class="file-preview">${renderNightMarkdown(item.body,{afterSection})}</div></div>

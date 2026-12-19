@@ -106,7 +106,41 @@ test('matching order templates and their active projects open the same productio
  }
 });
 
-import {hasChecks,inspection,checkForm} from '../../public/js/library-checks.js';
+import {hasChecks,inspection,checkForm,readInspection} from '../../public/js/library-checks.js';
+
+test('inspection downloads reopen by question and recalculate the verdict locally',()=>{
+ const ids=libraryResources.map(item=>item.id).filter(hasChecks);
+ assert.throws(()=>readInspection('__proto__',''));
+ for(const id of ids){
+   const blank=inspection(id);
+   const values={version:'验收稿 · 末轮 [1]'};
+   for(let i=0;i<blank.pending;i++){
+     values['state'+i]='通过';
+     values['note'+i]='第 '+i+' 项 [原值] <b> & 正文';
+   }
+   const good=inspection(id,values);
+   assert.equal(good.status,'核验通过');
+   if(id==='sop-ppt-check'){
+     const old=good.text.replace('复核底表、公式和来源','复核');
+     const restored=readInspection(id,old);
+     assert.equal(inspection(id,restored).pending,1);
+     assert.equal(restored.state5,'待核');
+     assert.equal(restored.note5,values.note5);
+     assert.equal(restored.state4,'通过');
+   }
+   assert.match(checkForm(libraryResource(id)),/打开验收记录/);
+   assert.equal(inspection(id,{...values,version:'待填'}).status,'缺少版本');
+   for(const sample of [good,blank,inspection(id,{...values,state1:'返修'}),inspection(id,{...values,note0:'',state1:'待核'})]){
+     const file='\uFEFF'+sample.text.replace(/\n/g,'\r\n')+'\r\n';
+     const stale=file.replace(/验收记录　[^\r\n]+/,'验收记录　核验通过');
+     assert.deepEqual(inspection(id,readInspection(id,stale)),sample);
+   }
+   for(const other of ids.filter(other=>other!==id))assert.throws(()=>readInspection(other,good.text));
+   const damaged=[good.text+'\n额外一行',good.text.replace(/\n1\. /,'\n3. '),good.text.split('\n').slice(0,-1).join('\n'),
+     good.text.replace('[通过]','[不适用]'),good.text.replace('[通过]','[跳过]'),good.text.replace(' [原值]','\0')];
+   for(const text of damaged)assert.throws(()=>readInspection(id,text));
+ }
+});
 
 test('acceptance checks require a version and an individual evidence record even for scope exclusions',()=>{
  assert.equal(inspection('__proto__'),null);

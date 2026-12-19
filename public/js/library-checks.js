@@ -7,7 +7,7 @@ const checks={
     ['数字、单位、分母与合计已复算','optional'],
     ['逐页核对字体、读序、对齐、裁切和最小字'],
     ['源件重开，文字、图片和表格按约定试改','optional'],
-    ['图表已改数，图形和标签联动，重开后复核','optional'],
+    ['图表已改数，图形和标签联动，重开后复核底表、公式和来源','optional'],
     ['讲稿、页码与最终版净讲实测时间相符','optional'],
     ['目标设备全程放映，换页与备查返回正常','optional'],
     ['动画逐步触发、回退和再次进入均正常','optional'],
@@ -40,7 +40,8 @@ export const hasChecks=id=>Object.hasOwn(checks,id);
 const clean=value=>String(value??'').trim().replace(/[\r\n\t]+/g,' ');
 export function inspection(id,values={}){
   if(!hasChecks(id))return null;
-  const version=clean(values.version);
+  const name=clean(values.version);
+  const version=name==='待填'?'':name;
   let failed=0,pending=0,missing=0;
   const rows=checks[id].map(([label,optional],i)=>{
     const note=clean(values['note'+i]);
@@ -57,6 +58,32 @@ export function inspection(id,values={}){
   return {status,text,pending,failed};
 }
 
+// Previous downloads are plain text. Bind the exact questions and their order,
+// never the hand-editable summary or labels from a different checklist.
+export function readInspection(id,text){
+  const rows=checks[id];
+  const invalid=()=>{throw Error('无法读取这份验收记录');};
+  if(!hasChecks(id)||typeof text!=='string'||text.includes('\0'))invalid();
+  const lines=text.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').trimEnd().split('\n');
+  const header='文件与版本　';
+  if(lines.length!==rows.length+3||!lines[0].startsWith('验收记录　')||!lines[1].startsWith(header)||lines[2]!=='')invalid();
+  const version=clean(lines[1].slice(header.length));
+  const values={version:version==='待填'?'':version};
+  for(const [i,[label,optional]] of rows.entries()){
+    const prefix=(i+1)+'. '+label+'　[';
+    const line=lines[i+3];
+    // Records from the earlier PPT exercise did not include the workbook check.
+    const legacy='6. 图表已改数，图形和标签联动，重开后复核　[';
+    const earlier=id==='sop-ppt-check'&&i===5&&line.startsWith(legacy);
+    if(!earlier&&!line.startsWith(prefix))invalid();
+    const pick=line.slice(earlier?legacy.length:prefix.length).match(/^(待核|通过|返修|不适用)(?: · 缺记录)?\](?: ([\s\S]*))?$/);
+    if(!pick||(!optional&&pick[1]==='不适用'))invalid();
+    values['state'+i]=earlier&&pick[1]==='通过'?'待核':pick[1];
+    values['note'+i]=clean(pick[2]);
+  }
+  return values;
+}
+
 export function checkForm(item){
   const initial=inspection(item.id);
   if(!initial)return '';
@@ -69,6 +96,11 @@ export function checkForm(item){
     </fieldset>`).join('');
   return `<form class="order-form" id="library-check" data-resource="${e(item.id)}" data-ephemeral data-reference-text-motion="off" autocomplete="off">
     <div class="project-form-fields">
+      <div data-check-start>
+        <button type="button" class="outline-button">打开验收记录</button>
+        <input type="file" accept=".txt,text/plain" hidden aria-label="本机验收记录">
+        <div role="alert"></div>
+      </div>
       <label>文件与版本<input type="text" name="version"></label>
       ${fields}
       <label>验收记录<textarea name="result" readonly rows="8">${e(initial.text)}</textarea></label>
@@ -80,6 +112,38 @@ export function checkForm(item){
       </div>
     </div>
   </form>`;
+}
+
+export function mountCheck(form){
+  const start=form.querySelector('[data-check-start]');
+  const button=start.querySelector('button'),file=start.querySelector('input');
+  const error=start.querySelector('[role=alert]');
+  button.addEventListener('click',()=>file.click());
+  file.addEventListener('change',async()=>{
+    const input=file.files[0];
+    file.value='';
+    if(!input||start.hidden||button.disabled)return;
+    button.disabled=true;
+    try{
+      if(input.size>2*1024*1024)throw Error();
+      const values=readInspection(form.dataset.resource,await input.text());
+      if(start.hidden||!form.isConnected)return;
+      for(const [k,v] of Object.entries(values))form.elements.namedItem(k).value=v;
+      start.hidden=true;
+      refreshCheck(form);
+      form.elements.version.focus();
+    }catch{
+      error.textContent=input.size>2*1024*1024?'验收记录超过 2 MB':'无法读取这份验收记录';
+    }finally{button.disabled=false;}
+  });
+  form.addEventListener('input',event=>{
+    if(event.target===file||event.target.readOnly)return;
+    start.hidden=true;
+    refreshCheck(form,event.target.name==='version');
+  });
+  form.addEventListener('change',event=>{
+    if(event.target.name==='version')refreshCheck(form);
+  });
 }
 
 // A different revision cannot inherit a successful inspection. Keep the

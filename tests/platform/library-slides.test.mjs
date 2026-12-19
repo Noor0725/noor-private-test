@@ -129,9 +129,52 @@ test('chart exercise is a hashed editable two-page PPTX, independent from office
     assert.ok(practice.includes(term),term);
 });
 
+test('chart corrections distinguish visual edits, underlying counts and manual references',()=>{
+  const chart=libraryResource('format-charts').body;
+  const capacity=[100,100,120,120],recount=[60,50,84,96];
+  const sum=list=>list.reduce((a,v)=>a+v,0);
+  const pooled=100*sum(recount)/sum(capacity);
+  const mean=100*sum(recount.map((n,i)=>n/capacity[i]))/recount.length;
+  for(const term of ['图表工具 → 编辑数据','底表 A7','微软雅黑 18 磅','第二周回落',sum(recount)+' / '+sum(capacity),pooled.toFixed(1)+'%','等权平均为 '+mean+'%'])
+    assert.ok(chart.includes(term),term);
+  for(const id of ['format-charts','sop-ppt-check','prompt-ppt-chart','prompt-ppt-check']){
+    const body=libraryResource(id).body;
+    assert.match(body,/替代文字/,id);
+    assert.match(body,/来源/,id);
+  }
+  assert.match(libraryResource('prompt-ppt-check').body,/只打开过单独的表格.*留待核/);
+  for(const id of ['format-charts','sop-ppt-check','prompt-ppt-chart','prompt-ppt-check']){
+    const body=libraryResource(id).body;
+    for(const key of ['工作簿','公式','来源'])assert.ok(body.includes(key),id+' '+key);
+  }
+  assert.match(chart,/跨软件另存后复核底表[\s\S]*图形能变[\s\S]*仍需返修/);
+});
+
+test('the eight-minute practice deck follows the page plan and includes its editable exhibits',()=>{
+  const plan=samplePlan(),{file,name,pages}=libraryExample(main.id);
+  const body=resourceMarkup(main);
+  assert.ok(body.includes('download="'+name+'.pptx" href="/assets/library/'+file+'"'));
+  assert.ok(exampleViewer(main).includes('download="'+name+'.pdf"'));
+  assert.ok(body.includes('download="'+main.name+'.md"'));
+  const data=readFileSync(new URL('../../public/assets/library/'+file,import.meta.url));
+  assert.equal(file,'reading-case-'+createHash('sha256').update(data).digest('hex').slice(0,8)+'.pptx');
+  assert.equal(plan.pages.length,pages.length);
+  for(const [index,row] of plan.pages.entries()){
+    assert.ok(pages[index].startsWith(row.title+'。'));
+    assert.ok(data.includes('ppt/slides/slide'+(index+1)+'.xml'));
+    assert.ok(data.includes('ppt/notesSlides/notesSlide'+(index+1)+'.xml'));
+  }
+  for(const n of [1,2]){
+    assert.ok(data.includes('ppt/slides/charts/chart'+n+'.xml'));
+    assert.ok(data.includes('ppt/embeddings/chart-data-snapshot-00'+n+'.xlsx'));
+  }
+  for(const extra of ['vbaProject.bin','ppt/slides/slide9.xml','ppt/slides/charts/chart3.xml'])assert.ok(!data.includes(extra));
+  assert.match(main.body,/第 8 页.*第 3 页.*第 4 页.*68\.75%.*305 ÷ 440 ≈ 69\.3%/);
+});
+
 test('Word and PPTX samples have matching PDFs and accessible per-page artwork',()=>{
   const paths=new Set();
-  for(const [id,stem,count] of [['format-simple','zh-styles',6],['format-bilingual','bilingual-styles',7],['format-charts','seats',2]]){
+  for(const [id,stem,count] of [['format-simple','zh-styles',6],['format-bilingual','bilingual-styles',7],['format-charts','seats',2],['sop-ppt','reading-case',8]]){
     const item=libraryResource(id),viewer=exampleViewer(item);
     assert.match(resourceMarkup(item),/data-action="view-example"/);
     const asset=viewer.match(/download="[^"]+\.pdf" href="(\/assets\/library\/([a-z-]+)-([0-9a-f]{8})\.pdf)"/);
@@ -146,20 +189,29 @@ test('Word and PPTX samples have matching PDFs and accessible per-page artwork',
     assert.equal(pages.length,count);
     assert.equal(new Set(pages).size,count);
     assert.ok(viewer.includes('1 / '+count+'</output>'));
-    assert.ok(viewer.includes('src="/assets/library/proof/'+proof+'-1.png"'));
     for(const [index,alt] of pages.entries()){
       assert.ok(alt.trim());
-      const file='/assets/library/proof/'+proof+'-'+(index+1)+'.png';
+      const cover=id==='sop-ppt'&&index===0;
+      const file='/assets/library/proof/'+proof+'-'+(index+1)+(cover?'.jpg':'.png');
+      if(index===0)assert.ok(viewer.includes('src="'+file+'"'));
       const image=readFileSync(new URL('../../public'+file,import.meta.url));
-      assert.equal(image.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
-      assert.equal(Math.max(image.readUInt32BE(16),image.readUInt32BE(20)),2000);
+      if(cover){
+        assert.equal(image.subarray(0,3).toString('hex'),'ffd8ff');
+        const frame=image.indexOf(Buffer.from('ffc0001108','hex'));
+        assert.ok(frame>0);
+        assert.deepEqual([image.readUInt16BE(frame+7),image.readUInt16BE(frame+5)],[2000,1125]);
+      }else{
+        assert.equal(image.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+        assert.equal(Math.max(image.readUInt32BE(16),image.readUInt32BE(20)),2000);
+      }
       paths.add(file);
     }
     paths.add(path);
   }
-  assert.equal(paths.size,18);
-  assert.doesNotMatch(resourceMarkup(main),/view-example|\.pdf"/);
-  assert.equal(exampleViewer(main),'');
+  assert.equal(paths.size,27);
+  const withoutExample=libraryResource('sop-order');
+  assert.doesNotMatch(resourceMarkup(withoutExample),/view-example|\.pdf"/);
+  assert.equal(exampleViewer(withoutExample),'');
   assert.equal(exampleViewer({id:'__proto__'}),'');
 });
 

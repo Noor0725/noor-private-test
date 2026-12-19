@@ -6,6 +6,14 @@ import { archiveEntries, libraryCategory } from './source-archive.js';
 const cache = new WeakMap();
 const PAGE_SIZE = 50;
 const normalized = text => String(text).normalize('NFKC').toLowerCase().replace(/\s+/gu,' ');
+// Headings pair Chinese with names such as PPT or WPS. Only join words in a
+// catalogue heading or a declared search phrase, never across archived text.
+function topicMatch({title,tags},phrase,words){
+  if(title===phrase)return 4;
+  if(title.includes(phrase)||tags.includes(phrase))return 3;
+  if(words.every(word=>title.includes(word)))return 2;
+  return Number(words.every(word=>title.includes(word)||tags.includes(word)));
+}
 export const shelfValue = q => q.get('shelf')==='all'?'':q.get('shelf')||'';
 export function libraryIndex(d) {
   if (cache.has(d)) return cache.get(d);
@@ -13,7 +21,7 @@ export function libraryIndex(d) {
     versions = new Map(),
     references = new Map(),
     projectNames = new Map(),
-    search = new Map();
+    search = new Map(), topics = new Map();
   for (const p of d.projects) projectNames.set(p.id, p.name);
   for (const m of d.workspace.materials) {
     materials.set(m.id, m);
@@ -31,14 +39,19 @@ export function libraryIndex(d) {
     const {id,resource}=material;
     const labels=categories.length===businessCategories.length?[]:
       businessCategories.filter(([key])=>categories.includes(key)).map(([,label])=>label);
-    search.set(id,normalized([resource?.keywords||'模板 母版',format,...labels,version.content].join(' ')));
+    const title=normalized(material.name).replaceAll(' ','');
+    const tags=normalized(resource?.keywords||'模板 母版').split(' ');
+    if(!resource)tags.push(...labels.flatMap(label=>['模板','母版'].map(kind=>normalized(label+kind))));
+    if(resource?.shelf==='prompt')tags.push(...labels.map(label=>normalized(label+'提示词')));
+    topics.set(id,{title,tags});
+    search.set(id,normalized([title,...tags,format,...labels,version.content].join(' ')));
     versions.set(id,new Map([[version.id,version]]));
   }
   const entries = archiveEntries(d);
   const finalText = new Map(entries.filter(row=>row.destination).map(({material,version})=>[
     version, normalized([material.name,material.source,version.label,version.summary,material.type==='text'?version.content:''].join(' '))
   ]));
-  const result = { entries, standards, resources, materials, versions, references, projectNames, search, finalText };
+  const result = { entries, standards, resources, materials, versions, references, projectNames, search, topics, finalText };
   cache.set(d, result);
   return result;
 }
@@ -49,7 +62,7 @@ export function libraryPage(d, q) {
     keywords = normalized(q.get('q')||'').trim().split(' ').filter(Boolean);
   const shelf = shelfValue(q), category = libraryCategory(q.get('category'));
   const includeAll=!type&&(q.get('view')==='files'||q.get('shelf')==='all'||keywords.length);
-  const pool = [...index.entries];
+  const pool = [];
   if(includeAll||shelf==='templates'||q.get('selected')?.startsWith('standard-'))pool.push(...index.standards);
   if(includeAll||resourceShelves.some(item=>item.id===shelf)||libraryResource(q.get('selected'))){
     // Let a selected discipline lead with its own guides. Keep the cached
@@ -58,7 +71,12 @@ export function libraryPage(d, q) {
     const resources=category?[...index.resources].sort((a,b)=>priority(b)-priority(a)):index.resources;
     pool.push(...resources);
   }
-  const entries = pool.filter((entry) => {
+  if(keywords.length){
+    const phrase=keywords.join('');
+    const scores=new Map(pool.map(row=>[row,topicMatch(index.topics.get(row.material.id),phrase,keywords)]));
+    pool.sort((a,b)=>scores.get(b)-scores.get(a));
+  }
+  const entries = [...index.entries,...pool].filter((entry) => {
     const { material: m } = entry;
     return (
       (!shelf || entry.shelf === shelf) &&

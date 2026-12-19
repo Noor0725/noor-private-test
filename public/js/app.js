@@ -12,9 +12,9 @@ import {readRoute,detailPresentation,readingTransition,mountDetailNavigation,pla
 import {mountReferencePageTransition} from './reference-page-transition.js';
 import {projectPhotoURL} from './project-photo.js';
 import {filledPrompt,libraryResource} from './library-resources.js';
-import {exampleViewer,mountExample} from './library-examples.js';
+import {exampleName,exampleViewer,mountExample} from './library-examples.js';
 import {jumpToSection,promptForm} from './library-resource-view.js';
-import {checkForm,hasChecks,refreshCheck} from './library-checks.js';
+import {checkForm,hasChecks,mountCheck,refreshCheck} from './library-checks.js';
 import {mountSlidePlan,slidePlanForm} from './library-slide-form.js';
 import {mountLibraryLoop} from './library-loop.js';
 import {detailPageMarkup} from './detail-page.js';
@@ -309,13 +309,9 @@ function syncStage(form){
  const project=state.data.projects.find(p=>p.id===form.dataset.project);
  if(project)form.querySelector('output').textContent=roundScope(project,formPlan(form));
 }
-dialog.addEventListener('change',event=>{
- const form=event.target.form;
- if(form?.id==='library-check'&&event.target.name==='version')refreshCheck(form);
-});
 dialog.addEventListener('input',event=>{
  const form=event.target.closest('form');
- if(form?.id==='library-check'){refreshCheck(form,event.target.name==='version');return;}
+ if(form?.id==='library-check')return;
  if(form?.id==='library-prompt'){
   const item=libraryResource(form.dataset.resource);
   const values=[...form.querySelectorAll('textarea:not([readonly])')].map(node=>node.value);
@@ -502,6 +498,13 @@ async function waitForAuditScroll(){
  }
 }
 
+function renderSideFeeds(){
+ // The library reader and shelf preview consume neither feed. Replacing them
+ // on a late response would discard focus, selections and copy feedback.
+ if(document.documentElement.dataset.detailPage==='library'&&route().path[0]==='library')return;
+ void render();
+}
+
 async function load({feedReady=false}={}){
  if(state.loading)return;state.loading=true;state.error='';
  const earlyResponse=window.noorProjectRead;delete window.noorProjectRead;
@@ -524,8 +527,8 @@ async function load({feedReady=false}={}){
   state.loading=false;
   const delayed=queuedProjectNavigation;queuedProjectNavigation=null;
   if(delayed)navigatePage(delayed);else render();
-  if(overviewQueue)void readTextQueue().then(()=>{if(!state.loading)void render();});
-  if(!activityReady){await activity;render();}
+  if(overviewQueue)void readTextQueue().then(()=>{if(!state.loading)renderSideFeeds();});
+  if(!activityReady){await activity;renderSideFeeds();}
   if(isMacWorkspace&&state.hasLoaded&&!state.error&&route().q.get('textTasks')==='1'){location.replace(letterUrl());}
  }
 }
@@ -968,7 +971,7 @@ document.addEventListener('click',async event=>{
  }
  if(action==='view-example'){
   const item=libraryResource(b.dataset.resource),body=exampleViewer(item);
-  if(body){show(item.name,body,b);mountExample(dialog,item);}
+  if(body){show(exampleName(item),body,b);mountExample(dialog,item);}
   return;
  }
  if(action==='fill-slide-plan'&&b.dataset.resource==='sop-ppt'){
@@ -978,7 +981,10 @@ document.addEventListener('click',async event=>{
  }
  if(action==='fill-inspection'){
   const item=libraryResource(b.dataset.resource);
-  if(item&&hasChecks(item.id))show(item.name,checkForm(item),b,{formDrawer:true});
+  if(item&&hasChecks(item.id)){
+   show(item.name,checkForm(item),b,{formDrawer:true});
+   mountCheck(dialog.querySelector('#library-check'));
+  }
   return;
  }
  if(b.form?.id==='library-check'&&['copy-inspection','download-inspection'].includes(action)){

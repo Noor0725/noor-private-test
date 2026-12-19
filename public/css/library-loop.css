@@ -329,7 +329,7 @@
 #detail-dialog :is(#library-check,#library-plan) .project-form-actions { display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap; }
 #detail-dialog :is(#library-check,#library-plan) output { font:500 14px/1.5 var(--font-ui); }
 #detail-dialog :is(#library-check,#library-plan) .button-row { margin:0 0 0 auto;flex-wrap:wrap;gap:8px; }
-#detail-dialog #library-plan [hidden], #detail-dialog #library-plan [role=alert]:empty { display:none!important; }
+#detail-dialog :is(#library-check,#library-plan) :is([hidden],[role=alert]:empty) { display:none!important; }
 #detail-dialog #library-plan :is(fieldset,[data-plan-rows]) { display:grid;gap:10px;min-width:0;padding:0;margin:0; }
 #detail-dialog #library-plan fieldset { border:0;border-top:1px solid currentColor;padding-block:12px; }
 #detail-dialog #library-plan legend { font:600 15px/1.5 var(--font-ui);padding:0 12px 0 0; }
