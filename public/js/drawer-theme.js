@@ -35,7 +35,7 @@ export function inheritWorkspaceSurface(target,trigger,route){
  const doc=target.ownerDocument;
  if(trigger?.closest?.('#detail-dialog')===target&&target.dataset.surface)return;
  const round=trigger?.closest?.('.round-project')||(['projects','workflows'].includes(route)&&doc.querySelector('#workflow-case-dialog[open] .round-project,#detail-page .round-project'));
- const reader=trigger?.closest?.('.night-material')||(route==='library'&&doc.querySelector('#detail-page .night-material'));
+ const reader=trigger?.closest?.('.night-material,.library-loop')||(route==='library'&&doc.querySelector('#detail-page .night-material'));
  const atlas=trigger?.closest?.('#chapter-library')||(route==='library'&&doc.querySelector('#chapter-library'));
  const control=trigger?.closest?.('#control-screen')||doc.querySelector('#control-screen:not([hidden])');
  const kind=round?'round':reader||atlas?'library':control?'control':'';

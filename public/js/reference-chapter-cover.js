@@ -33,7 +33,7 @@ export function mountReferenceChapterCover(root,clock){
   }
   keyboardHeld=obscured;
   if(outgoing.dataset.chapterCoverKeyboard!==String(obscured))outgoing.dataset.chapterCoverKeyboard=String(obscured);
-  const pinTop=`${height-geometry.rect(outgoing,view.scrollY).height}px`;
+  const pinTop=`${Math.min(0,height-geometry.rect(outgoing,view.scrollY).height)}px`;
   if(pinTop!==lastTop){outgoing.style.setProperty('--chapter-cover-top',pinTop);lastTop=pinTop;}
   const covering=String(!reduced&&top<height&&top>0);if(outgoing.dataset.chapterCover!==covering)outgoing.dataset.chapterCover=covering;
  }

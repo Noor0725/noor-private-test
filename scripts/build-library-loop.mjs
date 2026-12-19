@@ -30,7 +30,8 @@ replaceSection('type CachedImage =', 'function escapeHTML');
 replaceSection('function cadreMaxEdge()', 'export function createVerticalLoop');
 adapt('els.items ?? ORIGINAL_LINKS', 'els.items');
 replaceSection('  let isHovering = false;', '  let scrollSpeed');
-replaceSection('  const hoverCleanups:', '  function updateDimensions()', `  let copies = COPIES;
+replaceSection('  const hoverCleanups:', '  function updateDimensions()', `  const finite = originalLinks.length < 5;
+  let copies = finite ? 1 : COPIES;
   let viewportHeight = 0;
   let geometry: {top: number; height: number}[] = [];
   let lastPaint = NaN;
@@ -49,6 +50,9 @@ replaceSection('  const hoverCleanups:', '  function updateDimensions()', `  let
 
 `);
 replaceSection('  function updateDimensions()', '  function generateContent()', `  function updateDimensions() {
+    const previousHeight = viewportHeight;
+    const previousCopy = singleCopyHeight;
+    const selected = currentActiveLink ? links.indexOf(currentActiveLink) : -1;
     viewportHeight = container.getBoundingClientRect().height;
     lastPaint = NaN;
     requestPaint();
@@ -66,6 +70,9 @@ replaceSection('  function updateDimensions()', '  function generateContent()', 
       generateContent();
       measureRows();
     }
+    // A breakpoint changes both the row height and the viewport. Keep the
+    // selected record centered, even if regeneration replaced the active link.
+    if (selected >= 0 && (previousHeight !== viewportHeight || previousCopy !== singleCopyHeight)) select(selected);
   }
 
   function select(index: number) {
@@ -83,7 +90,7 @@ adapt('        const subtitle = escapeHTML(link.subtitle);\n        const img = 
         const name = escapeHTML(suffix ? link.text.slice(0, -suffix.length) : link.text);
         const title = '<span class="vloop__basename">' + name + '</span><span class="vloop__extension">' + suffix + '</span>';`);
 const oldRow = '        html += `<a href="${href}" target="_blank" rel="noopener noreferrer" data-img="${img}" data-set="${i}" data-index="${index}"><span class="vloop__title">${text}</span><span class="vloop__subtitle">${subtitle}</span></a>`;';
-const newRow = '        html += `<a class="vloop__row" id="library-loop-item-${i * originalLinks.length + index}" href="${href}" title="${text}" aria-label="${text}" aria-hidden="true" aria-selected="false" role="option" tabindex="-1" draggable="false" data-set="${i}" data-index="${index}"><span class="vloop__title">${title}</span></a>`;';
+const newRow = '        html += `<a class="vloop__row" id="library-loop-item-${i * originalLinks.length + index}" href="${href}" aria-label="${text}" aria-hidden="true" aria-selected="false" role="option" tabindex="-1" draggable="false" data-set="${i}" data-index="${index}"><span class="vloop__title">${title}</span></a>`;';
 adapt(oldRow, newRow);
 adapt('    requestAnimationFrame(() => updateDimensions());\n', '');
 replaceSection('  function activateCenterLink()', '  let isDragging = false;', `  function activateCenterLink() {
@@ -127,9 +134,10 @@ replaceSection('  function activateCenterLink()', '  let isDragging = false;', `
     const available = new Set(Array.from(closestCopy.values(), copy => copy.link));
     for (const [link, distance] of distances) {
       const selected = link === closestLink;
-      link.style.opacity = selected ? '1' : String(Math.exp(-.62 * distance * distance));
+      link.style.opacity = !available.has(link) ? '0' : selected ? '1' : String(Math.exp(-.50 * distance * distance));
       link.style.filter = selected ? 'none' : 'blur(' + Math.min(4.5, .95 * distance ** 1.45) + 'px)';
-      const hidden = String(!available.has(link));
+      // Very faint outer rows and duplicate copies are not actionable.
+      const hidden = String(!available.has(link) || distance > 2.5);
       if (link.getAttribute('aria-hidden') !== hidden) link.setAttribute('aria-hidden', hidden);
     }
     visibleLinks = visible;
@@ -167,6 +175,50 @@ adapt('  function startAnimation() {\n    const animate = () => {', `  function 
 adapt('      rafId = requestAnimationFrame(animate);\n    };\n    animate();', `      if (targetScrollSpeed || (scrollSpeed && currentPosition !== previous)) requestPaint();
       else scrollSpeed = 0;`);
 adapt('      if (!isHovering) {\n        activateCenterLink();\n      }', '      activateCenterLink();');
+// Short results keep real rows only. There is no momentum, modulo selection or
+// dead wheel/touch region around a single remaining hit.
+adapt('  generateContent();\n  preloadImportantImages();', `  generateContent();
+  if (finite) {
+    let selected = -1, lastStep = -Infinity, delta = 0;
+    function choose(index: number) {
+      const next = Math.min(links.length - 1, Math.max(0, index));
+      if (!links[next] || next === selected) return;
+      selected = next;
+      links.forEach((link, i) => {
+        const active = selected === i;
+        link.setAttribute('aria-selected', String(active));
+        link.setAttribute('aria-hidden', 'false');
+        link.style.opacity = active ? '1' : '.56';
+        if (active) link.classList.add(isMobile ? 'active-touch' : 'active-auto');
+        else link.classList.remove('active-touch', 'active-auto');
+      });
+      content.style.transform = 'translate3d(0, calc(var(--loop-center, 50%) - ' + (selected + .5) + ' * var(--loop-row-height)), 0)';
+      els.onActive?.(links[selected]);
+    }
+    function step(e: WheelEvent) {
+      if (!e.deltaY || e.ctrlKey || e.metaKey || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      const now = Date.now();
+      if (now - lastStep < 150) return;
+      if (Math.sign(delta) !== Math.sign(e.deltaY)) delta = 0;
+      delta += e.deltaY * (e.deltaMode ? 24 : 1);
+      if (Math.abs(delta) < 24) return;
+      choose(selected + Math.sign(delta));
+      delta = 0;
+      lastStep = now;
+    }
+    choose(els.initialIndex ?? 0);
+    if (links.length > 1) container.addEventListener('wheel', step, {passive: false});
+    return {
+      select: choose,
+      destroy: () => {
+        container.removeEventListener('wheel', step);
+        content.innerHTML = '';
+        content.style.transform = '';
+      }
+    };
+  }
+  preloadImportantImages();`);
 adapt('  preloadImportantImages();\n  setupHoverEffects();', '  updateDimensions();\n  if (els.initialIndex !== undefined) select(els.initialIndex);');
 adapt('  window.addEventListener("resize", onWindowResize);','  resizeObserver.observe(container);\n  window.addEventListener("resize", updateDimensions);');
 replaceSection('  if (originalLinks.length > 0) {', '  startAnimation();');

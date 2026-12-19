@@ -11,7 +11,7 @@ import {mountSettingsMotion} from './settings-motion.js';
 import {mountFlowSurfaces} from './flow-surfaces.js';
 import {mountProjectDisclosure} from './project-disclosure.js';
 import {internalActionMarkup} from './internal-actions.js';
-import {readRoute,isInspectorRoute} from './detail-navigation.js';
+import {readRoute,isInspectorRoute,detailPresentation} from './detail-navigation.js';
 import {flashPress} from './interaction-motion.js';
 import {mountRefinements,highlightArrival} from './chapter-refinements.js';
 import {demoHeading,workflowIntroMarkup} from './demo-story.js';
@@ -201,9 +201,9 @@ export function mountStream(rerender,ready=true,{ticker=null,mountStory=mountCha
  const root=document.querySelector('#route-view'),nav=root?.querySelector('.stream-nav'),toggle=nav?.querySelector('[data-stream-menu]');if(!toggle)return;
  // On a cold atlas visit the preceding chapters grow when the workspace and
  // webfonts arrive. Carry the requested section through those re-renders.
- const libraryEntry=location.hash==='#/library'||location.hash==='#/library?view=categories';
+ const libraryEntry=location.hash.split('?')[0]==='#/library'&&detailPresentation(readRoute(location.hash))==='chapter';
  if(!libraryEntry)libraryEntryPending=false;
- else if(!lastRoute)libraryEntryPending=true;
+ else if(!lastRoute||location.hash!==lastRoute||!ready)libraryEntryPending=true;
  const workflowEntry=location.hash==='#/workflows';
  if(!workflowEntry)workflowEntryPending=false;
  else if(!lastRoute||!ready)workflowEntryPending=true;

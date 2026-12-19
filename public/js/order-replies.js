@@ -76,9 +76,9 @@ export function replyDraft({channel,scene,category,scope='',review='',message=''
   return Object.hasOwn(texts,scene)?{route:(auto?scenes[scene]+' · ':'')+'待本人复核',text:texts[scene]}:manual('本人');
 }
 
-export function replySheet(project,template,appointment=project?.order?.firstReview){
+export function replySheet(project,template,appointment=project?.order?.firstReview,preferredCategory){
   const channel=project?.order?.channel||'qwj',qwj=channel==='qwj';
-  const category=template?.label||projectCategory(project?.category||'PPT');
+  const category=template?.label||projectCategory(project?.category||preferredCategory||'PPT');
   const categories=Object.fromEntries(Object.keys(questions).map(key=>[key,key]));
   if(!categories[category])categories[category]=category;
   return `<form class="order-form" id="reply-sheet" data-ephemeral autocomplete="off">

@@ -25,6 +25,14 @@ test('compatibility registry accounts for every archive and ignores unrelated lo
 
 test('the last published workspace and its lazy letter imports remain byte compatible', () => {
   const expected = {
+    'noor-visual/e8e46f0058fee1a5eeb5467b/analogue.otf': 'debedf5471090f6217d7f0e329093b61668e975b7502214df58e1c8553309710',
+    'noor-visual/e8e46f0058fee1a5eeb5467b/chapter-fonts.css': '20cb7aceb3f136e46a59ec0154de686fb4506c487b73729a5ade19fe2b49baaa',
+    'noor-visual/e8e46f0058fee1a5eeb5467b/manifest.json': 'd448c38abfc04dc1c54d79af1b3ab1d372866751cef53b8e2585986c55d93c32',
+    'noor-visual/e8e46f0058fee1a5eeb5467b/workspace.css': 'f22d6e86fbd24e8159de5d49e520289164813600dcee42cc6919ed3d9f6ac286',
+    'noor-visual/e8e46f0058fee1a5eeb5467b/workspace.js': '22db5d9eacfd70063c0aa7f1aa2183456d8f9a298b7dfbedae993d803aa3e87b',
+    'connect/bundles/chunk-XNTL6ICA.js': 'be73ae9b15634ba62f152555399cf38381d24cedb64bd1f9c3d6b016dac13e71',
+    'connect/bundles/chunk-3Y6X5JYB.js': '510693f3cc259e8370aeb1370af8857ddf28dbaed90a6a04fac10f886c1fce9a',
+    'connect/bundles/connect-B3MNLNVK.js': 'cbd7a9a0c6b72c5492b2ab6032cfa2ad87e5f6d04af37af3f312882d038e5b26',
     'noor-visual/2e2d4260c5615d7e36ebbd92/analogue.otf': 'debedf5471090f6217d7f0e329093b61668e975b7502214df58e1c8553309710',
     'noor-visual/2e2d4260c5615d7e36ebbd92/chapter-fonts.css': '20cb7aceb3f136e46a59ec0154de686fb4506c487b73729a5ade19fe2b49baaa',
     'noor-visual/2e2d4260c5615d7e36ebbd92/manifest.json': '9c156e8392103dc31a43cf101df43f28d9bbd7de657742105d579443b2a1986f',

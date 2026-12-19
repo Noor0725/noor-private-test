@@ -25,6 +25,6 @@ export function studyHeading(id,index,copy){
 export function editorialHeading(id,index,copy){
  if(id==='projects')return `<header class="demo-heading editorial-heading" data-demo-heading="projects"><div class="demo-title"><p class="demo-english chapter-display-title chapter-hero-title" id="stream-title-projects" role="heading" aria-level="2" tabindex="-1"><span>${copy[0][0]}</span></p><p class="demo-eyebrow"><span>${String(index+1).padStart(2,'0')} / ${CHAPTER_COUNT}</span><span>${copy[2]}</span></p></div></header>`;
  const media=chapterVideoMarkup(id);
- const introduction=`<h2 id="stream-title-${id}" tabindex="-1">${copy[1]}</h2><p class="demo-description">${copy[3]}</p>`;
+ const introduction=`<h2 id="stream-title-${id}" tabindex="-1">${copy[1]}</h2>${copy[3]?`<p class="demo-description">${copy[3]}</p>`:''}`;
  return `<header class="demo-heading editorial-heading" data-demo-heading="${id}"><div class="demo-title"><p class="demo-eyebrow"><span>${String(index+1).padStart(2,'0')} / ${CHAPTER_COUNT}</span><span>${copy[2]}</span></p><p class="demo-english chapter-display-title chapter-hero-title" aria-hidden="true">${copy[0].map(line=>`<span>${line}</span>`).join('')}</p>${introduction}</div><figure class="editorial-film" data-stream-scene="${id}">${media}</figure></header>`;
 }

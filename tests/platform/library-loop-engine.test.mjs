@@ -19,7 +19,7 @@ function rig(mobile){
  set('requestAnimationFrame',f=>{const id=++serial;frame.set(id,f);return id});set('cancelAnimationFrame',id=>frame.delete(id));
  set('setTimeout',(f,delay)=>{const id=++serial;timers.set(id,{f,at:now+delay});return id});set('clearTimeout',id=>timers.delete(id));
  const dateNow=Date.now;Date.now=()=>now;
- return {container,content,cadre,coverage:()=>({top:links[0]?.getBoundingClientRect().top,bottom:links.at(-1)?.getBoundingClientRect().bottom,active:links.filter(l=>l.classList.contains(mobile?'active-touch':'active-auto')).length,height:viewportHeight}),resize:h=>{viewportHeight=h;events.get('window:resize')?.();},emit:(name,e)=>events.get(name)?.(e),tick(ms=16){now+=ms;for(const [id,t]of timers)if(t.at<=now){timers.delete(id);t.f();}const next=frame;frame=new Map();for(const f of next.values())f();},sample:()=>[content.style.transform,links.findIndex(l=>l.classList.contains(mobile?'active-touch':'active-auto'))],pending:()=>frame.size,restore(){Date.now=dateNow;for(const [k,v]of saved){if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k];}}};
+ return {container,content,cadre,rows:()=>links,coverage:()=>({top:links[0]?.getBoundingClientRect().top,bottom:links.at(-1)?.getBoundingClientRect().bottom,active:links.filter(l=>l.classList.contains(mobile?'active-touch':'active-auto')).length,height:viewportHeight}),resize:h=>{viewportHeight=h;events.get('window:resize')?.();},emit:(name,e)=>events.get(name)?.(e),tick(ms=16){now+=ms;for(const [id,t]of timers)if(t.at<=now){timers.delete(id);t.f();}const next=frame;frame=new Map();for(const f of next.values())f();},sample:()=>[content.style.transform,links.findIndex(l=>l.classList.contains(mobile?'active-touch':'active-auto'))],pending:()=>frame.size,restore(){Date.now=dateNow;for(const [k,v]of saved){if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k];}}};
 }
 async function simulate(create,mobile){
  const env=rig(mobile),items=Array.from({length:8},(_,i)=>({text:'Item '+i,subtitle:'Metadata',img:'image-'+i,link:'#/library?selected='+i}));
@@ -42,16 +42,42 @@ test('the runtime includes the reference physics and uses the host for images an
  assert.doesNotMatch(runtime,/Retro Military|Surreal Nature|mouseenter|backgroundImage/);
 });
 
-for(const count of [1,2])test(`${count} record(s) cover the viewport through forward/reverse wraps and resizing`,async()=>{
- const env=rig(true),items=Array.from({length:count},(_,i)=>({text:'Single line '+i+'.md',subtitle:'Metadata',img:'image-'+i,link:'#/library?selected='+i}));
+for(const count of [1,2,3,4])test(`${count} real records stay unique and bounded through selection and resizing`,()=>{
+ const env=rig(false),items=Array.from({length:count},(_,i)=>({text:'Row '+i,link:'#/library?selected='+i}));
  const api=adapted({...env,items});
  try{
-  for(let frame=0;frame<1000;frame++){
-   if(frame%30===0)env.emit('wheel',{deltaY:frame<500?600:-600,preventDefault(){}});
-   if(frame===300)env.resize(1600);if(frame===700)env.resize(500);
-   env.tick();const view=env.coverage();assert.ok(view.top<=0.01);assert.ok(view.bottom>=view.height);assert.equal(view.active,1);
+  const check=index=>{
+   assert.equal(env.rows().length,count);
+   assert.equal(env.coverage().active,1);
+   assert.equal(env.sample()[1],index);
+   assert.ok(env.rows().every(row=>row.attrs['aria-hidden']==='false'));
+   assert.equal(env.pending(),0);
+  };
+  check(0);
+  api.select(-1);check(0);
+  let prevented=false;
+  env.emit('wheel',{deltaY:96,preventDefault(){prevented=true;}});
+  assert.equal(prevented,count>1);
+  check(count===1?0:1);
+  api.select(count+1);check(count-1);
+  env.resize(460);env.tick(180);check(count-1);
+  env.emit('wheel',{deltaY:-80,preventDefault(){}});
+  check(Math.max(0,count-2));
+  env.resize(1300);env.tick();check(Math.max(0,count-2));
+ }finally{api.destroy();assert.equal(env.pending(),0);env.restore();}
+});
+
+test('a long list keeps the same record when switching layouts and copy counts',()=>{
+ const env=rig(false);
+ const items=Array.from({length:6},(_,i)=>({text:'Item '+i,link:'#/library?selected='+i}));
+ const api=adapted({...env,items,initialIndex:5});
+ try{
+  for(const height of [138,680,1850,438,850]){
+   env.resize(height);env.tick();
+   assert.equal(env.sample()[1]%items.length,5);
+   assert.equal(env.coverage().active,1);
   }
- }finally{await Promise.resolve();api.destroy();assert.equal(env.pending(),0);env.restore();}
+ }finally{api.destroy();env.restore();}
 });
 
 test('library stops requesting frames at rest and wakes for selection, input and resize',()=>{

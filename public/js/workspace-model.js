@@ -1,3 +1,4 @@
+import {businessCategories} from './business-categories.js';
 import {validateAttachment} from './local-files.js';
 import {hasInputBinding,currentReviews,TEMPLATES,defaultTemplate,outdatedInputs,invalidateInputReviews} from './input-context.js';
 // Inputs, template selection and manual handoff receipts extend the v3 demo data.
@@ -35,6 +36,7 @@ export function validateWorkspace(d){
   arrayUnique(w.materials,'输入材料');arrayUnique(w.references,'资料引用',r=>`${r.projectId}/${r.materialId}`);arrayUnique(w.plans,'项目流程',r=>r.projectId);arrayUnique(w.handoffs,'交接记录');
   const allVersions=new Set();
   for(const m of w.materials){
+    checkCategory(m.archiveCategory);
     check(m.archiveShelf===undefined||['incoming','templates','final'].includes(m.archiveShelf),'资料分库无效');
     check(id(m.id)&&text(m.name)&&text(m.source)&&['text','image','pdf','restricted'].includes(m.type),'输入材料字段缺失或无效');
     arrayUnique(m.versions,'来源版本');check(m.versions.length>0,'来源版本不能为空');
@@ -102,11 +104,15 @@ export function recordHandoff(d,projectId,recipient,note,now,uid){
   d.workspace.handoffs.unshift({id:uid,projectId,recipient,note:note.trim(),at:now,source:d.isDemo?'demo':'personal',signature:run.signature,outputs:run.outputs,inputs:run.inputs});
   event(d,projectId,d.isDemo?'记录人工交接（演示）':'记录人工交接','交接',`${d.isDemo?'演示接收方':'记录接收方'}：${recipient}。${note.trim()} 仅保存版本快照，未发送、未执行，不代表对外交付。`,now,`${uid}-event`);
 }
-export function createSource(d,{name,source,content,archiveShelf},uid){
+function checkCategory(value){
+ check(value===undefined||businessCategories.some(([id])=>id===value),'业务品类无效');
+}
+export function createSource(d,{name,source,content,archiveShelf,archiveCategory},uid){
+  checkCategory(archiveCategory);
   check(archiveShelf===undefined||['incoming','templates'].includes(archiveShelf),'请选择来件或母版分库');
   check(d.workspace,'资料库尚未就绪');check(text(name)&&name.trim().length<=160&&text(source)&&source.trim().length<=200&&text(content)&&content.length<=30000,'请填写资料名称、来源与正文，并遵守长度限制');
   check(id(uid)&&!d.workspace.materials.some(m=>m.id===uid),'资料标识重复或无效');
-  const m={id:uid,name:name.trim(),source:source.trim(),...(archiveShelf?{archiveShelf}:{}),type:'text',currentVersionId:uid+'-v1',versions:[{id:uid+'-v1',label:'v1.0',summary:'本地创建的文字输入材料',content}]};
+  const m={id:uid,name:name.trim(),source:source.trim(),...(archiveShelf?{archiveShelf}:{}),...(archiveCategory?{archiveCategory}:{}),type:'text',currentVersionId:uid+'-v1',versions:[{id:uid+'-v1',label:'v1.0',summary:'本地创建的文字输入材料',content}]};
   d.workspace.materials.push(m);return m;
 }
 export function updateSource(d,materialId,content,summary,uid){
@@ -118,7 +124,8 @@ export function updateSource(d,materialId,content,summary,uid){
   m.versions.push(v);m.currentVersionId=uid;invalidateInputReviews(d,d.workspace.references.filter(r=>r.materialId===m.id).map(r=>r.projectId));return v; // Project references remain pinned.
 }
 
-export function saveFileSource(d,{materialId,name,source,attachment,content,summary,archiveShelf},uid){
+export function saveFileSource(d,{materialId,name,source,attachment,content,summary,archiveShelf,archiveCategory},uid){
+ checkCategory(archiveCategory);
  check(archiveShelf===undefined||['incoming','templates'].includes(archiveShelf),'请选择来件或母版分库');
  check(hasInputBinding(d),'文件入库仅用于新版个人工作区');validateAttachment(attachment);
  check(text(source)&&source.length<=200&&text(summary)&&summary.length<=1000,'请填写来源与版本说明');
@@ -129,6 +136,6 @@ export function saveFileSource(d,{materialId,name,source,attachment,content,summ
  if(type==='text')check(text(content),'文字内容不能为空');
  if(m)check(!m.versions.some(v=>attachment.fileId?v.attachment?.sha256===attachment.sha256:v.attachment?.base64===attachment.base64),'文件内容与历史版本相同');
  const v={id:uid+'-file',label:m?`v1.${m.versions.length}`:'v1.0',summary:summary.trim(),attachment,...(type==='text'?{content}:{})};
- if(m){m.versions.push(v);m.currentVersionId=v.id;}else{check(text(name)&&name.length<=160,'请填写资料名称');m={id:uid,name:name.trim(),source:source.trim(),type,...(archiveShelf?{archiveShelf}:{}),currentVersionId:v.id,versions:[v]};d.workspace.materials.push(m);}
+ if(m){m.versions.push(v);m.currentVersionId=v.id;}else{check(text(name)&&name.length<=160,'请填写资料名称');m={id:uid,name:name.trim(),source:source.trim(),type,...(archiveShelf?{archiveShelf}:{}),...(archiveCategory?{archiveCategory}:{}),currentVersionId:v.id,versions:[v]};d.workspace.materials.push(m);}
  invalidateInputReviews(d,d.workspace.references.filter(r=>r.materialId===m.id).map(r=>r.projectId));return m;
 }

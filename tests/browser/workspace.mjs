@@ -246,6 +246,79 @@ try {
       assert.equal(await drawer.getAttribute('data-surface'),'library');
       assert.equal(await drawer.locator('[name=templateId]').inputValue(),'standard-pitch');
       await page.keyboard.press('Escape');
+      // Reproduce a category switch, an atlas round trip, and the archived
+      // few-item and full-list cases without changing any workspace records.
+      const selectedRow = page.locator('.vloop__row[aria-selected=true]');
+      const archiveRows = page.locator('.vloop__row');
+      const atlasReady = async () => {
+        await page.waitForFunction(() => {
+          const cards = [...document.querySelectorAll('.archive-shelf')];
+          const next = document.querySelector('#chapter-agents')?.getBoundingClientRect();
+          if (!next || cards.length !== 3 || document.documentElement.dataset.pageTransition) return false;
+          return cards.every(card => {
+            const {left, top, bottom} = card.getBoundingClientRect();
+            if (bottom > next.top + 1 || top < -1) return false;
+            return bottom > innerHeight || card.contains(document.elementFromPoint(left + 40, bottom - 16));
+          });
+        });
+      };
+      const routeSettled = () => page.waitForFunction(() => !document.documentElement.dataset.pageTransition);
+      await open('#/library', '.library-atlas');
+      await atlasReady();
+      await page.locator('.archive-categories [data-noor-route*="category=paper"]').click();
+      await page.locator('.archive-categories [aria-pressed=true]').filter({hasText:'论文'}).waitFor();
+      await atlasReady();
+      await page.locator('.archive-shelf[data-noor-route*="shelf=templates"]').click();
+      await selectedRow.waitFor({state:'visible'});
+      await routeSettled();
+      assert.equal(await archiveRows.count(), 1);
+      assert.equal(await archiveRows.first().getAttribute('title'), null);
+      const filter = page.locator('.library-loop [name=category]');
+      assert.equal(await filter.inputValue(), 'paper');
+      await filter.selectOption('slides');
+      await page.waitForFunction(() => document.querySelectorAll('.vloop__row').length===3);
+      await routeSettled();
+      const second = archiveRows.nth(1);
+      const name = await second.innerText();
+      if (!isMobile) {
+        await second.hover();
+        await page.waitForFunction(text=>document.querySelector('.archive-document h1')?.textContent===text,name);
+      }
+      await second.click();
+      assert.equal(await selectedRow.innerText(), name);
+      assert.equal(await page.locator('.archive-document h1').textContent(), name);
+      await page.locator('#library-loop-list').press('End');
+      assert.equal(await selectedRow.getAttribute('data-index'), '2');
+      await selectedRow.click();
+      await page.locator('.night-material [data-action=save-template]').click();
+      await page.waitForFunction(()=>!document.querySelector('#detail-dialog').getAnimations().length);
+      assert.ok(await drawer.evaluate(el=>{
+        const box=el.getBoundingClientRect();
+        return box.top>=0 && box.bottom<=innerHeight+1 && el.scrollWidth<=el.clientWidth+1;
+      }));
+      await page.keyboard.press('Escape');
+      await page.locator('.noor-detail-nav [data-detail-return]').click();
+      await selectedRow.waitFor();
+      assert.equal(await selectedRow.getAttribute('data-index'), '2');
+      await page.locator('.archive-back').click();
+      await page.locator('.library-atlas').waitFor();
+      await atlasReady();
+      assert.equal(await page.locator('.archive-categories [aria-pressed=true]').innerText(), 'PPT');
+      await open('#/library?view=files&shelf=all', '.vloop__row[aria-selected=true]');
+      await routeSettled();
+      assert.ok(await page.locator('.vloop-pager option').count() >= 10);
+      assert.equal(await page.locator('.archive-tabs [aria-pressed=true]').innerText(), '全部');
+      await page.locator('.archive-tabs [data-noor-route*="shelf=prompt"]').click();
+      await page.waitForFunction(()=>location.hash.includes('shelf=prompt')&&!document.documentElement.dataset.pageTransition);
+      await page.locator('#archive-search').fill('文献综述');
+      await page.waitForFunction(()=>document.querySelectorAll('.vloop__row').length===1 &&
+        document.querySelector('.archive-document h1')?.textContent.includes('研究现状'));
+      assert.equal(await page.locator('#archive-search').evaluate(el=>el.selectionStart),4);
+      await page.locator('.archive-paper-actions [data-action=fill-prompt]').click();
+      await drawer.locator('textarea[name=v0]').fill('复核示例');
+      assert.ok((await drawer.locator('textarea[name=result]').inputValue()).includes('复核示例'));
+      await page.keyboard.press('Escape');
+      await page.locator('#library-prompt').waitFor({state:'detached'});
       await open('#/control','#control-screen [data-action="new-project"]');
       await uiText('#control-screen .cc-number');
       await page.locator('#control-screen [data-action="new-project"]').click();

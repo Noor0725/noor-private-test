@@ -1,8 +1,9 @@
 import { escapeHtml as e, formActions } from './markup.js';
+import {libraryResource,resourceHref} from './library-resources.js';
 import {renderNightMarkdown} from './night-markdown.js';
 import { orderTemplate, orderTemplates } from './order-templates.js';
 import { archiveEntries } from './source-archive.js';
-import { projectCategory } from './business-categories.js';
+import { businessCategories,projectCategory } from './business-categories.js';
 import { appointment, channels, defaultPlan, modes, stages, hostNames, roundScope } from './order-policy.js';
 import { roundName } from './project-rounds.js';
 
@@ -14,10 +15,12 @@ const formButton=(action,id,text,css='outline-button')=>
 
 export function standardActions(id,canCreate){
   const t=orderTemplate(id);
+  const prompt=libraryResource(id.replace(/^standard-/, 'prompt-'));
   const download='data:text/markdown;charset=utf-8,'+encodeURIComponent(t.content);
-  return `<div class="button-row night-source-actions">
+  return `<div class="button-row night-source-actions" data-reference-text-motion="off">
     ${canCreate?formButton('use-template',id,'用此模板新建'):''}
-    ${formButton('intake-packet',id,'business 接单格式')}
+    ${formButton('intake-packet',id,'接单信息')}
+    ${prompt?`<a class="outline-button" href="${e(resourceHref(prompt,t.category))}">制作提示词</a>`:''}
     ${formButton('copy-template',id,'复制模板')}
     <a class="outline-button" download="${e(t.name)}.md" href="${e(download)}">下载模板</a>
     ${canCreate?formButton('save-template',id,'另存副本'):''}
@@ -31,7 +34,7 @@ export function standardBody(version){
 export function templateCopyForm(template){
   return `<form id="source-form" data-template="${template.id}" class="order-form">
     <label>母版名称<input name="name" value="${e(template.name)} · 模板" maxlength="160" required></label>
-    <input type="hidden" name="source" value="自用模板"><input type="hidden" name="archiveShelf" value="templates">
+    <input type="hidden" name="source" value="自用模板"><input type="hidden" name="archiveCategory" value="${e(template.category)}"><input type="hidden" name="archiveShelf" value="templates">
     <label>正文<textarea name="content" maxlength="30000" rows="14" required>${e(template.content)}</textarea></label>
     ${formActions('保存副本')}</form>`;
 }
@@ -146,9 +149,13 @@ export function orderStrip(project,round,number,{active,current,canTransfer,comp
   const meta=tags.filter(Boolean).map(text=>e(text));
   if(t)meta.push(`<a href="#/library?view=files&amp;shelf=templates&amp;selected=${t.id}">${e(t.name)}</a>`);
   const time=scheduled?(number>1?'本轮看稿 ':'首次看稿 ')+scheduled.replace('T',' '):'';
+  const category=businessCategories.find(([,label])=>label===projectCategory(project.category))?.[0];
+  const prompt=t&&libraryResource(t.id.replace(/^standard-/,'prompt-'));
+  const promptLink=prompt?resourceHref(prompt,category):category?'#/library?view=files&shelf=prompt&category='+category:'';
   const actions=[
     active&&!round?.decision?button('edit-project',round?'调整时间':'编辑需求'):'',
     button('reply-sheet','企微草稿'),
+    promptLink?`<button type="button" data-noor-route="${e(promptLink)}">制作提示词</button>`:'',
   ];
   const controls=items=>`<div class="round-toolbar-actions">${items.join('')}</div>`;
   const dispatchable=current&&round?.plan&&!complete;

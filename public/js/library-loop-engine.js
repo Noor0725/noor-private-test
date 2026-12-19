@@ -43,7 +43,8 @@ function createVerticalLoop(els) {
   let scrollTimeout;
   const friction = profile.friction;
   const maxSpeed = profile.maxSpeed;
-  let copies = COPIES;
+  const finite = originalLinks.length < 5;
+  let copies = finite ? 1 : COPIES;
   let viewportHeight = 0;
   let geometry = [];
   let lastPaint = NaN;
@@ -59,6 +60,9 @@ function createVerticalLoop(els) {
     });
   }
   function updateDimensions() {
+    const previousHeight = viewportHeight;
+    const previousCopy = singleCopyHeight;
+    const selected = currentActiveLink ? links.indexOf(currentActiveLink) : -1;
     viewportHeight = container.getBoundingClientRect().height;
     lastPaint = NaN;
     requestPaint();
@@ -76,6 +80,7 @@ function createVerticalLoop(els) {
       generateContent();
       measureRows();
     }
+    if (selected >= 0 && (previousHeight !== viewportHeight || previousCopy !== singleCopyHeight)) select(selected);
   }
   function select(index) {
     const count = originalLinks.length;
@@ -94,7 +99,7 @@ function createVerticalLoop(els) {
         const suffix = /\.[a-z0-9]{1,12}$/i.exec(link.text)?.[0] || "";
         const name = escapeHTML(suffix ? link.text.slice(0, -suffix.length) : link.text);
         const title = '<span class="vloop__basename">' + name + '</span><span class="vloop__extension">' + suffix + "</span>";
-        html += `<a class="vloop__row" id="library-loop-item-${i * originalLinks.length + index}" href="${href}" title="${text}" aria-label="${text}" aria-hidden="true" aria-selected="false" role="option" tabindex="-1" draggable="false" data-set="${i}" data-index="${index}"><span class="vloop__title">${title}</span></a>`;
+        html += `<a class="vloop__row" id="library-loop-item-${i * originalLinks.length + index}" href="${href}" aria-label="${text}" aria-hidden="true" aria-selected="false" role="option" tabindex="-1" draggable="false" data-set="${i}" data-index="${index}"><span class="vloop__title">${title}</span></a>`;
       });
     }
     content.innerHTML = html;
@@ -139,9 +144,9 @@ function createVerticalLoop(els) {
     const available = new Set(Array.from(closestCopy.values(), (copy) => copy.link));
     for (const [link, distance] of distances) {
       const selected = link === closestLink;
-      link.style.opacity = selected ? "1" : String(Math.exp(-0.62 * distance * distance));
+      link.style.opacity = !available.has(link) ? "0" : selected ? "1" : String(Math.exp(-0.5 * distance * distance));
       link.style.filter = selected ? "none" : "blur(" + Math.min(4.5, 0.95 * distance ** 1.45) + "px)";
-      const hidden = String(!available.has(link));
+      const hidden = String(!available.has(link) || distance > 2.5);
       if (link.getAttribute("aria-hidden") !== hidden) link.setAttribute("aria-hidden", hidden);
     }
     visibleLinks = visible;
@@ -226,6 +231,45 @@ function createVerticalLoop(els) {
     else scrollSpeed = 0;
   }
   generateContent();
+  if (finite) {
+    let choose = function(index) {
+      const next = Math.min(links.length - 1, Math.max(0, index));
+      if (!links[next] || next === selected) return;
+      selected = next;
+      links.forEach((link, i) => {
+        const active = selected === i;
+        link.setAttribute("aria-selected", String(active));
+        link.setAttribute("aria-hidden", "false");
+        link.style.opacity = active ? "1" : ".56";
+        if (active) link.classList.add(isMobile ? "active-touch" : "active-auto");
+        else link.classList.remove("active-touch", "active-auto");
+      });
+      content.style.transform = "translate3d(0, calc(var(--loop-center, 50%) - " + (selected + 0.5) + " * var(--loop-row-height)), 0)";
+      els.onActive?.(links[selected]);
+    }, step = function(e) {
+      if (!e.deltaY || e.ctrlKey || e.metaKey || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      const now = Date.now();
+      if (now - lastStep < 150) return;
+      if (Math.sign(delta) !== Math.sign(e.deltaY)) delta = 0;
+      delta += e.deltaY * (e.deltaMode ? 24 : 1);
+      if (Math.abs(delta) < 24) return;
+      choose(selected + Math.sign(delta));
+      delta = 0;
+      lastStep = now;
+    };
+    let selected = -1, lastStep = -Infinity, delta = 0;
+    choose(els.initialIndex ?? 0);
+    if (links.length > 1) container.addEventListener("wheel", step, { passive: false });
+    return {
+      select: choose,
+      destroy: () => {
+        container.removeEventListener("wheel", step);
+        content.innerHTML = "";
+        content.style.transform = "";
+      }
+    };
+  }
   updateDimensions();
   if (els.initialIndex !== void 0) select(els.initialIndex);
   setupScrollHandlers();

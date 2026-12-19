@@ -139,7 +139,14 @@ export function anchorChapterEntry(root,target,desiredTop=0){
  const entry=location.hash;
  let active=Boolean(target),observer;
  const events=['wheel','touchstart','pointerdown','keydown'];
- const align=()=>{if(!active)return;if(location.hash!==entry){dispose();return;}const offset=target.getBoundingClientRect().top-desiredTop;if(Math.abs(offset)>=1)window.scrollTo({top:window.scrollY+offset,behavior:'instant'});};
+ const align=()=>{if(!active)return;if(location.hash!==entry){dispose();return;}
+  // A held chapter reports its sticky edge even while the next chapter covers it.
+  // Recover its normal-flow origin and keep saved offsets within the chapter.
+  const held=target.dataset?.chapterCoverSource&&target.nextElementSibling;
+  const top=held?held.getBoundingClientRect().top-target.offsetHeight-Number(target.dataset.chapterCoverGap||0):target.getBoundingClientRect().top;
+  const goal=held?Math.max(Math.min(0,window.innerHeight-target.offsetHeight),Math.min(0,desiredTop)):desiredTop;
+  const offset=top-goal;
+  if(Math.abs(offset)>=1)window.scrollTo({top:window.scrollY+offset,behavior:'instant'});};
  const changed=()=>{if(location.hash!==entry)dispose();};
  const dispose=()=>{active=false;observer?.disconnect();for(const type of events)window.removeEventListener(type,dispose,true);window.removeEventListener('hashchange',changed);window.removeEventListener('popstate',changed);};
  if(active){observer=new ResizeObserver(align);observer.observe(root);observer.observe(target);for(const type of events)window.addEventListener(type,dispose,{capture:true,passive:true});window.addEventListener('hashchange',changed);window.addEventListener('popstate',changed);document.fonts?.ready.then(align);align();}

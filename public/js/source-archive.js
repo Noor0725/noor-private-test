@@ -85,7 +85,9 @@ export function archiveEntries(d) {
     const title=version?.attachment?.name||material.name;
     const labels=new Set([...entry.projects].map(id=>projectCategory(projects.get(id)?.category)));
     const categories=businessCategories.filter(([,label])=>labels.has(label)).map(([id])=>id);
-    if(!entry.projects.size){
+    if(material.archiveCategory){
+      if(!categories.includes(material.archiveCategory))categories.push(material.archiveCategory);
+    }else if(!entry.projects.size){
       const match=materialCategories.find(([,pattern])=>pattern.test(title+' '+material.name));
       if(match)categories.push(match[0]);
     }

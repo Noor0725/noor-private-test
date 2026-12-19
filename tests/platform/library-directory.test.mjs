@@ -1,3 +1,4 @@
+import {libraryResources} from '../../public/js/library-resources.js';
 import {orderTemplates} from '../../public/js/order-templates.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -169,7 +170,9 @@ test('empty shelves, missing selections and filtered misses preserve the underly
     query = new URLSearchParams('view=files&selected=missing');
   assert.doesNotMatch(render(data, query), /night-material-view/);
   assert.ok(libraryLoopEligible(data, query));
-  assert.equal(results(data, query).length, 4+orderTemplates.length);
+  assert.deepEqual(results(data,query).map(link=>queryOf(link).get('selected')),[
+    ...data.workspace.materials.map(item=>item.id),...orderTemplates.map(item=>item.id),...libraryResources.map(item=>item.id),
+  ]);
   assert.match(render(data, 'view=files&q=不存在的词'), /暂无符合条件的资料/);
 });
 

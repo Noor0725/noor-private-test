@@ -23,7 +23,7 @@ export function mountReferencePageTransition(host){
  doc.addEventListener('visibilitychange',reduce);
  const observer=new win.MutationObserver(reduce);
  observer.observe(html,{attributes:true,attributeFilter:['data-reduced-motion']});
- async function run({direction,commit,background,fileFade=false,onError}){
+ async function run({direction,commit,background,fileFade=false,libraryFade=false,onError}){
   cancel();
   const token={};job=token;
   const opening=direction!=='return';
@@ -33,14 +33,14 @@ export function mountReferencePageTransition(host){
   };
   try{
    if(quiet()){await update();return;}
-   if(fileFade){
+   if(fileFade||libraryFade){
     html.dataset.pageTransition='file-fade';
-    if(doc.startViewTransition){
+    if(!libraryFade&&doc.startViewTransition){
      token.transition=doc.startViewTransition(update);
      await token.transition.ready.catch(()=>{});
      await token.transition.finished;
     }else{
-     // Without snapshots, fade through the reader's charcoal between the two live views.
+     // Swap the library only while fully covered. No old text under the new view.
      layer.hidden=false;
      const fade=async(opacity)=>{
       token.animation?.cancel();

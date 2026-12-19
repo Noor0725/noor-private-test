@@ -13,7 +13,7 @@ export function detailPresentation(route){
  const {path,q}=route,page=path[0];
  if(isWorkflowProject(route))return 'case';
  if((page==='approvals'&&q.get('selected'))||workflowInspectorRoute(route))return 'inspector';
- if((page==='projects'&&path[1])||(page==='artifacts'&&q.get('selected'))||(page==='library'&&(q.get('selected')||q.get('view')==='files'||q.get('type')))||(page==='agents'&&(q.get('agent')||q.get('selected'))))return 'page';
+ if((page==='projects'&&path[1])||(page==='artifacts'&&q.get('selected'))||(page==='library'&&(q.get('selected')||q.get('view')==='files'||(q.get('view')!=='categories'&&['shelf','type','project','q','page'].some(key=>q.get(key)))))||(page==='agents'&&(q.get('agent')||q.get('selected'))))return 'page';
  return 'chapter';
 }
 export const isInspectorRoute=route=>detailPresentation(route)==='inspector';
@@ -202,7 +202,8 @@ export function mountDetailNavigation({doc=document,onNavigate}){
     else if(saved?.scroll)win.scrollTo({...saved.scroll,behavior:'instant'});
     else if(fullPage)win.scrollTo({top:0,left:0,behavior:'instant'});
    }
-   if(!doc.querySelector('dialog[open]'))target?.focus({preventScroll:true});
+   // A fast user can already be typing on the frame after switching shelves.
+   if(!doc.querySelector('dialog[open]')&&doc.activeElement?.id!=='archive-search')target?.focus({preventScroll:true});
    settledHref=href();if(settlement?.promise===promise)settlement=null;resolve(true);
   };
   if(immediate)apply();else frame=win.requestAnimationFrame(apply);

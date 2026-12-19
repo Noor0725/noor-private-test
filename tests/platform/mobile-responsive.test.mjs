@@ -33,14 +33,16 @@ test('mobile menu maintains a 44px interactive target and safe area offsets', ()
   assert.doesNotMatch(css, /data-quick-toggle|quick-actions-menu/);
 });
 
-test('mobile reader reserves separate columns for the list and preview, with a visible focus outline', () => {
+test('mobile reader stacks the list above the full-width preview and keeps a visible focus outline', () => {
   const loop = fs.readFileSync(new URL('../../public/css/library-loop.css', import.meta.url), 'utf8');
   const tree = postcss.parse(loop);
   const found = [];
   tree.walkAtRules('media', (at) => {
-    if (at.params === '(max-width: 767px)') at.walkDecls('grid-template-columns', (d) => found.push(d.value));
+    if (at.params === '(max-width: 767px)') at.walkRules('.library-loop .vloop', rule => {
+      rule.walkDecls('grid-template-columns', declaration => found.push(declaration.value));
+    });
   });
-  assert.ok(found.includes('minmax(0, .56fr) minmax(0, 1fr)'));
+  assert.deepEqual(found, ['minmax(0, 1fr)']);
   assert.match(loop, /\.vloop__scrolling-container:focus-visible\s*\{\s*outline:\s*1px solid/);
 });
 test('repeated Chinese separators are display-only; raw activity, URLs and ellipsis stay verbatim', () => {

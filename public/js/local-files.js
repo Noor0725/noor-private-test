@@ -6,6 +6,7 @@ export const RESTRICTED_MIME='application/octet-stream';
 export function restrictedOffice(name){return typeof name==='string'&&/\.(pptx|docx|xlsx)$/i.test(name);}
 const officeMime={docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};
 const codeExtensions=new Set('js mjs cjs ts tsx jsx py ipynb json yaml yml css sh bash sql c h cpp hpp java rs go swift kt rb toml ini conf xml csv log'.split(' '));
+export const SOURCE_FILE_ACCEPT=['txt','md','tex','dxf','png','jpg','jpeg','webp','pdf','mp4',...Object.keys(officeMime),...codeExtensions].map(ext=>'.'+ext).join(',');
 export const roundDownloadName=name=>typeof name==='string'&&/\.(step|stp|zip)$/i.test(name);
 export const MAX_ROUND_DOWNLOAD_BYTES=10*1024*1024;
 export function validateRoundDownload(name,bytes){
