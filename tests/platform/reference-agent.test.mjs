@@ -81,10 +81,10 @@ test('fan keeps the centre highest and portrait bounds inside narrow and desktop
  }
 });
 
-function harness({reduced=false}={}){
+function harness({reduced=false,count=3}={}){
  const frames=new Map(),intersections=[],resizes=[],mutations=[];let next=0;
  const element=()=>Object.assign(new EventTarget(),{dataset:{},childNodes:[],append(){},replaceWith(){},querySelector(){return null;},style:{values:new Map(),setProperty(k,v){this.values.set(k,v);},removeProperty(k){this.values.delete(k);}}});
- const cards=Array.from({length:3},()=>Object.assign(element(),{offsetHeight:440}));
+ const cards=Array.from({length:count},()=>Object.assign(element(),{offsetHeight:440}));
  const fan=Object.assign(element(),{clientWidth:342,querySelectorAll:()=>cards});
  const media=Object.assign(new EventTarget(),{matches:reduced});
  const observer=collection=>class{constructor(callback,options){this.callback=callback;this.options=options;this.connected=false;collection.push(this);}observe(){this.connected=true;}disconnect(){this.connected=false;}};
@@ -96,6 +96,18 @@ function harness({reduced=false}={}){
  const root={ownerDocument:document,querySelectorAll:()=>[fan]};
  return {root,fan,cards,frames,intersections,resizes,mutations,media,document,view,tick(){const pending=[...frames.values()];frames.clear();pending.forEach(fn=>fn());}};
 }
+
+test('the native grid below the library keeps its original children and controls on mount',()=>{
+ const h=harness({count:8});
+ for(const card of h.cards)card.append=()=>assert.fail('a native grid seat was reparented or duplicated');
+ const dispose=mountReferenceAgentMotion(h.root);
+ assert.equal(h.fan.dataset.fanReady,'true');
+ assert.equal(h.fan.dataset.fanOpen,'true');
+ assert.equal(h.resizes.length+h.intersections.length+h.mutations.length+h.frames.size,0);
+ dispose();
+ assert.equal(h.fan.dataset.fanReady,undefined);
+ assert.equal(h.fan.dataset.fanOpen,undefined);
+});
 
 test('a status resize cannot cancel the pending entrance; focus opens the fan and cleanup releases resources',()=>{
  const h=harness();h.fan.clientWidth=1120;const dispose=mountReferenceAgentMotion(h.root);

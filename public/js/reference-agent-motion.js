@@ -41,6 +41,12 @@ export function mountReferenceAgentMotion(root,{initiallyOpen=false}={}){
  const cleanups=fans.map(fan=>{
   const cards=[...fan.querySelectorAll('[data-agent-entry]')];
   if(!cards.length)return ()=>{};
+  // The fixed grid already has one full-card link per seat. Moving its children
+  // during the library's first layout can briefly collapse the next chapter in WebKit.
+  if(cards.length===8){
+   fan.dataset.fanReady='true';fan.dataset.fanOpen='true';
+   return ()=>{delete fan.dataset.fanReady;delete fan.dataset.fanOpen;};
+  }
   // The stationary outer card owns input. Only its visual child lifts/turns.
   // This keeps a pointer at the bottom edge on the same target throughout.
   const surfaces=cards.map(card=>{
@@ -54,8 +60,7 @@ export function mountReferenceAgentMotion(root,{initiallyOpen=false}={}){
   let frame=0,entryFrame=0,observer=null,hovered=null;
   const open=()=>{if(disposed||fan.dataset.fanOpen==='true')return;view.cancelAnimationFrame(entryFrame);fan.dataset.fanOpen='true';observer?.disconnect();};
   const measure=()=>{
-   // Eight seats use the same native grid before and after hydration.
-   if(disposed||cards.length===8)return;
+   if(disposed)return;
    const width=fan.clientWidth;
    if(!width)return;
    const {cardWidth}=agentFanLayout(cards.length,width);
@@ -99,7 +104,7 @@ export function mountReferenceAgentMotion(root,{initiallyOpen=false}={}){
   };
   const onPreference=()=>{if(reduced())open();};
   fan.dataset.fanReady='true';measure();
-  if(cards.length===8||initiallyOpen||fan.clientWidth<640||reduced()||!view.IntersectionObserver)open();
+  if(initiallyOpen||fan.clientWidth<640||reduced()||!view.IntersectionObserver)open();
   else{
    observer=new view.IntersectionObserver(entries=>{
     if(entries.some(entry=>entry.isIntersecting))open();

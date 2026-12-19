@@ -182,6 +182,8 @@ try {
       assert.equal(await page.locator('#chapter-activity .activity-selected-still img').count(), 1);
       assert.equal(await page.locator('#chapter-artifacts .study-gallery img').count(), 2);
       assert.equal(await page.locator('#chapter-agents [data-agent-entry]').count(), 8);
+      assert.equal(await page.locator('#chapter-agents [data-agent-entry] [data-noor-route]').count(), 8);
+      assert.equal(await page.locator('#chapter-agents .reference-agent-primary:not([aria-hidden=true])').count(), 8);
       const geometry = await page.evaluate(() => {
         const rect = (selector) => document.querySelector(selector).getBoundingClientRect();
         return {
