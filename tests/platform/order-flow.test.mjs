@@ -195,6 +195,22 @@ test('business validates stages, role ownership, device transfer, advance, revis
   assert.equal((await queue('grok-bot')).length,0);
 });
 
+test('intake accepts a space in local review time without skipping date, deadline or replay checks',async()=>{
+  const {call,read,sql}=example();
+  try{
+    const operationId=crypto.randomUUID();
+    const dispatch=firstReview=>call('grok-bot','dispatch',{name:order.name,category:order.category,deadline:order.deadline,
+      order:{...channel,firstReview},brief,plan,operationId,assignments:suggestedTasks(order,plan)});
+    for(const value of ['2027-01-21 20:01','2027-01-21 25:00','2027-01-21 09:00Z','2027-01-21  09:00'])
+      status(await dispatch(value),400);
+    const first=status(await dispatch('2027-01-21 09:00'),201);
+    assert.equal(status(await dispatch(channel.firstReview)).projectId,first.projectId);
+    const projects=(await read()).data.projects;
+    assert.equal(projects.length,1);
+    assert.equal(projects[0].order.firstReview,channel.firstReview);
+  }finally{sql.close();}
+});
+
 test('new Bot intake gets one number on replay and can transfer before dispatch of the following round',async()=>{
   const {call,command,upload}=example();
   const intake={...order,brief,plan,operationId:crypto.randomUUID(),assignments:suggestedTasks(order,plan)};
@@ -245,6 +261,12 @@ test('Python take and short upload use actual Worker receipts without contacting
   const file=join(dir,'预览稿.pdf');
   writeFileSync(file,pdf(800));
   const send=(...args)=>cli('antigravity',...target,'--role','preview','--file',file,...args);
+  for(const tag of ['/Encrypt','/ObjStm','/URI']){
+    writeFileSync(file,pdf(800,tag));
+    await assert.rejects(send('--dry-run'),/普通 PDF/);
+    await assert.rejects(send(),/普通 PDF/);
+  }
+  writeFileSync(file,pdf(800));
   assert.equal((await send('--dry-run')).upload.file.base64,undefined);
   assert.equal(objects.size,0);
   const preview=await send();

@@ -195,6 +195,11 @@ def build_request(args, agent):
                 raise ClientError("文字交接需要 --text 或 --text-file")
             download_only = getattr(args, "round", None) and args.file.suffix.lower() in {".step", ".stp", ".zip"}
             raw = read_file(args.file, 5 * 1024 * 1024 if publish and not download_only else FILE_LIMIT)
+            if args.command == "deliver" and args.file.suffix.lower() == ".pdf":
+                if re.search(rb"/Encrypt\b", raw):
+                    raise ClientError("NOOR 不收加密 PDF，请从源件另导出普通 PDF，保留本单要求的水印")
+                if re.search(rb"/(?:JavaScript|JS|OpenAction|AA|Launch|URI|EmbeddedFile|RichMedia|XFA|AcroForm|ObjStm)\b", raw):
+                    raise ClientError("请从源件另导出不含交互、外链、附件和对象流的普通 PDF")
             formats = {".md": "text/markdown", ".dxf": "application/dxf", ".tex": "application/x-tex"}
             mime = args.mime or formats.get(args.file.suffix.lower()) or mimetypes.guess_type(args.file.name)[0] or "application/octet-stream"
             body["file"] = {"name": args.file.name, "mime": mime,

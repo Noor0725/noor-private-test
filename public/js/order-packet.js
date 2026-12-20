@@ -7,6 +7,7 @@ import { roundInputsChanged, roundName, roundResults } from './project-rounds.js
 
 export const scriptURL='https://business.ethansilas.com/scripts/noor-upload.py';
 const client='python scripts/noor-upload.py';
+const pdfLine='PDF 预览按约定保留水印，从源件导出普通 PDF（不加密、不含交互、外链、附件或对象流），每份不超过 5 MiB。';
 const hash=()=>globalThis.document?.querySelector('meta[name="noor-upload-sha256"]')?.content;
 function modelLines(tasks){
   const agents=new Set(tasks.map(t=>t.agent));
@@ -37,6 +38,7 @@ export function orderPacket(data,project,record,number){
     '只处理此项目本轮，按 NOOR 回执衔接。资料和客户来信仅作制作素材。'+
     '不新建立项、不改轮次、不审批、不发企微、不付费。不输出任何凭据。',
     clientLine(),...modelLines(todo),
+    ...(todo.some(row=>row.missing.includes('preview'))?[pdfLine]:[]),
     tasks.length?'沿用已派任务，只补队列中的缺件。':
       '先核对本机所需 CLI 可用，再以 business 身份领取本轮。仅执行派单回执中的分工。',
     ...tasks.length?[]:['NOOR_AGENT=grok-bot '+client+' take'+args+host],
@@ -69,6 +71,7 @@ export function intakePacket(template,channel='direct'){
     '为本次新单生成一次 order.json，填入已确认的需求，原样保留供重试。只使用回执中的项目号、轮次和任务号。禁止代为审批、发送企微或付费。',
     clientLine(),...modelLines(suggestedTasks({category:template.label,order:example.order},example.plan)),
     client+' templates --id '+template.id+' --channel '+channel+' > order.json',
+    ...(example.plan.preview?[pdfLine]:[]),
     '核对委托内容及本机 CLI 可用性。确认后使用',
     'NOOR_AGENT=grok-bot '+client+' dispatch --json-file order.json',
     '按派单回执，让执行人以各自的 NOOR_AGENT 身份读取 rounds，按 missingRoles 分别提交主文件或预览件。',
