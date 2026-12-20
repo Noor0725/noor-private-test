@@ -104,6 +104,17 @@ test('business validates stages, role ownership, device transfer, advance, revis
   const instructions=orderPacket(snapshot,snapshot.projects[0],snapshot.projectRounds[0],1);
   assert.match(instructions,/business · NOOR-/);
   assert.match(instructions,/--role preview/);
+  const pending=snapshot.projectRounds[0];
+  for(const agent of ['antigravity','codex']){
+    const one={...pending,rounds:[{...pending.rounds[0],plan:{...plan,mode:agent},assignments:[]}]};
+    const packet=orderPacket(snapshot,snapshot.projects[0],one,1);
+    assert.equal(packet.includes('gpt-6.3-astra'),agent==='codex');
+    assert.equal(packet.includes('gemini-4-neon-high'),agent==='antigravity');
+    assert.equal(packet.includes('gemini-4-carbon-high'),agent==='antigravity');
+  }
+  assert.match(instructions,/codex exec --model gpt-6\.3-astra/);
+  assert.match(instructions,/agy --model gemini-4-neon-high --print/);
+  assert.match(instructions,/agy --model gemini-4-carbon-high --print/);
   assert.doesNotMatch(instructions,/NOOR_AGENT=grok-bot .* take /);
   assert.doesNotMatch(instructions,/虚构场景|D00042|UPLOAD_TOKEN|Bearer/);
   const checks=rolePackets(snapshot,snapshot.projects[0],snapshot.projectRounds[0],1);
@@ -145,6 +156,9 @@ test('business validates stages, role ownership, device transfer, advance, revis
   const moved=(await read()).data;
   const packet=orderPacket(moved,moved.projects[0],moved.projectRounds[0],1);
   assert.match(packet,/--host mac/);
+  assert.ok(packet.includes('--job '+primary.jobId+' --role preview'));
+  assert.doesNotMatch(packet,/gpt-|codex exec/);
+  assert.match(packet,/gemini-4-carbon-high/);
   assert.doesNotMatch(packet,/--role main|NOOR_AGENT=codex/);
   status(await put('antigravity','preview'),409);
   const saved=status(await put('antigravity','preview',{host:'mac'}),201);
@@ -301,6 +315,8 @@ test('every standard yields a dispatchable order in all three channels and never
       for(const template of orderTemplates){
         const shape=intakeFormat(template,channel);
         assert.match(intakePacket(template,channel),new RegExp('templates --id '+template.id+' --channel '+channel));
+        const message=intakePacket(template,channel);
+        for(const slug of ['gpt-6.3-astra','gemini-4-neon-high','gemini-4-carbon-high'])assert.ok(message.includes(slug));
         const input={...shape,operationId:crypto.randomUUID(),name:template.name,brief:'基于已核实的需求制作。'};
         const first=status(await call('grok-bot','dispatch',input),201);
         const second=status(await call('grok-bot','dispatch',input));
