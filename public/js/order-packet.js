@@ -8,13 +8,15 @@ import { roundInputsChanged, roundName, roundResults } from './project-rounds.js
 export const scriptURL='https://business.ethansilas.com/scripts/noor-upload.py';
 const client='python scripts/noor-upload.py';
 const pdfLine='PDF 预览按约定保留水印，从源件导出普通 PDF（不加密、不含交互、外链、附件或对象流），每份不超过 5 MiB。';
+const noticeLine='型号、回执和复核明细留在内部。自行完成本轮，不逐步播报，完成后只发一条简短看稿通知。确需本人决定时再集中询问。';
 const hash=()=>globalThis.document?.querySelector('meta[name="noor-upload-sha256"]')?.content;
 function modelLines(tasks){
   const agents=new Set(tasks.map(t=>t.agent));
   return [
     ...(agents.has('codex')?['Codex 只用 codex exec --model gpt-6.3-astra。']:[]),
     ...(agents.has('antigravity')?['Antigravity 先核对 agy models。制作使用 agy --model gemini-4-neon-high --print，复核和返修使用 agy --model gemini-4-carbon-high --print。']:[]),
-    '按回执分工，只在制作或修改需要时启动对应 CLI。原文件补传不重新生成。逐任务记录请求型号和运行证据，未核实须注明，型号不符或不可用时停止该任务并报告，不自动换型。'
+    '按回执分工，只在制作或修改需要时启动对应 CLI。原文件补传不重新生成。逐任务记录请求型号和运行证据，未核实须注明，型号不符或不可用时停止该任务，不自动换型。',
+    noticeLine
   ];
 }
 function clientLine(){
@@ -54,7 +56,7 @@ export function orderPacket(data,project,record,number){
     const job=id&&/^[A-Za-z0-9_-]{1,128}$/.test(id)?' --job '+id:'';
     for(const role of row.missing)lines.push(run+args+job+' --role '+role+' --file "<'+(role==='main'?'成果':'预览')+'文件路径>"'+host);
   }
-  lines.push('从各自队列核对任务号，填入缺件路径。核对每份上传回执的项目号、轮次、任务号、文件角色、附件与 SHA-256。汇报各任务型号核验结果、已收件、缺件和失败原因。');
+  lines.push('从各自队列核对任务号，填入缺件路径。核对每份上传回执的项目号、轮次、任务号、文件角色、附件与 SHA-256。');
   if(plan.host==='grok')lines.push('Bot 端执行失败时停在当前轮并报告，等待本人切换本机。');
   return lines.join('\n');
 }
@@ -97,7 +99,7 @@ export function rolePackets(data,project,record,number){
     'Business的sop管理员':base+'核对阶段、验收项与交付分工。'+acceptance+(round.plan.stage==='sample'?'仅审样稿范围，样稿认可后再开全稿。':'核对全稿与上轮批注。')+
       (round.plan.preview?'核对主文件及预览件是否分别收齐且内容同版。':'')+
       (project.order?.channel==='qwj'?'核对预览水印及对外文件范围。':'')+
-      '逐项列出要求、证据位置、已核结果和待办，分执行人核对指定型号与运行记录。结构检查、画面、可编辑性与实际播放分开记录。退改由 NOOR 自动开下一轮。待执行 '+agents+'。',
+      '分执行人核对指定型号与运行记录。结构检查、画面、可编辑性与实际播放分开记录。核验明细只交给 business，由它统一通知本人。退改由 NOOR 自动开下一轮。待执行 '+agents+'。',
     'business接单礼仪':base+'只给本人一份面向客户的沟通草稿。先核对接单状态、客户类型、看稿时间。'+
       (project.order?.channel==='qwj'?'先用设计侧边栏新客或老客话术，再补问用途、风格、工作量与看稿时间。':'')+
       (template?'对照'+template.intake+'，只问影响本轮工作的未定事项。':'')+

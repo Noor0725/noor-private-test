@@ -26,6 +26,12 @@ const brief='按约定出样稿';
 const plan=defaultPlan(order);
 const agentNames=['codex','antigravity','grok-bot'];
 const tokenName=n=>'NOOR_UPLOAD_TOKEN_'+n.toUpperCase().replace('-','_');
+function checkNotice(message){
+  assert.equal(message.split('只发一条简短看稿通知').length-1,1);
+  assert.match(message,/型号、回执和复核明细留在内部/);
+  assert.match(message,/确需本人决定时再集中询问/);
+  assert.doesNotMatch(message,/汇报各任务型号|逐项汇报|只汇报已收件/);
+}
 function example(){
   const {env,sql,objects}=setup();
   sql.exec(readFileSync(new URL('../../drizzle/0101_agent_uploads.sql',import.meta.url),'utf8'));
@@ -102,12 +108,14 @@ test('business validates stages, role ownership, device transfer, advance, revis
   assert.deepEqual((await queue('codex'))[0].missingRoles,['main']);
   const snapshot=(await read()).data;
   const instructions=orderPacket(snapshot,snapshot.projects[0],snapshot.projectRounds[0],1);
+  checkNotice(instructions);
   assert.match(instructions,/business · NOOR-/);
   assert.match(instructions,/--role preview/);
   const pending=snapshot.projectRounds[0];
   for(const agent of ['antigravity','codex']){
     const one={...pending,rounds:[{...pending.rounds[0],plan:{...plan,mode:agent},assignments:[]}]};
     const packet=orderPacket(snapshot,snapshot.projects[0],one,1);
+    checkNotice(packet);
     assert.equal(packet.includes('gpt-6.3-astra'),agent==='codex');
     assert.equal(packet.includes('gemini-4-neon-high'),agent==='antigravity');
     assert.equal(packet.includes('gemini-4-carbon-high'),agent==='antigravity');
@@ -119,6 +127,7 @@ test('business validates stages, role ownership, device transfer, advance, revis
   assert.doesNotMatch(instructions,/虚构场景|D00042|UPLOAD_TOKEN|Bearer/);
   const checks=rolePackets(snapshot,snapshot.projects[0],snapshot.projectRounds[0],1);
   assert.equal(Object.keys(checks).length,4);
+  assert.match(checks['Business的sop管理员'],/核验明细只交给 business/);
   assert.ok(!checks['文章降重专员']);
   for(const msg of Object.values(checks))assert.doesNotMatch(msg,/NOOR_AGENT|UPLOAD_TOKEN|Bearer/);
   const put=(agent,role,opts={})=>upload(agent,projectId,1,role,opts);
@@ -156,6 +165,7 @@ test('business validates stages, role ownership, device transfer, advance, revis
   const moved=(await read()).data;
   const packet=orderPacket(moved,moved.projects[0],moved.projectRounds[0],1);
   assert.match(packet,/--host mac/);
+  checkNotice(packet);
   assert.ok(packet.includes('--job '+primary.jobId+' --role preview'));
   assert.doesNotMatch(packet,/gpt-|codex exec/);
   assert.match(packet,/gemini-4-carbon-high/);
@@ -338,6 +348,7 @@ test('every standard yields a dispatchable order in all three channels and never
         const shape=intakeFormat(template,channel);
         assert.match(intakePacket(template,channel),new RegExp('templates --id '+template.id+' --channel '+channel));
         const message=intakePacket(template,channel);
+        checkNotice(message);
         for(const slug of ['gpt-6.3-astra','gemini-4-neon-high','gemini-4-carbon-high'])assert.ok(message.includes(slug));
         const input={...shape,operationId:crypto.randomUUID(),name:template.name,brief:'基于已核实的需求制作。'};
         const first=status(await call('grok-bot','dispatch',input),201);
