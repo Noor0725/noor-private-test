@@ -359,6 +359,11 @@ test('every standard yields a dispatchable order in all three channels and never
           assert.equal(task.plan.stage,channel==='qwj'?'sample':'full');
           assert.equal(task.plan.host,'grok');
           assert.equal(task.template.name,template.name);
+          if(['PPT','精品课'].includes(template.label)){
+            assert.match(task.productionGuidance,/不得复制参考页/);
+            assert.match(task.productionGuidance,/本轮分工/);
+            if(template.label==='精品课')assert.match(task.productionGuidance,/含视频时/);
+          }else assert.equal(task.productionGuidance,undefined);
           assert.equal(task.jobId,assigned.jobId);
           if(channel==='qwj'&&task.task==='主件')assert.match(task.scope,/水印/);
         }

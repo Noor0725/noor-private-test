@@ -325,6 +325,7 @@
 #detail-dialog #library-check legend { padding:0;font:500 14px/1.55 var(--font-ui); }
 #detail-dialog #library-check fieldset > div { display:grid;gap:8px;grid-template-columns:6.5em minmax(0,1fr); }
 #detail-dialog #library-check :is(select,input) { min-width:0;font-size:16px;padding-inline:8px; }
+#detail-dialog #library-check input[aria-invalid=true] { outline:1px solid currentColor;outline-offset:2px; }
 #detail-dialog #library-check textarea { min-height:12em; }
 #detail-dialog :is(#library-check,#library-plan) .project-form-actions { display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap; }
 #detail-dialog :is(#library-check,#library-plan) output { font:500 14px/1.5 var(--font-ui); }

@@ -38,6 +38,13 @@ const checks={
 };
 export const hasChecks=id=>Object.hasOwn(checks,id);
 const clean=value=>String(value??'').trim().replace(/[\r\n\t]+/g,' ');
+// Only screen obvious gaps. The project owner reviews the file and decides the round.
+function lacksEvidence(note,state){
+  if(state==='待核')return false;
+  const short=note.replace(/[\s。！!，,、.]/gu,'');
+  if(!short||/^(?:已)?(?:检查|查看|核验|核对|确认|通过|正常|完成|无误|没问题|不适用|ok|无|略|同上|待填|[-—]+)(?:完毕|完成)?$/iu.test(short))return true;
+  return state==='通过'&&/(?:尚未|还未|未曾|未能|未)(?:实际|完整|全程)?(?:试播|播放|放映|实测|测试|检查|核对|核验|验证|试改|重开|复查)(?!出|到)|待(?:核|测|确认|验证)|(?:仅|只)打开(?:了)?文件$/u.test(short);
+}
 export function inspection(id,values={}){
   if(!hasChecks(id))return null;
   const name=clean(values.version);
@@ -48,12 +55,13 @@ export function inspection(id,values={}){
     const pick=values['state'+i];
     const state=pick==='返修'?'返修':pick==='通过'||(optional&&pick==='不适用')?pick:'待核';
     if(state==='返修')failed++;
-    if(state==='待核'||!note)pending++;
-    if(state!=='待核'&&!note)missing++;
-    const status=state!=='待核'&&!note?state+' · 缺记录':state;
+    const incomplete=lacksEvidence(note,state);
+    if(state==='待核'||incomplete)pending++;
+    if(incomplete)missing++;
+    const status=incomplete?state+' · 缺记录':state;
     return (i+1)+'. '+label+'　['+status+']'+(note?' '+note:'');
   });
-  const status=failed?'需返修 '+failed+' 项':missing?'缺记录 '+missing+' 项':pending?'待核 '+pending+' / '+rows.length:version?'核验通过':'缺少版本';
+  const status=failed?'需返修 '+failed+' 项':missing?'缺记录 '+missing+' 项':pending?'待核 '+pending+' / '+rows.length:version?'自检完成，待复核':'缺少版本';
   const text=['验收记录　'+status,'文件与版本　'+(version||'待填'),'',...rows].join('\n');
   return {status,text,pending,failed};
 }
@@ -92,7 +100,7 @@ export function checkForm(item){
       <div><select name="state${i}" aria-label="${e(label)}的结果">
         <option>待核</option><option>通过</option><option>返修</option>${optional?'<option>不适用</option>':''}
       </select>
-      <input name="note${i}" type="text" aria-label="${e(label)}的核验记录" placeholder="核验记录或原因"></div>
+      <input name="note${i}" type="text" aria-label="${e(label)}的核验记录" placeholder="${item.id==='sop-ppt-check'&&i===7?'设备、软件、放映范围与返回结果':'实测动作与结果或不适用原因'}"></div>
     </fieldset>`).join('');
   return `<form class="order-form" id="library-check" data-resource="${e(item.id)}" data-ephemeral data-reference-text-motion="off" autocomplete="off">
     <div class="project-form-fields">
@@ -157,6 +165,10 @@ export function refreshCheck(form,typingVersion=false){
   const values=Object.fromEntries(new FormData(form));
   const result=inspection(form.dataset.resource,values);
   if(!result)return;
+  for(const field of form.querySelectorAll('input[name^="note"]')){
+    const state=values[field.name.replace('note','state')];
+    field.setAttribute('aria-invalid',String(lacksEvidence(clean(field.value),state)));
+  }
   form.elements.result.value=result.text;
   const summary=form.querySelector('output');
   if(summary.textContent!==result.status)summary.textContent=result.status;

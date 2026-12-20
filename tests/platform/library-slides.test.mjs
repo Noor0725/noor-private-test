@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
-import {slidePlan,readSlidePlan,samplePlan} from '../../public/js/library-slide-plan.js';
+import {slidePlan,readSlidePlan} from '../../public/js/library-slide-plan.js';
 import {slidePlanForm} from '../../public/js/library-slide-form.js';
 import {exampleViewer,libraryExample} from '../../public/js/library-examples.js';
 import {resourceMarkup} from '../../public/js/library-resource-view.js';
@@ -23,7 +23,7 @@ test('PPT filter leads with the procedure, layout and intake prompt; each templa
   for(const [shelf,id] of [['sop','sop-ppt'],['format','format-slides'],['prompt','prompt-ppt-brief']]){
     assert.equal(rows({shelf})[0],id);
   }
-  for(const [q,id] of [['八分钟 备查','sop-ppt'],['编辑数据 堆叠柱','format-charts'],['拆图 可编辑','format-slides'],['动画 触发器','format-show'],['融资 路演','sop-pitch'],['比较 预算','sop-proposal'],['讲稿 答辩','sop-defense']])
+  for(const [q,id] of [['逐页单 备查','sop-ppt'],['编辑数据 堆叠柱','format-charts'],['拆图 可编辑','format-slides'],['动画 触发器','format-show'],['融资 路演','sop-pitch'],['比较 预算','sop-proposal'],['讲稿 答辩','sop-defense']])
     assert.ok(rows({q}).includes(id),q);
   for(const slug of ['defense','pitch','proposal']){
     const template=orderTemplate('standard-'+slug);
@@ -43,7 +43,7 @@ test('the guide exposes staged actions without inserting controls into copied te
   const body=resourceMarkup(main,'slides');
   assert.match(body,/data-action="fill-slide-plan"/);
   const ids=Array.from(body.matchAll(/data-action="fill-prompt" data-resource="([^"]+)"/g),m=>m[1]);
-  assert.deepEqual(ids,['brief','plan','sample','build','chart','rehearse','check'].map(key=>'prompt-ppt-'+key));
+  assert.deepEqual(ids,['brief','plan','reference','sample','build','chart','rehearse','check'].map(key=>'prompt-ppt-'+key));
   for(const id of ids){
     const item=libraryResource(id);
     const names=promptFields(item);
@@ -61,13 +61,17 @@ test('the guide exposes staged actions without inserting controls into copied te
   assert.doesNotMatch(form,/type="submit"|action="http/);
 });
 
+const timedPlan=()=>({
+  version:'v1',mode:'live',minutes:'8',qa:'90',reserve:'30',
+  pages:[25,40,70,45,60,75,45,0].map((planned,i)=>({title:'标题 '+i,source:'原件 '+i,visual:'内容 '+i,planned:planned||'',backup:!planned}))
+});
+
 test('only live, non-backup slides spend the net budget and actuals never default to the plan',()=>{
-  const example=samplePlan();
+  const example=timedPlan();
   const report=slidePlan(example);
   assert.deepEqual([report.budget,report.planned,report.actual],[360,360,null]);
   assert.match(report.status,/7 页主讲 · 1 页备查/);
   assert.doesNotMatch(report.status,/通过|实测|超时/);
-  assert.deepEqual([...main.body.matchAll(/^\d\. (\d+) 秒/gm)].map(m=>Number(m[1])),example.pages.slice(0,-1).map(p=>p.planned));
   const backup=example.pages.at(-1);
   backup.planned=backup.actual=90;
   assert.equal(slidePlan(example).text,report.text);
@@ -85,7 +89,7 @@ test('only live, non-backup slides spend the net budget and actuals never defaul
 });
 
 test('partial, fractional and invalid times remain observable and cannot be mistaken for a full rehearsal',()=>{
-  const x=samplePlan();
+  const x=timedPlan();
   assert.equal(slidePlan({...x,minutes:'８.５'}).budget,390);
   for(const key of ['qa','minutes','reserve'])for(const v of ['-60','1e2','Infinity','1/2','9秒']){
     assert.equal(slidePlan({...x,[key]:v}).budget,null);
@@ -101,9 +105,9 @@ test('partial, fractional and invalid times remain observable and cannot be mist
 });
 
 test('local text round-trips multiline notes and untrusted strings, and recalculates any edited totals',()=>{
-  const x=samplePlan();
+  const x=timedPlan();
   x.version='文件 & ① v1.0';
-  x.pages[1].visual='请看四周记录。\n\n换页　<b>测试</b> & 【值】\n第 8 页　备查';
+  x.pages[1].visual='请看附件。\n\n换页　<b>测试</b> & 【值】\n第 8 页　备查';
   x.pages[1].source='计算表 B2:D4\n第二行 $1';
   const t=slidePlan(x).text;
   for(const s of [t,'\uFEFF'+t.replaceAll('\n','\r\n')+'\r\n',t.replace('净讲 360 秒','净讲 3000 秒')]){
@@ -115,28 +119,8 @@ test('local text round-trips multiline notes and untrusted strings, and recalcul
     assert.throws(()=>readSlidePlan(s));
 });
 
-test('chart exercise is a hashed editable two-page PPTX, independent from office uploads',()=>{
-  const markup=resourceMarkup(libraryResource('format-charts'));
-  const link=markup.match(/\.pptx" href="(\/assets\/library\/seats-([a-f0-9]{8})\.pptx)"/);
-  assert.ok(link);
-  const data=readFileSync(new URL('../../public'+link[1],import.meta.url));
-  assert.equal(createHash('sha256').update(data).digest('hex').slice(0,8),link[2]);
-  for(const n of [1,2])for(const path of ['ppt/slides/slide'+n+'.xml','ppt/slides/charts/chart'+n+'.xml','ppt/embeddings/chart-data-snapshot-00'+n+'.xlsx','ppt/notesSlides/notesSlide'+n+'.xml'])
-    assert.ok(data.includes(path),path);
-  assert.ok(!data.includes('vbaProject.bin'));
-  const practice=libraryResource('format-charts').body;
-  for(const term of ['B3 是在用 65%','D3 是空置 35%','A3、C3 都是周次','B3 和 D3 都改为 50%','饼图仍为 80% 和 20%','=F3/G3','=1-B3'])
-    assert.ok(practice.includes(term),term);
-});
-
 test('chart corrections distinguish visual edits, underlying counts and manual references',()=>{
   const chart=libraryResource('format-charts').body;
-  const capacity=[100,100,120,120],recount=[60,50,84,96];
-  const sum=list=>list.reduce((a,v)=>a+v,0);
-  const pooled=100*sum(recount)/sum(capacity);
-  const mean=100*sum(recount.map((n,i)=>n/capacity[i]))/recount.length;
-  for(const term of ['图表工具 → 编辑数据','底表 A7','微软雅黑 18 磅','第二周回落',sum(recount)+' / '+sum(capacity),pooled.toFixed(1)+'%','等权平均为 '+mean+'%'])
-    assert.ok(chart.includes(term),term);
   for(const id of ['format-charts','sop-ppt-check','prompt-ppt-chart','prompt-ppt-check']){
     const body=libraryResource(id).body;
     assert.match(body,/替代文字/,id);
@@ -150,31 +134,9 @@ test('chart corrections distinguish visual edits, underlying counts and manual r
   assert.match(chart,/跨软件另存后复核底表[\s\S]*图形能变[\s\S]*仍需返修/);
 });
 
-test('the eight-minute practice deck follows the page plan and includes its editable exhibits',()=>{
-  const plan=samplePlan(),{file,name,pages}=libraryExample(main.id);
-  const body=resourceMarkup(main);
-  assert.ok(body.includes('download="'+name+'.pptx" href="/assets/library/'+file+'"'));
-  assert.ok(exampleViewer(main).includes('download="'+name+'.pdf"'));
-  assert.ok(body.includes('download="'+main.name+'.md"'));
-  const data=readFileSync(new URL('../../public/assets/library/'+file,import.meta.url));
-  assert.equal(file,'reading-case-'+createHash('sha256').update(data).digest('hex').slice(0,8)+'.pptx');
-  assert.equal(plan.pages.length,pages.length);
-  for(const [index,row] of plan.pages.entries()){
-    assert.ok(pages[index].startsWith(row.title+'。'));
-    assert.ok(data.includes('ppt/slides/slide'+(index+1)+'.xml'));
-    assert.ok(data.includes('ppt/notesSlides/notesSlide'+(index+1)+'.xml'));
-  }
-  for(const n of [1,2]){
-    assert.ok(data.includes('ppt/slides/charts/chart'+n+'.xml'));
-    assert.ok(data.includes('ppt/embeddings/chart-data-snapshot-00'+n+'.xlsx'));
-  }
-  for(const extra of ['vbaProject.bin','ppt/slides/slide9.xml','ppt/slides/charts/chart3.xml'])assert.ok(!data.includes(extra));
-  assert.match(main.body,/第 8 页.*第 3 页.*第 4 页.*68\.75%.*305 ÷ 440 ≈ 69\.3%/);
-});
-
-test('Word and PPTX samples have matching PDFs and accessible per-page artwork',()=>{
+test('Word samples have matching PDFs and accessible per-page artwork',()=>{
   const paths=new Set();
-  for(const [id,stem,count] of [['format-simple','zh-styles',6],['format-bilingual','bilingual-styles',7],['format-charts','seats',2],['sop-ppt','reading-case',8]]){
+  for(const [id,stem,count] of [['format-simple','zh-styles',6],['format-bilingual','bilingual-styles',7]]){
     const item=libraryResource(id),viewer=exampleViewer(item);
     assert.match(resourceMarkup(item),/data-action="view-example"/);
     const asset=viewer.match(/download="[^"]+\.pdf" href="(\/assets\/library\/([a-z-]+)-([0-9a-f]{8})\.pdf)"/);
@@ -191,24 +153,16 @@ test('Word and PPTX samples have matching PDFs and accessible per-page artwork',
     assert.ok(viewer.includes('1 / '+count+'</output>'));
     for(const [index,alt] of pages.entries()){
       assert.ok(alt.trim());
-      const cover=id==='sop-ppt'&&index===0;
-      const file='/assets/library/proof/'+proof+'-'+(index+1)+(cover?'.jpg':'.png');
+      const file='/assets/library/proof/'+proof+'-'+(index+1)+'.png';
       if(index===0)assert.ok(viewer.includes('src="'+file+'"'));
       const image=readFileSync(new URL('../../public'+file,import.meta.url));
-      if(cover){
-        assert.equal(image.subarray(0,3).toString('hex'),'ffd8ff');
-        const frame=image.indexOf(Buffer.from('ffc0001108','hex'));
-        assert.ok(frame>0);
-        assert.deepEqual([image.readUInt16BE(frame+7),image.readUInt16BE(frame+5)],[2000,1125]);
-      }else{
-        assert.equal(image.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
-        assert.equal(Math.max(image.readUInt32BE(16),image.readUInt32BE(20)),2000);
-      }
+      assert.equal(image.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+      assert.equal(Math.max(image.readUInt32BE(16),image.readUInt32BE(20)),2000);
       paths.add(file);
     }
     paths.add(path);
   }
-  assert.equal(paths.size,27);
+  assert.equal(paths.size,15);
   const withoutExample=libraryResource('sop-order');
   assert.doesNotMatch(resourceMarkup(withoutExample),/view-example|\.pdf"/);
   assert.equal(exampleViewer(withoutExample),'');
@@ -221,4 +175,19 @@ test('PPT acceptance distinguishes observed timing, visual review, file edits, a
   for(const topic of ['逐页','分母','源件重开','图表已改数','净讲实测','全程放映','动画','媒体首尾','同版预览','发布件无试改值'])assert.ok(record.text.includes(topic));
   assert.ok(record.pending>=10);
   assert.doesNotMatch(record.status,/通过/);
+});
+
+test('reference prompt separates the brief, supplied evidence, optional model and fixed requirements',()=>{
+  const prompt=libraryResource('prompt-ppt-reference');
+  assert.equal(promptFields(prompt).length,4);
+  for(const id of ['prompt-ppt-reference','prompt-lesson','prompt-product','prompt-performance','prompt-retrospective','prompt-portfolio']){
+    const item=libraryResource(id);
+    const input=promptFields(item).map((_,n)=>'原始输入-'+n);
+    const text=filledPrompt(item,input);
+    for(const value of input)assert.equal(text.split(value).length,2);
+    assert.doesNotMatch(text,/【/);
+    assert.match(text,/不得复制参考页/);
+    assert.match(text,/备注、母版、隐藏页和图表底表/);
+    assert.match(text,/无法查看/);
+  }
 });

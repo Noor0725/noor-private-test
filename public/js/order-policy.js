@@ -82,7 +82,8 @@ export function suggestedTasks(project,plan){
     const instruction=supporting(plan,agent)?
       '按约定提交'+(supportingOutputs[projectCategory(project.category)]||'配套成果清单')+'。':
       plan.mode==='both'?'独立完成一份可对比的完整方案。':'负责本轮主文件。';
-    return {agent,instruction:instruction+roundScope(project,plan,agent)};
+    const guidance=['PPT','精品课'].includes(projectCategory(project.category))?'按本轮 productionGuidance 自主选用和组合技能。':'';
+    return {agent,instruction:instruction+roundScope(project,plan,agent)+guidance};
   });
 }
 

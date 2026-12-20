@@ -119,7 +119,7 @@ test('inspection downloads reopen by question and recalculate the verdict locall
      values['note'+i]='第 '+i+' 项 [原值] <b> & 正文';
    }
    const good=inspection(id,values);
-   assert.equal(good.status,'核验通过');
+   assert.equal(good.status,'自检完成，待复核');
    if(id==='sop-ppt-check'){
      const old=good.text.replace('复核底表、公式和来源','复核');
      const restored=readInspection(id,old);
@@ -168,7 +168,7 @@ test('acceptance checks require a version and an individual evidence record even
    for(const [,index,options] of states)if(!options.includes('不适用'))values['state'+index]='通过';
    assert.equal(inspection(id,values).status,'缺少版本');
    values.version='验收件 R3';
-   assert.equal(inspection(id,values).status,'核验通过');
+   assert.equal(inspection(id,values).status,'自检完成，待复核');
    assert.match(inspection(id,values).text,/验收件 R3/);
    for(const [,index] of states){
      const bad={...values,['note'+index]:' \n '};
@@ -179,4 +179,41 @@ test('acceptance checks require a version and an individual evidence record even
      assert.doesNotMatch(fail.text,/核验通过/);
    }
  }
+});
+
+test('self-check stays separate from approval, including restored records and contradictory playback notes',()=>{
+  const id='sop-ppt-check',values={version:'R2'};
+  for(let i=0;i<14;i++){
+    values['state'+i]='通过';
+    values['note'+i]='已检查。';
+  }
+  assert.equal(inspection(id,values).pending,14);
+  for(let i=0;i<14;i++)values['note'+i]='第 '+(i+1)+' 页，对照 R2 源件与导出件一致';
+  values.note7='只打开文件，尚未放映';
+  const bad=inspection(id,values);
+  assert.equal(bad.pending,1);
+  assert.match(bad.text,/8\. 目标设备.*缺记录/);
+  const legacy=bad.text.replace(bad.status,'核验通过').replace(' · 缺记录','');
+  assert.deepEqual(inspection(id,readInspection(id,legacy)),bad);
+  values.note7='教室电脑 PowerPoint 2024，1 至 14 页全程放映，跳至备查页并正常返回';
+  assert.equal(inspection(id,values).status,'自检完成，待复核');
+  values.state7='不适用';
+  values.note7='不适用';
+  assert.equal(inspection(id,values).pending,1);
+  values.note7='仅交静态阅读版，无现场播放';
+  assert.equal(inspection(id,values).pending,0);
+});
+
+test('course SOP and teaching prompt use the same slide, verification and video resources with the course filter',()=>{
+  for(const entry of ['sop-course','prompt-course']){
+    const html=resourceMarkup(libraryResource(entry),'course');
+    for(const id of ['sop-ppt','prompt-ppt-reference','prompt-ppt-plan','prompt-ppt-build','prompt-video','sop-ppt-check']){
+      const href=resourceHref(libraryResource(id),'course');
+      assert.ok(html.includes(escapeHtml(href)),id);
+      assert.equal(libraryPage(data,readRoute(href).q).matched.id,id);
+    }
+  }
+  const course=orderTemplates.find(t=>t.id==='standard-course');
+  assert.match(standardActions(course.id,true),/selected=sop-course/);
+  assert.match(orderStrip({id:'lesson',category:course.label},null,0,{active:true}).tools,/selected=sop-course/);
 });

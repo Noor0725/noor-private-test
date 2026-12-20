@@ -1,4 +1,4 @@
-import {slidePlan,readSlidePlan,samplePlan} from './library-slide-plan.js';
+import {slidePlan,readSlidePlan} from './library-slide-plan.js';
 
 const action=(name,label,css='outline-button')=>`<button type="button" data-plan="${name}" class="${css}">${label}</button>`;
 const text=(key,label,mode='text')=>`<label>${label}<input type="text" name="${key}" inputmode="${mode}"></label>`;
@@ -19,7 +19,7 @@ export function slidePlanForm(){
   return `<form class="order-form" id="library-plan" data-ephemeral data-reference-text-motion="off" autocomplete="off">
     <div class="project-form-fields">
       <div class="slide-plan-tools" data-plan-start>
-        ${action('example','载入试排示例')}${action('open','打开逐页单')}
+        ${action('open','打开逐页单')}
         <input type="file" hidden accept=".txt,text/plain" aria-label="本机逐页单">
       </div>
       <div role="alert"></div>
@@ -130,7 +130,6 @@ export function mountSlidePlan(form,copy,download){
       return;
     }
     started();
-    if(task==='example'){fill(samplePlan());field('version').focus();return;}
     let row=button.closest('fieldset');
     if(task==='add'){
       row=makeRow();

@@ -99,7 +99,7 @@ export function rolePackets(data,project,record,number){
     'Business的sop管理员':base+'核对阶段、验收项与交付分工。'+acceptance+(round.plan.stage==='sample'?'仅审样稿范围，样稿认可后再开全稿。':'核对全稿与上轮批注。')+
       (round.plan.preview?'核对主文件及预览件是否分别收齐且内容同版。':'')+
       (project.order?.channel==='qwj'?'核对预览水印及对外文件范围。':'')+
-      '分执行人核对指定型号与运行记录。结构检查、画面、可编辑性与实际播放分开记录。核验明细只交给 business，由它统一通知本人。退改由 NOOR 自动开下一轮。待执行 '+agents+'。',
+      '自检完成只表示待复核。核实同版文件、实测动作与结果，未测项保留待核，放行以本人审批为准。分执行人核对指定型号与运行记录。结构检查、画面、可编辑性与实际播放分开记录。核验明细只交给 business，由它统一通知本人。退改由 NOOR 自动开下一轮。待执行 '+agents+'。',
     'business接单礼仪':base+'只给本人一份面向客户的沟通草稿。先核对接单状态、客户类型、看稿时间。'+
       (project.order?.channel==='qwj'?'先用设计侧边栏新客或老客话术，再补问用途、风格、工作量与看稿时间。':'')+
       (template?'对照'+template.intake+'，只问影响本轮工作的未定事项。':'')+

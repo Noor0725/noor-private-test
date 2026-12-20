@@ -182,8 +182,9 @@ try {
         assert.doesNotMatch(family, /JetBrains|monospace/i, selector);
       }
     };
-    const unwantedFonts = [];
+    const unwantedFonts = [], libraryFiles=[];
     page.on('request', r => {
+      if (/\/library\/.*\.(?:pptx|pdf|png|jpg)$/.test(new URL(r.url()).pathname))libraryFiles.push(r.url());
       if (r.resourceType() === 'font' && /JetBrains/.test(r.url())) unwantedFonts.push(r.url());
     });
     const open = async (hash, selector) => {
@@ -310,19 +311,22 @@ try {
       const filter = page.locator('.library-loop [name=category]');
       assert.equal(await filter.inputValue(), 'paper');
       await filter.selectOption('slides');
-      await page.waitForFunction(() => document.querySelectorAll('.vloop__row').length===3);
+      await page.waitForFunction(() => new Set(Array.from(document.querySelectorAll('.vloop__row'),row=>row.dataset.index)).size===8);
       await routeSettled();
-      const second = archiveRows.nth(1);
+      const second = page.locator('.vloop__row[data-index="1"][aria-hidden="false"]');
       const name = await second.innerText();
       if (!isMobile) {
         await second.hover();
         await page.waitForFunction(text=>document.querySelector('.archive-document h1')?.textContent===text,name);
       }
+      const activeIndex=idx=>page.waitForFunction(value=>document.querySelector('.vloop__row[aria-selected=true]')?.dataset.index===value,idx);
       await second.click();
+      await activeIndex('1');
       assert.equal(await selectedRow.innerText(), name);
       assert.equal(await page.locator('.archive-document h1').textContent(), name);
       await page.locator('#library-loop-list').press('End');
-      assert.equal(await selectedRow.getAttribute('data-index'), '2');
+      await activeIndex('7');
+      assert.equal(await selectedRow.getAttribute('data-index'), '7');
       await selectedRow.click();
       await page.locator('.night-material [data-action=save-template]').click();
       await page.waitForFunction(()=>!document.querySelector('#detail-dialog').getAnimations().length);
@@ -333,7 +337,8 @@ try {
       await page.keyboard.press('Escape');
       await page.locator('.noor-detail-nav [data-detail-return]').click();
       await selectedRow.waitFor();
-      assert.equal(await selectedRow.getAttribute('data-index'), '2');
+      await activeIndex('7');
+      assert.equal(await selectedRow.getAttribute('data-index'), '7');
       await page.locator('.archive-back').click();
       await page.locator('.library-atlas').waitFor();
       await atlasReady();
@@ -364,16 +369,30 @@ try {
       assert.ok((await drawer.locator('textarea[name=result]').inputValue()).includes('复核示例'));
       await page.keyboard.press('Escape');
       await page.locator('#library-prompt').waitFor({state:'detached'});
-      const viewExample=page.locator('.night-material [data-action=view-example]');
-      await open('#/library?view=files&shelf=format&selected=format-charts','.night-material [data-action=view-example]');
+      await open('#/library?view=files&shelf=prompt&category=course&selected=prompt-course','.library-related [data-noor-route*="prompt-ppt-reference"]');
       await routeSettled();
+      await page.locator('.library-related [data-noor-route*="prompt-ppt-reference"]').click();
+      await page.waitForFunction(()=>location.hash.includes('selected=prompt-ppt-reference')&&!document.documentElement.dataset.pageTransition);
+      await page.locator('.night-material [data-action=fill-prompt]').click();
+      const reference=drawer.locator('#library-prompt');
+      for(const [i,v] of ['课堂逐页单','本单教材','仅参考层级','保留校名'].entries())await reference.locator('[name=v'+i+']').fill(v);
+      const text=await reference.locator('[name=result]').inputValue();
+      assert.match(text,/课堂逐页单.*本单教材.*仅参考层级.*保留校名/s);
+      assert.match(text,/不得复制参考页/);
+      await page.keyboard.press('Escape');
+      await reference.waitFor({state:'detached'});
+      const viewExample=page.locator('.night-material [data-action=view-example]');
+      await open('#/library?view=files&shelf=format&selected=format-simple','.night-material [data-action=view-example]');
+      await routeSettled();
+      assert.deepEqual(libraryFiles,[]);
       await viewExample.click();
       const proof=drawer.locator('.library-proof');
       await proof.locator('[data-proof=next]').click();
       await proof.locator('img').evaluate(img=>img.decode());
-      assert.equal(await proof.locator('output').textContent(),'2 / 2');
-      assert.match(await proof.locator('img').getAttribute('alt'),/24 席/);
-      assert.ok(await proof.locator('[data-proof=next]').isDisabled());
+      assert.deepEqual(libraryFiles.map(u=>u.split('/').at(-1)),['zh-styles-73746f98-1.png','zh-styles-73746f98-2.png']);
+      assert.equal(await proof.locator('output').textContent(),'2 / 6');
+      assert.match(await proof.locator('img').getAttribute('alt'),/目录/);
+      assert.ok(await proof.locator('[data-proof=next]').isEnabled());
       assert.ok(await proof.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.getBoundingClientRect().bottom<=innerHeight));
       await page.keyboard.press('Escape');
       await proof.waitFor({state:'detached'});
@@ -384,6 +403,12 @@ try {
       const inspectionForm=drawer.locator('#library-check');
       await inspectButton.click();
       await inspectionForm.locator('[name=version]').fill('演练 v1');
+      await inspectionForm.locator('[name=state7]').selectOption('通过');
+      await inspectionForm.locator('[name=note7]').fill('只打开文件，尚未放映');
+      assert.equal(await inspectionForm.locator('[name=note7]').getAttribute('aria-invalid'),'true');
+      assert.equal(await inspectionForm.locator('output').textContent(),'缺记录 1 项');
+      await inspectionForm.locator('[name=note7]').fill('教室电脑 PowerPoint 2024，1 至 14 页全程放映，备查返回正常');
+      assert.equal(await inspectionForm.locator('[name=note7]').getAttribute('aria-invalid'),'false');
       await inspectionForm.locator('[name=state6]').selectOption('返修');
       await inspectionForm.locator('[name=note6]').fill('首轮超时 32 秒');
       const record=await inspectionForm.locator('[name=result]').inputValue();

@@ -28,6 +28,7 @@ const shared = new Set(
     'manifest-format',
     'order-policy',
     'order-templates',
+    'presentation-guidance',
     'paper-reduction',
     'personal-schema',
     'personal-workspace',
