@@ -8,6 +8,7 @@ import {machineWorkspace} from '../../lib/noor/service.mjs';
 import {runCloudReductions,SUBMIT_GRACE_MS} from '../../lib/noor/cloud-reduction.mjs';
 import {extractDocxText,extractPdfText} from '../../lib/noor/manuscript-text.mjs';
 import {paperDraft,paperFinalReduction} from '../../public/js/paper-reduction.js';
+import {reviewedDeck} from './synthetic-slides.mjs';
 import {setup,pdf} from '../upload/harness.mjs';
 
 const origin='https://business.ethansilas.com';
@@ -234,14 +235,15 @@ test('a rejected key leaves the queue unclaimed and a bot claim blocks the paid 
 });
 
 test('a non-paper confirmation and an unreadable pdf do not submit',async()=>{
- const slides=await publish('PPT',{content:'演示提纲'});
+ const slides=database();
  slides.env.XIEZUOGOU_API_KEY='test-key';
  const slideApi=provider({rewrite:()=>{throw new Error('slides must not be rewritten');}});
  const previous=globalThis.fetch;
  globalThis.fetch=slideApi.fetchImpl;
  try{
-  const decided=await slides.command('roundDecide',{projectId:slides.projectId,round:1,decision:'confirmed'});
-  assert.equal(decided.payload.result.finalRound,1);
+  const {projectId,round}=await reviewedDeck(slides.agent,slides.command,'PPT');
+  const decided=await slides.command('roundDecide',{projectId,round,decision:'confirmed'});
+  assert.equal(decided.payload.result.finalRound,2);
   assert.equal(slideApi.calls.rewrite,0);
   assert.equal(slideApi.calls.balance,0);
  }finally{globalThis.fetch=previous;}

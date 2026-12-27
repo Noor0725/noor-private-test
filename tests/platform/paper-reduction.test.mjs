@@ -1,3 +1,4 @@
+import {reviewedDeck} from './synthetic-slides.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
@@ -232,15 +233,15 @@ test('paper selection and paid submission are bound to one file and each attempt
  assert.deepEqual((await reductions('queue')).payload.queue,[]);
 });
 
-test('all six non-paper categories preserve direct delivery and never enqueue writing-dog tasks',async()=>{
- const {command,read,reductions,project}=harness();
+test('all six non-paper categories deliver after their own approvals and never enqueue writing-dog tasks',async()=>{
+ const {agent,command,read,reductions,project}=harness();
  for(const category of ['PPT','课程作业','CAD','视频制作','精品课','演讲稿']){
-  const {projectId}=await project(category,['codex']);
-  const result=await command('roundDecide',{projectId,round:1,decision:'confirmed'});
+  const {projectId,round=1}=['PPT','精品课'].includes(category)?await reviewedDeck(agent,command,category):await project(category,['codex']);
+  const result=await command('roundDecide',{projectId,round,decision:'confirmed'});
   assert.equal(result.status,200,JSON.stringify(result.payload));
   const {data}=await read();
   assert.equal(projectPhase(data,data.projects.find(project=>project.id===projectId)),'delivered');
-  assert.equal(workspaceLetters(data,projectId)[0].status,'confirmed');
+  assert.ok(workspaceLetters(data,projectId).some(row=>row.round===round&&row.status==='confirmed'));
   assert.ok(data.files.filter(file=>file.projectId===projectId).every(file=>!file.paperReduction));
  }
  assert.deepEqual((await reductions('queue')).payload.queue,[]);

@@ -30,6 +30,7 @@ const shared = new Set(
     'order-policy',
     'order-templates',
     'presentation-guidance',
+    'presentation-order',
     'paper-reduction',
     'personal-schema',
     'personal-workspace',

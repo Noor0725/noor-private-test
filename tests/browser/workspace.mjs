@@ -74,7 +74,7 @@ const a = await command('projectCreate', {
 const b = await command('projectCreate', {
   name: '课程图册',
   category: '课程作业',
-  description: '课件校对',
+  description: '课程图册含 PPT，校对课件。',
   owner: '本人',
 });
 const material = await command('sourceCreate', {
@@ -275,6 +275,19 @@ try {
           element.scrollWidth<=element.clientWidth+1;
       },selector);
       assert.equal(await sameSurface('#detail-page .round-overview'),true);
+      const stage=drawer.locator('[name=stage]'), mode=drawer.locator('[name=mode]');
+      assert.equal(await stage.inputValue(),'sample');
+      assert.equal(await stage.locator('option').count(),1);
+      assert.equal(await mode.inputValue(),'auto');
+      assert.equal(await mode.locator('option').count(),5);
+      for(const choice of ['codex-peer','antigravity-peer','codex','antigravity','auto']){
+        await mode.selectOption(choice);
+        assert.equal(await mode.inputValue(),choice);
+        assert.equal(await sameSurface('#detail-page .round-overview'),true);
+      }
+      assert.equal(await drawer.locator('[name=preview]').isChecked(),true);
+      assert.equal(await drawer.locator('[name=preview]').isDisabled(),true);
+      assert.match(await drawer.locator('output').textContent(),/约三页.*后半段/);
       await page.keyboard.press('Escape');
       await open('#/library?view=files&shelf=templates&selected=standard-pitch','#detail-page .night-material');
       await page.locator('#detail-page [data-action="use-template"]').click();

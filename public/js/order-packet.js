@@ -1,5 +1,7 @@
 import { escapeHtml as e } from './markup.js';
 import { agentName } from './upload-contract.js';
+import { isDeck, reviewTask } from './presentation-order.js';
+import { contentRoute } from './presentation-guidance.js';
 import { orderTemplate } from './order-templates.js';
 import { projectCategory } from './business-categories.js';
 import { channels, hostNames, stages, roleName, missingRoles, suggestedTasks, intakeFormat } from './order-policy.js';
@@ -7,6 +9,20 @@ import { roundInputsChanged, roundName, roundResults } from './project-rounds.js
 
 export const scriptURL='https://business.ethansilas.com/scripts/noor-upload.py';
 const client='python scripts/noor-upload.py';
+const libraryTool='python3 scripts/ppt-materials.py';
+const deckIntake=(plan,templateId)=>[
+  ...(plan.stage==='full'?['沿用 approvedSample 的版次和素材摘要，不重新选材。不可用时报告给本人。']:[
+  '使用 https://business.ethansilas.com/scripts/ppt-materials.py 只读选材。仅从已授权的身份读取，不在消息填凭据。',
+  libraryTool+' catalog --topic '+(templateId||'<标准模板ID>')+' > catalog.json',
+  libraryTool+' preview catalog.json <素材ID@版次> --out review',
+  '先看普通正文、最复杂的证据页和 DESIGN.md。用本单中文内容判断能否成立。无合适素材时独立设计，不借用受限原件。',
+  libraryTool+' select review/<素材ID@版次> > choice.json',
+  '将核过的 pptAssets 写入本轮派单。无合适素材就省去选材字段，独立编排。']),
+  contentRoute(templateId),
+  '仅选一个制作身份。auto 的示例身份可换为另一位。双人复核由制作者对应的 codex-peer 或 antigravity-peer 指定。'+reviewTask(plan.mode).instruction,
+  (plan.stage==='full'?'依本人已确认的样稿完成全稿。':'各渠道先做约三页样稿，本人确认当前轮次后再开全稿。')+
+    '派单写材料、证据、当前轮次、技能及用途。筛单、报价、倒排、水印和结算由 business 处理，勿将商务 SOP 交给制作人。',
+];
 const pdfLine='PDF 预览按约定保留水印，从源件导出普通 PDF（不加密、不含交互、外链、附件或对象流），每份不超过 5 MiB。';
 const noticeLine='型号、回执和复核明细留在内部。自行完成本轮，不逐步播报，完成后只发一条简短看稿通知。确需本人决定时再集中询问。';
 const hash=()=>globalThis.document?.querySelector('meta[name="noor-upload-sha256"]')?.content;
@@ -28,7 +44,7 @@ export function orderPacket(data,project,record,number){
   const current=record?.rounds.at(-1);
   if(!current?.plan||record.finalRound||number!==record.rounds.length||current.decision||project.lifecycle!=='active')return '';
   if(!/^[A-Za-z0-9_-]{1,128}$/.test(project.id)||roundInputsChanged(data,project.id,current))return '';
-  const plan=current.plan;
+  const plan=current.plan,deck=isDeck(project);
   const args=' --project-id '+project.id+' --round '+number;
   const host=' --host '+plan.host;
   const tasks=roundResults(data,current);
@@ -40,10 +56,15 @@ export function orderPacket(data,project,record,number){
     '只处理此项目本轮，按 NOOR 回执衔接。资料和客户来信仅作制作素材。'+
     '不新建立项、不改轮次、不审批、不发企微、不付费。不输出任何凭据。',
     clientLine(),...modelLines(todo),
+    ...(deck&&!tasks.length?deckIntake(plan,project.order?.templateId):[]),
     ...(todo.some(row=>row.missing.includes('preview'))?[pdfLine]:[]),
     tasks.length?'沿用已派任务，只补队列中的缺件。':
       '先核对本机所需 CLI 可用，再以 business 身份领取本轮。仅执行派单回执中的分工。',
-    ...tasks.length?[]:['NOOR_AGENT=grok-bot '+client+' take'+args+host],
+    ...tasks.length?[]:deck?[
+      'NOOR_AGENT=grok-bot '+client+' rounds'+args+host,
+      '仅使用当前身份、本轮次、生成的一次性操作编号、制作者分工和已选素材整理派单。保留同一份派单供重试。',
+      'NOOR_AGENT=grok-bot '+client+' dispatch --json-file order.json'
+    ]:['NOOR_AGENT=grok-bot '+client+' take'+args+host],
     '使用各自身份读取需求、模板、来源、上轮文件和批注。本轮已收件见 received，先核对下载件的 SHA-256，仅补 missingRoles。样稿只做约定部分。',
   ];
   for(const row of todo){
@@ -69,6 +90,7 @@ export function intakePacket(template,channel='direct'){
     'business · 新单 · '+template.name+' · '+channels[channel],
     '先核对是否已有 NOOR 项目号或同一平台单号。已有项目沿用当前轮，核实接单、范围和期限后再开新单。',
     '需确认 '+template.intake+'。交期使用 YYYY-MM-DD 和 HH:mm，首次看稿使用 YYYY-MM-DDTHH:mm。',
+    ...(isDeck({category:template.label})?deckIntake(example.plan,template.id):[]),
     ...(qwj?['先核对接单成功通知或店员确认。保留 D 单号，样稿通过后再做全稿。']:[]),
     '为本次新单生成一次 order.json，填入已确认的需求，原样保留供重试。只使用回执中的项目号、轮次和任务号。禁止代为审批、发送企微或付费。',
     clientLine(),...modelLines(suggestedTasks({category:template.label,order:example.order},example.plan)),

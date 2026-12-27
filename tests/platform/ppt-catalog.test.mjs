@@ -258,6 +258,84 @@ test('an approved sample keeps its exact version through a new issue and round c
   assert.deepEqual(entry2.previous.pptAssets,[first.pick]);
   const body={operationId:id(),projectId,round:2,pptAssets:entry2.previous.pptAssets,
     assignments:[{agent:'codex',instruction:'沿用已确认的样稿制作全稿'}]};
+  assert.deepEqual(entry2.approvedSample.pptAssets,[first.pick]);
+  await f.send({...body,pptAssets:undefined,operationId:id()},409);
+  await f.send({...body,pptAssets:[next.pick],operationId:id()},409);
+  assert.equal(f.dbCount('noor_ppt_choices'),1);
   await f.send(body);
-  assert.deepEqual((await f.queue('codex'))[0].pptAssets[0].pick,first.pick);
+  const [task]=await f.queue('codex');
+  assert.deepEqual(task.pptAssets[0].pick,first.pick);
+  assert.equal(task.approvedSample.round,1);
+  assert.equal(task.approvedSample.outputs.length,2);
+  assert.doesNotMatch(task.productionGuidance,/quick-generate/);
+  assert.match(task.productionGuidance,/Create Template/);
+  assert.ok(!task.order&&!task.description);
+  for(const role of ['main','preview']){
+    const file=role==='main'?{name:'full.txt',mime:'text/plain',base64:btoa('Synthetic full demo')}:
+      {name:'full.pdf',mime:'application/pdf',base64:pdf(292).toString('base64')};
+    await f.json('codex',entry('codex','artifact'),201,{file,title:'合成全稿',visibility:'workspace',
+      projectId,round:2,role,idempotencyKey:id()});
+  }
+  await f.decide({projectId,round:2,decision:'returned',resample:'sample',comment:'更换设计'});
+  const [third]=await f.queue(bot);
+  assert.equal(third.plan.stage,'sample');
+  assert.equal(third.approvedSample,undefined);
+  await f.send({...body,operationId:id(),round:3,pptAssets:[next.pick]});
+  const [fresh]=await f.queue('codex');
+  assert.deepEqual(fresh.pptAssets[0].pick,next.pick);
+  assert.match(fresh.productionGuidance,/quick-generate/);
+});
+
+test('every channel enforces a real sample before full work and isolates operating fields from both writers',async()=>{
+  for(const channel of ['direct','qwj','other']){
+    const f=fixture();
+    try{
+      const project=blank();
+      Object.assign(project.order,{channel,externalId:'D00031',templateId:'standard-finance'});
+      project.brief='核实应收和本期回款 12 万元。\n委托费用：另见私信\n【商务运营】结算节点待确认';
+      const plan=defaultPlan(project),tasks=[{agent:'codex',instruction:'复算收入差异\n对外水印：内部约定'}];
+      const intake=override=>({...project,operationId:id(),plan:{...plan,...override},assignments:tasks});
+      for(const override of [{stage:'full'},{mode:'team'},{mode:'both'},{preview:false},{host:'mac'}]){
+        await f.send(intake(override),400);
+      }
+      assert.equal((await f.dbRead()).data.projects.length,0);
+      for(const [writer,peer] of [['codex','antigravity'],['antigravity','codex']]){
+        project.order.externalId=writer==='codex'?'D00031':'D00032';
+        const body=intake({mode:writer+'-peer'});
+        body.assignments=[{...tasks[0],agent:peer}];
+        await f.send(body,400);
+        body.assignments=[{...tasks[0],agent:writer}];
+        const receipt=await f.send(body);
+        assert.equal(receipt.reviewTask.reviewer,peer);
+        assert.equal(receipt.reviewTask.readOnly,true);
+        const task=(await f.queue(writer)).find(t=>t.projectId===receipt.projectId);
+        assert.equal(task.plan.stage,'sample');
+        assert.deepEqual(task.missingRoles,['main','preview']);
+        assert.equal(task.originalBrief,'核实应收和本期回款 12 万元。');
+        assert.equal(task.instruction,'复算收入差异');
+        assert.match(task.scope,/最长标题.*图表.*实物.*后半段/);
+        assert.match(task.productionGuidance,/核币种、期间、合并范围/);
+        assert.match(task.productionGuidance,/quick-generate/);
+        assert.doesNotMatch(JSON.stringify(task),/D0003|委托费用|结算节点|对外水印|平台报酬|接单倒排|代为审批/);
+        assert.equal((await f.queue(peer)).some(t=>t.projectId===receipt.projectId),false);
+        await assert.rejects(f.decide({projectId:receipt.projectId,round:1,decision:'confirmed',receipt:true}));
+        await assert.rejects(f.decide({projectId:receipt.projectId,round:1,decision:'advanced',receipt:true}));
+      }
+      assert.equal(f.dbCount('noor_ppt_choices'),0);
+    }finally{f.sql.close();}
+  }
+});
+
+test('no implicit opening of full work when the order object is absent',async()=>{
+  const f=fixture();
+  try{
+    const body={name:'模拟汇报',category:'PPT',deadline:'2027-03-14',brief:'按给定记录制作',operationId:id(),
+      assignments:[{agent:'codex',instruction:'做样稿'}]};
+    await f.send({...body,plan:{mode:'codex',stage:'full',host:'grok',preview:true}},400);
+    const {projectId}=await f.send(body);
+    const [job]=await f.queue('codex');
+    assert.equal(job.projectId,projectId);
+    assert.equal(job.plan.stage,'sample');
+    assert.equal(job.plan.preview,true);
+  }finally{f.sql.close();}
 });

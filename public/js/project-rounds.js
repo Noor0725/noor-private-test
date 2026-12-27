@@ -1,5 +1,5 @@
 import {defaultPlan,validPlan,validTeam,missingRoles,previewTypes,supporting,reviewProblem} from './order-policy.js';
-import {projectCategory} from './business-categories.js';
+import {isDeck,permittedDeckPlan,reviewTask} from './presentation-order.js';
 import {UPLOAD_IDENTITIES} from './upload-contract.js';
 import {WorkflowError,addEvent,decide,fileVersion} from './workflow-model.js';
 import {inputSignature,outdatedInputs,reviewContextCurrent} from './input-context.js';
@@ -44,10 +44,12 @@ export function startProjectRounds(data,projectId,brief,now,plan){
  check(project?.lifecycle==='active','项目不存在或已关闭');
  check(!projectRounds(data,projectId),'此项目已有轮次');
  check(safe(brief,2000),'请填写需求（最多 2000 字）');
- if(plan===undefined&&project.order)plan=defaultPlan(project);
+ if(plan===undefined&&(project.order||isDeck(project)))plan=defaultPlan(project);
  if(plan!==undefined){
   check(!outdatedInputs(data,projectId),'来源已有新版，请先更新项目引用',409);
   check(validPlan(plan,project)&&plan.host==='grok','请核对制作阶段、执行分工与预览格式');
+  check(!isDeck(project)||plan.stage==='sample','所有 PPT 先开样稿轮次，确认后进入全稿');
+  check(permittedDeckPlan(plan,project),'请选择一名制作者并提交同版预览，可选另一方独立复核');
   check(project.order?.channel!=='qwj'||plan.stage==='sample','千万机共创先开样稿轮次');
  }
  const record={projectId,finalRound:null,rounds:[{...(plan?{plan:{...plan}}:{}),brief:brief.trim(),assignments:[],requestedAt:now,decision:null}]};
@@ -57,10 +59,10 @@ export function startProjectRounds(data,projectId,brief,now,plan){
 
 export function assignProjectRound(data,{projectId,round,assignments,model,reasoningEffort,host='grok',pptAssets},now,uid){
  const record=projectRounds(data,projectId);
- const current=record?.rounds.at(-1);
+ const current=record?.rounds.at(-1),project=data.projects.find(item=>item.id===projectId);
  check(current&&!record.finalRound&&record.rounds.length===round&&!current.assignments.length,'此轮已派单或不是当前轮次');
  check(Array.isArray(assignments)&&assignments.length>=1&&assignments.length<=2,'请派单给 Codex 或 Antigravity');
- check(data.projects.some(p=>p.id===projectId&&p.lifecycle==='active'),'项目已关闭');
+ check(project?.lifecycle==='active','项目已关闭');
  check(host===(current.plan?.host??'grok'),'执行设备已变更，请刷新本轮任务',409);
  check(validTeam(current.plan, assignments),'执行人和本轮分工不符');
  if(current.plan){
@@ -80,14 +82,14 @@ export function assignProjectRound(data,{projectId,round,assignments,model,reaso
   data.agentWork.jobs.push({id:jobId,projectId,agent:ROUND_AGENTS[entry.agent],title:roundName(round),externalTaskId:'',taskUrl:'',provenance:'upload',note:'',status:'registered',reason:'',attempt:1,createdAt:now,updatedAt:now,observedAt:now,inputs:[],deliveries:[]});
  }
  if(pptAssets!==undefined){
-  const category=projectCategory(data.projects.find(p=>p.id===projectId)?.category);
-  check(current.plan&&['PPT','精品课'].includes(category)&&Array.isArray(pptAssets)&&
+  check(current.plan&&isDeck(project)&&Array.isArray(pptAssets)&&
     pptAssets.length>0&&pptAssets.length<=12,'素材选择无效');
   current.pptSelection={operationId:uid,count:pptAssets.length};
  }
  Object.assign(current,spec);
  addEvent(data,{projectId,title:roundName(round)+' 派单',actor:current.plan?'business':'Grok Bot',type:'任务',result:'已派单',detail:assignments.map(item=>ROUND_AGENTS[item.agent]).join(' · '),...spec},now,uid+'-assigned');
- return {projectId,round,assignments:current.assignments,...(current.plan?{plan:current.plan}:{}),...spec};
+ return {projectId,round,assignments:current.assignments,...(current.plan?{plan:current.plan}:{}),
+   ...(isDeck(project)&&current.plan?{reviewTask:reviewTask(current.plan.mode)}:{}),...spec};
 }
 
 export function transferProjectRound(data,{projectId,round,reason},now,uid){
@@ -139,14 +141,20 @@ function appendRound(record,brief,plan,reviewAt,now){
  record.rounds.push({brief,...(plan?{plan:{...plan,host:'grok'}}:{}),...(reviewAt?{reviewAt}:{}),assignments:[],requestedAt:now,decision:null});
 }
 
-export function restartProjectRound(data,{projectId,round,comment,mode,reviewAt},now,uid){
+function reselect(project,entry,resample){
+ if(resample===undefined)return false;
+ check(resample==='sample'&&isDeck(project)&&entry.plan?.stage==='full','仅全稿退改时可重新做样稿');
+ return true;
+}
+
+export function restartProjectRound(data,{projectId,round,comment,mode,reviewAt,resample},now,uid){
  const project=data.projects.find(p=>p.id===projectId),record=projectRounds(data,projectId),entry=record?.rounds.at(-1);
  check(project?.lifecycle==='active'&&entry?.plan&&record.rounds.length===round&&!entry.decision&&!record.finalRound&&round<500,'仅可重开当前未完成的轮次',409);
  const results=roundResults(data,entry);
  check(!results.length||roundInputsChanged(data,projectId,entry)||results.some(row=>row.missing.length||row.review?.status!=='pending'||!reviewContextCurrent(data,row.review)),'已交齐，请在本轮提出修改意见',409);
  check(!outdatedInputs(data,projectId),'来源已有新版，请先更新项目引用',409);
- const plan={...entry.plan,mode};
- check(validPlan(plan,project)&&safe(comment,2000),'请核对执行分工并填写新一轮要求');
+ const plan={...entry.plan,mode,...(isDeck(project)?{preview:true}:{}),...(reselect(project,entry,resample)?{stage:'sample'}:{})};
+ check(validPlan(plan,project)&&permittedDeckPlan(plan,project)&&safe(comment,2000),'请核对执行分工并填写新一轮要求');
  const problem=reviewProblem(reviewAt,project.deadline,project.order?.dueTime);
  check(!problem,problem);
  for(const row of results)if(row.review?.status==='pending'){
@@ -159,11 +167,13 @@ export function restartProjectRound(data,{projectId,round,comment,mode,reviewAt}
  return {projectId,round:round+1,finalRound:null};
 }
 
-export function decideProjectRound(data,{projectId,round,decision,comment='',fileId,receipt,reviewAt},now,uid,operationId){
+export function decideProjectRound(data,{projectId,round,decision,comment='',fileId,receipt,reviewAt,resample},now,uid,operationId){
  const record=projectRounds(data,projectId),entry=record?.rounds[round-1],latest=record?.rounds.length;
  const project=data.projects.find(project=>project.id===projectId);
  const sample=entry?.plan?.stage==='sample',advance=decision==='advanced',revise=decision==='returned';
  check(Number.isSafeInteger(round)&&entry&&project?.lifecycle==='active','项目或轮次无法审批');
+ check(resample===undefined||revise,'只有退改能重选样稿');
+ const reset=reselect(project,entry,resample);
  check(!roundInputsChanged(data,projectId,entry)||record.finalRound,'资料已变更，请重开一轮',409);
  const problem=reviewProblem(reviewAt,project.deadline,project.order?.dueTime);
  check(!problem&&(!reviewAt||revise||advance),problem||'本轮无需设置下次看稿时间');
@@ -197,7 +207,7 @@ export function decideProjectRound(data,{projectId,round,decision,comment='',fil
  else confirmRoundResults(data,entry,results,decision,comment,now,uid);
  if(!revise&&project.order?.channel==='qwj')entry.decision.receipt=true;
  if(revise||advance){
-  const plan=entry.plan?{...entry.plan,host:'grok',stage:advance?'full':entry.plan.stage}:null;
+  const plan=entry.plan?{...entry.plan,host:'grok',stage:advance?'full':reset?'sample':entry.plan.stage,...(reset?{mode:'auto',preview:true}:{})}:null;
   appendRound(record,comment.trim()||'按已确认样稿完成全稿。',plan,reviewAt,now);
  }else{
   record.finalRound=round;
@@ -281,7 +291,7 @@ export function validateProjectRounds(data){
    if(pptSelection!==undefined){
     check(fields(pptSelection,'count operationId')&&paperAttemptId(pptSelection.operationId)&&
       Number.isSafeInteger(pptSelection.count)&&pptSelection.count>0&&pptSelection.count<=12&&
-      plan&&['PPT','精品课'].includes(projectCategory(project.category))&&round.assignments.length&&
+      plan&&isDeck(project)&&round.assignments.length&&
       round.assignments.every(a=>a.jobId==='asset_upload_'+pptSelection.operationId+'_'+a.agent),'轮次素材版本无效');
    }
    check(binding===undefined||typeof binding==='string'&&binding.length<100000&&plan,'轮次资料记录无效');

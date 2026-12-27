@@ -1045,11 +1045,11 @@ document.addEventListener('click',async event=>{
     copy.textContent='复制给 '+role;delete copy.dataset.copyLabel;
    });
   }else if(action==='round-restart'){
-   drawer('重开一轮',restartForm(projectId,record.rounds[round-1],round));
+   drawer('重开一轮',restartForm(projectId,record.rounds[round-1],round,project));
   }else if(action==='round-transfer'){
    drawer('转到本机',transferForm(projectId,round));
   }else if(action==='round-advance'||action==='round-revise'){
-   drawer(roundName(round)+(action==='round-advance'?' · 样稿确认':' · 退改'),decisionForm(project,round,action==='round-advance'?'advanced':'returned'));
+   drawer(roundName(round)+(action==='round-advance'?' · 样稿确认':' · 退改'),decisionForm(project,round,action==='round-advance'?'advanced':'returned',[],record.rounds[round-1].plan?.stage));
   }else if(project.order?.channel==='qwj'){
    const choices=isPaperProject(project)?paperFinalChoices(state.data,project,record,round).filter(c=>c.fileId!==record.finalFileId):[];
    if(isPaperProject(project)&&!choices.length)return toast('请刷新并选择已提交的论文文件。');

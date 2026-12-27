@@ -4,7 +4,8 @@ import {renderNightMarkdown} from './night-markdown.js';
 import { orderTemplate, orderTemplates } from './order-templates.js';
 import { archiveEntries } from './source-archive.js';
 import { businessCategories,projectCategory } from './business-categories.js';
-import { appointment, channels, defaultPlan, modes, stages, hostNames, roundScope } from './order-policy.js';
+import { appointment, channels, defaultPlan, modeOptions, stages, hostNames, roundScope } from './order-policy.js';
+import { isDeck } from './presentation-order.js';
 import { roundName } from './project-rounds.js';
 
 export const compactProjectQuery='(max-width: 600px)';
@@ -106,13 +107,13 @@ export function orderSourceForm(data,projectId){
 
 export function roundStartForm(project){
   const plan=defaultPlan(project);
-  const qwj=project.order?.channel==='qwj';
+  const qwj=project.order?.channel==='qwj',deck=isDeck(project);
   const brief=project.description==='待补充项目目标'?'':project.description;
   return `<form id="round-start-form" class="order-form" data-ephemeral data-project="${e(project.id)}">
-    <label>阶段<select name="stage">${options(qwj?{sample:stages.sample}:stages,plan.stage)}</select></label>
-    <label>执行分工<select name="mode">${options(modes,plan.mode)}</select></label>
+    <label>阶段<select name="stage">${options(qwj||deck?{sample:stages.sample}:stages,plan.stage)}</select></label>
+    <label>执行分工<select name="mode">${options(modeOptions(project),plan.mode)}</select></label>
     <label>本轮需求<textarea name="brief" rows="5" maxlength="2000" required>${e(brief)}</textarea></label>
-    <label class="restore-check"><input type="checkbox" name="preview"${plan.preview?' checked':''}${qwj?' disabled':''}>另交${qwj?'水印':''}预览件</label>
+    <label class="restore-check"><input type="checkbox" name="preview"${plan.preview?' checked':''}${qwj||deck?' disabled':''}>另交${deck?'同版':qwj?'水印':''}预览件</label>
     <output class="subtle">${e(roundScope(project,plan))}</output>
     ${formActions('登记 Round 01')}</form>`;
 }
@@ -124,15 +125,17 @@ export function transferForm(projectId,number){
     ${formActions('本机接手 '+roundName(number))}</form>`;
 }
 
+const reselectBox='<label class="restore-check"><input name="resample" value="sample" type="checkbox">更换设计，重新看样稿</label>';
 const nextReview='<label>下次看稿<input name="reviewAt" type="datetime-local"></label>';
-export function restartForm(projectId,round,number){
+export function restartForm(projectId,round,number,project){
   return `<form class="order-form" id="round-restart-form" data-project="${e(projectId)}" data-round="${number}" data-ephemeral>
-    <label>执行分工<select name="mode">${options(modes,round.plan.mode)}</select></label>
+    <label>执行分工<select name="mode">${options(modeOptions(project),round.plan.mode)}</select></label>
     <label>新一轮要求<textarea name="comment" maxlength="2000" rows="6" required>${e(round.brief)}</textarea></label>
+    ${isDeck(project)&&round.plan.stage==='full'?reselectBox:''}
     ${nextReview}
     ${formActions('停止本轮收件，开 '+roundName(number+1))}</form>`;
 }
-export function decisionForm(project,number,decision,choices=[]){
+export function decisionForm(project,number,decision,choices=[],stage){
   const qwj=project.order?.channel==='qwj',advance=decision==='advanced',revise=decision==='returned';
   const next=roundName(number+1);
   const label=revise?'退改至 '+next:advance?'全稿 · '+next:'确认终版';
@@ -145,6 +148,7 @@ export function decisionForm(project,number,decision,choices=[]){
     ${!revise&&qwj?['已提交本轮看稿记录','客户已明确认可','已收到'+(advance?'样稿':'终稿')+'确认通知'].map(text=>
     `<label class="restore-check"><input type="checkbox" required>${e(text)}</label>`).join(''):''}
     ${advance||revise?`<label>${advance?'全稿补充要求':'修改意见'}<textarea name="comment" maxlength="2000" rows="5"${revise?' required':''}></textarea></label>`:''}
+    ${revise&&stage==='full'&&isDeck(project)?reselectBox:''}
     ${advance||revise?nextReview:''}
     ${formActions(label)}</form>`;
 }

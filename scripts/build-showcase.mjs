@@ -21,6 +21,7 @@ fs.cpSync('public',output,{recursive:true,errorOnExist:true,force:false,filter:s
 }});
 
 fs.mkdirSync(path.join(output,'scripts'),{recursive:true});
+fs.copyFileSync('scripts/ppt-materials.py',path.join(output,'scripts/ppt-materials.py'),fs.constants.COPYFILE_EXCL);
 fs.copyFileSync('scripts/noor-upload.py',path.join(output,'scripts/noor-upload.py'));
 
 const standards=orderTemplates.map(template=>({...template,

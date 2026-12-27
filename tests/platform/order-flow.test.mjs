@@ -24,6 +24,8 @@ const channel={channel:'qwj',templateId:'standard-pitch',firstReview:'2027-01-21
 const order={name:'演练 · 样稿',category:'PPT',order:channel,deadline:'2027-01-21',description:'虚构场景',acceptance:'可编辑演示文稿'};
 const brief='按约定出样稿';
 const plan=defaultPlan(order);
+// Exercise the paired supporting-file contract on a category that actually uses it.
+const teamOrder={...order,category:'CAD',order:{...channel,templateId:'standard-drawing'},acceptance:'尺寸复核'};
 const agentNames=['codex','antigravity','grok-bot'];
 const tokenName=n=>'NOOR_UPLOAD_TOKEN_'+n.toUpperCase().replace('-','_');
 function checkNotice(message){
@@ -86,18 +88,19 @@ test('compact project keeps one primary handoff, device transfer and the actual 
 });
 
 test('business validates stages, role ownership, device transfer, advance, revision, selection and archive',async()=>{
+  const order=teamOrder,plan=defaultPlan(order),channel=order.order;
   const {call,command,read,objects,upload}=example();
   const grok=(route,body)=>call('grok-bot',route,body);
   const queue=async(agent,filter='')=>status(await call(agent,'rounds'+filter)).queue;
   status(await command('projectCreate',{...order,order:{...channel,firstReview:'2027-01-21T20:01'}}),400);
-  status(await command('projectCreate',{...order,order:{...channel,templateId:'standard-drawing'}}),400);
+  status(await command('projectCreate',{...order,order:{...channel,templateId:'standard-pitch'}}),400);
   const projectId=status(await command('projectCreate',order)).result.id;
   const start=plan=>command('roundStart',{projectId,brief,plan});
   for(const change of [{stage:'full'},{host:'mac'},{preview:false},{mode:'bogus'}])status(await start({...plan,...change}),400);
   status(await start(plan));
   const [row]=await queue('grok-bot');
   assert.equal(row.coordinator,'business');
-  assert.match(row.template.outline,/14 页/);
+  assert.match(row.template.outline,/尺寸/);
   assert.equal(row.suggestedAssignments.length,2);
   const assign=(round,opts={})=>grok('dispatch',{operationId:crypto.randomUUID(),projectId,round,assignments:row.suggestedAssignments,...opts});
   const decide=(round,decision,opts={})=>command('roundDecide',{projectId,round,decision,...opts});
@@ -210,7 +213,7 @@ test('intake accepts a space in local review time without skipping date, deadlin
   try{
     const operationId=crypto.randomUUID();
     const dispatch=firstReview=>call('grok-bot','dispatch',{name:order.name,category:order.category,deadline:order.deadline,
-      order:{...channel,firstReview},brief,plan,operationId,assignments:suggestedTasks(order,plan)});
+      order:{...channel,firstReview},brief,plan,operationId,assignments:suggestedTasks(order,plan).slice(0,1)});
     for(const value of ['2027-01-21 20:01','2027-01-21 25:00','2027-01-21 09:00Z','2027-01-21  09:00'])
       status(await dispatch(value),400);
     const first=status(await dispatch('2027-01-21 09:00'),201);
@@ -223,13 +226,13 @@ test('intake accepts a space in local review time without skipping date, deadlin
 
 test('new Bot intake gets one number on replay and can transfer before dispatch of the following round',async()=>{
   const {call,command,upload}=example();
-  const intake={...order,brief,plan,operationId:crypto.randomUUID(),assignments:suggestedTasks(order,plan)};
+  const intake={...order,brief,plan,operationId:crypto.randomUUID(),assignments:suggestedTasks(order,plan).slice(0,1)};
   delete intake.description;
   const dispatch=body=>call('grok-bot','dispatch',body);
   const {projectId}=status(await dispatch(intake),201);
   assert.match(projectId,/^NOOR-\d{4}-/);
   assert.equal(status(await dispatch(intake)).projectId,projectId);
-  for (const [agent,role] of [['antigravity','preview'],['antigravity','main'],['codex','main']])
+  for (const [agent,role] of [['antigravity','preview'],['antigravity','main']])
     status(await upload(agent,projectId,1,role),201);
   const move={projectId,round:1,reason:'模拟故障'};
   status(await command('roundTransfer',move),409);
@@ -242,6 +245,7 @@ test('new Bot intake gets one number on replay and can transfer before dispatch 
 
 test('Python take and short upload use actual Worker receipts without contacting production',async t=>{
   const {env,command,read,objects}=example();
+  const order=teamOrder,plan=defaultPlan(order);
   const dir=mkdtempSync(join(tmpdir(),'noor-demo-'));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
   const server=createServer(async(req,res)=>{
@@ -295,12 +299,13 @@ test('Python take and short upload use actual Worker receipts without contacting
 
 test('a changed input freezes an in-flight team, keeps partial files and lets only the owner reopen',async()=>{
   const {call,command,read,objects,upload}=example();
-  const ordered={...order,order:{...channel,externalId:'D00042'}};
+  const ordered={...teamOrder,order:{...teamOrder.order,externalId:'D00042'}};
+  const plan=defaultPlan(ordered);
   const projectId=status(await command('projectCreate',ordered)).result.id;
   status(await command('projectCreate',ordered),400);
   const issue=(round,assignments)=>call('grok-bot','dispatch',{operationId:crypto.randomUUID(),projectId,round,assignments});
   status(await command('roundStart',{projectId,brief,plan}));
-  status(await issue(1,suggestedTasks(order,plan)),201);
+  status(await issue(1,suggestedTasks(ordered,plan)),201);
   status(await upload('antigravity',projectId,1,'main'),201);
   const material=status(await command('sourceCreate',{name:'文件清单',content:'第二版要求',source:'样例',archiveShelf:'templates'})).result;
   status(await command('referenceSave',{projectId,materialId:material.id,versionId:material.currentVersionId}));
@@ -356,7 +361,7 @@ test('every standard yields a dispatchable order in all three channels and never
         assert.equal(first.projectId,second.projectId);
         for(const assigned of first.assignments){
           const [task]=status(await call(assigned.agent,'rounds?projectId='+first.projectId+'&round=1')).queue;
-          assert.equal(task.plan.stage,channel==='qwj'?'sample':'full');
+          assert.equal(task.plan.stage,channel==='qwj'||['PPT','精品课'].includes(template.label)?'sample':'full');
           assert.equal(task.plan.host,'grok');
           assert.equal(task.template.name,template.name);
           if(['PPT','精品课'].includes(template.label)){
@@ -365,7 +370,12 @@ test('every standard yields a dispatchable order in all three channels and never
             if(template.label==='精品课')assert.match(task.productionGuidance,/含视频时/);
           }else assert.equal(task.productionGuidance,undefined);
           assert.equal(task.jobId,assigned.jobId);
-          if(channel==='qwj'&&task.task==='主件')assert.match(task.scope,/水印/);
+          if(['PPT','精品课'].includes(template.label)){
+            assert.equal(first.assignments.length,1);
+            assert.equal(task.plan.preview,true);
+            assert.match(task.scope,/约三页有效正文/);
+            assert.doesNotMatch(task.scope,/水印/);
+          }else if(channel==='qwj'&&task.task==='主件')assert.match(task.scope,/水印/);
         }
       }
     }finally{sql.close();}
@@ -404,7 +414,7 @@ test('a required preview is a distinct file in either upload order, and other ro
   const {call,command,upload,objects}=example();
   for(const first of ['main','preview','none']){
     const preview=first!=='none',mode='codex';
-    const local={...order,order:{...channel,channel:'direct'}};
+    const local={...teamOrder,order:{...teamOrder.order,channel:'direct'}};
     const opts={stage:'full',host:'grok',mode,preview};
     const projectId=status(await command('projectCreate',local)).result.id;
     status(await command('roundStart',{projectId,brief,plan:opts}));
