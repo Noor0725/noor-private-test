@@ -18,7 +18,7 @@ export const figures = '无需原生改数时先做可复用 SVG。d3-data-visua
 export const courseRules = '只需教案时止于教学设计。含课件时把活动和页码对应，含视频时把同版活动与镜头、时间码和口播对应。同步动作只计一次时长。';
 export const teaching = '用 cn-k12-edu-ppt 区分现场课件、说课与校内报告。先试后揭晓，清掉题图、标签、文件名中的答案线索，再给独立新题。说课把课标、学情、重难点、师生活动、板书与评价放到同一时间轴。无实录只写待验证设计。';
 export const explain = '小学可用 ian-xiaohei-svg-motion 做干净的图鉴或动作隐喻，中学沿教材批注组织。核验后排辨识、停顿、典型错法、反馈与独立迁移。';
-export const review = '独立终审用 impeccable 看全篇与普通页，ib-check-deck 交叉核数并复算中文单位和负号，pptx-quality-gates 的 audit_pptx_quality.py 与 ppt-master 的 pptx_delivery_check.py 分别验包。并排缩略图、200% 细查、实投尺寸复读，副本增字换图改数后重开，匿名查属性，断网实播。';
+export const review = '独立终审用 impeccable 看全篇与普通页，ib-check-deck 交叉核数并复算中文单位和负号，依 pptx-quality-gates 核对几何、可编辑性与来源。用 nature-paper2ppt/scripts/audit_pptx_quality.py 查结构，用 ppt-master/scripts/pptx_delivery_check.py 查交件。并排缩略图、200% 细查、实投尺寸复读，副本增字换图改数后重开，匿名查属性，断网实播。';
 export const improve = '把内容、审美、编辑能力和放映分开判为通过、返修、待核或不适用。按版本、页码、对象、证据和复测动作记录，未实测不得报通过。仅把确认的交付件放进空目录。';
 
 const personal='用 cn-self-intro-pitch 从原经历核实本人动作、作品与团队边界。职责不明保留“参与”。前后作品同尺度比较，证书只作佐证。竞职补岗位对标与上任行动。';

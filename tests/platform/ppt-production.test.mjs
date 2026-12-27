@@ -28,7 +28,8 @@ test('learner tasks, school reports, analytical work and personal work have dist
     const text=productionGuide(t.label,t.id,'主件','sample');
     assert.ok(text.includes(requirements[t.id]),t.id);
     for(const token of ['L1','L2','L3','L4','quick-generate','--roundtrip','--native-charts-and-tables',
-      'verify-charts','SVG','cn-slide-editorial','audit_pptx_quality.py','pptx_delivery_check.py','实投','待核'])
+      'verify-charts','SVG','cn-slide-editorial','pptx-quality-gates','nature-paper2ppt/scripts/audit_pptx_quality.py',
+      'ppt-master/scripts/pptx_delivery_check.py','实投','待核'])
       assert.ok(text.includes(token),token);
     assert.doesNotMatch(text,/Create Template|水印|筛单|报价|接单倒排|结算|taste-skill|huashu-design|metric-diagnostics|music-to-video/);
   }
