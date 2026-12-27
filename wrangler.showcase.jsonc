@@ -20,6 +20,7 @@
   ],
   "r2_buckets": [
     {"binding":"BUCKET", "bucket_name":"noor-private-test"},
-    {"binding":"NOOR_UPLOADS", "bucket_name":"noor-private-test"}
+    {"binding":"NOOR_UPLOADS", "bucket_name":"noor-private-test"},
+    {"binding":"NOOR_PPT_ASSETS", "bucket_name":"noor-ppt-materials"}
   ]
 }

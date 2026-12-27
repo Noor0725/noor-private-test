@@ -74,7 +74,9 @@ test('catalogue searches find compact headings, working terms and local examples
   };
   for(const [q,first] of Object.entries(direct))assert.equal(rows({q})[0],first,q);
   assert.deepEqual(rows({q:'论文格式'}),['format-styles','format-simple','format-bilingual']);
-  assert.deepEqual(rows({q:'PPT模板'}),['standard-pitch','standard-proposal','standard-defense','standard-lesson','standard-performance','standard-retrospective','standard-product','standard-portfolio']);
+  const slideCards=rows({q:'PPT模板'});
+  assert.deepEqual(slideCards.slice(0,8),['standard-pitch','standard-proposal','standard-defense','standard-lesson','standard-performance','standard-retrospective','standard-product','standard-portfolio']);
+  assert.deepEqual(slideCards.slice(8),['standard-self-intro','standard-school-report','standard-finance']);
   assert.deepEqual(rows({q:'PPT制作',shelf:'prompt'}),['prompt-ppt-build']);
   assert.deepEqual(rows({q:'制作PPT',shelf:'prompt'}),['prompt-ppt-build']);
   assert.deepEqual(rows({q:'制作PPT',shelf:'incoming'}),[]);

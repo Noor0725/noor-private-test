@@ -311,7 +311,7 @@ try {
       const filter = page.locator('.library-loop [name=category]');
       assert.equal(await filter.inputValue(), 'paper');
       await filter.selectOption('slides');
-      await page.waitForFunction(() => new Set(Array.from(document.querySelectorAll('.vloop__row'),row=>row.dataset.index)).size===8);
+      await page.waitForFunction(() => new Set(Array.from(document.querySelectorAll('.vloop__row'),row=>row.dataset.index)).size===11);
       await routeSettled();
       const second = page.locator('.vloop__row[data-index="1"][aria-hidden="false"]');
       const name = await second.innerText();
@@ -325,8 +325,9 @@ try {
       assert.equal(await selectedRow.innerText(), name);
       assert.equal(await page.locator('.archive-document h1').textContent(), name);
       await page.locator('#library-loop-list').press('End');
-      await activeIndex('7');
-      assert.equal(await selectedRow.getAttribute('data-index'), '7');
+      await activeIndex('10');
+      assert.equal(await selectedRow.getAttribute('data-index'), '10');
+      assert.equal(await page.locator('.archive-document h1').textContent(), '财务报告 · 经营复盘');
       await selectedRow.click();
       await page.locator('.night-material [data-action=save-template]').click();
       await page.waitForFunction(()=>!document.querySelector('#detail-dialog').getAnimations().length);
@@ -337,8 +338,9 @@ try {
       await page.keyboard.press('Escape');
       await page.locator('.noor-detail-nav [data-detail-return]').click();
       await selectedRow.waitFor();
-      await activeIndex('7');
-      assert.equal(await selectedRow.getAttribute('data-index'), '7');
+      await activeIndex('10');
+      assert.equal(await selectedRow.getAttribute('data-index'), '10');
+      assert.equal(await page.locator('.archive-document h1').textContent(), '财务报告 · 经营复盘');
       await page.locator('.archive-back').click();
       await page.locator('.library-atlas').waitFor();
       await atlasReady();
@@ -347,7 +349,13 @@ try {
       await routeSettled();
       assert.ok(await page.locator('.vloop-pager option').count() >= 10);
       assert.equal(await page.locator('.archive-tabs [aria-pressed=true]').innerText(), '全部');
-      for(const [query,title] of [['PPT制作','PPT 制作全流程'],['字号字体','Word 与 WPS 样式设置']]){
+      for(const [query,title] of [
+        ['PPT制作','PPT 制作全流程'],['字号字体','Word 与 WPS 样式设置'],
+        ['个人简历','学生自我介绍 · 面试竞聘'],['学校汇报','校内汇报 · 中小学报告'],
+        ['财务报告','财务报告 · 经营复盘'],['创业路演','融资 BP · 路演'],
+        ['公开课','公开课 · 课堂体验'],['创业 路演','融资 BP · 路演'],
+        ['学校汇报','校内汇报 · 中小学报告'],['BP','融资 BP · 路演']
+      ]){
         await page.locator('#archive-search').fill(query);
         await page.waitForFunction(t=>document.querySelector('.vloop__row[aria-selected=true]')?.getAttribute('aria-label')===t,title);
         assert.equal(await page.locator('.archive-document h1').textContent(),title);

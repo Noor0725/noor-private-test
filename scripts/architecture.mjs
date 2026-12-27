@@ -25,6 +25,7 @@ const shared = new Set(
     'business-categories',
     'input-context',
     'local-files',
+    'library-terms',
     'manifest-format',
     'order-policy',
     'order-templates',

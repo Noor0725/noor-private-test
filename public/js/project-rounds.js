@@ -1,4 +1,5 @@
 import {defaultPlan,validPlan,validTeam,missingRoles,previewTypes,supporting,reviewProblem} from './order-policy.js';
+import {projectCategory} from './business-categories.js';
 import {UPLOAD_IDENTITIES} from './upload-contract.js';
 import {WorkflowError,addEvent,decide,fileVersion} from './workflow-model.js';
 import {inputSignature,outdatedInputs,reviewContextCurrent} from './input-context.js';
@@ -54,7 +55,7 @@ export function startProjectRounds(data,projectId,brief,now,plan){
  return record;
 }
 
-export function assignProjectRound(data,{projectId,round,assignments,model,reasoningEffort,host='grok'},now,uid){
+export function assignProjectRound(data,{projectId,round,assignments,model,reasoningEffort,host='grok',pptAssets},now,uid){
  const record=projectRounds(data,projectId);
  const current=record?.rounds.at(-1);
  check(current&&!record.finalRound&&record.rounds.length===round&&!current.assignments.length,'此轮已派单或不是当前轮次');
@@ -77,6 +78,12 @@ export function assignProjectRound(data,{projectId,round,assignments,model,reaso
   const jobId='asset_upload_'+uid+'_'+entry.agent;
   current.assignments.push({agent:entry.agent,jobId,instruction:entry.instruction.trim()});
   data.agentWork.jobs.push({id:jobId,projectId,agent:ROUND_AGENTS[entry.agent],title:roundName(round),externalTaskId:'',taskUrl:'',provenance:'upload',note:'',status:'registered',reason:'',attempt:1,createdAt:now,updatedAt:now,observedAt:now,inputs:[],deliveries:[]});
+ }
+ if(pptAssets!==undefined){
+  const category=projectCategory(data.projects.find(p=>p.id===projectId)?.category);
+  check(current.plan&&['PPT','精品课'].includes(category)&&Array.isArray(pptAssets)&&
+    pptAssets.length>0&&pptAssets.length<=12,'素材选择无效');
+  current.pptSelection={operationId:uid,count:pptAssets.length};
  }
  Object.assign(current,spec);
  addEvent(data,{projectId,title:roundName(round)+' 派单',actor:current.plan?'business':'Grok Bot',type:'任务',result:'已派单',detail:assignments.map(item=>ROUND_AGENTS[item.agent]).join(' · '),...spec},now,uid+'-assigned');
@@ -270,7 +277,13 @@ export function validateProjectRounds(data){
   projects.add(record.projectId);
   check(record.finalRound===null||Number.isSafeInteger(record.finalRound)&&['confirmed','returned'].includes(record.rounds[record.finalRound-1]?.decision?.status),'终版轮次无效');
   for(const round of record.rounds){
-   const {model,reasoningEffort,plan,reviewAt,binding,...core}=round;
+   const {model,reasoningEffort,plan,reviewAt,binding,pptSelection,...core}=round;
+   if(pptSelection!==undefined){
+    check(fields(pptSelection,'count operationId')&&paperAttemptId(pptSelection.operationId)&&
+      Number.isSafeInteger(pptSelection.count)&&pptSelection.count>0&&pptSelection.count<=12&&
+      plan&&['PPT','精品课'].includes(projectCategory(project.category))&&round.assignments.length&&
+      round.assignments.every(a=>a.jobId==='asset_upload_'+pptSelection.operationId+'_'+a.agent),'轮次素材版本无效');
+   }
    check(binding===undefined||typeof binding==='string'&&binding.length<100000&&plan,'轮次资料记录无效');
    check(reviewAt===undefined||!reviewProblem(reviewAt),'轮次看稿时间无效');
    check(plan===undefined||validPlan(plan,project),'轮次制作要求无效');

@@ -2,6 +2,7 @@ import {READ_ONLY_MAINTENANCE} from '../lib/noor/write-policy.mjs';
 import {UPLOAD_ROOT} from '../public/js/upload-contract.js';
 import {serveOfficeLink} from '../lib/noor/letter-preview.mjs';
 import {projectPathHash,letterReturnTarget,letterStartsOpen} from '../public/js/project-route.js';
+import {handlePptLibrary} from '../lib/noor/ppt-reader.mjs';
 import {handleRoundDispatch} from '../lib/noor/round-dispatch.mjs';
 import {handlePaperReduction} from '../lib/noor/paper-reduction.mjs';
 import {handleConnectAuth,ownerSession,verifyOwnerCsrf,verifyOwnerWrite,CONNECT_ORIGIN,BUSINESS_ORIGIN,CONNECT_OWNER_ID} from '../lib/noor/connect-auth.mjs';
@@ -34,6 +35,10 @@ const showcase = {
   if(path===UPLOAD_ROOT||path.startsWith(UPLOAD_ROOT+'/')){
    const route=path.slice(UPLOAD_ROOT.length+1).split('/');
    try{
+    if(route.length===3&&route[1]==='ppt'){
+     if(!shared)return deny(403,'origin_required','请使用业务站入口');
+     return await handlePptLibrary(request,env,route[0],route[2]);
+    }
     if(route.length===1&&route[0]==='activity')return await handleActivity(request,env,{ownerSession,allowSharedRead:shared});
     if(route.length===3&&route[0]==='grok-bot'&&route[1]==='reductions'){
      if(!shared)return deny(403,'origin_required','请使用业务站入口');
