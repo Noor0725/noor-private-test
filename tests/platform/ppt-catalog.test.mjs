@@ -136,6 +136,14 @@ test('no binding means standards only, no fallback into the project bucket',asyn
   await f.send(plain);assert.equal((await f.queue('codex')).length,1);
 });
 
+test('PPT list contains twelve presentation directions plus the speech card, never the prose report',async()=>{
+  const f=fixture();
+  const ids=(await f.browse('')).standards.map(s=>s.id).sort();
+  assert.deepEqual(ids,['pitch','proposal','defense','lesson','performance','retrospective','product','portfolio',
+    'self-intro','school-report','finance','course','speech'].map(id=>'standard-'+id).sort());
+  await assert.rejects(f.put({topic:'standard-report'}),/字段/);
+});
+
 test('expired, unlicensed, missing files, repeated and altered picks leave no project or assignment behind',async()=>{
   const f=fixture();
   await assert.rejects(f.put({rights:'local-only'}),/仅限本机/);
